@@ -1869,6 +1869,19 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 202: MOVZX byte/word from RIP-relative memory.
+    {
+        const uint8_t code[] = {0x0F, 0xB6, 0x05, 0x10, 0, 0, 0, 0x4C, 0x0F, 0xB7, 0x0D, 0xF0, 0xFF, 0xFF, 0xFF, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_movzx_rip", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::MovzxRegRipMem && fn.insns[0].scale == 1);
+        assert(fn.insns[0].target_addr == 0x1017);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::MovzxRegRipMem && fn.insns[1].scale == 2);
+        assert(fn.insns[1].dst_reg == 9 && fn.insns[1].target_addr == 0xFFF);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes(0x1017ULL, &value, 1)") != std::string::npos);
+    }
+
     // Meta 201: VBROADCASTSS xmm, [rip+disp32].
     {
         const uint8_t code[] = {0xC4, 0xE2, 0x79, 0x18, 0x05, 0x10, 0, 0, 0, 0xC3};

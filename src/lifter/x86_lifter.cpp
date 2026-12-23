@@ -1529,6 +1529,18 @@ after_lea:
                 insn.raw_mnemonic = (insn.kind == OpKind::MovzxRegReg) ? "movzx" : "movsx";
                 return insn;
             }
+            if ((op2 == 0xB6 || op2 == 0xB7) && mod == 0 && (modrm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::MovzxRegRipMem;
+                insn.dst_reg = reg;
+                insn.scale = (op2 == 0xB6) ? 1 : 2;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "movzx";
+                return insn;
+            }
             if ((op2 == 0xB6 || op2 == 0xB7) && !(mod == 0 && (rm & 7) == 5)) {
                 uint8_t base_reg = rm;
                 if ((rm & 7) == 4) {

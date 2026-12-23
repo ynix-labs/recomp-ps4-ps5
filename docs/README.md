@@ -220,6 +220,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 199** — [Info](../metas/199_META_INFO.md) | [Status](../metas/199_META_STATUS.md) *(Pilha de chamadas convidadas — Concluída)*
   * **Meta 200** — [Info](../metas/200_META_INFO.md) | [Status](../metas/200_META_STATUS.md) *(Argumentos de inicialização convidados — Concluída)*
   * **Meta 201** — [Info](../metas/201_META_INFO.md) | [Status](../metas/201_META_STATUS.md) *(Operações VEX relativas a RIP — Concluída)*
+  * **Meta 202** — [Info](../metas/202_META_INFO.md) | [Status](../metas/202_META_STATUS.md) *(MOVZX relativo a RIP — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).
