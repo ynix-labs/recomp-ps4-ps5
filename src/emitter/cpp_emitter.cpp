@@ -1131,6 +1131,42 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::Vec128ShiftImm: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int lanes = insn.is_64bit ? 2 : 4;
+                const int bits  = insn.is_64bit ? 64 : 32;
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+                const char* field = insn.is_64bit ? ".u64[i]" : ".u32[i]";
+                const int sh = static_cast<int>(insn.imm);
+                out << "    for (int i = 0; i < " << lanes << "; ++i) {\n";
+                if (sh >= bits) {
+                    if (insn.scale == 1) {
+                        out << "        ctx.xmm[" << d << "]" << field << " = (static_cast<" << stype << ">(ctx.xmm[" << d
+                            << "]" << field << ") < 0) ? static_cast<" << utype << ">(~0ULL) : 0;\n";
+                    } else {
+                        out << "        ctx.xmm[" << d << "]" << field << " = 0;\n";
+                    }
+                } else if (insn.scale == 2) {
+                    out << "        ctx.xmm[" << d << "]" << field << " <<= " << sh << ";\n";
+                } else if (insn.scale == 0) {
+                    out << "        ctx.xmm[" << d << "]" << field << " >>= " << sh << ";\n";
+                } else {
+                    out << "        ctx.xmm[" << d << "]" << field << " = static_cast<" << utype << ">(static_cast<" << stype
+                        << ">(ctx.xmm[" << d << "]" << field << ") >> " << sh << ");\n";
+                }
+                out << "    }\n";
+                break;
+            }
+            case OpKind::Vec128CmpReg: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                const char* cmp_op = (insn.scale == 0x76) ? "==" : ">";
+                out << "    for (int i = 0; i < 4; ++i) ctx.xmm[" << d << "].u32[i] = (static_cast<int32_t>(ctx.xmm["
+                    << d << "].u32[i]) " << cmp_op << " static_cast<int32_t>(ctx.xmm[" << s
+                    << "].u32[i])) ? 0xFFFFFFFFu : 0u;\n";
+                break;
+            }
             case OpKind::Vec128BitwiseMem: {
                 const int d = static_cast<int>(insn.dst_reg);
                 const char* op_str = (insn.scale == 0x54) ? "&=" : ((insn.scale == 0x56) ? "|=" : "^=");

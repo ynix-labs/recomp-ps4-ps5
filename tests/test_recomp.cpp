@@ -1569,6 +1569,35 @@ int main() {
         assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[2].u64[i] |= rhs[i];") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..78 PS4 recomp tests passed!\n";
+    // 53. Teste da Meta 79: deslocamentos e comparações SSE2 empacotadas (pslld/psrld/psrad/psllq/pcmpeqd/pcmpgtd)
+    {
+        const uint8_t m79_code[] = {
+            0x66, 0x0F, 0x72, 0xF0, 0x04, // pslld xmm0, 4
+            0x66, 0x0F, 0x72, 0xD1, 0x02, // psrld xmm1, 2
+            0x66, 0x0F, 0x72, 0xE2, 0x01, // psrad xmm2, 1
+            0x66, 0x0F, 0x73, 0xF3, 0x08, // psllq xmm3, 8
+            0x66, 0x0F, 0x76, 0xC1,       // pcmpeqd xmm0, xmm1
+            0x66, 0x0F, 0x66, 0xD3,       // pcmpgtd xmm2, xmm3
+            0xC3                          // ret
+        };
+        const auto m79_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_shift_cmp", m79_code, sizeof(m79_code), 0x00400000);
+        assert(m79_fn.insns.size() == 7);
+        assert(m79_fn.insns[0].kind == ps4::lifter::OpKind::Vec128ShiftImm && !m79_fn.insns[0].is_64bit && m79_fn.insns[0].scale == 2 && m79_fn.insns[0].imm == 4);
+        assert(m79_fn.insns[1].kind == ps4::lifter::OpKind::Vec128ShiftImm && !m79_fn.insns[1].is_64bit && m79_fn.insns[1].scale == 0 && m79_fn.insns[1].imm == 2);
+        assert(m79_fn.insns[2].kind == ps4::lifter::OpKind::Vec128ShiftImm && !m79_fn.insns[2].is_64bit && m79_fn.insns[2].scale == 1 && m79_fn.insns[2].imm == 1);
+        assert(m79_fn.insns[3].kind == ps4::lifter::OpKind::Vec128ShiftImm && m79_fn.insns[3].is_64bit && m79_fn.insns[3].scale == 2 && m79_fn.insns[3].imm == 8);
+        assert(m79_fn.insns[4].kind == ps4::lifter::OpKind::Vec128CmpReg && m79_fn.insns[4].scale == 0x76);
+        assert(m79_fn.insns[5].kind == ps4::lifter::OpKind::Vec128CmpReg && m79_fn.insns[5].scale == 0x66);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m79_fn, {});
+        assert(emitted.find("ctx.xmm[0].u32[i] <<= 4;") != std::string::npos);
+        assert(emitted.find("ctx.xmm[1].u32[i] >>= 2;") != std::string::npos);
+        assert(emitted.find("ctx.xmm[3].u64[i] <<= 8;") != std::string::npos);
+        assert(emitted.find("== static_cast<int32_t>(ctx.xmm[1].u32[i])) ? 0xFFFFFFFFu : 0u;") != std::string::npos);
+        assert(emitted.find("> static_cast<int32_t>(ctx.xmm[3].u32[i])) ? 0xFFFFFFFFu : 0u;") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..79 PS4/PS5 recomp tests passed!\n";
     return 0;
 }

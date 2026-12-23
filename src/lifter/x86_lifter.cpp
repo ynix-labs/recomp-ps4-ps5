@@ -1062,9 +1062,10 @@ after_lea:
         if ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29 || op2 == 0x2A || op2 == 0x2C ||
              op2 == 0x2E || op2 == 0x2F || op2 == 0x51 || op2 == 0x54 || op2 == 0x56 ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5A || op2 == 0x5C ||
-             op2 == 0x5D || op2 == 0x5E || op2 == 0x5F || op2 == 0x6E || op2 == 0x6F ||
-             op2 == 0x70 || op2 == 0x7E || op2 == 0x7F || op2 == 0xC6 || op2 == 0xD4 ||
-             op2 == 0xDB || op2 == 0xEB || op2 == 0xEF || op2 == 0xFA || op2 == 0xFB || op2 == 0xFE) && pos < max_len) {
+             op2 == 0x5D || op2 == 0x5E || op2 == 0x5F || op2 == 0x66 || op2 == 0x6E || op2 == 0x6F ||
+             op2 == 0x70 || op2 == 0x72 || op2 == 0x73 || op2 == 0x76 || op2 == 0x7E || op2 == 0x7F ||
+             op2 == 0xC6 || op2 == 0xD4 || op2 == 0xDB || op2 == 0xEB || op2 == 0xEF ||
+             op2 == 0xFA || op2 == 0xFB || op2 == 0xFE) && pos < max_len) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
@@ -1230,6 +1231,30 @@ after_lea:
                         else if (op2 == 0xFA) insn.raw_mnemonic = "psubd";
                         else if (op2 == 0xFB) insn.raw_mnemonic = "psubq";
                         else                  insn.raw_mnemonic = "paddd";
+                        return insn;
+                    }
+                    if ((op2 == 0x72 || op2 == 0x73) && pos < max_len) {
+                        const uint8_t subop = (modrm >> 3) & 7;
+                        if ((op2 == 0x72 && (subop == 2 || subop == 4 || subop == 6)) ||
+                            (op2 == 0x73 && (subop == 2 || subop == 6))) {
+                            insn.kind = OpKind::Vec128ShiftImm;
+                            insn.dst_reg = rm;
+                            insn.is_64bit = (op2 == 0x73);
+                            insn.scale = (subop == 2) ? 0 : ((subop == 4) ? 1 : 2);
+                            insn.imm = code[pos++];
+                            insn.length = static_cast<uint8_t>(pos);
+                            if (op2 == 0x72) {
+                                insn.raw_mnemonic = (subop == 2) ? "psrld" : ((subop == 4) ? "psrad" : "pslld");
+                            } else {
+                                insn.raw_mnemonic = (subop == 2) ? "psrlq" : "psllq";
+                            }
+                            return insn;
+                        }
+                    }
+                    if (op2 == 0x76 || op2 == 0x66) {
+                        insn.kind = OpKind::Vec128CmpReg;
+                        insn.scale = op2;
+                        insn.raw_mnemonic = (op2 == 0x76) ? "pcmpeqd" : "pcmpgtd";
                         return insn;
                     }
                 }

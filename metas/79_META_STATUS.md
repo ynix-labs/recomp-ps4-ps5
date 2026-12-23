@@ -1,10 +1,10 @@
 # Status — Meta 79
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Adicionar `Vec128ShiftImm` e `Vec128CmpReg` em `OpKind`.
-- [ ] Decodificar `0x72`/`0x73` e `pcmpeqd`/`pcmpgtd` no `X86Lifter`.
-- [ ] Emitir deslocamentos e comparações vetoriais no `CppEmitter`.
-- [ ] Adicionar testes no `test_recomp.cpp` e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Adicionar `Vec128ShiftImm` e `Vec128CmpReg` em `OpKind`.
+- [x] Decodificar `0x72`/`0x73` e `pcmpeqd`/`pcmpgtd` no `X86Lifter`.
+- [x] Emitir deslocamentos e comparações vetoriais no `CppEmitter`.
+- [x] Adicionar testes no `test_recomp.cpp` e validar via `ctest` (5/5 suítes aprovadas).
+- [x] Atualizar documentação em `docs/`.
