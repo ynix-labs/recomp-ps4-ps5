@@ -1,9 +1,10 @@
 # Status — Meta 144
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar HLE `vfprintf` com `va_list` guest.
-- [ ] Mapear o NID no resolver.
-- [ ] Testar formatação e gravação no VFS.
-- [ ] Fazer build completo, rodar `ctest` e medir NIDs PS5.
+- [x] Implementar HLE `vfprintf` com `va_list` guest.
+- [x] Mapear o NID no resolver.
+- [x] Testar formatação e gravação no VFS.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 105/664 para 106/664; cobertura de instruções permaneceu em 95,1132%.

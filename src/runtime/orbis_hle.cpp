@@ -830,6 +830,16 @@ void scec_fputc(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = count == 1 ? byte : static_cast<uint64_t>(-1ll);
 }
 
+void scec_vfprintf(CpuContext& ctx, MemorySpace& mem) {
+    const int32_t fd = static_cast<int32_t>(ctx.rdi());
+    const std::string format = read_guest_string(mem, ctx.rsi());
+    GuestVarArgs args(mem, ctx.rdx());
+    const std::string result = format_guest_string(mem, format, args);
+    std::vector<uint8_t> bytes(result.begin(), result.end());
+    const int64_t written = VfsDevice::instance().write(fd, bytes);
+    ctx.rax() = written < 0 ? static_cast<uint64_t>(-1ll) : static_cast<uint64_t>(written);
+}
+
 void scec_cbrt(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.xmm[0].f64[0] = std::cbrt(ctx.xmm[0].f64[0]);
 }
