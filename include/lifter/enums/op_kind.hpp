@@ -100,6 +100,7 @@ enum class OpKind {
     CmpRegMem,
     CmpMemReg,
     CmpRipReg,
+    CmpRipImm,
     CmpMemImm,
     CmpMemImm8,
     AluMemImm,

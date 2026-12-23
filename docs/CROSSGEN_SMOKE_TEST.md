@@ -39,7 +39,7 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
    - Validar o offset/layout de `dinodeS32` e `XTS` para destravar `eboot.bin` direto de `.pkg` de PS4.
 4. **Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)** *(Meta 84)*.
 
-## 5. Estado atual após as Metas 87–103
-- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 103, `17.883` funções, `380.267` instruções, `355.742` decodificadas (`93,5506%`), `24.525` desconhecidas e `14/664` NIDs resolvidos. A Meta 100 reduziu desconhecidas em 2.223 cobrindo `Jcc rel32`. A Meta 101 identificou `0x63` após `0x48` (567 ocorrências); a Meta 102 implementou `MOVSXD` e reduziu desconhecidas em 2.708; a Meta 103 implementou `CMP r/m64, r64` e reduziu mais 4.176.
-- Os bytes líderes desconhecidos são `0xFF` (`2.408`), `0x3D` (`1.295`), `0x08` (`1.293`), `0xC0` (`1.041`) e `0x84` (`962`). Após `0x48`, o byte mais frequente agora é `0x83` (218), seguido por `0x0F` (102).
+## 5. Estado atual após as Metas 87–105
+- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 105, `17.884` funções, `378.879` instruções, `355.496` decodificadas (`93,8284%`), `23.383` desconhecidas e `14/664` NIDs resolvidos. A Meta 100 reduziu desconhecidas em 2.223 cobrindo `Jcc rel32`. A Meta 101 identificou `0x63` após `0x48` (567 ocorrências); a Meta 102 implementou `MOVSXD` e reduziu desconhecidas em 2.708; a Meta 103 implementou `CMP r/m64, r64` e reduziu mais 4.176; a Meta 105 cobriu CMP RIP-relative imediato e reduziu mais 1.142.
+- Os bytes líderes desconhecidos são `0xFF` (`2.405`), `0x08` (`1.287`), `0x3D` (`1.059`), `0xC0` (`1.036`) e `0x84` (`952`). Após `0x48`, o byte mais frequente agora é `0x0F` (102), seguido por `0xC7` (71).
 - **PS4 (`CUSA47783`)**: a inspeção do cabeçalho PKG funciona, mas a análise do ELF aguarda uma chave de PFS válida. A tentativa com passcode zero foi rejeitada pelo diagnóstico da Meta 90.

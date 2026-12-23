@@ -639,6 +639,21 @@ int main() {
         assert((rep.unknown_48_83_extensions[0] == std::make_pair<uint8_t, size_t>(6, 1)));
     }
 
+    // Meta 105: CMP qword ptr [RIP+disp32], imm8.
+    {
+        const uint8_t bytes[] = {0x48, 0x83, 0x3D, 0x10, 0x00, 0x00, 0x00, 0xFF};
+        const auto insn = ps4::lifter::X86Lifter::decode_one(bytes, sizeof(bytes), 0x570000);
+        assert(insn.kind == ps4::lifter::OpKind::CmpRipImm);
+        assert(insn.target_addr == 0x570018 && insn.imm == -1 && insn.length == sizeof(bytes));
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "cmp_rip_imm8";
+        fn.insns.push_back(insn);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read64(0x570018ULL)") != std::string::npos);
+        assert(emitted.find("ctx.cf = (lhs < rhs)") != std::string::npos);
+        assert(emitted.find("mem.write") == std::string::npos);
+    }
+
     // Meta 96: ADD com destino em memória e endereço SIB.
     {
         const uint8_t add_mem_reg[] = {0x01, 0x4C, 0x88, 0x08, 0xC3};
