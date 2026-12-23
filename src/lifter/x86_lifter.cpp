@@ -1696,6 +1696,30 @@ after_lea:
                 insn.raw_mnemonic = (insn.kind == OpKind::MovzxRegReg) ? "movzx" : "movsx";
                 return insn;
             }
+            if (op2 == 0xBE || op2 == 0xBF) {
+                if (pfx_66 && !rex_w) return DecodedInsn{};
+                insn.dst_reg = reg;
+                insn.scale = op2 == 0xBE ? 1 : 2;
+                insn.is_64bit = rex_w;
+                insn.raw_mnemonic = "movsx";
+                if (mod == 0 && (rm & 7) == 5) {
+                    if (pos + 4 > max_len) return DecodedInsn{};
+                    const int32_t disp = read_i32(code + pos);
+                    pos += 4;
+                    insn.kind = OpKind::MovsxSizedRipMem;
+                    insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                } else {
+                    const auto mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                    if (!mem.ok) return DecodedInsn{};
+                    insn.kind = OpKind::MovsxSizedRegMem;
+                    insn.src_reg = mem.base;
+                    insn.mem_index = mem.index;
+                    insn.mem_scale = mem.scale;
+                    insn.mem_disp = mem.disp;
+                }
+                insn.length = static_cast<uint8_t>(pos);
+                return insn;
+            }
             if ((op2 == 0xB6 || op2 == 0xB7) && mod == 0 && (modrm & 7) == 5) {
                 if (pos + 4 > max_len) return insn;
                 const int32_t disp = read_i32(code + pos);

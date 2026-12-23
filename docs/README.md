@@ -240,6 +240,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 217** — [Info](../metas/217_META_INFO.md) | [Status](../metas/217_META_STATUS.md) *(Encerramento da libc guest — Concluída)*
   * **Meta 218** — [Info](../metas/218_META_INFO.md) | [Status](../metas/218_META_STATUS.md) *(VMOVDQU YMM no PS4 — Concluída)*
   * **Meta 219** — [Info](../metas/219_META_INFO.md) | [Status](../metas/219_META_STATUS.md) *(CMP AL imediato — Concluída)*
+  * **Meta 220** — [Info](../metas/220_META_INFO.md) | [Status](../metas/220_META_STATUS.md) *(MOVSX de memória — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

@@ -211,6 +211,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **217** | Encerramento da libc guest | [217_META_INFO](217_META_INFO.md) | [217_META_STATUS](217_META_STATUS.md) | Concluída |
 | **218** | VMOVDQU YMM no PS4 | [218_META_INFO](218_META_INFO.md) | [218_META_STATUS](218_META_STATUS.md) | Concluída |
 | **219** | CMP AL imediato | [219_META_INFO](219_META_INFO.md) | [219_META_STATUS](219_META_STATUS.md) | Concluída |
+| **220** | MOVSX de memória | [220_META_INFO](220_META_INFO.md) | [220_META_STATUS](220_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

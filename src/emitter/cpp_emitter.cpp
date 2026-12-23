@@ -168,6 +168,17 @@ std::string CppEmitter::emit_function_cpp(
                     << "ULL, &value, " << static_cast<int>(insn.scale) << "); ctx.regs["
                     << static_cast<int>(insn.dst_reg) << "] = value; }\n";
                 break;
+            case OpKind::MovsxSizedRegMem:
+            case OpKind::MovsxSizedRipMem: {
+                const char* type = insn.scale == 1 ? "int8_t" : "int16_t";
+                const std::string addr = insn.kind == OpKind::MovsxSizedRipMem ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    { " << type << " value{}; mem.read_bytes(" << addr << ", &value, " << int(insn.scale)
+                    << "); ctx.regs[" << int(insn.dst_reg) << "] = "
+                    << (insn.is_64bit ? "static_cast<uint64_t>(static_cast<int64_t>(value))" : "static_cast<uint32_t>(static_cast<int32_t>(value))")
+                    << "; }\n";
+                break;
+            }
             case OpKind::MovsxRegMem:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg)
                     << "] = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(mem.read32("

@@ -1869,6 +1869,20 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 220: MOVSX de memória preserva o tamanho e a extensão de sinal.
+    {
+        const uint8_t code[] = {0x48, 0x0F, 0xBE, 0x8D, 0x88, 0xFD, 0xFF, 0xFF,
+                                0x0F, 0xBF, 0x05, 0x10, 0, 0, 0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_movsx_mem", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3 && fn.insns[0].kind == ps4::lifter::OpKind::MovsxSizedRegMem);
+        assert(fn.insns[0].is_64bit && fn.insns[0].scale == 1 && fn.insns[0].mem_disp == -632);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::MovsxSizedRipMem && fn.insns[1].scale == 2);
+        assert(!fn.insns[1].is_64bit && fn.insns[1].target_addr == 0x101F);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("int8_t value{}; mem.read_bytes(ctx.regs[5]") != std::string::npos);
+        assert(emitted.find("int16_t value{}; mem.read_bytes(0x101FULL") != std::string::npos);
+    }
+
     // Meta 219: CMP AL, imm8 calcula as flags de subtração.
     {
         const uint8_t code[] = {0x3C, 0x01, 0x74, 0x00, 0xC3};
