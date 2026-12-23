@@ -1107,6 +1107,30 @@ after_lea:
             insn.raw_mnemonic = "syscall";
             return insn;
         }
+        if (op2 == 0x1F && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            if ((modrm & 0x38) == 0) { // /0
+                if (mod == 3) {
+                    insn.kind = OpKind::Nop;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = "nop";
+                    return insn;
+                }
+                if (mod == 0 && (rm & 7) == 5) {
+                    if (pos + 4 > max_len) return insn;
+                    pos += 4; // RIP-relative addressing operand, no memory access occurs.
+                } else {
+                    const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                    if (!mem.ok) return insn;
+                }
+                insn.kind = OpKind::Nop;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "nop";
+                return insn;
+            }
+        }
         if ((op2 == 0x84 || op2 == 0x85 || op2 == 0x8C || op2 == 0x8D || op2 == 0x8E || op2 == 0x8F) &&
             pos + 4 <= max_len) {
             const int32_t rel = read_i32(code + pos);

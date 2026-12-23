@@ -110,7 +110,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 90** — [Info](../metas/90_META_INFO.md) | [Status](../metas/90_META_STATUS.md) *(Diagnóstico de PFS `mode = 0x0d` em `.pkg` PS4 `CUSA47783` — Concluída)*
   * **Meta 91** — [Info](../metas/91_META_INFO.md) | [Status](../metas/91_META_STATUS.md) *(Histograma de bytes de opcode não decodificados no `--coverage` — Concluída)*
   * **Meta 92** — [Info](../metas/92_META_INFO.md) | [Status](../metas/92_META_STATUS.md) *(Instruções de adição byte `0x00` / `0x02` no lifter — Concluída)*
-  * **Meta 93** — [Info](../metas/93_META_INFO.md) | [Status](../metas/93_META_STATUS.md) *(No-op multi-byte `0F 1F /0` no lifter)*
+  * **Meta 93** — [Info](../metas/93_META_INFO.md) | [Status](../metas/93_META_STATUS.md) *(No-op multi-byte `0F 1F /0` no lifter — Concluída)*
+  * **Meta 94** — [Info](../metas/94_META_INFO.md) | [Status](../metas/94_META_STATUS.md) *(PUSH `FF /6` com registrador e endereço SIB)*
 
 ---
 Voltar ao [README principal](../README.md).

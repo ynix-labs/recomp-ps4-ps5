@@ -96,7 +96,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **90** | Diagnóstico de PFS `mode = 0x0d` em `.pkg` PS4 (`CUSA47783`) | [90_META_INFO](90_META_INFO.md) | [90_META_STATUS](90_META_STATUS.md) | Concluída (100%) |
 | **91** | Histograma de bytes de opcode não decodificados no `--coverage` | [91_META_INFO](91_META_INFO.md) | [91_META_STATUS](91_META_STATUS.md) | Concluída (100%) |
 | **92** | Instruções de adição byte `0x00` / `0x02` no lifter | [92_META_INFO](92_META_INFO.md) | [92_META_STATUS](92_META_STATUS.md) | Concluída (100%) |
-| **93** | No-op multi-byte `0F 1F /0` no lifter | [93_META_INFO](93_META_INFO.md) | [93_META_STATUS](93_META_STATUS.md) | Em Andamento |
+| **93** | No-op multi-byte `0F 1F /0` no lifter | [93_META_INFO](93_META_INFO.md) | [93_META_STATUS](93_META_STATUS.md) | Concluída (100%) |
+| **94** | PUSH `FF /6` com registrador e endereço SIB | [94_META_INFO](94_META_INFO.md) | [94_META_STATUS](94_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

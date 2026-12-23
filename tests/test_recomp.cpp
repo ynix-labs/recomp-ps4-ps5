@@ -498,6 +498,24 @@ int main() {
         assert(emitted8.find("mem.write_bytes(ctx.regs[0] + ctx.regs[1] * 4") != std::string::npos);
     }
 
+    // Meta 93: NOP multi-byte precisa consumir todo o operando ModRM/SIB.
+    {
+        const uint8_t nop_reg[] = {0x0F, 0x1F, 0xC0, 0xC3};
+        const auto nr = ps4::lifter::X86Lifter::lift_function("nop_reg", nop_reg, sizeof(nop_reg), 0x400000);
+        assert(nr.insns.size() == 2 && nr.insns[0].kind == ps4::lifter::OpKind::Nop);
+        assert(nr.insns[0].length == 3);
+
+        const uint8_t nop_sib_disp[] = {0x0F, 0x1F, 0x44, 0x88, 0x10, 0xC3};
+        const auto ns = ps4::lifter::X86Lifter::lift_function("nop_sib", nop_sib_disp, sizeof(nop_sib_disp), 0x400000);
+        assert(ns.insns.size() == 2 && ns.insns[0].kind == ps4::lifter::OpKind::Nop);
+        assert(ns.insns[0].length == 5);
+
+        const uint8_t nop_rip[] = {0x0F, 0x1F, 0x05, 0x10, 0x00, 0x00, 0x00, 0xC3};
+        const auto np = ps4::lifter::X86Lifter::lift_function("nop_rip", nop_rip, sizeof(nop_rip), 0x400000);
+        assert(np.insns.size() == 2 && np.insns[0].kind == ps4::lifter::OpKind::Nop);
+        assert(np.insns[0].length == 7);
+    }
+
     // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)
     {
         const uint8_t zext_code[] = {

@@ -40,6 +40,6 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
 4. **Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)** *(Meta 84)*.
 
 ## 5. Estado atual após as Metas 87–92
-- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 92, `17.888` funções, `393.203` instruções, `350.467` decodificadas (`89,1313%`), `42.736` desconhecidas e `14/664` NIDs resolvidos. Antes da Meta 92, `0x00` liderava com `9.208` ocorrências; a implementação de `add r/m8,r8` / `add r8,r/m8` removeu `6.810` instruções desconhecidas da análise.
-- O próximo padrão líder observado após essa implementação é `0x0F` (`2.975` ocorrências), seguido de `0xFF` (`2.582`) e `0x01` (`2.557`).
+- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 93, `17.887` funções, `386.777` instruções, `348.808` decodificadas (`90,1832%`), `37.969` desconhecidas e `14/664` NIDs resolvidos. A Meta 92 removeu `6.810` desconhecidas; a Meta 93 removeu mais `4.767` ao consumir `0F 1F /0` como no-op multi-byte.
+- O próximo byte líder desconhecido é `0xFF` (`2.533` ocorrências), seguido de `0x01` (`2.527`) e `0x66` (`1.875`).
 - **PS4 (`CUSA47783`)**: a inspeção do cabeçalho PKG funciona, mas a análise do ELF aguarda uma chave de PFS válida. A tentativa com passcode zero foi rejeitada pelo diagnóstico da Meta 90.
