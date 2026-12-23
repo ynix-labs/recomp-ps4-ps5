@@ -48,6 +48,14 @@ int handle_pkg_info(const std::string& pkg_path) {
                   << e.resolved_name << " (" << e.size << " bytes"
                   << (e.is_encrypted() ? ", encrypted" : "") << ")\n";
     }
+    if (pkg.find_pfs_offset().has_value()) {
+        const auto pfs = pkg.open_pfs();
+        std::cout << "  PFS Files      : " << pfs.entries().size() << "\n";
+        for (const auto& pe : pfs.entries()) {
+            std::cout << "    [PFS] " << pe.path << (pe.is_directory ? " <DIR>" : "")
+                      << " (" << pe.size << " bytes)\n";
+        }
+    }
     return 0;
 }
 
@@ -160,15 +168,24 @@ int main(int argc, char* argv[]) {
 
         if (pkg_recomp) {
             const auto pkg = ps4::pkg::PkgArchive::open(input_path);
-            const auto* eboot = pkg.find_entry_by_name("eboot.bin");
-            if (!eboot) {
-                throw std::runtime_error("eboot.bin not found inside PKG");
-            }
-            if (eboot->is_encrypted()) {
-                throw std::runtime_error("eboot.bin inside PKG is encrypted");
+            std::vector<uint8_t> eboot_bytes;
+            if (const auto* eboot = pkg.find_entry_by_name("eboot.bin")) {
+                if (eboot->is_encrypted()) {
+                    throw std::runtime_error("eboot.bin inside PKG is encrypted");
+                }
+                eboot_bytes = pkg.read_entry(*eboot);
+            } else if (pkg.find_pfs_offset().has_value()) {
+                const auto pfs = pkg.open_pfs();
+                const auto* pe = pfs.find_file("/eboot.bin");
+                if (!pe) {
+                    throw std::runtime_error("eboot.bin not found inside PKG PFS image");
+                }
+                eboot_bytes = pfs.read_file(*pe);
+            } else {
+                throw std::runtime_error("eboot.bin not found inside PKG (CNT or unencrypted PFS)");
             }
             const auto bin = ps4::loader::BinaryLoader::load_from_bytes(
-                pkg.read_entry(*eboot), pkg.path() + "::eboot.bin");
+                eboot_bytes, pkg.path() + "::eboot.bin");
             return recompile_binary(bin, output_dir, inspect_only);
         }
 

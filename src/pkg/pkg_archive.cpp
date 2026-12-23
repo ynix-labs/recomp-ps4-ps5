@@ -236,4 +236,32 @@ size_t PkgArchive::extract_all(const std::string& output_dir) const {
     return count;
 }
 
+std::optional<uint64_t> PkgArchive::find_pfs_offset() const {
+    std::ifstream ifs(path_, std::ios::binary | std::ios::ate);
+    if (!ifs) return std::nullopt;
+    const auto file_size = static_cast<uint64_t>(ifs.tellg());
+
+    const uint64_t candidates[2] = { header_.content_offset, header_.body_offset };
+    for (uint64_t off : candidates) {
+        if (off == 0 || off + 16 > file_size) continue;
+        uint8_t buf[8] = {0};
+        ifs.seekg(static_cast<std::streamoff>(off + 8), std::ios::beg);
+        ifs.read(reinterpret_cast<char*>(buf), 8);
+        uint64_t magic = 0;
+        for (int i = 0; i < 8; ++i) magic |= static_cast<uint64_t>(buf[i]) << (i * 8);
+        if (magic == PFS_MAGIC) {
+            return off;
+        }
+    }
+    return std::nullopt;
+}
+
+PfsImage PkgArchive::open_pfs() const {
+    const auto off = find_pfs_offset();
+    if (!off) {
+        throw std::runtime_error("No unencrypted PFS image found inside PKG (may be encrypted)");
+    }
+    return PfsImage::open_from_file(path_, *off);
+}
+
 } // namespace ps4::pkg

@@ -22,6 +22,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 04** — [Info](../metas/04_META_INFO.md) | [Status](../metas/04_META_STATUS.md) *(Backend Gráfico Vulkan GNM/GNMX & Input/Áudio)*
   * **Meta 05** — [Info](../metas/05_META_INFO.md) | [Status](../metas/05_META_STATUS.md) *(Empacotamento Criptografado `.pak` & VFS Nativo)*
   * **Meta 06** — [Info](../metas/06_META_INFO.md) | [Status](../metas/06_META_STATUS.md) *(Parser PFS Nativo & Extração Direta de `.pkg` Reais)*
+  * **Meta 07** — [Info](../metas/07_META_INFO.md) | [Status](../metas/07_META_STATUS.md) *(Módulos Dinâmicos `.prx`/`.sprx` & Realocações ELF64)*
 
 ---
 Voltar ao [README principal](../README.md).

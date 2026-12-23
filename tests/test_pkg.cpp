@@ -1,3 +1,4 @@
+#include "pkg/pfs_image.hpp"
 #include "pkg/pkg_archive.hpp"
 #include "pkg/sfo_parser.hpp"
 
@@ -39,6 +40,11 @@ void write_le32(uint8_t* p, uint32_t v) {
     p[1] = static_cast<uint8_t>((v >> 8) & 0xFF);
     p[2] = static_cast<uint8_t>((v >> 16) & 0xFF);
     p[3] = static_cast<uint8_t>((v >> 24) & 0xFF);
+}
+
+void write_le64(uint8_t* p, uint64_t v) {
+    write_le32(p, static_cast<uint32_t>(v & 0xFFFFFFFFu));
+    write_le32(p + 4, static_cast<uint32_t>(v >> 32));
 }
 
 void write_entry(uint8_t* p, uint32_t id, uint32_t fn_off, uint32_t flags1, uint32_t offset, uint32_t size) {
@@ -168,6 +174,57 @@ int main() {
     assert(fs::exists(extract_dir / "eboot.bin"));
 
     fs::remove_all(tmp_dir);
-    std::cout << "All PKG & SFO tests passed!\n";
+
+    // Test synthetic PFS image parsing & file extraction
+    const fs::path pfs_path = fs::temp_directory_path() / "ps4_pfs_test.img";
+    {
+        const uint32_t blk_sz = 4096;
+        std::vector<uint8_t> pfs(4 * blk_sz, 0);
+        // Superblock at block 0
+        write_le64(pfs.data() + 0x00, 1);
+        write_le64(pfs.data() + 0x08, ps4::pkg::PFS_MAGIC);
+        write_le32(pfs.data() + 0x20, blk_sz);
+        write_le64(pfs.data() + 0x30, 2); // 2 dinodes: 0=root, 1=eboot.bin
+        write_le64(pfs.data() + 0x48, 0); // superroot = 0
+
+        // Dinodes at block 1
+        uint8_t* d0 = pfs.data() + blk_sz;
+        write_le16(d0 + 0x00, 0x4000); // S_IFDIR
+        write_le64(d0 + 0x08, 32);     // 1 dirent (32 bytes)
+        write_le32(d0 + 0x40, 1);      // 1 block
+        write_le32(d0 + 0x44, 2);      // block 2
+
+        uint8_t* d1 = pfs.data() + blk_sz + 0xA8;
+        write_le16(d1 + 0x00, 0x8000); // S_IFREG
+        write_le64(d1 + 0x08, 4);      // 4 bytes
+        write_le32(d1 + 0x40, 1);      // 1 block
+        write_le32(d1 + 0x44, 3);      // block 3
+
+        // Root dir dirent at block 2: inode=1, type=2, name="eboot.bin" (9 chars), entsize=32
+        uint8_t* dir = pfs.data() + 2 * blk_sz;
+        write_le32(dir + 0x00, 1);
+        write_le32(dir + 0x04, 2);
+        write_le32(dir + 0x08, 9);
+        write_le32(dir + 0x0C, 32);
+        std::memcpy(dir + 0x10, "eboot.bin", 9);
+
+        // File data at block 3: "\x7FELF"
+        uint8_t* fdata = pfs.data() + 3 * blk_sz;
+        fdata[0] = 0x7F; fdata[1] = 'E'; fdata[2] = 'L'; fdata[3] = 'F';
+
+        std::ofstream out(pfs_path, std::ios::binary);
+        out.write(reinterpret_cast<const char*>(pfs.data()), static_cast<std::streamsize>(pfs.size()));
+    }
+
+    const auto pfs_img = ps4::pkg::PfsImage::open_from_file(pfs_path.string(), 0);
+    assert(pfs_img.block_size() == 4096);
+    assert(pfs_img.entries().size() == 1);
+    const auto* pfs_eboot = pfs_img.find_file("/eboot.bin");
+    assert(pfs_eboot != nullptr);
+    const auto pfs_data = pfs_img.read_file(*pfs_eboot);
+    assert(pfs_data.size() == 4 && pfs_data[0] == 0x7F && pfs_data[1] == 'E');
+    fs::remove(pfs_path);
+
+    std::cout << "All PKG, SFO & PFS tests passed!\n";
     return 0;
 }

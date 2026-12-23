@@ -1,6 +1,8 @@
 #pragma once
 
+#include "pkg/pfs_image.hpp"
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -63,6 +65,10 @@ public:
 
     /// Extracts all entries into `output_dir`, returning the number of extracted files.
     size_t extract_all(const std::string& output_dir) const;
+
+    /// Returns the offset of an embedded unencrypted PFS image if present.
+    std::optional<uint64_t> find_pfs_offset() const;
+    PfsImage open_pfs() const;
 
     static std::string well_known_name(uint32_t id);
 

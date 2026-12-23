@@ -14,6 +14,7 @@ endif()
 # 1. Native PS4 PKG Archive Module
 add_library(pkg_archive STATIC
     src/pkg/pkg_archive.cpp
+    src/pkg/pfs_image.cpp
     src/pkg/sfo_parser.cpp
 )
 target_include_directories(pkg_archive PUBLIC
