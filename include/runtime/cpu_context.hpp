@@ -30,6 +30,10 @@ public:
         return v;
     }
 
+    void write32(uint64_t vaddr, uint32_t value) {
+        write_bytes(vaddr, &value, sizeof(value));
+    }
+
     void write64(uint64_t vaddr, uint64_t value) {
         write_bytes(vaddr, &value, sizeof(value));
     }

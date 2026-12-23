@@ -922,6 +922,27 @@ int main() {
         ps4::runtime::orbis::sceFiosTerminate(ctx, mem);
     }
 
+    // Meta 230: atributos de mutex e VMOVLHPS.
+    {
+        assert(resolver.resolve_symbol("F8bUHwAG284#p#n")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexattrInit");
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::MemorySpace mem(0x400100000);
+        ctx.rdi() = 0x400100;
+        ps4::runtime::orbis::scePthreadMutexattrInit(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400100) != 0);
+        ctx.rsi() = 2;
+        ps4::runtime::orbis::scePthreadMutexattrSettype(ctx, mem);
+        ctx.rsi() = 0x400110;
+        ps4::runtime::orbis::scePthreadMutexattrGettype(ctx, mem);
+        assert(mem.read32(0x400110) == 2);
+        ps4::runtime::orbis::scePthreadMutexattrDestroy(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400100) == 0);
+        const uint8_t code[] = {0xC5, 0xE0, 0x16, 0xDD, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("movlhps", code, sizeof(code), 0x400100);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexMovlhpsReg);
+        assert(fn.insns[0].dst_reg == 3 && fn.insns[0].index_reg == 3 && fn.insns[0].src_reg == 5);
+    }
+
     // Meta 228: VUNPCKLPS preserva fontes sobrepostas.
     {
         const uint8_t code[] = {0xC5, 0xE0, 0x14, 0xDC, 0xC5, 0xE4, 0x14, 0xDC, 0xC3};

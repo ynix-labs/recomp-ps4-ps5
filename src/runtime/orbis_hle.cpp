@@ -491,6 +491,40 @@ void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0; // SCE_OK
 }
 
+void scePthreadMutexattrInit(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = HeapAllocator::instance().calloc(mem, 1, sizeof(uint64_t));
+    if (!attr) { ctx.rax() = 12; return; }
+    mem.write64(ctx.rdi(), attr);
+    ctx.rax() = 0;
+}
+
+void scePthreadMutexattrDestroy(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    if (!HeapAllocator::instance().owns(attr)) { ctx.rax() = 22; return; }
+    HeapAllocator::instance().free(attr);
+    mem.write64(ctx.rdi(), 0);
+    ctx.rax() = 0;
+}
+
+void scePthreadMutexattrSettype(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    const uint32_t type = static_cast<uint32_t>(ctx.rsi());
+    if (!HeapAllocator::instance().owns(attr) || type > 3) { ctx.rax() = 22; return; }
+    mem.write64(attr, type);
+    ctx.rax() = 0;
+}
+
+void scePthreadMutexattrGettype(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi() || !ctx.rsi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    if (!HeapAllocator::instance().owns(attr)) { ctx.rax() = 22; return; }
+    mem.write32(ctx.rsi(), static_cast<uint32_t>(mem.read64(attr)));
+    ctx.rax() = 0;
+}
+
 void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem) {
     // rdi = ScePthreadMutex*
     const uint64_t handle = SyncManager::instance().create_mutex();

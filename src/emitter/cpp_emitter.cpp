@@ -1526,6 +1526,13 @@ std::string CppEmitter::emit_function_cpp(
                     << "ULL, &value, 8); ctx.xmm[" << static_cast<int>(insn.dst_reg)
                     << "].u64[0] = value; ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] = value; }\n";
                 break;
+            case OpKind::VexMovlhpsReg:
+                out << "    { const uint64_t lo = ctx.xmm[" << static_cast<int>(insn.index_reg)
+                    << "].u64[0], hi = ctx.xmm[" << static_cast<int>(insn.src_reg)
+                    << "].u64[0]; ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "].u64[0] = lo; ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "].u64[1] = hi; ctx.ymm_hi[" << static_cast<int>(insn.dst_reg) << "] = {}; }\n";
+                break;
             case OpKind::VexUnpcklpsReg: {
                 const int d = insn.dst_reg, a = insn.index_reg, b = insn.src_reg;
                 out << "    { const auto a = ctx.xmm[" << a << "], b = ctx.xmm[" << b << "];\n";
