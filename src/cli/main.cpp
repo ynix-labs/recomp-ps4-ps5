@@ -1,4 +1,5 @@
 #include "emitter/cpp_emitter.hpp"
+#include "report.hpp"
 #include "lifter/x86_lifter.hpp"
 #include "loader/binary_loader.hpp"
 #include "loader/nid_resolver.hpp"
@@ -34,6 +35,7 @@ void print_usage() {
               << "  ps4recomp --inspect <input.elf|eboot.bin|game_dir>\n"
               << "  ps4recomp --coverage <input.elf|eboot.bin|game_dir>\n"
               << "  ps4recomp --preflight <input.elf|eboot.bin> <hex-address>\n"
+              << "  ps4recomp --report-json <input.elf|eboot.bin>\n"
               << "  ps4recomp <input.elf|eboot.bin|game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n";
 }
 
@@ -352,6 +354,23 @@ int main(int argc, char* argv[]) {
         const std::string first = argv[1];
         if (first == "-h" || first == "--help") {
             print_usage();
+            return 0;
+        }
+        if (first == "--locate") {
+            if (argc != 4) { print_usage(); return 1; }
+            std::string address = argv[3];
+            if (address.starts_with("0x") || address.starts_with("0X")) address.erase(0, 2);
+            uint64_t va = 0;
+            const auto parsed = std::from_chars(address.data(), address.data() + address.size(), va, 16);
+            if (address.empty() || parsed.ec != std::errc{} || parsed.ptr != address.data() + address.size())
+                throw std::runtime_error("Invalid hexadecimal address");
+            print_function_location(ps4::loader::BinaryLoader::load_from_file(argv[2]), va);
+            return 0;
+        }
+        if (first == "--report-json") {
+            if (argc != 3) { print_usage(); return 1; }
+            const auto bin = ps4::loader::BinaryLoader::load_from_file(argv[2]);
+            print_report_json(bin);
             return 0;
         }
         if (first == "--preflight") {

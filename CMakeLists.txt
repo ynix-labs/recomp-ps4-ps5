@@ -78,6 +78,7 @@ target_link_libraries(recomp_core PUBLIC pkg_archive vfs_pak)
 # 4. CLI Executable
 add_executable(ps4recomp
     src/cli/main.cpp
+    src/cli/report.cpp
 )
 target_compile_definitions(ps4recomp PRIVATE
     PS4RECOMP_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
@@ -109,3 +110,9 @@ target_compile_definitions(test_e2e_pipeline PRIVATE
 )
 target_link_libraries(test_e2e_pipeline PRIVATE recomp_core orbis_runtime)
 add_test(NAME e2e_pipeline_tests COMMAND test_e2e_pipeline)
+
+find_package(Python3 COMPONENTS Interpreter QUIET)
+if(Python3_Interpreter_FOUND)
+    add_test(NAME tools_tests
+        COMMAND "${Python3_EXECUTABLE}" -m unittest discover -s "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests" -v)
+endif()

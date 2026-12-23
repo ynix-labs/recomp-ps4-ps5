@@ -1,0 +1,64 @@
+# Ferramentas de diagnóstico
+
+Execute na raiz do projeto depois de compilar a ferramenta ps4recomp em build.
+Os caminhos padrão apontam para os ELF de CUSA47783 e PPSA21703.
+
+## Triagem
+
+    python tools/scan_missing_ops.py --platform both --top 15 --mnemonics
+    python tools/inspect_addr.py <elf> 0x13A924D --size 24 --function
+    python tools/extract_func_test.py <elf> 0x13A924D --size 7
+    python tools/list_imports.py <elf> --status missing
+
+A opção --mnemonics mostra o mnemônico de uma amostra quando capstone ou objdump está disponível.\nA opção --function faz uma varredura completa e pode não encontrar funções fora do limite de descoberta.\nO ranking usa grupos de bytes de instruções desconhecidas nas funções descobertas pelo lifter.
+A descoberta tem limites e bytes de preenchimento podem aparecer no ranking. Os grupos
+não representam uma contagem exata de instruções reais no ELF inteiro.
+A inspeção usa capstone quando disponível ou objdump como alternativa. Sem ambos,
+mostra os bytes. Se a tabela de seções estiver ausente, o nome da seção fica desconhecido.
+A extração imprime bytes para um teste. Confira os limites das instruções.
+
+## Comparação e gate
+
+    python tools/scan_missing_ops.py --platform ps4 --save tools/reports/coverage_ps4.json
+    python tools/diff_coverage.py antes.json depois.json
+    python tools/gatekeeper.py --target ps5:0x13A924D
+
+Os snapshots de referência ficam em tools/reports. Atualize-os deliberadamente após
+revisar os resultados. O gate verifica primeiro o endereço solicitado. Se ele ainda
+for desconhecido, termina sem varrer os jogos. Caso contrário, compara a cobertura
+dos dois relatórios. A varredura completa pode levar dezenas de segundos.
+Um gate aprovado confirma decodificação, não execução correta ou jogo funcional.
+O gate é uma ferramenta opcional e não dispara builds.
+
+## Imports e logs
+
+    python tools/list_imports.py <elf> --status placeholder
+    python tools/gen_stub.py sceExample
+    python tools/watch_build_errors.py <log> --limit 3
+
+Mapped significa que há um nome de handler no resolvedor. A implementação precisa
+ser validada separadamente. Placeholder indica encaminhamento ao despachante genérico.
+O gerador imprime um esqueleto com erro explícito e não modifica arquivos.
+
+## Comparação de registradores
+
+O verificador opcional exige o pacote Python unicorn. Ele emula os bytes originais e
+compara com um snapshot JSON produzido separadamente pelo teste C++.
+
+    python tools/verify_regs_unicorn.py <elf> 0x1000 --size 7 --steps 1 --state estado.json
+
+Exemplo de estado
+
+    {
+      "registers": {"RAX": "0x10"},
+      "memory": [{"address": "0x2000", "hex": "01020304"}],
+      "expected": {"registers": {"RAX": "0x11"}, "memory": []}
+    }
+
+Os valores e endereços devem corresponder à instrução testada. O suporte de instruções
+vetoriais depende da versão de Unicorn. Falhas de emulação retornam código 2.
+O script não executa automaticamente o C++ gerado.
+
+## Testes
+
+    python -m unittest discover -s tools/tests -v

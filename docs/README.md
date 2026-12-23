@@ -2,6 +2,8 @@
 
 Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foco inicial no PS4, com expansão planejada para PS5 após validação completa). Todas as especificações técnicas, guias de módulos e metas do projeto estão interligadas a partir daqui.
 
+[Ferramentas de diagnóstico](../tools/README.md) para triagem e validação rápida dos ELF.
+
 ## Documentos Técnicos (`docs/`)
 
 | Documento | Descrição |
@@ -234,6 +236,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 213** — [Info](../metas/213_META_INFO.md) | [Status](../metas/213_META_STATUS.md) *(VSHUFPD YMM — Concluída)*
   * **Meta 214** — [Info](../metas/214_META_INFO.md) | [Status](../metas/214_META_STATUS.md) *(Movimentos YMM — Concluída)*
   * **Meta 215** — [Info](../metas/215_META_INFO.md) | [Status](../metas/215_META_STATUS.md) *(Registro de saída da libc — Concluída)*
+  * **Meta 216** — [Info](../metas/216_META_INFO.md) | [Status](../metas/216_META_STATUS.md) *(Ferramentas de diagnóstico rápido — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

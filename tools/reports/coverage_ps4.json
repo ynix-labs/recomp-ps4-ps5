@@ -1,0 +1,329 @@
+{
+  "schema": 1,
+  "scope": "discovered_lifted_functions",
+  "functions": 903,
+  "instructions": 37959,
+  "unknown": 1851,
+  "unknown_groups": [
+    {
+      "prefix": "0F.0B",
+      "count": 274,
+      "address": 79263
+    },
+    {
+      "prefix": "0B",
+      "count": 271,
+      "address": 79264
+    },
+    {
+      "prefix": "3C",
+      "count": 191,
+      "address": 3911981
+    },
+    {
+      "prefix": "38",
+      "count": 187,
+      "address": 3841197
+    },
+    {
+      "prefix": "28",
+      "count": 105,
+      "address": 3911879
+    },
+    {
+      "prefix": "FF",
+      "count": 104,
+      "address": 3842406
+    },
+    {
+      "prefix": "0F.BE",
+      "count": 68,
+      "address": 8141168
+    },
+    {
+      "prefix": "29",
+      "count": 53,
+      "address": 3842400
+    },
+    {
+      "prefix": "F8",
+      "count": 43,
+      "address": 9101096
+    },
+    {
+      "prefix": "A9",
+      "count": 42,
+      "address": 20478237
+    },
+    {
+      "prefix": "66.64",
+      "count": 39,
+      "address": 7995266
+    },
+    {
+      "prefix": "C7",
+      "count": 37,
+      "address": 8127964
+    },
+    {
+      "prefix": "04",
+      "count": 27,
+      "address": 3837921
+    },
+    {
+      "prefix": "F6",
+      "count": 25,
+      "address": 3837197
+    },
+    {
+      "prefix": "D9",
+      "count": 22,
+      "address": 9101081
+    },
+    {
+      "prefix": "31",
+      "count": 21,
+      "address": 3874836
+    },
+    {
+      "prefix": "18",
+      "count": 18,
+      "address": 3912116
+    },
+    {
+      "prefix": "FA",
+      "count": 18,
+      "address": 8128343
+    },
+    {
+      "prefix": "09",
+      "count": 15,
+      "address": 11457265
+    },
+    {
+      "prefix": "0F.B1",
+      "count": 15,
+      "address": 8143481
+    },
+    {
+      "prefix": "10",
+      "count": 15,
+      "address": 3836731
+    },
+    {
+      "prefix": "60",
+      "count": 15,
+      "address": 3842851
+    },
+    {
+      "prefix": "C6",
+      "count": 14,
+      "address": 19139289
+    },
+    {
+      "prefix": "20",
+      "count": 13,
+      "address": 8128529
+    },
+    {
+      "prefix": "64",
+      "count": 13,
+      "address": 7995269
+    },
+    {
+      "prefix": "68",
+      "count": 13,
+      "address": 3842861
+    },
+    {
+      "prefix": "85",
+      "count": 13,
+      "address": 3842860
+    },
+    {
+      "prefix": "C8",
+      "count": 13,
+      "address": 8141341
+    },
+    {
+      "prefix": "D0",
+      "count": 10,
+      "address": 9102183
+    },
+    {
+      "prefix": "05",
+      "count": 9,
+      "address": 8143278
+    },
+    {
+      "prefix": "F7",
+      "count": 8,
+      "address": 3836724
+    },
+    {
+      "prefix": "0F.AE",
+      "count": 7,
+      "address": 20772755
+    },
+    {
+      "prefix": "6F",
+      "count": 7,
+      "address": 3833389
+    },
+    {
+      "prefix": "A8",
+      "count": 7,
+      "address": 9101428
+    },
+    {
+      "prefix": "AE",
+      "count": 7,
+      "address": 20772756
+    },
+    {
+      "prefix": "C0",
+      "count": 7,
+      "address": 3842411
+    },
+    {
+      "prefix": "D8",
+      "count": 7,
+      "address": 8128530
+    },
+    {
+      "prefix": "E0",
+      "count": 7,
+      "address": 8141779
+    },
+    {
+      "prefix": "0E",
+      "count": 6,
+      "address": 3874839
+    },
+    {
+      "prefix": "17",
+      "count": 6,
+      "address": 3841198
+    },
+    {
+      "prefix": "06",
+      "count": 5,
+      "address": 3874751
+    },
+    {
+      "prefix": "6A",
+      "count": 5,
+      "address": 8143488
+    },
+    {
+      "prefix": "C1",
+      "count": 5,
+      "address": 9101141
+    },
+    {
+      "prefix": "D5",
+      "count": 5,
+      "address": 9102591
+    },
+    {
+      "prefix": "EA",
+      "count": 5,
+      "address": 9101818
+    },
+    {
+      "prefix": "24",
+      "count": 4,
+      "address": 9101612
+    },
+    {
+      "prefix": "25",
+      "count": 4,
+      "address": 7996001
+    },
+    {
+      "prefix": "30",
+      "count": 4,
+      "address": 3874749
+    },
+    {
+      "prefix": "DB",
+      "count": 4,
+      "address": 9102506
+    },
+    {
+      "prefix": "DC",
+      "count": 4,
+      "address": 3912122
+    },
+    {
+      "prefix": "12",
+      "count": 3,
+      "address": 20479340
+    },
+    {
+      "prefix": "14",
+      "count": 3,
+      "address": 3874984
+    },
+    {
+      "prefix": "79",
+      "count": 3,
+      "address": 3833388
+    },
+    {
+      "prefix": "80",
+      "count": 3,
+      "address": 20479339
+    },
+    {
+      "prefix": "9D",
+      "count": 3,
+      "address": 3912105
+    },
+    {
+      "prefix": "D1",
+      "count": 3,
+      "address": 11455477
+    },
+    {
+      "prefix": "EE",
+      "count": 3,
+      "address": 9101643
+    },
+    {
+      "prefix": "FD",
+      "count": 3,
+      "address": 8141780
+    },
+    {
+      "prefix": "03",
+      "count": 2,
+      "address": 3832430
+    },
+    {
+      "prefix": "07",
+      "count": 2,
+      "address": 7996011
+    },
+    {
+      "prefix": "33",
+      "count": 2,
+      "address": 3907382
+    },
+    {
+      "prefix": "88",
+      "count": 2,
+      "address": 9101676
+    },
+    {
+      "prefix": "65",
+      "count": 1,
+      "address": 3907384
+    },
+    {
+      "prefix": "69",
+      "count": 1,
+      "address": 20477254
+    }
+  ]
+}
