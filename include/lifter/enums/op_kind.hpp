@@ -10,6 +10,8 @@ enum class OpKind {
     PushReg,
     PopReg,
     MovRegReg,
+    CmovccRegReg,
+    SetccReg,
     MovzxRegReg,
     MovsxRegReg,
     MovRegImm64,

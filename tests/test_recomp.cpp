@@ -659,6 +659,32 @@ int main() {
         assert(emitted_dynamic.find("return;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..33 PS4 recomp tests passed!\n";
+    // 16. Teste da Meta 35: cmovcc e setcc (branchless code)
+    {
+        const uint8_t cond_code[] = {
+            0x48, 0x0F, 0x44, 0xC3, // cmove rax, rbx
+            0x0F, 0x45, 0xCA,       // cmovne ecx, edx (32-bit)
+            0x0F, 0x94, 0xC0,       // sete al
+            0x0F, 0x9C, 0xC2,       // setl dl
+            0xC3                    // ret
+        };
+        const auto c_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_cmov_setcc", cond_code, sizeof(cond_code), 0x00400000);
+        assert(c_fn.insns.size() == 5);
+        assert(c_fn.insns[0].kind == ps4::lifter::OpKind::CmovccRegReg && c_fn.insns[0].is_64bit);
+        assert(c_fn.insns[0].dst_reg == 0 && c_fn.insns[0].src_reg == 3 && c_fn.insns[0].imm == 4);
+        assert(c_fn.insns[1].kind == ps4::lifter::OpKind::CmovccRegReg && !c_fn.insns[1].is_64bit);
+        assert(c_fn.insns[1].dst_reg == 1 && c_fn.insns[1].src_reg == 2 && c_fn.insns[1].imm == 5);
+        assert(c_fn.insns[2].kind == ps4::lifter::OpKind::SetccReg && c_fn.insns[2].dst_reg == 0 && c_fn.insns[2].imm == 4);
+        assert(c_fn.insns[3].kind == ps4::lifter::OpKind::SetccReg && c_fn.insns[3].dst_reg == 2 && c_fn.insns[3].imm == 12);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(c_fn, {});
+        assert(emitted.find("if (ctx.zf) ctx.regs[0] = ctx.regs[3];") != std::string::npos);
+        assert(emitted.find("if (!ctx.zf) ctx.regs[1] = static_cast<uint32_t>(ctx.regs[2]);") != std::string::npos);
+        assert(emitted.find("ctx.regs[0] = (ctx.regs[0] & ~0xFFULL) | (ctx.zf ? 1ULL : 0ULL);") != std::string::npos);
+        assert(emitted.find("ctx.regs[2] = (ctx.regs[2] & ~0xFFULL) | (ctx.sf ? 1ULL : 0ULL);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..35 PS4 recomp tests passed!\n";
     return 0;
 }

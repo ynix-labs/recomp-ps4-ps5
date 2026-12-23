@@ -32,6 +32,24 @@ bool is_branch(lifter::OpKind kind) {
            kind == OpKind::JbeRel || kind == OpKind::JaRel;
 }
 
+const char* cond_expr(int64_t cc) {
+    switch (cc & 0x0F) {
+        case 0x2: return "ctx.cf";
+        case 0x3: return "!ctx.cf";
+        case 0x4: return "ctx.zf";
+        case 0x5: return "!ctx.zf";
+        case 0x6: return "(ctx.cf || ctx.zf)";
+        case 0x7: return "(!ctx.cf && !ctx.zf)";
+        case 0x8: return "ctx.sf";
+        case 0x9: return "!ctx.sf";
+        case 0xC: return "ctx.sf";
+        case 0xD: return "!ctx.sf";
+        case 0xE: return "(ctx.zf || ctx.sf)";
+        case 0xF: return "(!ctx.zf && !ctx.sf)";
+        default:  return "false";
+    }
+}
+
 } // namespace
 
 std::string CppEmitter::emit_function_cpp(
@@ -236,6 +254,16 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             case OpKind::JaRel:
                 if (local_labels.count(insn.target_addr)) out << "    if (!ctx.cf && !ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::CmovccRegReg:
+                out << "    if (" << cond_expr(insn.imm) << ") ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
+                    << (insn.is_64bit ? "" : "static_cast<uint32_t>(")
+                    << "ctx.regs[" << static_cast<int>(insn.src_reg) << "]"
+                    << (insn.is_64bit ? "" : ")") << ";\n";
+                break;
+            case OpKind::SetccReg:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = (ctx.regs["
+                    << static_cast<int>(insn.dst_reg) << "] & ~0xFFULL) | (" << cond_expr(insn.imm) << " ? 1ULL : 0ULL);\n";
                 break;
             case OpKind::CallRel32:
             case OpKind::CallRipRelMem: {

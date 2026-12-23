@@ -439,6 +439,24 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             return insn;
         }
 
+        // CMOVcc (0x0F 0x40..0x4F) e SETcc (0x0F 0x90..0x9F)
+        if (((op2 >= 0x40 && op2 <= 0x4F) || (op2 >= 0x90 && op2 <= 0x9F)) && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            if ((modrm & 0xC0) == 0xC0) {
+                const bool is_cmov = (op2 >= 0x40 && op2 <= 0x4F);
+                const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+                const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+                insn.kind = is_cmov ? OpKind::CmovccRegReg : OpKind::SetccReg;
+                insn.dst_reg = is_cmov ? reg : rm;
+                insn.src_reg = is_cmov ? rm : 0;
+                insn.imm = op2 & 0x0F;
+                insn.is_64bit = rex_w;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = is_cmov ? "cmovcc" : "setcc";
+                return insn;
+            }
+        }
+
         // MOVZX (0x0F 0xB6/0xB7) e MOVSX (0x0F 0xBE/0xBF)
         if ((op2 == 0xB6 || op2 == 0xB7 || op2 == 0xBE || op2 == 0xBF) && pos < max_len) {
             const uint8_t modrm = code[pos++];
