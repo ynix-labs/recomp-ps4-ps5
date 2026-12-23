@@ -1014,6 +1014,18 @@ void scec_bad_alloc(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = static_cast<uint64_t>(-1ll);
 }
 
+void scec_length_error(CpuContext& ctx, MemorySpace& mem) {
+    std::string detail;
+    if (ctx.rdi() != 0) {
+        try { detail = read_guest_string(mem, ctx.rdi(), 512); }
+        catch (const std::exception&) { detail = "mensagem guest inválida"; }
+    }
+    RuntimeLogger::instance().record_hle_call("std::_Xlength_error");
+    RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                  "Erro de comprimento guest (_Xlength_error): " + detail);
+    ctx.rax() = static_cast<uint64_t>(-1ll);
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }

@@ -1031,6 +1031,19 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 151: _Xlength_error consome texto guest e retorna erro controlado.
+    {
+        ps4::runtime::MemorySpace length_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        length_mem.write_bytes(0x00401000, "vector too long", 16);
+        ctx.rdi() = 0x00401000;
+        ps4::runtime::orbis::scec_length_error(ctx, length_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_length_error(ctx, length_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+    }
+
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.
     {
         ps4::runtime::MemorySpace scan_mem(0x10000, 0x00400000);

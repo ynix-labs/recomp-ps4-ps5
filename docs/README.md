@@ -169,6 +169,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 149** — [Info](../metas/149_META_INFO.md) | [Status](../metas/149_META_STATUS.md) *(Diagnóstico de `std::terminate`)*
   * **Meta 150** — [Info](../metas/150_META_INFO.md) | [Status](../metas/150_META_STATUS.md) *(Diagnóstico de `_Xbad_alloc`)*
   * **Meta 151** — [Info](../metas/151_META_INFO.md) | [Status](../metas/151_META_STATUS.md) *(Diagnóstico de `_Xlength_error`)*
+  * **Meta 152** — [Info](../metas/152_META_INFO.md) | [Status](../metas/152_META_STATUS.md) *(Diagnóstico de refcount de exceção C++)*
 
 ---
 Voltar ao [README principal](../README.md).
