@@ -41,7 +41,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **35** | Instruções Condicionais `cmovcc` e `setcc` x86-64 no Lifter | [35_META_INFO](35_META_INFO.md) | [35_META_STATUS](35_META_STATUS.md) | Concluída (100%) |
 | **36** | Endereçamento SIB `[base + index*scale + disp]` no Lifter | [36_META_INFO](36_META_INFO.md) | [36_META_STATUS](36_META_STATUS.md) | Concluída (100%) |
 | **37** | Sistema de SaveData Orbis OS (`libSceSaveData`) | [37_META_INFO](37_META_INFO.md) | [37_META_STATUS](37_META_STATUS.md) | Concluída (100%) |
-| **38** | Operações Unárias e Extensão de Sinal (`neg`/`not`/`inc`/`dec`/`cdq`/`cqo`) | [38_META_INFO](38_META_INFO.md) | [38_META_STATUS](38_META_STATUS.md) | Pendente |
+| **38** | Operações Unárias e Extensão de Sinal (`neg`/`not`/`inc`/`dec`/`cdq`/`cqo`) | [38_META_INFO](38_META_INFO.md) | [38_META_STATUS](38_META_STATUS.md) | Concluída (100%) |
+| **39** | Divisão Inteira x86-64 (`div` / `idiv`) no Lifter | [39_META_INFO](39_META_INFO.md) | [39_META_STATUS](39_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

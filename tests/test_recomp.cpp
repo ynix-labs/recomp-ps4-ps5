@@ -712,6 +712,36 @@ int main() {
         assert(emitted.find("ctx.regs[2] = ctx.regs[0] + ctx.regs[3] * 2ULL + static_cast<int64_t>(4LL);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..36 PS4 recomp tests passed!\n";
+    // 18. Teste da Meta 38: neg, not, inc, dec, cdq, cqo
+    {
+        const uint8_t unary_code[] = {
+            0x48, 0xF7, 0xD8, // neg rax
+            0xF7, 0xD1,       // not ecx
+            0x48, 0xFF, 0xC2, // inc rdx
+            0xFF, 0xCB,       // dec ebx
+            0x99,             // cdq
+            0x48, 0x99,       // cqo
+            0xC3              // ret
+        };
+        const auto u_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_unary_ops", unary_code, sizeof(unary_code), 0x00400000);
+        assert(u_fn.insns.size() == 7);
+        assert(u_fn.insns[0].kind == ps4::lifter::OpKind::NegReg && u_fn.insns[0].is_64bit && u_fn.insns[0].dst_reg == 0);
+        assert(u_fn.insns[1].kind == ps4::lifter::OpKind::NotReg && !u_fn.insns[1].is_64bit && u_fn.insns[1].dst_reg == 1);
+        assert(u_fn.insns[2].kind == ps4::lifter::OpKind::IncReg && u_fn.insns[2].is_64bit && u_fn.insns[2].dst_reg == 2);
+        assert(u_fn.insns[3].kind == ps4::lifter::OpKind::DecReg && !u_fn.insns[3].is_64bit && u_fn.insns[3].dst_reg == 3);
+        assert(u_fn.insns[4].kind == ps4::lifter::OpKind::CdqCqo && !u_fn.insns[4].is_64bit);
+        assert(u_fn.insns[5].kind == ps4::lifter::OpKind::CdqCqo && u_fn.insns[5].is_64bit);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(u_fn, {});
+        assert(emitted.find("-static_cast<int64_t>(ctx.regs[0])") != std::string::npos);
+        assert(emitted.find("~static_cast<uint32_t>(ctx.regs[1])") != std::string::npos);
+        assert(emitted.find("ctx.regs[2] = ctx.regs[2] + 1;") != std::string::npos);
+        assert(emitted.find("static_cast<uint32_t>(ctx.regs[3]) - 1") != std::string::npos);
+        assert(emitted.find("0xFFFFFFFFULL : 0ULL;") != std::string::npos);
+        assert(emitted.find("~0ULL : 0ULL;") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..38 PS4 recomp tests passed!\n";
     return 0;
 }

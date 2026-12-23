@@ -98,6 +98,13 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         insn.raw_mnemonic = "int3";
         return insn;
     }
+    if (op == 0x99) {
+        insn.kind = OpKind::CdqCqo;
+        insn.is_64bit = rex_w;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = rex_w ? "cqo" : "cdq";
+        return insn;
+    }
     if (pfx_f3 && (op == 0xA4 || op == 0xA5 || op == 0xAA || op == 0xAB)) {
         const bool is_movs = (op == 0xA4 || op == 0xA5);
         const bool is_byte = (op == 0xA4 || op == 0xAA);
@@ -305,6 +312,14 @@ after_lea:
         if ((modrm & 0xC0) == 0xC0) {
             const uint8_t subop = (modrm >> 3) & 7;
             const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            if (subop == 0 || subop == 1) {
+                insn.kind = (subop == 0) ? OpKind::IncReg : OpKind::DecReg;
+                insn.dst_reg = rm;
+                insn.is_64bit = rex_w;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = std::string(subop == 0 ? "inc " : "dec ") + reg_name(rm);
+                return insn;
+            }
             if (subop == 2) {
                 insn.kind = OpKind::CallReg;
                 insn.dst_reg = rm;
@@ -320,6 +335,22 @@ after_lea:
                 return insn;
             }
         }
+    }
+
+    // Group 3: 0xF7 /2 (not r) e /3 (neg r)
+    if (op == 0xF7 && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        const uint8_t subop = (modrm >> 3) & 7;
+        if ((modrm & 0xC0) == 0xC0 && (subop == 2 || subop == 3)) {
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            insn.kind = (subop == 2) ? OpKind::NotReg : OpKind::NegReg;
+            insn.dst_reg = rm;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = std::string(subop == 2 ? "not " : "neg ") + reg_name(rm);
+            return insn;
+        }
+        pos--;
     }
 
     // ModRM register-to-register ALU/TEST (0x01, 0x09, 0x21, 0x29, 0x31, 0x39, 0x85)

@@ -213,6 +213,47 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] ^= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
                 out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
                 break;
+            case OpKind::NotReg:
+                if (insn.is_64bit) {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ~ctx.regs[" << static_cast<int>(insn.dst_reg) << "];\n";
+                } else {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint32_t>(~static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]));\n";
+                }
+                break;
+            case OpKind::NegReg:
+                if (insn.is_64bit) {
+                    out << "    ctx.cf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] != 0);\n";
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint64_t>(-static_cast<int64_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]));\n";
+                    out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
+                    out << "    ctx.sf = (static_cast<int64_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) < 0);\n";
+                } else {
+                    out << "    ctx.cf = (static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) != 0);\n";
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint32_t>(-static_cast<int32_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]));\n";
+                    out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
+                    out << "    ctx.sf = (static_cast<int32_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) < 0);\n";
+                }
+                break;
+            case OpKind::IncReg:
+            case OpKind::DecReg: {
+                const char* op_str = (insn.kind == OpKind::IncReg) ? "+ 1" : "- 1";
+                if (insn.is_64bit) {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.regs[" << static_cast<int>(insn.dst_reg) << "] " << op_str << ";\n";
+                    out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
+                    out << "    ctx.sf = (static_cast<int64_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) < 0);\n";
+                } else {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint32_t>(static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) " << op_str << ");\n";
+                    out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
+                    out << "    ctx.sf = (static_cast<int32_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) < 0);\n";
+                }
+                break;
+            }
+            case OpKind::CdqCqo:
+                if (insn.is_64bit) {
+                    out << "    ctx.rdx() = (static_cast<int64_t>(ctx.rax()) < 0) ? ~0ULL : 0ULL;\n";
+                } else {
+                    out << "    ctx.rdx() = (static_cast<int32_t>(ctx.rax()) < 0) ? 0xFFFFFFFFULL : 0ULL;\n";
+                }
+                break;
             case OpKind::CmpRegImm32:
                 out << "    {\n";
                 out << "        const uint64_t lhs = " << (insn.is_64bit ? "ctx.regs[" : "static_cast<uint32_t>(ctx.regs[")
