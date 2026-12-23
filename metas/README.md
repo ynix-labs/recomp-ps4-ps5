@@ -159,7 +159,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **153** | Decremento de refcount de exceção C++ | [153_META_INFO](153_META_INFO.md) | [153_META_STATUS](153_META_STATUS.md) | Concluída (100%) |
 | **154** | Diagnóstico C++ out of range | [154_META_INFO](154_META_INFO.md) | [154_META_STATUS](154_META_STATUS.md) | Concluída (100%) |
 | **155** | Conversão C++ unsigned `_Stoul` | [155_META_INFO](155_META_INFO.md) | [155_META_STATUS](155_META_STATUS.md) | Concluída (100%) |
-| **156** | Diagnóstico guest `abort` | [156_META_INFO](156_META_INFO.md) | [156_META_STATUS](156_META_STATUS.md) | Em Andamento |
+| **156** | Diagnóstico guest `abort` | [156_META_INFO](156_META_INFO.md) | [156_META_STATUS](156_META_STATUS.md) | Concluída (100%) |
+| **157** | Diagnóstico `std::bad_function_call` | [157_META_INFO](157_META_INFO.md) | [157_META_STATUS](157_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

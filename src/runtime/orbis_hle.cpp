@@ -1112,6 +1112,13 @@ void scec_stoul(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = static_cast<uint64_t>(value);
 }
 
+void scec_abort(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("abort");
+    RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                  "abort() solicitado pelo código guest; execução guest deve falhar");
+    ctx.rax() = static_cast<uint64_t>(-1ll);
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }

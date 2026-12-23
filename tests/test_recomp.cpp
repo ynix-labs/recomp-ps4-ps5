@@ -2051,6 +2051,7 @@ int main() {
         assert(resolver.resolve_nid("MQFPAqQPt1s")->hle_stub_name == "ps4::runtime::orbis::scec_decrement_exception_refcount");
         assert(resolver.resolve_nid("ozMAr28BwSY")->hle_stub_name == "ps4::runtime::orbis::scec_out_of_range");
         assert(resolver.resolve_nid("zlfEH8FmyUA")->hle_stub_name == "ps4::runtime::orbis::scec_stoul");
+        assert(resolver.resolve_nid("L1SBTkC+Cvw")->hle_stub_name == "ps4::runtime::orbis::scec_abort");
         assert(resolver.resolve_nid("s+LfDF7LKxM")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("0AgCOypbQ90")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("lku-VgKK0RE")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");

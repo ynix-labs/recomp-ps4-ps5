@@ -107,6 +107,7 @@ void scec_increment_exception_refcount(CpuContext& ctx, MemorySpace& mem);
 void scec_decrement_exception_refcount(CpuContext& ctx, MemorySpace& mem);
 void scec_out_of_range(CpuContext& ctx, MemorySpace& mem);
 void scec_stoul(CpuContext& ctx, MemorySpace& mem);
+void scec_abort(CpuContext& ctx, MemorySpace& mem);
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& mem);
 void scec_sscanf(CpuContext& ctx, MemorySpace& mem);
 void scec_fabs(CpuContext& ctx, MemorySpace& mem);
