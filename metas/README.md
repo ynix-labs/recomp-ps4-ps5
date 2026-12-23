@@ -179,6 +179,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **185** | HLE `strcat` compartilhado PS4/PS5 | [185_META_INFO](185_META_INFO.md) | [185_META_STATUS](185_META_STATUS.md) | Concluída — PS4 e PS5 |
 | **186** | `sceKernelPread` no VFS PS4/PS5 | [186_META_INFO](186_META_INFO.md) | [186_META_STATUS](186_META_STATUS.md) | Concluída — PS4 e PS5 |
 | **187** | HLE `strncat` compartilhado PS4/PS5 | [187_META_INFO](187_META_INFO.md) | [187_META_STATUS](187_META_STATUS.md) | Concluída — PS4 e PS5 |
+| **188** | HLE `setenv` PS4/PS5 | [188_META_INFO](188_META_INFO.md) | [188_META_STATUS](188_META_STATUS.md) | Concluída — PS4 e PS5 |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

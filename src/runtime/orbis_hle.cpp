@@ -1545,6 +1545,30 @@ void scec_strncat(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = dst;
 }
 
+void scec_setenv(CpuContext& ctx, MemorySpace& mem) {
+    try {
+        const std::string name = read_guest_string(mem, ctx.rdi(), 4096);
+        const std::string value = read_guest_string(mem, ctx.rsi(), 1u << 20);
+        if (name.empty() || name.find('=') != std::string::npos) {
+            ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(-1));
+            return;
+        }
+        const int overwrite = ctx.rdx() != 0;
+#ifdef _WIN32
+        if (!overwrite && std::getenv(name.c_str()) != nullptr) {
+            ctx.rax() = 0;
+            return;
+        }
+        const int result = _putenv_s(name.c_str(), value.c_str());
+#else
+        const int result = ::setenv(name.c_str(), value.c_str(), overwrite);
+#endif
+        ctx.rax() = result == 0 ? 0 : static_cast<uint64_t>(static_cast<int64_t>(-1));
+    } catch (...) {
+        ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(-1));
+    }
+}
+
 void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t guard = ctx.rdi();
     uint8_t initialized = 0;
