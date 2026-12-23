@@ -1150,6 +1150,24 @@ int main() {
         assert(emitted.find("const int64_t val = static_cast<int64_t>(-1LL); mem.write_bytes(ctx.regs[4] + static_cast<int64_t>(16LL), &val, 8);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..61 PS4 recomp tests passed!\n";
+    // 36. Teste da Meta 62: push [base+disp] e pop [base+disp]
+    {
+        const uint8_t stackmem_code[] = {
+            0xFF, 0x77, 0x08,       // push qword ptr [rdi + 8]
+            0x8F, 0x44, 0x24, 0x10, // pop qword ptr [rsp + 0x10]
+            0xC3                    // ret
+        };
+        const auto stm_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_push_pop_mem", stackmem_code, sizeof(stackmem_code), 0x00400000);
+        assert(stm_fn.insns.size() == 3);
+        assert(stm_fn.insns[0].kind == ps4::lifter::OpKind::PushMem && stm_fn.insns[0].dst_reg == 7 && stm_fn.insns[0].mem_disp == 8);
+        assert(stm_fn.insns[1].kind == ps4::lifter::OpKind::PopMem && stm_fn.insns[1].dst_reg == 4 && stm_fn.insns[1].mem_disp == 16);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(stm_fn, {});
+        assert(emitted.find("mem.push64(ctx, mem.read64(ctx.regs[7] + static_cast<int64_t>(8LL)));") != std::string::npos);
+        assert(emitted.find("mem.write64(ctx.regs[4] + static_cast<int64_t>(16LL), mem.pop64(ctx));") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..62 PS4 recomp tests passed!\n";
     return 0;
 }

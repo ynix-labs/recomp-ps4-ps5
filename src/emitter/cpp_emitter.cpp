@@ -102,6 +102,14 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::PopReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.pop64(ctx);\n";
                 break;
+            case OpKind::PushMem:
+                out << "    mem.push64(ctx, mem.read64(ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] + static_cast<int64_t>(" << insn.mem_disp << "LL)));\n";
+                break;
+            case OpKind::PopMem:
+                out << "    mem.write64(ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), mem.pop64(ctx));\n";
+                break;
             case OpKind::MovRegReg:
                 if (insn.is_64bit) {
                     out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";

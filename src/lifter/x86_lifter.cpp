@@ -363,10 +363,14 @@ after_lea:
         }
     }
 
-    // Group 5: 0xFF /2 (call r64 / call [rip+disp32]), /4 (jmp r64 / jmp [rip+disp32])
-    if (op == 0xFF && pos < max_len) {
+    // Group 5: 0xFF /2 (call r64 / call [rip+disp32]), /4 (jmp r64 / jmp [rip+disp32]), /6 (push [mem]) e 0x8F /0 (pop [mem])
+    if ((op == 0xFF || op == 0x8F) && pos < max_len) {
         const uint8_t modrm = code[pos++];
-        if ((modrm == 0x15 || modrm == 0x25) && pos + 4 <= max_len) {
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t subop = (modrm >> 3) & 7;
+        const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+
+        if (op == 0xFF && (modrm == 0x15 || modrm == 0x25) && pos + 4 <= max_len) {
             const bool is_call = (modrm == 0x15);
             const int32_t disp = read_i32(code + pos);
             pos += 4;
@@ -376,9 +380,30 @@ after_lea:
             insn.raw_mnemonic = is_call ? "call [rip+disp32]" : "jmp [rip+disp32]";
             return insn;
         }
-        if ((modrm & 0xC0) == 0xC0) {
-            const uint8_t subop = (modrm >> 3) & 7;
-            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if (mod != 3 && !(mod == 0 && (rm & 7) == 5) &&
+            ((op == 0xFF && subop == 6) || (op == 0x8F && subop == 0))) {
+            uint8_t base_reg = rm;
+            if ((rm & 7) == 4) {
+                if (pos >= max_len) return insn;
+                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
+            }
+            int64_t disp = 0;
+            if (mod == 1) {
+                if (pos + 1 > max_len) return insn;
+                disp = static_cast<int8_t>(code[pos++]);
+            } else if (mod == 2) {
+                if (pos + 4 > max_len) return insn;
+                disp = read_i32(code + pos);
+                pos += 4;
+            }
+            insn.kind = (op == 0xFF) ? OpKind::PushMem : OpKind::PopMem;
+            insn.dst_reg = base_reg;
+            insn.mem_disp = disp;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = (op == 0xFF) ? "push" : "pop";
+            return insn;
+        }
+        if (op == 0xFF && mod == 3) {
             if (subop == 0 || subop == 1) {
                 insn.kind = (subop == 0) ? OpKind::IncReg : OpKind::DecReg;
                 insn.dst_reg = rm;

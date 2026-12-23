@@ -9,6 +9,8 @@ enum class OpKind {
     Ret,
     PushReg,
     PopReg,
+    PushMem,
+    PopMem,
     MovRegReg,
     XchgRegReg,
     CmpxchgRegReg,
