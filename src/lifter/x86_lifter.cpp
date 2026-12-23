@@ -1545,8 +1545,7 @@ after_lea:
     }
 
     // Short jumps (rel8)
-    if ((op == 0xEB || op == 0x72 || op == 0x73 || op == 0x74 || op == 0x75 ||
-         op == 0x76 || op == 0x77 || op == 0x7C || op == 0x7D || op == 0x7E || op == 0x7F) &&
+    if ((op == 0xEB || (op >= 0x70 && op <= 0x7F)) &&
         pos + 1 <= max_len) {
         const int8_t rel = static_cast<int8_t>(code[pos++]);
         insn.length = static_cast<uint8_t>(pos);
@@ -1563,6 +1562,14 @@ after_lea:
             case 0x7D: insn.kind = OpKind::JgeRel; insn.raw_mnemonic = "jge"; break;
             case 0x7E: insn.kind = OpKind::JleRel; insn.raw_mnemonic = "jle"; break;
             case 0x7F: insn.kind = OpKind::JgRel;  insn.raw_mnemonic = "jg";  break;
+            default: {
+                static const char* names[16] = {"jo", "jno", "jb", "jae", "je", "jne", "jbe", "ja",
+                                                 "js", "jns", "jp", "jnp", "jl", "jge", "jle", "jg"};
+                insn.kind = OpKind::JccRel;
+                insn.imm = op & 0x0F;
+                insn.raw_mnemonic = names[op & 0x0F];
+                break;
+            }
         }
         return insn;
     }

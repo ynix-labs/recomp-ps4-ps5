@@ -903,6 +903,21 @@ int main() {
         assert((three_byte_rep.unknown_0f38_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x04, 1)));
     }
 
+    // Meta 222: Jcc rel8, incluindo deslocamentos negativos.
+    {
+        for (unsigned op = 0x70; op <= 0x7F; ++op) {
+            const uint8_t bytes[] = {static_cast<uint8_t>(op), 0xFC};
+            const auto insn = ps4::lifter::X86Lifter::decode_one(bytes, sizeof(bytes), 0x400000);
+            assert(insn.kind != ps4::lifter::OpKind::Unknown);
+            assert(insn.length == 2 && insn.target_addr == 0x3FFFFE);
+            if (insn.kind == ps4::lifter::OpKind::JccRel) assert(insn.imm == (op & 15));
+        }
+        const uint8_t bytes[] = {0x79, 0x02, 0xC3, 0x90, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("jns", bytes, sizeof(bytes), 0x1000);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("if (!ctx.sf) goto loc_1004;") != std::string::npos);
+    }
+
     // Meta 100: família completa de Jcc rel32 (0F 80–8F).
     {
         for (uint8_t op2 = 0x80; op2 <= 0x8F; ++op2) {
