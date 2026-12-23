@@ -1,10 +1,10 @@
 # Status — Meta 68
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Adicionar variantes em `OpKind`.
-- [ ] Decodificar `0x81`/`0x83` em memória e `0xF7 /0` no `X86Lifter`.
-- [ ] Emitir `AluMemImm`, `TestRegImm` e `TestMemImm` no `CppEmitter`.
-- [ ] Adicionar testes no `test_recomp.cpp` e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Adicionar variantes em `OpKind`.
+- [x] Decodificar `0x81`/`0x83` em memória e `0xF7 /0` no `X86Lifter`.
+- [x] Emitir `AluMemImm`, `TestRegImm` e `TestMemImm` no `CppEmitter`.
+- [x] Adicionar testes no `test_recomp.cpp` e validar via `ctest` (5/5 suítes aprovadas).
+- [x] Atualizar documentação em `docs/`.
