@@ -64,6 +64,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 45** — [Info](../metas/45_META_INFO.md) | [Status](../metas/45_META_STATUS.md) *(Backend de Áudio Nativo `AudioOutDevice` no `orbis_runtime`)*
   * **Meta 46** — [Info](../metas/46_META_INFO.md) | [Status](../metas/46_META_STATUS.md) *(Entrada de Controle Nativa `PadDevice` + Teclado Win32)*
   * **Meta 47** — [Info](../metas/47_META_INFO.md) | [Status](../metas/47_META_STATUS.md) *(Instruções de Bit Scan x86-64 `bsf` / `bsr` / `bt` no Lifter)*
+  * **Meta 48** — [Info](../metas/48_META_INFO.md) | [Status](../metas/48_META_STATUS.md) *(`bswap` e Contagem de Bits `popcnt` / `lzcnt` / `tzcnt`)*
 
 ---
 Voltar ao [README principal](../README.md).

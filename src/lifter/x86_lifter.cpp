@@ -556,6 +556,29 @@ after_lea:
             }
         }
 
+        // Bit scan & bit test: BSF (0x0F 0xBC), BSR (0x0F 0xBD), BT (0x0F 0xA3)
+        if ((op2 == 0xBC || op2 == 0xBD || op2 == 0xA3) && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            if ((modrm & 0xC0) == 0xC0) {
+                const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+                const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+                insn.is_64bit = rex_w;
+                insn.length = static_cast<uint8_t>(pos);
+                if (op2 == 0xA3) {
+                    insn.kind = OpKind::BtRegReg;
+                    insn.dst_reg = rm;
+                    insn.src_reg = reg;
+                    insn.raw_mnemonic = "bt";
+                } else {
+                    insn.kind = (op2 == 0xBC) ? OpKind::BsfRegReg : OpKind::BsrRegReg;
+                    insn.dst_reg = reg;
+                    insn.src_reg = rm;
+                    insn.raw_mnemonic = (op2 == 0xBC) ? "bsf" : "bsr";
+                }
+                return insn;
+            }
+        }
+
         // SSE/SSE2 register-to-register instructions
         if ((op2 == 0x10 || op2 == 0x28 || op2 == 0x2A || op2 == 0x2C ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5C ||

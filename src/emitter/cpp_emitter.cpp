@@ -283,6 +283,26 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::BsfRegReg:
+            case OpKind::BsrRegReg: {
+                const bool is_bsf = (insn.kind == OpKind::BsfRegReg);
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const int bits = insn.is_64bit ? 64 : 32;
+                out << "    {\n";
+                out << "        const " << utype << " val = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                out << "        ctx.zf = (val == 0);\n";
+                if (is_bsf) {
+                    out << "        if (val != 0) ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint64_t>(std::countr_zero(val));\n";
+                } else {
+                    out << "        if (val != 0) ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint64_t>(" << (bits - 1) << " - std::countl_zero(val));\n";
+                }
+                out << "    }\n";
+                break;
+            }
+            case OpKind::BtRegReg:
+                out << "    ctx.cf = ((ctx.regs[" << static_cast<int>(insn.dst_reg) << "] >> (ctx.regs["
+                    << static_cast<int>(insn.src_reg) << "] & " << (insn.is_64bit ? "63ULL" : "31ULL") << ")) & 1ULL) != 0;\n";
+                break;
             case OpKind::CmpRegImm32:
                 out << "    {\n";
                 out << "        const uint64_t lhs = " << (insn.is_64bit ? "ctx.regs[" : "static_cast<uint32_t>(ctx.regs[")
@@ -532,6 +552,7 @@ void CppEmitter::emit_project(
     cpp << "#include \"runtime/orbis_hle.hpp\"\n";
     cpp << "#include \"runtime/sync_manager.hpp\"\n";
     cpp << "#include \"runtime/vfs_device.hpp\"\n";
+    cpp << "#include <bit>\n";
     cpp << "#include <filesystem>\n";
     cpp << "#include <iostream>\n\n";
 
