@@ -1015,6 +1015,14 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
+    // Meta 149: std::terminate registra erro e retorna controle de forma segura ao host.
+    {
+        ps4::runtime::MemorySpace terminate_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::orbis::scec_terminate(ctx, terminate_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+    }
+
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.
     {
         ps4::runtime::MemorySpace scan_mem(0x10000, 0x00400000);

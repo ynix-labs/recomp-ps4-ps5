@@ -1000,6 +1000,13 @@ void scec_rethrow_primary_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = 0;
 }
 
+void scec_terminate(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("std::terminate");
+    RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                  "Término anormal solicitado pelo código guest (std::terminate)");
+    ctx.rax() = static_cast<uint64_t>(-1ll);
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }

@@ -100,6 +100,7 @@ void scec_time(CpuContext& ctx, MemorySpace& mem);
 void scec_gmtime(CpuContext& ctx, MemorySpace& mem);
 void scec_pure_virtual(CpuContext& ctx, MemorySpace& mem);
 void scec_rethrow_primary_exception(CpuContext& ctx, MemorySpace& mem);
+void scec_terminate(CpuContext& ctx, MemorySpace& mem);
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& mem);
 void scec_sscanf(CpuContext& ctx, MemorySpace& mem);
 void scec_fabs(CpuContext& ctx, MemorySpace& mem);

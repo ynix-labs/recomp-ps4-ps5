@@ -165,6 +165,9 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 145** — [Info](../metas/145_META_INFO.md) | [Status](../metas/145_META_STATUS.md) *(HLE `gmtime` — Concluída)*
   * **Meta 146** — [Info](../metas/146_META_INFO.md) | [Status](../metas/146_META_STATUS.md) *(HLE C++ `operator delete` alinhado)*
   * **Meta 147** — [Info](../metas/147_META_INFO.md) | [Status](../metas/147_META_STATUS.md) *(Diagnóstico de __cxa_pure_virtual)*
+  * **Meta 148** — [Info](../metas/148_META_INFO.md) | [Status](../metas/148_META_STATUS.md) *(Diagnóstico de `__cxa_rethrow_primary_exception` — Concluída)*
+  * **Meta 149** — [Info](../metas/149_META_INFO.md) | [Status](../metas/149_META_STATUS.md) *(Diagnóstico de `std::terminate`)*
+  * **Meta 150** — [Info](../metas/150_META_INFO.md) | [Status](../metas/150_META_STATUS.md) *(Diagnóstico de `_Xbad_alloc`)*
 
 ---
 Voltar ao [README principal](../README.md).
