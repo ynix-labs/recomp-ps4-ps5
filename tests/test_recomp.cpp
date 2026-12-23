@@ -2045,6 +2045,7 @@ int main() {
         assert(resolver.resolve_nid("zr094EQ39Ww")->hle_stub_name == "ps4::runtime::orbis::scec_pure_virtual");
         assert(resolver.resolve_nid("qKQiNX91IGo")->hle_stub_name == "ps4::runtime::orbis::scec_rethrow_primary_exception");
         assert(resolver.resolve_nid("qYhnoevd9bI")->hle_stub_name == "ps4::runtime::orbis::scec_terminate");
+        assert(resolver.resolve_nid("eT2UsmTewbU")->hle_stub_name == "ps4::runtime::orbis::scec_bad_alloc");
         assert(resolver.resolve_nid("s+LfDF7LKxM")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("0AgCOypbQ90")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("lku-VgKK0RE")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
