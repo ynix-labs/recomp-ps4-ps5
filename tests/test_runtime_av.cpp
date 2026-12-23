@@ -4,6 +4,7 @@
 #include "runtime/heap_allocator.hpp"
 #include "runtime/spirv_emitter.hpp"
 #include "runtime/logger.hpp"
+#include "runtime/module_manager.hpp"
 #include "runtime/orbis_hle.hpp"
 #include "runtime/sync_manager.hpp"
 #include "runtime/vfs_device.hpp"
@@ -457,6 +458,53 @@ int main() {
         fs::remove_all(tmp_dir);
     }
 
-    std::cout << "All Meta 04..31 Runtime tests passed!\n";
+    // Meta 32: Módulos PRX/SPRX (sceKernelLoadStartModule / Dlsym / StopUnloadModule)
+    {
+        auto& mgr = ps4::runtime::ModuleManager::instance();
+        mgr.reset_for_tests();
+
+        ps4::runtime::MemorySpace mod_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+
+        mod_mem.write_bytes(0x00401000, "/app0/sce_module/libSceFios2.prx", 33);
+        mod_mem.write_bytes(0x00401100, "sceFiosInitialize", 18);
+
+        ctx.rdi() = 0x00401000;
+        ctx.regs[9] = 0x00402000; // res_out
+        ps4::runtime::orbis::sceKernelLoadStartModule(ctx, mod_mem);
+        const int32_t h1 = static_cast<int32_t>(ctx.rax());
+        assert(h1 >= 1);
+        assert(mgr.is_loaded(h1));
+
+        // Carregar o mesmo módulo retorna o mesmo handle
+        ps4::runtime::orbis::sceKernelLoadStartModule(ctx, mod_mem);
+        assert(static_cast<int32_t>(ctx.rax()) == h1);
+
+        // Registra símbolo e resolve via sceKernelDlsym
+        mgr.register_symbol(h1, "sceFiosInitialize", 0x00801234ULL);
+        ctx.rdi() = static_cast<uint64_t>(h1);
+        ctx.rsi() = 0x00401100;
+        ctx.rdx() = 0x00402100;
+        ps4::runtime::orbis::sceKernelDlsym(ctx, mod_mem);
+        assert(ctx.rax() == 0);
+        assert(mod_mem.read64(0x00402100) == 0x00801234ULL);
+
+        // Descarrega módulo e verifica erro em Dlsym após unload
+        ctx.rdi() = static_cast<uint64_t>(h1);
+        ctx.regs[9] = 0x00402000;
+        ps4::runtime::orbis::sceKernelStopUnloadModule(ctx, mod_mem);
+        assert(ctx.rax() == 0);
+        assert(!mgr.is_loaded(h1));
+
+        ctx.rdi() = static_cast<uint64_t>(h1);
+        ctx.rsi() = 0x00401100;
+        ctx.rdx() = 0x00402100;
+        ps4::runtime::orbis::sceKernelDlsym(ctx, mod_mem);
+        assert(static_cast<int64_t>(ctx.rax()) < 0);
+
+        mgr.reset_for_tests();
+    }
+
+    std::cout << "All Meta 04..32 Runtime tests passed!\n";
     return 0;
 }

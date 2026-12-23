@@ -44,6 +44,7 @@ add_library(orbis_runtime STATIC
     src/runtime/logger.cpp
     src/runtime/sync_manager.cpp
     src/runtime/vfs_device.cpp
+    src/runtime/module_manager.cpp
     src/runtime/orbis_hle.cpp
 )
 target_include_directories(orbis_runtime PUBLIC

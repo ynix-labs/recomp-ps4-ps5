@@ -2,6 +2,7 @@
 #include "runtime/gpu_backend.hpp"
 #include "runtime/heap_allocator.hpp"
 #include "runtime/logger.hpp"
+#include "runtime/module_manager.hpp"
 #include "runtime/sync_manager.hpp"
 #include "runtime/vfs_device.hpp"
 
@@ -182,6 +183,44 @@ void sceKernelFstat(CpuContext& ctx, MemorySpace& mem) {
         return;
     }
     write_orbis_stat(mem, sb_ptr, sz);
+    ctx.rax() = 0;
+}
+
+void sceKernelLoadStartModule(CpuContext& ctx, MemorySpace& mem) {
+    // System V AMD64 ABI: rdi=path, rsi=args, rdx=argp, rcx=flags, r8=opts, r9=resOut
+    const std::string path = read_cstr_from_mem(mem, ctx.rdi());
+    const uint64_t res_out_ptr = ctx.regs[9];
+    const int32_t handle = ModuleManager::instance().load_module(path);
+    if (res_out_ptr != 0) {
+        const uint32_t zero = 0;
+        mem.write_bytes(res_out_ptr, &zero, sizeof(zero));
+    }
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(handle));
+}
+
+void sceKernelStopUnloadModule(CpuContext& ctx, MemorySpace& mem) {
+    const int32_t handle = static_cast<int32_t>(ctx.rdi());
+    const uint64_t res_out_ptr = ctx.regs[9];
+    const int32_t status = ModuleManager::instance().unload_module(handle);
+    if (res_out_ptr != 0) {
+        const uint32_t zero = 0;
+        mem.write_bytes(res_out_ptr, &zero, sizeof(zero));
+    }
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(status));
+}
+
+void sceKernelDlsym(CpuContext& ctx, MemorySpace& mem) {
+    const int32_t handle = static_cast<int32_t>(ctx.rdi());
+    const std::string sym = read_cstr_from_mem(mem, ctx.rsi());
+    const uint64_t addr_out_ptr = ctx.rdx();
+    uint64_t addr = 0;
+    if (!ModuleManager::instance().resolve_symbol(handle, sym, addr)) {
+        ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(-2));
+        return;
+    }
+    if (addr_out_ptr != 0) {
+        mem.write64(addr_out_ptr, addr);
+    }
     ctx.rax() = 0;
 }
 
