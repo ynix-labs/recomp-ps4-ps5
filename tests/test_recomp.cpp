@@ -16,6 +16,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <limits>
 #include <sstream>
 #include <tuple>
 #include <vector>
@@ -167,6 +168,11 @@ int main() {
         assert(resolver.resolve_nid(nid, ps4::loader::SdkProfile::OrbisPS4).has_value());
         assert(resolver.resolve_nid(nid, ps4::loader::SdkProfile::ProsperoPS5).has_value());
     }
+    const auto isfinitef_nid = resolver.resolve_nid("Q8pvJimUWis");
+    assert(isfinitef_nid.has_value() && isfinitef_nid->symbol_name == "__isfinitef");
+    assert(isfinitef_nid->hle_stub_name == "ps4::runtime::orbis::scec_isfinitef");
+    assert(resolver.resolve_nid("Q8pvJimUWis", ps4::loader::SdkProfile::OrbisPS4).has_value());
+    assert(resolver.resolve_nid("Q8pvJimUWis", ps4::loader::SdkProfile::ProsperoPS5).has_value());
     const auto mutex_trylock = resolver.resolve_nid("K-jXhbt2gn4", ps4::loader::SdkProfile::OrbisPS4);
     assert(mutex_trylock.has_value() && mutex_trylock->symbol_name == "pthread_mutex_trylock");
     assert(mutex_trylock->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexTrylock");
@@ -288,6 +294,15 @@ int main() {
     mem.read_bytes(0x00400810, &sinef, sizeof(sinef));
     mem.read_bytes(0x00400814, &cosinef, sizeof(cosinef));
     assert(std::abs(sinef - 0.5f) < 1e-6f && std::abs(cosinef - 0.8660254f) < 1e-6f);
+    ctx.xmm[0].f32[0] = 12.0f;
+    ps4::runtime::orbis::scec_isfinitef(ctx, mem);
+    assert(ctx.rax() == 1);
+    ctx.xmm[0].f32[0] = std::numeric_limits<float>::infinity();
+    ps4::runtime::orbis::scec_isfinitef(ctx, mem);
+    assert(ctx.rax() == 0);
+    ctx.xmm[0].f32[0] = std::numeric_limits<float>::quiet_NaN();
+    ps4::runtime::orbis::scec_isfinitef(ctx, mem);
+    assert(ctx.rax() == 0);
     char bounded[15]{};
     mem.read_bytes(0x00400390, bounded, sizeof(bounded));
     assert(std::string(bounded) == "hello worldabc");

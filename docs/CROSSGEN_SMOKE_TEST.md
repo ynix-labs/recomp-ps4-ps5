@@ -41,7 +41,7 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
    - Validar o offset/layout de `dinodeS32` e `XTS` para destravar `eboot.bin` direto de `.pkg` de PS4.
 4. **Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)** *(Meta 84)*.
 
-## 5. Estado atual após a Meta 189
-- **PS5 (`PPSA21703/eboot.bin`)**: 96,5671% de cobertura (420.290/435.231) e 180/664 NIDs resolvidos; `VampireSurvivorsPS5.exe` compila.
-- **PS4 (`CUSA47783`)**: 97,9266% (614/627) e 173/830 NIDs resolvidos; `VampireSurvivorsPS4.exe` compila. PS4 mantém cobertura de instruções superior; PS5 tem 7 NIDs resolvidos a mais.
+## 5. Estado atual após a Meta 190
+- **PS5 (`PPSA21703/eboot.bin`)**: 96,5671% de cobertura (420.290/435.231) e 181/664 NIDs resolvidos; `VampireSurvivorsPS5.exe` compila.
+- **PS4 (`CUSA47783`)**: 97,9266% (614/627) e 174/830 NIDs resolvidos; `VampireSurvivorsPS4.exe` compila. PS4 mantém cobertura de instruções superior; PS5 tem 7 NIDs resolvidos a mais.
 - **Processo**: cada meta corrige uma lacuna PS4 e uma PS5 e mede os dois alvos. Total resolvido e proporção de imports ficam explícitos.

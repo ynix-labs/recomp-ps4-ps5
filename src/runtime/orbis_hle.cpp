@@ -1587,6 +1587,10 @@ void scec_sincosf(CpuContext& ctx, MemorySpace& mem) {
     mem.write_bytes(ctx.rsi(), &cosine, sizeof(cosine));
 }
 
+void scec_isfinitef(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = std::isfinite(ctx.xmm[0].f32[0]) ? 1 : 0;
+}
+
 void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t guard = ctx.rdi();
     uint8_t initialized = 0;
