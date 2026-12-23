@@ -149,6 +149,8 @@ int main() {
     assert(ctx.rax() == 0);
 
     // 5. Test DirectMemory allocation & mapping
+    ctx.rdi() = 0;
+    ctx.rsi() = 0x40000000;
     ctx.rdx() = 0x10000;      // len = 64 KiB
     ctx.rcx() = 0x4000;       // alignment = 16 KiB
     ctx.regs[9] = 0x00440000; // physAddrOut*

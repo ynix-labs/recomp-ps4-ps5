@@ -46,7 +46,9 @@ std::atomic<bool> g_fios_initialized{false};
 std::mutex g_exit_mutex;
 std::unordered_map<MemorySpace*, std::vector<GuestExitHandler>> g_exit_handlers;
 
+constexpr uint64_t direct_memory_size = 0x40000000ULL;
 uint64_t g_next_direct_phys = 0x10000000ULL;
+std::mutex g_direct_memory_mutex;
 
 std::mutex g_cxa_guard_mutex;
 std::condition_variable g_cxa_guard_cv;
@@ -459,15 +461,42 @@ void sceSaveDataDelete(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = 0;
 }
 
+void set_data_folder(CpuContext& ctx, MemorySpace& mem) {
+    // O export do módulo PS4 usa um objeto string com buffer em +8 e capacidade em +0x20.
+    if (!ctx.rdi()) { ctx.rax() = 0; return; }
+    const uint64_t capacity = mem.read64(ctx.rdi() + 0x20);
+    const uint64_t source = capacity >= 16 ? mem.read64(ctx.rdi() + 8) : ctx.rdi() + 8;
+    std::string folder;
+    for (size_t i = 0; source && i < 0x124; ++i) {
+        uint8_t ch = 0;
+        mem.read_bytes(source + i, &ch, 1);
+        if (!ch) break;
+        folder.push_back(static_cast<char>(ch));
+    }
+    VfsDevice::instance().set_data_folder(folder);
+    ctx.rax() = 0;
+}
+
+void sceKernelGetDirectMemorySize(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = direct_memory_size;
+}
+
 void sceKernelAllocateDirectMemory(CpuContext& ctx, MemorySpace& mem) {
     // System V AMD64 ABI: rdi=searchStart, rsi=searchEnd, rdx=len, rcx=alignment, r8=memoryType, r9=physAddrOut
     const uint64_t len = ctx.rdx();
     const uint64_t align = (ctx.rcx() > 0) ? ctx.rcx() : 0x4000ULL;
     const uint64_t phys_out_ptr = ctx.regs[9];
 
-    g_next_direct_phys = (g_next_direct_phys + align - 1) & ~(align - 1);
-    const uint64_t allocated_phys = g_next_direct_phys;
-    g_next_direct_phys += len;
+    if (!len || !phys_out_ptr || (align & (align - 1)) || ctx.rdi() > ctx.rsi()) {
+        ctx.rax() = 0x80020016; return;
+    }
+    std::lock_guard<std::mutex> lock(g_direct_memory_mutex);
+    const uint64_t begin = std::max(g_next_direct_phys, ctx.rdi());
+    const uint64_t end = std::min(direct_memory_size, ctx.rsi());
+    if (begin > end || align - 1 > end - begin) { ctx.rax() = 0x8002000C; return; }
+    const uint64_t allocated_phys = (begin + align - 1) & ~(align - 1);
+    if (allocated_phys > end || len > end - allocated_phys) { ctx.rax() = 0x8002000C; return; }
+    g_next_direct_phys = allocated_phys + len;
 
     if (phys_out_ptr != 0) {
         mem.write64(phys_out_ptr, allocated_phys);

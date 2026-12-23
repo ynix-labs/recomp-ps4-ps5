@@ -232,3 +232,5 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **234** | Afinidade PS4 e importação PS5 | [234_META_INFO](234_META_INFO.md) | [234_META_STATUS](234_META_STATUS.md) | Concluída |
 
 | **235** | Prioridade PS4 e consulta virtual PS5 | [235_META_INFO](235_META_INFO.md) | [235_META_STATUS](235_META_STATUS.md) | Concluída |
+
+| **236** | Pasta de dados PS4 e memória direta PS5 | [236_META_INFO](236_META_INFO.md) | [236_META_STATUS](236_META_STATUS.md) | Concluída |

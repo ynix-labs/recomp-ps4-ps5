@@ -5,6 +5,7 @@
 #include "loader/nid_resolver.hpp"
 #include "loader/zlib_inflate.hpp"
 #include "runtime/cpu_context.hpp"
+#include "runtime/vfs_device.hpp"
 #include "runtime/heap_allocator.hpp"
 #include "runtime/orbis_hle.hpp"
 #include "runtime/logger.hpp"
@@ -2897,6 +2898,27 @@ int main() {
         assert(loaded.relocations[0].type == ps4::loader::R_X86_64_JUMP_SLOT);
         assert(loaded.relocations[1].type == ps4::loader::R_X86_64_RELATIVE);
         assert(loaded.relocations[1].offset == 0x1810 && loaded.relocations[1].addend == 0x1234);
+    }
+
+    // Meta 236: contrato da pasta de dados e limite de memória direta.
+    {
+        ps4::runtime::MemorySpace mem(0x10000, 0x400000);
+        ps4::runtime::CpuContext ctx{};
+        ctx.rdi() = 0x400100;
+        mem.write64(ctx.rdi() + 0x20, 15);
+        const char folder[] = "/app0/Media";
+        mem.write_bytes(ctx.rdi() + 8, folder, sizeof(folder));
+        ps4::runtime::orbis::set_data_folder(ctx, mem);
+        assert(ps4::runtime::VfsDevice::instance().data_folder() == folder);
+        mem.write64(ctx.rdi() + 0x20, 32);
+        mem.write64(ctx.rdi() + 8, 0x400200);
+        const char long_folder[] = "/app0/Media/Data";
+        mem.write_bytes(0x400200, long_folder, sizeof(long_folder));
+        ps4::runtime::orbis::set_data_folder(ctx, mem);
+        assert(ps4::runtime::VfsDevice::instance().data_folder() == long_folder);
+        ps4::runtime::orbis::sceKernelGetDirectMemorySize(ctx, mem);
+        assert(ctx.rax() == 0x40000000);
+        ps4::runtime::VfsDevice::instance().set_data_folder("");
     }
 
     // Meta 235: consulta de regiões e prioridade de threads.

@@ -38,6 +38,11 @@ bool is_savedata_path(const std::string& virtual_path) {
 
 } // namespace
 
+std::string VfsDevice::resolve_data_path(const std::string& path) const {
+    if (path.empty() || path.front() == '/' || path.rfind("app0/", 0) == 0 || data_folder_.empty()) return path;
+    return data_folder_ + (data_folder_.back() == '/' ? "" : "/") + path;
+}
+
 VfsDevice& VfsDevice::instance() {
     static VfsDevice dev;
     return dev;
@@ -76,6 +81,7 @@ void VfsDevice::delete_savedata() {
 }
 
 int32_t VfsDevice::open(const std::string& virtual_path) {
+    const std::string resolved = resolve_data_path(virtual_path);
     if (!is_mounted()) return -1;
 
     OpenHandle h;
@@ -99,7 +105,7 @@ int32_t VfsDevice::open(const std::string& virtual_path) {
         return -1;
     }
     if (mounted_) {
-        if (const auto* entry = pak_.find_entry(virtual_path)) {
+        if (const auto* entry = pak_.find_entry(resolved)) {
             h.decrypted_ram_data = pak_.read_entry_ram(*entry, key_);
             const int32_t fd = next_fd_++;
             handles_[fd] = std::move(h);
@@ -108,7 +114,7 @@ int32_t VfsDevice::open(const std::string& virtual_path) {
     }
 
     if (dir_mounted_) {
-        const std::string rel = strip_app0_prefix(virtual_path);
+        const std::string rel = strip_app0_prefix(resolved);
         if (rel.empty()) return -1;
         const fs::path full_path = fs::path(local_root_) / rel;
         if (!fs::exists(full_path) || !fs::is_regular_file(full_path)) {
@@ -131,13 +137,14 @@ int32_t VfsDevice::open(const std::string& virtual_path) {
 }
 
 int32_t VfsDevice::open_write(const std::string& virtual_path, bool append) {
+    const std::string resolved = resolve_data_path(virtual_path);
     std::string backing_path;
     if (savedata_mounted_ && is_savedata_path(virtual_path)) {
         const std::string rel = strip_prefix_rel(virtual_path, "/savedata0/", "savedata0/");
         if (rel.empty()) return -1;
         backing_path = (fs::path(savedata_root_) / rel).string();
     } else if (dir_mounted_) {
-        const std::string rel = strip_app0_prefix(virtual_path);
+        const std::string rel = strip_app0_prefix(resolved);
         if (rel.empty()) return -1;
         backing_path = (fs::path(local_root_) / rel).string();
     } else {
@@ -234,6 +241,7 @@ int32_t VfsDevice::close(int32_t fd) {
 }
 
 bool VfsDevice::stat(const std::string& virtual_path, uint64_t& out_size) const {
+    const std::string resolved = resolve_data_path(virtual_path);
     if (!is_mounted()) return false;
     if (savedata_mounted_ && is_savedata_path(virtual_path)) {
         const std::string rel = strip_prefix_rel(virtual_path, "/savedata0/", "savedata0/");
@@ -246,13 +254,13 @@ bool VfsDevice::stat(const std::string& virtual_path, uint64_t& out_size) const 
         return false;
     }
     if (mounted_) {
-        if (const auto* entry = pak_.find_entry(virtual_path)) {
+        if (const auto* entry = pak_.find_entry(resolved)) {
             out_size = entry->uncompressed_size;
             return true;
         }
     }
     if (dir_mounted_) {
-        const std::string rel = strip_app0_prefix(virtual_path);
+        const std::string rel = strip_app0_prefix(resolved);
         if (rel.empty()) return false;
         const fs::path full_path = fs::path(local_root_) / rel;
         if (fs::exists(full_path) && fs::is_regular_file(full_path)) {
@@ -289,6 +297,7 @@ std::vector<uint8_t> VfsDevice::read_decompressed(const std::string& virtual_pat
 
 void VfsDevice::reset_for_tests() {
     handles_.clear();
+    data_folder_.clear();
     mounted_ = false;
     dir_mounted_ = false;
     savedata_mounted_ = false;
