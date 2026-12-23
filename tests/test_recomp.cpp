@@ -1233,6 +1233,35 @@ int main() {
         assert(emitted.find("std::rotr(static_cast<uint32_t>(ctx.regs[0]), sh);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..65 PS4 recomp tests passed!\n";
+    // 40. Teste da Meta 66: mul/imul 128-bit (0xF7 /4 /5) e shld/shrd
+    {
+        const uint8_t m66_code[] = {
+            0x48, 0xF7, 0xE1,       // mul rcx
+            0xF7, 0xEB,             // imul ebx
+            0x48, 0x0F, 0xA4, 0xC8, 0x08, // shld rax, rcx, 8
+            0x0F, 0xA5, 0xCA,       // shld edx, ecx, cl
+            0x48, 0x0F, 0xAC, 0xD0, 0x04, // shrd rax, rdx, 4
+            0x0F, 0xAD, 0xD8,       // shrd eax, ebx, cl
+            0xC3                    // ret
+        };
+        const auto m66_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_mul128_shld_shrd", m66_code, sizeof(m66_code), 0x00400000);
+        assert(m66_fn.insns.size() == 7);
+        assert(m66_fn.insns[0].kind == ps4::lifter::OpKind::MulReg && m66_fn.insns[0].is_64bit && m66_fn.insns[0].dst_reg == 1);
+        assert(m66_fn.insns[1].kind == ps4::lifter::OpKind::Imul1Reg && !m66_fn.insns[1].is_64bit && m66_fn.insns[1].dst_reg == 3);
+        assert(m66_fn.insns[2].kind == ps4::lifter::OpKind::ShldRegImm && m66_fn.insns[2].is_64bit && m66_fn.insns[2].imm == 8);
+        assert(m66_fn.insns[3].kind == ps4::lifter::OpKind::ShldRegCl && !m66_fn.insns[3].is_64bit);
+        assert(m66_fn.insns[4].kind == ps4::lifter::OpKind::ShrdRegImm && m66_fn.insns[4].is_64bit && m66_fn.insns[4].imm == 4);
+        assert(m66_fn.insns[5].kind == ps4::lifter::OpKind::ShrdRegCl && !m66_fn.insns[5].is_64bit);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m66_fn, {});
+        assert(emitted.find("unsigned __int128 prod = static_cast<unsigned __int128>") != std::string::npos);
+        assert(emitted.find("ctx.rdx() = static_cast<uint64_t>(prod >> 64);") != std::string::npos);
+        assert(emitted.find("int64_t prod = static_cast<int64_t>") != std::string::npos);
+        assert(emitted.find("(dv << sh) | (sv >> (64 - sh))") != std::string::npos);
+        assert(emitted.find("(dv >> sh) | (sv << (32 - sh))") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..66 PS4 recomp tests passed!\n";
     return 0;
 }

@@ -394,6 +394,59 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::MulReg:
+            case OpKind::Imul1Reg: {
+                const bool is_signed = (insn.kind == OpKind::Imul1Reg);
+                const int d = static_cast<int>(insn.dst_reg);
+                out << "    {\n";
+                if (insn.is_64bit) {
+                    const char* t128 = is_signed ? "__int128" : "unsigned __int128";
+                    const char* t64  = is_signed ? "int64_t"  : "uint64_t";
+                    out << "        const " << t128 << " prod = static_cast<" << t128 << ">(static_cast<" << t64
+                        << ">(ctx.rax())) * static_cast<" << t64 << ">(ctx.regs[" << d << "]);\n";
+                    out << "        ctx.rax() = static_cast<uint64_t>(prod);\n";
+                    out << "        ctx.rdx() = static_cast<uint64_t>(prod >> 64);\n";
+                } else {
+                    const char* t64 = is_signed ? "int64_t"  : "uint64_t";
+                    const char* t32 = is_signed ? "int32_t"  : "uint32_t";
+                    out << "        const " << t64 << " prod = static_cast<" << t64 << ">(static_cast<" << t32
+                        << ">(ctx.rax())) * static_cast<" << t32 << ">(ctx.regs[" << d << "]);\n";
+                    out << "        ctx.rax() = static_cast<uint32_t>(prod);\n";
+                    out << "        ctx.rdx() = static_cast<uint32_t>(prod >> 32);\n";
+                }
+                out << "    }\n";
+                break;
+            }
+            case OpKind::ShldRegImm:
+            case OpKind::ShldRegCl:
+            case OpKind::ShrdRegImm:
+            case OpKind::ShrdRegCl: {
+                const bool is_shld = (insn.kind == OpKind::ShldRegImm || insn.kind == OpKind::ShldRegCl);
+                const bool use_cl  = (insn.kind == OpKind::ShldRegCl  || insn.kind == OpKind::ShrdRegCl);
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                const int bits = insn.is_64bit ? 64 : 32;
+                const unsigned mask = insn.is_64bit ? 63u : 31u;
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                out << "    {\n";
+                if (use_cl) {
+                    out << "        const int sh = static_cast<int>(ctx.rcx() & " << mask << "u);\n";
+                } else {
+                    out << "        const int sh = static_cast<int>(" << insn.imm << "u & " << mask << "u);\n";
+                }
+                out << "        if (sh != 0) {\n";
+                out << "            const " << utype << " dv = static_cast<" << utype << ">(ctx.regs[" << d << "]);\n";
+                out << "            const " << utype << " sv = static_cast<" << utype << ">(ctx.regs[" << s << "]);\n";
+                if (is_shld) {
+                    out << "            ctx.regs[" << d << "] = (dv << sh) | (sv >> (" << bits << " - sh));\n";
+                } else {
+                    out << "            ctx.regs[" << d << "] = (dv >> sh) | (sv << (" << bits << " - sh));\n";
+                }
+                out << "        }\n";
+                out << "        ctx.zf = (ctx.regs[" << d << "] == 0);\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::BsfRegReg:
             case OpKind::BsrRegReg: {
                 const bool is_bsf = (insn.kind == OpKind::BsfRegReg);

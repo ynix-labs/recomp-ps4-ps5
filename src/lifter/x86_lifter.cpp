@@ -440,17 +440,20 @@ after_lea:
         }
     }
 
-    // Group 3: 0xF7 /2 (not r), /3 (neg r), /6 (div r), /7 (idiv r)
+    // Group 3: 0xF7 /2 (not r), /3 (neg r), /4 (mul r), /5 (imul r), /6 (div r), /7 (idiv r)
     if (op == 0xF7 && pos < max_len) {
         const uint8_t modrm = code[pos++];
         const uint8_t subop = (modrm >> 3) & 7;
-        if ((modrm & 0xC0) == 0xC0 && (subop == 2 || subop == 3 || subop == 6 || subop == 7)) {
+        if ((modrm & 0xC0) == 0xC0 &&
+            (subop == 2 || subop == 3 || subop == 4 || subop == 5 || subop == 6 || subop == 7)) {
             const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
             const char* mnem = "not ";
-            if (subop == 2)      { insn.kind = OpKind::NotReg;  mnem = "not ";  }
-            else if (subop == 3) { insn.kind = OpKind::NegReg;  mnem = "neg ";  }
-            else if (subop == 6) { insn.kind = OpKind::DivReg;  mnem = "div ";  }
-            else                 { insn.kind = OpKind::IdivReg; mnem = "idiv "; }
+            if (subop == 2)      { insn.kind = OpKind::NotReg;   mnem = "not ";  }
+            else if (subop == 3) { insn.kind = OpKind::NegReg;   mnem = "neg ";  }
+            else if (subop == 4) { insn.kind = OpKind::MulReg;   mnem = "mul ";  }
+            else if (subop == 5) { insn.kind = OpKind::Imul1Reg; mnem = "imul "; }
+            else if (subop == 6) { insn.kind = OpKind::DivReg;   mnem = "div ";  }
+            else                 { insn.kind = OpKind::IdivReg;  mnem = "idiv "; }
             insn.dst_reg = rm;
             insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
@@ -750,6 +753,30 @@ after_lea:
                 insn.src_reg = rm;
                 insn.length = static_cast<uint8_t>(pos);
                 insn.raw_mnemonic = "imul";
+                return insn;
+            }
+        }
+
+        // SHLD/SHRD (0x0F 0xA4/0xA5/0xAC/0xAD)
+        if ((op2 == 0xA4 || op2 == 0xA5 || op2 == 0xAC || op2 == 0xAD) && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            if ((modrm & 0xC0) == 0xC0) {
+                const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+                const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+                const bool has_imm = (op2 == 0xA4 || op2 == 0xAC);
+                if (has_imm) {
+                    if (pos >= max_len) return insn;
+                    insn.imm = code[pos++];
+                }
+                const bool is_shld = (op2 == 0xA4 || op2 == 0xA5);
+                insn.kind = is_shld
+                    ? (has_imm ? OpKind::ShldRegImm : OpKind::ShldRegCl)
+                    : (has_imm ? OpKind::ShrdRegImm : OpKind::ShrdRegCl);
+                insn.dst_reg = rm;
+                insn.src_reg = reg;
+                insn.is_64bit = rex_w;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = is_shld ? "shld" : "shrd";
                 return insn;
             }
         }

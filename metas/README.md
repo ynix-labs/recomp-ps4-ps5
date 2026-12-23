@@ -69,7 +69,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **63** | Chamadas/Saltos de Vtable (`call [reg+disp]` / `jmp [reg+disp]`) | [63_META_INFO](63_META_INFO.md) | [63_META_STATUS](63_META_STATUS.md) | Concluída (100%) |
 | **64** | Rotação de Bits (`rol` / `ror`) no Lifter | [64_META_INFO](64_META_INFO.md) | [64_META_STATUS](64_META_STATUS.md) | Concluída (100%) |
 | **65** | Deslocamentos e Rotações por `CL` (`0xD3`) no Lifter | [65_META_INFO](65_META_INFO.md) | [65_META_STATUS](65_META_STATUS.md) | Concluída (100%) |
-| **66** | Multiplicação 128-bit (`0xF7 /4 /5`) e `shld`/`shrd` no Lifter | [66_META_INFO](66_META_INFO.md) | [66_META_STATUS](66_META_STATUS.md) | Pendente |
+| **66** | Multiplicação 128-bit (`0xF7 /4 /5`) e `shld`/`shrd` no Lifter | [66_META_INFO](66_META_INFO.md) | [66_META_STATUS](66_META_STATUS.md) | Concluída (100%) |
+| **67** | `cbw`/`cwde`/`cdqe` (`0x98`) e `adc`/`sbb` no Lifter | [67_META_INFO](67_META_INFO.md) | [67_META_STATUS](67_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

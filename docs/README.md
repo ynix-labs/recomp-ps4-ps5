@@ -82,7 +82,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 63** — [Info](../metas/63_META_INFO.md) | [Status](../metas/63_META_STATUS.md) *(Chamadas/Saltos de Vtable `call [reg+disp]` / `jmp [reg+disp]`)*
   * **Meta 64** — [Info](../metas/64_META_INFO.md) | [Status](../metas/64_META_STATUS.md) *(Rotação de Bits `rol` / `ror` no Lifter)*
   * **Meta 65** — [Info](../metas/65_META_INFO.md) | [Status](../metas/65_META_STATUS.md) *(Deslocamentos e Rotações por `CL` `0xD3` no Lifter — Concluída)*
-  * **Meta 66** — [Info](../metas/66_META_INFO.md) | [Status](../metas/66_META_STATUS.md) *(Multiplicação 128-bit `0xF7 /4 /5` e `shld`/`shrd` no Lifter)*
+  * **Meta 66** — [Info](../metas/66_META_INFO.md) | [Status](../metas/66_META_STATUS.md) *(Multiplicação 128-bit `0xF7 /4 /5` e `shld`/`shrd` no Lifter — Concluída)*
+  * **Meta 67** — [Info](../metas/67_META_INFO.md) | [Status](../metas/67_META_STATUS.md) *(`cbw`/`cwde`/`cdqe` `0x98` e `adc`/`sbb` no Lifter)*
 
 ---
 Voltar ao [README principal](../README.md).
