@@ -84,6 +84,7 @@ NidResolver::NidResolver() {
     // Exact NID/name matches from zecoxao/sce_symbols aerolib.csv at 6fd62a1.
     // Map only functions backed by implemented local libc/C++ runtime behavior.
     register_fn("tIhsqj0qsFE", "libc", "free", "ps4::runtime::orbis::scec_free");
+    register_fn("bZx+FFSlkUM", "libc", "_ZdlPvSt11align_val_t", "ps4::runtime::orbis::scec_free");
     register_fn("gQX+4GDQjpM", "libc", "malloc", "ps4::runtime::orbis::scec_malloc");
     register_fn("Ovb2dSJOAuE", "libc", "strcmp", "ps4::runtime::orbis::scec_strcmp");
     register_fn("aesyjrHVWy4", "libc", "strncmp", "ps4::runtime::orbis::scec_strncmp");
