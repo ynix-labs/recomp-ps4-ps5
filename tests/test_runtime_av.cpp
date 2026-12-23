@@ -480,6 +480,19 @@ int main() {
         assert(std::strcmp(truncated, "ynix:") == 0);
     }
 
+    // Meta 113: locks internos C são reentrantes e pareados por índice.
+    {
+        ps4::runtime::MemorySpace lock_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ctx.rdi() = 7;
+        ps4::runtime::orbis::scec_locksyslock(ctx, lock_mem);
+        assert(ctx.rax() == 0);
+        ps4::runtime::orbis::scec_locksyslock(ctx, lock_mem);
+        ps4::runtime::orbis::scec_unlocksyslock(ctx, lock_mem);
+        ps4::runtime::orbis::scec_unlocksyslock(ctx, lock_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

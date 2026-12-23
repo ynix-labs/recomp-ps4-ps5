@@ -1,9 +1,10 @@
 # Status — Meta 113
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar tabela segura de locks C indexada por inteiro.
-- [ ] Mapear `_Locksyslock` / `_Unlocksyslock`.
-- [ ] Testar lock/unlock e mapeamentos NID.
-- [ ] Rodar `ctest` e medir NIDs PS5.
+- [x] Implementar tabela de locks reentrantes indexada por inteiro.
+- [x] Mapear `_Locksyslock` / `_Unlocksyslock`.
+- [x] Testar acquire/release reentrante e mapeamentos NID.
+- [x] Rodar `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 64/664 para 66/664.

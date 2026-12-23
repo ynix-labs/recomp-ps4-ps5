@@ -33,6 +33,7 @@ uint64_t g_next_direct_vaddr = 0x00800000ULL;
 std::mutex g_cxa_guard_mutex;
 std::condition_variable g_cxa_guard_cv;
 std::unordered_map<uint64_t, uint8_t> g_cxa_guard_states;
+std::array<std::recursive_mutex, 128> g_c_runtime_locks;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -808,6 +809,18 @@ void scec_printf(CpuContext& ctx, MemorySpace& mem) {
     const std::string result = format_guest_string(mem, read_guest_string(mem, ctx.rdi()), args);
     std::cout << result;
     ctx.rax() = result.size();
+}
+
+void scec_locksyslock(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const uint64_t index = ctx.rdi();
+    if (index < g_c_runtime_locks.size()) g_c_runtime_locks[static_cast<size_t>(index)].lock();
+    ctx.rax() = 0;
+}
+
+void scec_unlocksyslock(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const uint64_t index = ctx.rdi();
+    if (index < g_c_runtime_locks.size()) g_c_runtime_locks[static_cast<size_t>(index)].unlock();
+    ctx.rax() = 0;
 }
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {

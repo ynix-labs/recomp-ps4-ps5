@@ -131,6 +131,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 111** — [Info](../metas/111_META_INFO.md) | [Status](../metas/111_META_STATUS.md) *(HLE `atan2` / `atan2f`)*
   * **Meta 112** — [Info](../metas/112_META_INFO.md) | [Status](../metas/112_META_STATUS.md) *(HLE `sprintf` / `snprintf`)*
   * **Meta 113** — [Info](../metas/113_META_INFO.md) | [Status](../metas/113_META_STATUS.md) *(HLE dos locks internos C)*
+  * **Meta 114** — [Info](../metas/114_META_INFO.md) | [Status](../metas/114_META_STATUS.md) *(Atomic fetch add/sub de 32 bits)*
 
 ---
 Voltar ao [README principal](../README.md).

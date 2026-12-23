@@ -90,5 +90,7 @@ void scec_atan2(CpuContext& ctx, MemorySpace& mem);
 void scec_sprintf(CpuContext& ctx, MemorySpace& mem);
 void scec_snprintf(CpuContext& ctx, MemorySpace& mem);
 void scec_printf(CpuContext& ctx, MemorySpace& mem);
+void scec_locksyslock(CpuContext& ctx, MemorySpace& mem);
+void scec_unlocksyslock(CpuContext& ctx, MemorySpace& mem);
 
 } // namespace ps4::runtime::orbis
