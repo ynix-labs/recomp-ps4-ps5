@@ -1218,6 +1218,19 @@ void scec_wcslen(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = length;
 }
 
+void scec_wcscmp(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t lhs = ctx.rdi();
+    const uint64_t rhs = ctx.rsi();
+    for (uint64_t i = 0; i < (1u << 20); ++i) {
+        int32_t a = 0, b = 0;
+        mem.read_bytes(lhs + i * sizeof(a), &a, sizeof(a));
+        mem.read_bytes(rhs + i * sizeof(b), &b, sizeof(b));
+        if (a != b) { ctx.rax() = static_cast<uint64_t>(a < b ? -1ll : 1ll); return; }
+        if (a == 0) { ctx.rax() = 0; return; }
+    }
+    ctx.rax() = 0;
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }

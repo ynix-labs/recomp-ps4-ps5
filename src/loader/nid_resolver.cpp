@@ -99,6 +99,7 @@ NidResolver::NidResolver() {
     register_fn("DiGVep5yB5w", "libc", "_ZSt13_Execute_onceRSt9once_flagPFiPvS1_PS1_ES1_", "ps4::runtime::orbis::scec_execute_once");
     register_fn("2vDqwBlpF-o", "libc", "strtod", "ps4::runtime::orbis::scec_strtod");
     register_fn("WkkeywLJcgU", "libc", "wcslen", "ps4::runtime::orbis::scec_wcslen");
+    register_fn("pNtJdE3x49E", "libc", "wcscmp", "ps4::runtime::orbis::scec_wcscmp");
     register_fn("gQX+4GDQjpM", "libc", "malloc", "ps4::runtime::orbis::scec_malloc");
     register_fn("Ovb2dSJOAuE", "libc", "strcmp", "ps4::runtime::orbis::scec_strcmp");
     register_fn("aesyjrHVWy4", "libc", "strncmp", "ps4::runtime::orbis::scec_strncmp");

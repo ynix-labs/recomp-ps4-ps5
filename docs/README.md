@@ -179,6 +179,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 159** — [Info](../metas/159_META_INFO.md) | [Status](../metas/159_META_STATUS.md) *(HLE `strtod`)*
   * **Meta 160** — [Info](../metas/160_META_INFO.md) | [Status](../metas/160_META_STATUS.md) *(HLE guest `wcslen`)*
   * **Meta 161** — [Info](../metas/161_META_INFO.md) | [Status](../metas/161_META_STATUS.md) *(HLE guest `wcscmp`)*
+  * **Meta 162** — [Info](../metas/162_META_INFO.md) | [Status](../metas/162_META_STATUS.md) *(HLE guest `strspn`)*
 
 ---
 Voltar ao [README principal](../README.md).

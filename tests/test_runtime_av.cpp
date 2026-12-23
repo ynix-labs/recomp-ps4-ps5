@@ -1145,6 +1145,24 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 161: wcscmp compara strings wide guest de 32 bits.
+    {
+        ps4::runtime::MemorySpace wide_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        const int32_t lhs[] = {65, 937, 0};
+        const int32_t same[] = {65, 937, 0};
+        const int32_t greater[] = {65, 938, 0};
+        wide_mem.write_bytes(0x00401000, lhs, sizeof(lhs));
+        wide_mem.write_bytes(0x00402000, same, sizeof(same));
+        wide_mem.write_bytes(0x00403000, greater, sizeof(greater));
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00402000;
+        ps4::runtime::orbis::scec_wcscmp(ctx, wide_mem);
+        assert(ctx.rax() == 0);
+        ctx.rsi() = 0x00403000;
+        ps4::runtime::orbis::scec_wcscmp(ctx, wide_mem);
+        assert(static_cast<int64_t>(ctx.rax()) == -1);
+    }
+
     // Meta 160: wcslen conta code units wide guest de 32 bits.
     {
         ps4::runtime::MemorySpace wide_mem(0x10000, 0x00400000);
