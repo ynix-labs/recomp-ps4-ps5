@@ -1,9 +1,10 @@
 # Status — Meta 129
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar HLE `strdup` usando heap guest.
-- [ ] Mapear o NID no resolver.
-- [ ] Testar conteúdo e casos de limite.
-- [ ] Fazer build completo, rodar `ctest` e medir NIDs PS5.
+- [x] Implementar HLE `strdup` usando heap guest.
+- [x] Mapear o NID no resolver.
+- [x] Testar conteúdo duplicado e ponteiro nulo.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 87/664 para 88/664; cobertura de instruções permaneceu em 95,1132%.

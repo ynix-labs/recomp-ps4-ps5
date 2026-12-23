@@ -741,6 +741,19 @@ void scec_memccpy(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = found ? dst + copied.size() : 0;
 }
 
+void scec_strdup(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t source = ctx.rdi();
+    if (source == 0) { ctx.rax() = 0; return; }
+    const std::string value = read_guest_string(mem, source, 1u << 20);
+    const uint64_t destination = HeapAllocator::instance().alloc(mem, value.size() + 1);
+    if (destination != 0) {
+        if (!value.empty()) mem.write_bytes(destination, value.data(), value.size());
+        const uint8_t nul = 0;
+        mem.write_bytes(destination + value.size(), &nul, 1);
+    }
+    ctx.rax() = destination;
+}
+
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);
