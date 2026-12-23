@@ -762,6 +762,30 @@ int main() {
         assert(emitted.find("dividend % divisor") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..39 PS4 recomp tests passed!\n";
+    // 20. Teste da Meta 40: conversões SSE2 (cvtsi2ss, cvtsi2sd, cvttss2si, cvttsd2si)
+    {
+        const uint8_t cvt_code[] = {
+            0xF3, 0x0F, 0x2A, 0xC0,       // cvtsi2ss xmm0, eax
+            0xF2, 0x48, 0x0F, 0x2A, 0xCB, // cvtsi2sd xmm1, rbx
+            0xF3, 0x0F, 0x2C, 0xC0,       // cvttss2si eax, xmm0
+            0xF2, 0x48, 0x0F, 0x2C, 0xD1, // cvttsd2si rdx, xmm1
+            0xC3                          // ret
+        };
+        const auto cvt_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_cvt", cvt_code, sizeof(cvt_code), 0x00400000);
+        assert(cvt_fn.insns.size() == 5);
+        assert(cvt_fn.insns[0].kind == ps4::lifter::OpKind::Cvtsi2ssXmmReg && !cvt_fn.insns[0].is_64bit);
+        assert(cvt_fn.insns[1].kind == ps4::lifter::OpKind::Cvtsi2sdXmmReg && cvt_fn.insns[1].is_64bit);
+        assert(cvt_fn.insns[2].kind == ps4::lifter::OpKind::Cvttss2siRegXmm && !cvt_fn.insns[2].is_64bit);
+        assert(cvt_fn.insns[3].kind == ps4::lifter::OpKind::Cvttsd2siRegXmm && cvt_fn.insns[3].is_64bit);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(cvt_fn, {});
+        assert(emitted.find("ctx.xmm[0].f32[0] = static_cast<float>(static_cast<int32_t>(ctx.regs[0]));") != std::string::npos);
+        assert(emitted.find("ctx.xmm[1].f64[0] = static_cast<double>(static_cast<int64_t>(ctx.regs[3]));") != std::string::npos);
+        assert(emitted.find("ctx.regs[0] = static_cast<uint32_t>(static_cast<int32_t>(ctx.xmm[0].f32[0]));") != std::string::npos);
+        assert(emitted.find("ctx.regs[2] = static_cast<uint64_t>(static_cast<int64_t>(ctx.xmm[1].f64[0]));") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..40 PS4 recomp tests passed!\n";
     return 0;
 }

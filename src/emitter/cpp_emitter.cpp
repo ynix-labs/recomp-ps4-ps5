@@ -431,6 +431,24 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::AddsdRegReg:
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] += ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0];\n";
                 break;
+            case OpKind::Cvtsi2ssXmmReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f32[0] = static_cast<float>(static_cast<"
+                    << (insn.is_64bit ? "int64_t" : "int32_t") << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]));\n";
+                break;
+            case OpKind::Cvtsi2sdXmmReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] = static_cast<double>(static_cast<"
+                    << (insn.is_64bit ? "int64_t" : "int32_t") << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]));\n";
+                break;
+            case OpKind::Cvttss2siRegXmm:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
+                    << (insn.is_64bit ? "static_cast<uint64_t>(static_cast<int64_t>(" : "static_cast<uint32_t>(static_cast<int32_t>(")
+                    << "ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[0]));\n";
+                break;
+            case OpKind::Cvttsd2siRegXmm:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
+                    << (insn.is_64bit ? "static_cast<uint64_t>(static_cast<int64_t>(" : "static_cast<uint32_t>(static_cast<int32_t>(")
+                    << "ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0]));\n";
+                break;
             case OpKind::RepMovs: {
                 const int64_t step = insn.imm > 0 ? insn.imm : 1;
                 out << "    {\n"
