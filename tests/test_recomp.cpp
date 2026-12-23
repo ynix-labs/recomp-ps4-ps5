@@ -1413,6 +1413,33 @@ int main() {
         assert(emitted.find("const uint64_t res = static_cast<uint64_t>(-static_cast<int64_t>(cur));") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..72 PS4 recomp tests passed!\n";
+    // 47. Teste da Meta 73: deslocamentos e rotações em memória [base+disp] (0xC1, 0xD1, 0xD3)
+    {
+        const uint8_t m73_code[] = {
+            0x48, 0xC1, 0x67, 0x08, 0x04, // shl qword ptr [rdi + 8], 4
+            0xD1, 0x6E, 0x04,             // shr dword ptr [rsi + 4], 1
+            0x48, 0xD3, 0x7B, 0x10,       // sar qword ptr [rbx + 16], cl
+            0xC1, 0x40, 0x0C, 0x03,       // rol dword ptr [rax + 12], 3
+            0xD3, 0x4A, 0x18,             // ror dword ptr [rdx + 24], cl
+            0xC3                          // ret
+        };
+        const auto m73_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_shift_mem", m73_code, sizeof(m73_code), 0x00400000);
+        assert(m73_fn.insns.size() == 6);
+        assert(m73_fn.insns[0].kind == ps4::lifter::OpKind::ShiftMemImm && m73_fn.insns[0].scale == 4 && m73_fn.insns[0].imm == 4 && m73_fn.insns[0].is_64bit);
+        assert(m73_fn.insns[1].kind == ps4::lifter::OpKind::ShiftMemImm && m73_fn.insns[1].scale == 5 && m73_fn.insns[1].imm == 1 && !m73_fn.insns[1].is_64bit);
+        assert(m73_fn.insns[2].kind == ps4::lifter::OpKind::ShiftMemCl  && m73_fn.insns[2].scale == 7 && m73_fn.insns[2].is_64bit);
+        assert(m73_fn.insns[3].kind == ps4::lifter::OpKind::ShiftMemImm && m73_fn.insns[3].scale == 0 && m73_fn.insns[3].imm == 3);
+        assert(m73_fn.insns[4].kind == ps4::lifter::OpKind::ShiftMemCl  && m73_fn.insns[4].scale == 1);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m73_fn, {});
+        assert(emitted.find("const uint64_t res = static_cast<uint64_t>(cur << sh);") != std::string::npos);
+        assert(emitted.find("const uint32_t res = static_cast<uint32_t>(cur >> sh);") != std::string::npos);
+        assert(emitted.find("const uint64_t res = static_cast<uint64_t>(static_cast<int64_t>(cur) >> sh);") != std::string::npos);
+        assert(emitted.find("const uint32_t res = std::rotl(cur, sh);") != std::string::npos);
+        assert(emitted.find("const uint32_t res = std::rotr(cur, sh);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..73 PS4 recomp tests passed!\n";
     return 0;
 }

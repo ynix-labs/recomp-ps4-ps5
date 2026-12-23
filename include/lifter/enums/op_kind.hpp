@@ -56,6 +56,8 @@ enum class OpKind {
     SarRegCl,
     RolRegCl,
     RorRegCl,
+    ShiftMemImm,
+    ShiftMemCl,
     XorRegReg,
     NegReg,
     NotReg,

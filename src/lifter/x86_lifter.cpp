@@ -643,9 +643,10 @@ after_lea:
     // Group 2 shifts & rotates: 0xC1 / 0xD1 / 0xD3 /0 (rol), /1 (ror), /4 (shl), /5 (shr), /7 (sar)
     if ((op == 0xC1 || op == 0xD1 || op == 0xD3) && pos < max_len) {
         const uint8_t modrm = code[pos++];
-        if ((modrm & 0xC0) == 0xC0) {
-            const uint8_t subop = (modrm >> 3) & 7;
-            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t subop = (modrm >> 3) & 7;
+        const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if (mod == 3) {
             uint8_t imm8 = 1;
             if (op == 0xC1) {
                 if (pos >= max_len) return insn;
@@ -661,6 +662,41 @@ after_lea:
             if (subop == 4) { insn.kind = is_cl ? OpKind::ShlRegCl : OpKind::ShlRegImm; insn.raw_mnemonic = "shl"; return insn; }
             if (subop == 5) { insn.kind = is_cl ? OpKind::ShrRegCl : OpKind::ShrRegImm; insn.raw_mnemonic = "shr"; return insn; }
             if (subop == 7) { insn.kind = is_cl ? OpKind::SarRegCl : OpKind::SarRegImm; insn.raw_mnemonic = "sar"; return insn; }
+        } else if (!(mod == 0 && (rm & 7) == 5) &&
+                   (subop == 0 || subop == 1 || subop == 4 || subop == 5 || subop == 7)) {
+            uint8_t base_reg = rm;
+            if ((rm & 7) == 4) {
+                if (pos >= max_len) return insn;
+                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
+            }
+            int64_t disp = 0;
+            if (mod == 1) {
+                if (pos + 1 > max_len) return insn;
+                disp = static_cast<int8_t>(code[pos++]);
+            } else if (mod == 2) {
+                if (pos + 4 > max_len) return insn;
+                disp = read_i32(code + pos);
+                pos += 4;
+            }
+            uint8_t imm8 = 1;
+            if (op == 0xC1) {
+                if (pos >= max_len) return insn;
+                imm8 = code[pos++] & 0x3F;
+            }
+            const bool is_cl = (op == 0xD3);
+            insn.kind = is_cl ? OpKind::ShiftMemCl : OpKind::ShiftMemImm;
+            insn.dst_reg = base_reg;
+            insn.mem_disp = disp;
+            insn.scale = subop;
+            insn.imm = is_cl ? 0 : imm8;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            if (subop == 0)      insn.raw_mnemonic = "rol";
+            else if (subop == 1) insn.raw_mnemonic = "ror";
+            else if (subop == 4) insn.raw_mnemonic = "shl";
+            else if (subop == 5) insn.raw_mnemonic = "shr";
+            else                 insn.raw_mnemonic = "sar";
+            return insn;
         }
     }
 

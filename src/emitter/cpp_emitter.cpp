@@ -382,6 +382,40 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::ShiftMemImm:
+            case OpKind::ShiftMemCl: {
+                const bool use_cl = (insn.kind == OpKind::ShiftMemCl);
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const int d = static_cast<int>(insn.dst_reg);
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+                const unsigned mask = insn.is_64bit ? 63u : 31u;
+                out << "    {\n";
+                out << "        uint64_t raw = 0;\n";
+                out << "        mem.read_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                out << "        const " << utype << " cur = static_cast<" << utype << ">(raw);\n";
+                if (use_cl) {
+                    out << "        const int sh = static_cast<int>(ctx.rcx() & " << mask << "u);\n";
+                } else {
+                    out << "        const int sh = static_cast<int>(" << insn.imm << "u & " << mask << "u);\n";
+                }
+                if (insn.scale == 4) {
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(cur << sh);\n";
+                    out << "        ctx.zf = (res == 0);\n";
+                } else if (insn.scale == 5) {
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(cur >> sh);\n";
+                    out << "        ctx.zf = (res == 0);\n";
+                } else if (insn.scale == 7) {
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(static_cast<" << stype << ">(cur) >> sh);\n";
+                    out << "        ctx.zf = (res == 0);\n";
+                } else {
+                    const char* fn = (insn.scale == 0) ? "std::rotl" : "std::rotr";
+                    out << "        const " << utype << " res = " << fn << "(cur, sh);\n";
+                }
+                out << "        mem.write_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &res, " << bytes << ");\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::XorRegReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] ^= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
                 out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
