@@ -515,6 +515,28 @@ int main() {
         assert(value == 0xFFFFFFFF);
     }
 
+    // Meta 115: strncpy faz padding/truncamento e strnlen respeita o limite.
+    {
+        ps4::runtime::MemorySpace string_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        string_mem.write_bytes(0x00401000, "ynix", 5);
+        ctx.rdi() = 0x00402000; ctx.rsi() = 0x00401000; ctx.rdx() = 7;
+        ps4::runtime::orbis::scec_strncpy(ctx, string_mem);
+        assert(ctx.rax() == 0x00402000);
+        uint8_t padded[7]{};
+        string_mem.read_bytes(0x00402000, padded, sizeof(padded));
+        const uint8_t expected[] = {'y', 'n', 'i', 'x', 0, 0, 0};
+        assert(std::memcmp(padded, expected, sizeof(expected)) == 0);
+
+        string_mem.write_bytes(0x00403000, "longer", 7);
+        ctx.rdi() = 0x00403000; ctx.rsi() = 3;
+        ps4::runtime::orbis::scec_strnlen(ctx, string_mem);
+        assert(ctx.rax() == 3);
+        ctx.rsi() = 16;
+        ps4::runtime::orbis::scec_strnlen(ctx, string_mem);
+        assert(ctx.rax() == 6);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

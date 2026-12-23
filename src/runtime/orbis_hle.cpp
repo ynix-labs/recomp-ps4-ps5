@@ -846,6 +846,32 @@ void scec_atomic_fetch_sub4(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = old_value;
 }
 
+void scec_strncpy(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const uint64_t src = ctx.rsi();
+    const size_t count = static_cast<size_t>(ctx.rdx());
+    bool terminated = false;
+    for (size_t i = 0; i < count; ++i) {
+        uint8_t ch = 0;
+        if (!terminated) mem.read_bytes(src + i, &ch, 1);
+        if (ch == 0) terminated = true;
+        mem.write_bytes(dst + i, &ch, 1);
+    }
+    ctx.rax() = dst;
+}
+
+void scec_strnlen(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t src = ctx.rdi();
+    const size_t limit = static_cast<size_t>(ctx.rsi());
+    size_t length = 0;
+    for (; length < limit; ++length) {
+        uint8_t ch = 0;
+        mem.read_bytes(src + length, &ch, 1);
+        if (ch == 0) break;
+    }
+    ctx.rax() = length;
+}
+
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {

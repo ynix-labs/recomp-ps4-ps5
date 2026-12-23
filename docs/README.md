@@ -132,7 +132,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 112** — [Info](../metas/112_META_INFO.md) | [Status](../metas/112_META_STATUS.md) *(HLE `sprintf` / `snprintf`)*
   * **Meta 113** — [Info](../metas/113_META_INFO.md) | [Status](../metas/113_META_STATUS.md) *(HLE dos locks internos C)*
   * **Meta 114** — [Info](../metas/114_META_INFO.md) | [Status](../metas/114_META_STATUS.md) *(Atomic fetch add/sub de 32 bits)*
-  * **Meta 115** — [Info](../metas/115_META_INFO.md) | [Status](../metas/115_META_STATUS.md) *(HLE `strncpy` / `strnlen`)*
+  * **Meta 115** — [Info](../metas/115_META_INFO.md) | [Status](../metas/115_META_STATUS.md) *(HLE `strncpy` / `strnlen` — Concluída)*
+  * **Meta 116** — [Info](../metas/116_META_INFO.md) | [Status](../metas/116_META_STATUS.md) *(HLE de busca `strchr` / `strrchr` / `memchr`)*
 
 ---
 Voltar ao [README principal](../README.md).

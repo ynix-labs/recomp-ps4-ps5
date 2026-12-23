@@ -118,7 +118,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **112** | HLE de formatação C `sprintf`/`snprintf` | [112_META_INFO](112_META_INFO.md) | [112_META_STATUS](112_META_STATUS.md) | Concluída (100%) |
 | **113** | HLE dos locks internos C `_Locksyslock` / `_Unlocksyslock` | [113_META_INFO](113_META_INFO.md) | [113_META_STATUS](113_META_STATUS.md) | Concluída (100%) |
 | **114** | HLE de atomic fetch add/sub de 32 bits | [114_META_INFO](114_META_INFO.md) | [114_META_STATUS](114_META_STATUS.md) | Concluída (100%) |
-| **115** | HLE de `strncpy` / `strnlen` | [115_META_INFO](115_META_INFO.md) | [115_META_STATUS](115_META_STATUS.md) | Em Andamento |
+| **115** | HLE de `strncpy` / `strnlen` | [115_META_INFO](115_META_INFO.md) | [115_META_STATUS](115_META_STATUS.md) | Concluída (100%) |
+| **116** | HLE de busca em memória/string (`strchr`, `strrchr`, `memchr`) | [116_META_INFO](116_META_INFO.md) | [116_META_STATUS](116_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
