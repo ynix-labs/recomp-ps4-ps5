@@ -294,6 +294,36 @@ int main() {
         assert(std::string(ro.begin(), ro.end()) == "PS4_SELF_RODATA");
     }
 
-    std::cout << "All Meta 03, Meta 07 & Meta 09 PS4 recomp tests passed!\n";
+    // 6. Test Meta 10 x86-64 instructions: imul, shl, shr, sar, and, or
+    {
+        const uint8_t alu_code[] = {
+            0x48, 0x0F, 0xAF, 0xC1, // imul rax, rcx
+            0x48, 0x6B, 0xC1, 0x03, // imul rax, rcx, 3
+            0x48, 0xC1, 0xE0, 0x02, // shl rax, 2
+            0x48, 0xC1, 0xE8, 0x01, // shr rax, 1
+            0x48, 0xC1, 0xF8, 0x01, // sar rax, 1
+            0x48, 0x83, 0xE0, 0x0F, // and rax, 0x0F
+            0x48, 0x83, 0xC8, 0x10, // or  rax, 0x10
+            0xC3                    // ret
+        };
+        const auto alu_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_alu", alu_code, sizeof(alu_code), 0x00400000);
+        assert(alu_fn.insns.size() == 8);
+        assert(alu_fn.insns[0].kind == ps4::lifter::OpKind::ImulRegReg);
+        assert(alu_fn.insns[1].kind == ps4::lifter::OpKind::ImulRegRegImm);
+        assert(alu_fn.insns[2].kind == ps4::lifter::OpKind::ShlRegImm);
+        assert(alu_fn.insns[3].kind == ps4::lifter::OpKind::ShrRegImm);
+        assert(alu_fn.insns[4].kind == ps4::lifter::OpKind::SarRegImm);
+        assert(alu_fn.insns[5].kind == ps4::lifter::OpKind::AndRegImm32);
+        assert(alu_fn.insns[6].kind == ps4::lifter::OpKind::OrRegImm32);
+        assert(alu_fn.insns[7].kind == ps4::lifter::OpKind::Ret);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(alu_fn, {});
+        assert(emitted.find("<<= 2;") != std::string::npos);
+        assert(emitted.find(">>= 1;") != std::string::npos);
+        assert(emitted.find("* 3LL") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03, Meta 07, Meta 09 & Meta 10 PS4 recomp tests passed!\n";
     return 0;
 }

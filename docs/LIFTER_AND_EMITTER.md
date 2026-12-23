@@ -5,7 +5,7 @@
 Como o PS4 utiliza arquitetura **x86-64** com a convenção **System V AMD64 ABI**, o código de máquina já é compatível em nível de conjunto de instruções com PCs modernos.
 
 ## Lifter (`ps4::lifter::X86Lifter`)
-* **Decodificação**: Suporta prefixos `REX` (`REX.W`, `REX.R`, `REX.B`), prefixos legados (`0x66`, `0xF2`, `0xF3`), movimentação de registradores/imediatos, operações de pilha (`push`/`pop`), aritmética/lógica (`add`, `sub`, `xor`, `cmp`, `test`), endereçamento relativo a RIP (`lea r64, [rip+disp32]`), acesso a memória com deslocamento (`[rsp/rbp + disp]`), saltos condicionais/incondicionais, saltos/chamadas indiretas (`jmp/call reg`) e instruções SSE/SSE2 (`movaps`, `xorps`, `pxor`, `movss`, `addss`, `subss`, `mulss`, `divss`, `movsd`, `addsd`).
+* **Decodificação**: Suporta prefixos `REX` (`REX.W`, `REX.R`, `REX.B`), prefixos legados (`0x66`, `0xF2`, `0xF3`), movimentação de registradores/imediatos, operações de pilha (`push`/`pop`), aritmética/lógica (`add`, `sub`, `imul`, `shl`, `shr`, `sar`, `and`, `or`, `xor`, `cmp`, `test`), endereçamento relativo a RIP (`lea r64, [rip+disp32]`), acesso a memória com deslocamento (`[rsp/rbp + disp]`), saltos condicionais/incondicionais, saltos/chamadas indiretas (`jmp/call reg`) e instruções SSE/SSE2 (`movaps`, `xorps`, `pxor`, `movss`, `addss`, `subss`, `mulss`, `divss`, `movsd`, `addsd`).
 * **Descoberta Multi-Função (`lift_program`)**: Executa busca em largura (*BFS*) a partir do `entry_point`, seguindo chamadas `call rel32` que apontam para segmentos executáveis e nomeando automaticamente via tabela de símbolos ELF ou `sub_<endereço>`.
 
 ## Emissor C++20 (`ps4::emitter::CppEmitter`)

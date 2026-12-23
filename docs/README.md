@@ -26,6 +26,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 08** — [Info](../metas/08_META_INFO.md) | [Status](../metas/08_META_STATUS.md) *(Pipeline Unificado `.exe` + `data.pak` Criptografado)*
   * **Meta 09** — [Info](../metas/09_META_INFO.md) | [Status](../metas/09_META_STATUS.md) *(Parser Completo de SELF & Segmentos Comerciais do PS4)*
   * **Meta 10** — [Info](../metas/10_META_INFO.md) | [Status](../metas/10_META_STATUS.md) *(Decodificação x86-64 Avançada: `imul`, Shifts, Bitwise & SIB)*
+  * **Meta 11** — [Info](../metas/11_META_INFO.md) | [Status](../metas/11_META_STATUS.md) *(Registradores de Contexto GPU PM4 & Memória Gráfica)*
 
 ---
 Voltar ao [README principal](../README.md).
