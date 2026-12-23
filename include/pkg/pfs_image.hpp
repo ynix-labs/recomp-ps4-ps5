@@ -17,6 +17,8 @@ public:
     static PfsImage open_from_file(const std::string& path,
                                    uint64_t base_offset = 0,
                                    std::optional<std::array<uint8_t, 32>> ekpfs = std::nullopt);
+    static PfsImage open_from_bytes(std::vector<uint8_t> bytes,
+                                    std::optional<std::array<uint8_t, 32>> ekpfs = std::nullopt);
 
     uint32_t block_size() const { return block_size_; }
     uint64_t dinode_count() const { return ndinode_; }
@@ -26,12 +28,20 @@ public:
     std::vector<uint8_t> read_file(const PfsFileEntry& entry) const;
 
 private:
+    static PfsImage parse_impl(std::ifstream* ifs,
+                               std::vector<uint8_t> mem_bytes,
+                               const std::string& source_path,
+                               uint64_t base_offset,
+                               uint64_t total_size,
+                               std::optional<std::array<uint8_t, 32>> ekpfs);
+
     std::string source_path_;
     uint64_t base_offset_ = 0;
     uint32_t block_size_ = 0;
     uint64_t ndinode_ = 0;
     bool encrypted_ = false;
     PfsXtsKeys xts_keys_{};
+    std::vector<uint8_t> memory_image_;
     std::vector<PfsFileEntry> entries_;
 };
 

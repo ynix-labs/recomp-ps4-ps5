@@ -21,8 +21,8 @@ namespace {
 void print_usage() {
     std::cout << "ps4recomp v0.4.0 - PS4 PKG, Encrypted PAK & ELF64 Static Recompiler\n"
               << "Usage:\n"
-              << "  ps4recomp --pkg-info <file.pkg>\n"
-              << "  ps4recomp --pkg-extract <output_dir> <file.pkg>\n"
+              << "  ps4recomp --pkg-info <file.pkg> [--passcode <32_chars>]\n"
+              << "  ps4recomp --pkg-extract <output_dir> <file.pkg> [--passcode <32_chars>]\n"
               << "  ps4recomp --pkg-recomp <file.pkg> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n"
               << "  ps4recomp --pak-pack <input_dir> <out.pak> --key <passphrase>\n"
               << "  ps4recomp --pak-unpack <in.pak> <output_dir> --key <passphrase>\n"
@@ -44,7 +44,7 @@ ps4::vfs::Key256 build_exe_pak_key(const std::string& project_name) {
     return key;
 }
 
-int handle_pkg_info(const std::string& pkg_path) {
+int handle_pkg_info(const std::string& pkg_path, const std::string& passcode) {
     const auto pkg = ps4::pkg::PkgArchive::open(pkg_path);
     const auto& h = pkg.header();
     std::cout << "[PKG] File       : " << pkg.path() << "\n"
@@ -69,7 +69,7 @@ int handle_pkg_info(const std::string& pkg_path) {
                   << (e.is_encrypted() ? ", encrypted" : "") << ")\n";
     }
     if (pkg.find_pfs_offset().has_value()) {
-        const auto pfs = pkg.open_pfs();
+        const auto pfs = pkg.open_pfs(passcode);
         std::cout << "  PFS Files      : " << pfs.entries().size() << "\n";
         for (const auto& pe : pfs.entries()) {
             std::cout << "    [PFS] " << pe.path << (pe.is_directory ? " <DIR>" : "")
@@ -79,12 +79,12 @@ int handle_pkg_info(const std::string& pkg_path) {
     return 0;
 }
 
-int handle_pkg_extract(const std::string& out_dir, const std::string& pkg_path) {
+int handle_pkg_extract(const std::string& out_dir, const std::string& pkg_path, const std::string& passcode) {
     const auto pkg = ps4::pkg::PkgArchive::open(pkg_path);
     const size_t extracted = pkg.extract_all(out_dir);
     std::cout << "[PKG] Extracted " << extracted << " entries to: " << out_dir << "\n";
     if (pkg.find_pfs_offset().has_value()) {
-        const auto pfs = pkg.open_pfs();
+        const auto pfs = pkg.open_pfs(passcode);
         size_t pfs_count = 0;
         for (const auto& pe : pfs.entries()) {
             std::string rel = pe.path;
@@ -221,11 +221,17 @@ int main(int argc, char* argv[]) {
             print_usage();
             return 0;
         }
+        std::string passcode(32, '0');
+        for (int i = 1; i + 1 < argc; ++i) {
+            if (std::string(argv[i]) == "--passcode") {
+                passcode = argv[i + 1];
+            }
+        }
         if (first == "--pkg-info" && argc >= 3) {
-            return handle_pkg_info(argv[2]);
+            return handle_pkg_info(argv[2], passcode);
         }
         if (first == "--pkg-extract" && argc >= 4) {
-            return handle_pkg_extract(argv[2], argv[3]);
+            return handle_pkg_extract(argv[2], argv[3], passcode);
         }
         if (first == "--pak-pack" && argc >= 6 && std::string(argv[4]) == "--key") {
             const auto key = ps4::vfs::derive_key(argv[5]);

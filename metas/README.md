@@ -46,7 +46,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **40** | Conversões SSE2 (`cvtsi2ss`/`cvtsi2sd`/`cvttss2si`/`cvttsd2si`) | [40_META_INFO](40_META_INFO.md) | [40_META_STATUS](40_META_STATUS.md) | Concluída (100%) |
 | **41** | Extração e Análise Real do `Limbo.pkg` (`standalone`) | [41_META_INFO](41_META_INFO.md) | [41_META_STATUS](41_META_STATUS.md) | Concluída (100%) |
 | **42** | PFS Assinado/Criptografado (`dinodeS32` + EKPFS/AES-XTS) | [42_META_INFO](42_META_INFO.md) | [42_META_STATUS](42_META_STATUS.md) | Concluída (100%) |
-| **43** | `--passcode` e Montagem de `pfs_image.dat` Interno | [43_META_INFO](43_META_INFO.md) | [43_META_STATUS](43_META_STATUS.md) | Pendente |
+| **43** | `--passcode` e Montagem de `pfs_image.dat` Interno | [43_META_INFO](43_META_INFO.md) | [43_META_STATUS](43_META_STATUS.md) | Concluída (100%) |
+| **44** | Janela Nativa Win32 + Vulkan Swapchain no `GpuBackend` | [44_META_INFO](44_META_INFO.md) | [44_META_STATUS](44_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

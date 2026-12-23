@@ -239,6 +239,67 @@ int main() {
         const auto keys1 = ps4::pkg::PfsCrypto::derive_pfs_xts_keys(ekpfs, seed, false);
         const auto keys2 = ps4::pkg::PfsCrypto::derive_pfs_xts_keys(ekpfs, seed, true);
         assert(keys1.data_key != keys2.data_key);
+
+        // Meta 43: PFS externo criptografado com AES-128-XTS contendo pfs_image.dat interno com eboot.bin
+        const uint32_t blk_sz = 4096;
+        // Constrói PFS interno (4 blocos) com /eboot.bin = "\x7FELF"
+        std::vector<uint8_t> inner_pfs(4 * blk_sz, 0);
+        write_le64(inner_pfs.data() + 0x00, 1);
+        write_le64(inner_pfs.data() + 0x08, ps4::pkg::PFS_MAGIC);
+        write_le32(inner_pfs.data() + 0x20, blk_sz);
+        write_le64(inner_pfs.data() + 0x30, 2);
+        write_le64(inner_pfs.data() + 0x48, 0);
+        write_le16(inner_pfs.data() + blk_sz + 0x00, 0x4000);
+        write_le64(inner_pfs.data() + blk_sz + 0x08, 32);
+        write_le32(inner_pfs.data() + blk_sz + 0x40, 1);
+        write_le32(inner_pfs.data() + blk_sz + 0x44, 2);
+        write_le16(inner_pfs.data() + blk_sz + 0xA8 + 0x00, 0x8000);
+        write_le64(inner_pfs.data() + blk_sz + 0xA8 + 0x08, 4);
+        write_le32(inner_pfs.data() + blk_sz + 0xA8 + 0x40, 1);
+        write_le32(inner_pfs.data() + blk_sz + 0xA8 + 0x44, 3);
+        write_le32(inner_pfs.data() + 2 * blk_sz + 0x00, 1);
+        write_le32(inner_pfs.data() + 2 * blk_sz + 0x04, 2);
+        write_le32(inner_pfs.data() + 2 * blk_sz + 0x08, 9);
+        write_le32(inner_pfs.data() + 2 * blk_sz + 0x0C, 32);
+        std::memcpy(inner_pfs.data() + 2 * blk_sz + 0x10, "eboot.bin", 9);
+        inner_pfs[3 * blk_sz + 0] = 0x7F; inner_pfs[3 * blk_sz + 1] = 'E';
+        inner_pfs[3 * blk_sz + 2] = 'L';  inner_pfs[3 * blk_sz + 3] = 'F';
+
+        // Constrói PFS externo (7 blocos: 0=sb, 1=dinodes, 2=rootdir, 3..6=pfs_image.dat) criptografado (mode=0x0C)
+        std::vector<uint8_t> outer_pfs(7 * blk_sz, 0);
+        write_le64(outer_pfs.data() + 0x00, 1);
+        write_le64(outer_pfs.data() + 0x08, ps4::pkg::PFS_MAGIC);
+        write_le32(outer_pfs.data() + 0x1C, 0x0C); // encrypted | newCrypt
+        write_le32(outer_pfs.data() + 0x20, blk_sz);
+        write_le64(outer_pfs.data() + 0x30, 2);
+        write_le64(outer_pfs.data() + 0x48, 0);
+        std::memcpy(outer_pfs.data() + 0x370, seed.data(), seed.size());
+
+        write_le16(outer_pfs.data() + blk_sz + 0x00, 0x4000);
+        write_le64(outer_pfs.data() + blk_sz + 0x08, 32);
+        write_le32(outer_pfs.data() + blk_sz + 0x40, 1);
+        write_le32(outer_pfs.data() + blk_sz + 0x44, 2);
+        write_le16(outer_pfs.data() + blk_sz + 0xA8 + 0x00, 0x8000);
+        write_le64(outer_pfs.data() + blk_sz + 0xA8 + 0x08, inner_pfs.size());
+        write_le32(outer_pfs.data() + blk_sz + 0xA8 + 0x40, 4);
+        for (uint32_t b = 0; b < 4; ++b) {
+            write_le32(outer_pfs.data() + blk_sz + 0xA8 + 0x44 + b * 4, 3 + b);
+        }
+        write_le32(outer_pfs.data() + 2 * blk_sz + 0x00, 1);
+        write_le32(outer_pfs.data() + 2 * blk_sz + 0x04, 2);
+        write_le32(outer_pfs.data() + 2 * blk_sz + 0x08, 13);
+        write_le32(outer_pfs.data() + 2 * blk_sz + 0x0C, 32);
+        std::memcpy(outer_pfs.data() + 2 * blk_sz + 0x10, "pfs_image.dat", 13);
+        std::memcpy(outer_pfs.data() + 3 * blk_sz, inner_pfs.data(), inner_pfs.size());
+
+        // Criptografa blocos 1..6 com XTS (setores 1..6)
+        ps4::pkg::PfsCrypto::xts_encrypt_sectors(keys2, 1, outer_pfs.data() + blk_sz, 6 * blk_sz);
+
+        const auto mounted = ps4::pkg::PfsImage::open_from_bytes(std::move(outer_pfs), ekpfs);
+        const auto* inner_eboot = mounted.find_file("/eboot.bin");
+        assert(inner_eboot != nullptr);
+        const auto inner_data = mounted.read_file(*inner_eboot);
+        assert(inner_data.size() == 4 && inner_data[0] == 0x7F && inner_data[1] == 'E');
     }
 
     std::cout << "All PKG, SFO & PFS tests passed!\n";

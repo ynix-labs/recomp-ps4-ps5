@@ -265,14 +265,14 @@ std::optional<uint64_t> PkgArchive::find_pfs_offset() const {
     return std::nullopt;
 }
 
-PfsImage PkgArchive::open_pfs() const {
+PfsImage PkgArchive::open_pfs(const std::string& passcode) const {
     const auto off = find_pfs_offset();
     if (!off) {
         throw std::runtime_error("No unencrypted PFS image found inside PKG (may be encrypted)");
     }
     std::optional<std::array<uint8_t, 32>> ekpfs;
-    if (header_.content_id.size() >= 36) {
-        ekpfs = PfsCrypto::derive_ekpfs(header_.content_id);
+    if (header_.content_id.size() >= 36 && passcode.size() == 32) {
+        ekpfs = PfsCrypto::derive_ekpfs(header_.content_id, passcode);
     }
     return PfsImage::open_from_file(path_, *off, ekpfs);
 }

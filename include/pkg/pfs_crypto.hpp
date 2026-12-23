@@ -29,6 +29,12 @@ public:
                                     uint64_t start_sector,
                                     uint8_t* data,
                                     size_t num_bytes);
+
+    /// Criptografa setores contíguos de 4096 bytes (0x1000) usando AES-128-XTS.
+    static void xts_encrypt_sectors(const PfsXtsKeys& keys,
+                                    uint64_t start_sector,
+                                    uint8_t* data,
+                                    size_t num_bytes);
 };
 
 } // namespace ps4::pkg

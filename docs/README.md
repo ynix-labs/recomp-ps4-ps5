@@ -60,6 +60,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 41** — [Info](../metas/41_META_INFO.md) | [Status](../metas/41_META_STATUS.md) *(Extração e Análise Real do `Limbo.pkg` para `games/build/standalone`)*
   * **Meta 42** — [Info](../metas/42_META_INFO.md) | [Status](../metas/42_META_STATUS.md) *(PFS Assinado/Criptografado `dinodeS32` + EKPFS/AES-XTS)*
   * **Meta 43** — [Info](../metas/43_META_INFO.md) | [Status](../metas/43_META_STATUS.md) *(`--passcode` e Montagem de `pfs_image.dat` Interno)*
+  * **Meta 44** — [Info](../metas/44_META_INFO.md) | [Status](../metas/44_META_STATUS.md) *(Janela Nativa Win32 + Vulkan Swapchain no `GpuBackend`)*
 
 ---
 Voltar ao [README principal](../README.md).

@@ -271,10 +271,11 @@ PfsXtsKeys PfsCrypto::derive_pfs_xts_keys(const std::array<uint8_t, 32>& ekpfs,
     return keys;
 }
 
-void PfsCrypto::xts_decrypt_sectors(const PfsXtsKeys& keys,
-                                    uint64_t start_sector,
-                                    uint8_t* data,
-                                    size_t num_bytes) {
+void xts_crypt_sectors_impl(const PfsXtsKeys& keys,
+                            uint64_t start_sector,
+                            uint8_t* data,
+                            size_t num_bytes,
+                            bool decrypt) {
     constexpr size_t kSectorSize = 0x1000;
     uint8_t tweak_rk[176];
     uint8_t data_rk[176];
@@ -294,11 +295,26 @@ void PfsCrypto::xts_decrypt_sectors(const PfsXtsKeys& keys,
         for (size_t off = 0; off < kSectorSize; off += 16) {
             uint8_t block[16];
             for (int i = 0; i < 16; ++i) block[i] = sec_ptr[off + i] ^ tweak[i];
-            aes128_decrypt_block(data_rk, block);
+            if (decrypt) aes128_decrypt_block(data_rk, block);
+            else         aes128_encrypt_block(data_rk, block);
             for (int i = 0; i < 16; ++i) sec_ptr[off + i] = block[i] ^ tweak[i];
             gf128_mul_x(tweak);
         }
     }
+}
+
+void PfsCrypto::xts_decrypt_sectors(const PfsXtsKeys& keys,
+                                    uint64_t start_sector,
+                                    uint8_t* data,
+                                    size_t num_bytes) {
+    xts_crypt_sectors_impl(keys, start_sector, data, num_bytes, true);
+}
+
+void PfsCrypto::xts_encrypt_sectors(const PfsXtsKeys& keys,
+                                    uint64_t start_sector,
+                                    uint8_t* data,
+                                    size_t num_bytes) {
+    xts_crypt_sectors_impl(keys, start_sector, data, num_bytes, false);
 }
 
 } // namespace ps4::pkg

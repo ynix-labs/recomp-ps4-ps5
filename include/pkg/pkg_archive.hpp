@@ -33,7 +33,7 @@ public:
 
     /// Returns the offset of an embedded unencrypted PFS image if present.
     std::optional<uint64_t> find_pfs_offset() const;
-    PfsImage open_pfs() const;
+    PfsImage open_pfs(const std::string& passcode = std::string(32, '0')) const;
 
     static std::string well_known_name(uint32_t id);
 
