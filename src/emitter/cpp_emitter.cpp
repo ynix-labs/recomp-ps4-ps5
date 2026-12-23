@@ -1537,6 +1537,16 @@ std::string CppEmitter::emit_function_cpp(
                     << "ULL, &ctx.xmm[" << static_cast<int>(insn.src_reg) << "], "
                     << static_cast<int>(insn.scale) << ");\n";
                 break;
+            case OpKind::VexBroadcastSsReg: {
+                const int d = insn.dst_reg, s = insn.src_reg;
+                out << "    { const uint32_t value = ctx.xmm[" << s << "].u32[0];\n";
+                out << "      for (auto& lane : ctx.xmm[" << d << "].u32) lane = value;\n";
+                if (insn.is_64bit)
+                    out << "      for (auto& lane : ctx.ymm_hi[" << d << "].u32) lane = value;\n";
+                else out << "      ctx.ymm_hi[" << d << "] = {};\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::VexBroadcastSsRipRel:
                 out << "    { uint32_t value = 0; mem.read_bytes(" << hex64(insn.target_addr)
                     << "ULL, &value, 4); for (auto& lane : ctx.xmm[" << static_cast<int>(insn.dst_reg)

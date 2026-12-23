@@ -247,6 +247,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 224** — [Info](../metas/224_META_INFO.md) | [Status](../metas/224_META_STATUS.md) *(VPSHUFD — Concluída)*
   * **Meta 225** — [Info](../metas/225_META_INFO.md) | [Status](../metas/225_META_STATUS.md) *(VMOVDQU de memória — Concluída)*
   * **Meta 226** — [Info](../metas/226_META_INFO.md) | [Status](../metas/226_META_STATUS.md) *(VEXTRACTPS e UD2 — Concluída)*
+  * **Meta 227** — [Info](../metas/227_META_INFO.md) | [Status](../metas/227_META_STATUS.md) *(Callbacks e VBROADCASTSS — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

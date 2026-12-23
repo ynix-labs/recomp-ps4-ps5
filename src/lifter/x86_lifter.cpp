@@ -553,6 +553,19 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             insn.raw_mnemonic = "vshufps";
             return insn;
         }
+        // VBROADCASTSS xmm/ymm, xmm.
+        if (vex_mmmmm == 2 && vex_pp == 1 && vop == 0x18 && vex_vvvv == 0 &&
+            pos < max_len && (code[pos] >> 6) == 3) {
+            const bool wide = (code[pos - 2] & 4) != 0;
+            const uint8_t modrm = code[pos++];
+            insn.kind = OpKind::VexBroadcastSsReg;
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.src_reg = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            insn.is_64bit = wide;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "vbroadcastss";
+            return insn;
+        }
         // VBROADCASTSS xmm, m32 with RIP-relative addressing.
         if (op == 0xC4 && vex_mmmmm == 2 && vex_pp == 1 && vop == 0x18 &&
             (code[pos - 2] & 4) == 0 && vex_vvvv == 0 && pos < max_len) {
@@ -2720,7 +2733,18 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
 
         const size_t function_limit = branch_seeds.count(addr) ? 32 : 4096;
         LiftedFunction fn = lift_function(name, seg->data.data() + off, seg->data.size() - off, addr, function_limit);
-        for (const auto& insn : fn.insns) {
+        for (size_t i = 0; i < fn.insns.size(); ++i) {
+            const auto& insn = fn.insns[i];
+            // A code address passed in an argument immediately before a call can be a callback.
+            if (addr == bin.entry_point && insn.kind == OpKind::LeaRegRipRel && i + 1 < fn.insns.size() &&
+                (insn.dst_reg == 7 || insn.dst_reg == 6 || insn.dst_reg == 2 ||
+                 insn.dst_reg == 1 || insn.dst_reg == 8 || insn.dst_reg == 9)) {
+                const auto& next = fn.insns[i + 1];
+                if (next.address == insn.address + insn.length &&
+                    (next.kind == OpKind::CallRel32 || next.kind == OpKind::CallReg ||
+                     next.kind == OpKind::CallMemDisp || next.kind == OpKind::CallRipRelMem))
+                    push_seed(insn.target_addr);
+            }
             const bool branch_target = insn.kind >= OpKind::JmpRel && insn.kind <= OpKind::JccRel;
             if (branch_target && !visited.count(insn.target_addr) && visited.size() < 20480) {
                 const auto* target_seg = bin.find_segment_for_vaddr(insn.target_addr);

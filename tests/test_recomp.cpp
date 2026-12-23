@@ -903,6 +903,29 @@ int main() {
         assert((three_byte_rep.unknown_0f38_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x04, 1)));
     }
 
+    // Meta 227: endereço de callback e VBROADCASTSS de registrador.
+    {
+        ps4::loader::Ps4Binary bin;
+        bin.entry_point = 0x1000;
+        ps4::loader::LoadedSegment seg;
+        seg.type = ps4::loader::PT_LOAD;
+        seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        seg.vaddr = 0x1000;
+        seg.data = {0x48, 0x8D, 0x3D, 0x06, 0, 0, 0, 0xE8, 0x00, 0x01, 0, 0, 0xC3, 0xC3};
+        seg.memsz = seg.data.size();
+        bin.segments.push_back(std::move(seg));
+        const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
+        bool found = false;
+        for (const auto& fn : functions) if (fn.start_addr == 0x100D) found = true;
+        assert(found);
+        const uint8_t code[] = {0xC4, 0x62, 0x79, 0x18, 0xC0, 0xC4, 0xE2, 0x7D, 0x18, 0xC1, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("broadcast", code, sizeof(code), 0x2000);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexBroadcastSsReg && fn.insns[0].dst_reg == 8);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexBroadcastSsReg && fn.insns[1].is_64bit);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.ymm_hi[8] = {};") != std::string::npos);
+    }
+
     // Meta 226: VEXTRACTPS e caminho de exceção UD2.
     {
         const uint8_t code[] = {0xC4, 0xE3, 0x79, 0x17, 0x55, 0xD4, 0x02,
