@@ -2129,6 +2129,15 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
             auto& context = nid_contexts[{sym.import_module_index, sym.import_library_index}];
             context.module_index = sym.import_module_index;
             context.library_index = sym.import_library_index;
+            if (auto module = bin.dynamic_info.import_module_names.find(sym.import_module_index);
+                module != bin.dynamic_info.import_module_names.end()) {
+                context.module_name = module->second;
+            }
+            // NID library IDs in this format are one-based while DT_NEEDED is zero-based.
+            if (sym.import_library_index > 0 &&
+                static_cast<size_t>(sym.import_library_index - 1) < bin.dynamic_info.needed_modules.size()) {
+                context.library_name = bin.dynamic_info.needed_modules[sym.import_library_index - 1];
+            }
             ++context.imports;
             if (resolved) ++context.resolved;
             else ++context.unresolved;

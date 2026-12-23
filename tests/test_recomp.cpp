@@ -466,6 +466,9 @@ int main() {
     {
         ps4::loader::Ps4Binary cbin;
         cbin.entry_point = 0x00400000;
+        cbin.dynamic_info.needed_modules.resize(35);
+        cbin.dynamic_info.needed_modules[34] = "libc.prx";
+        cbin.dynamic_info.import_module_names[35] = "libc";
         ps4::loader::LoadedSegment seg;
         seg.type = ps4::loader::PT_LOAD;
         seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
@@ -501,6 +504,8 @@ int main() {
         assert(rep.nid_contexts[0].module_index == s3.import_module_index);
         assert(rep.nid_contexts[0].library_index == s3.import_library_index);
         assert(rep.nid_contexts[0].unresolved == 1 && rep.nid_contexts[0].imports == 1);
+        assert(rep.nid_contexts[0].module_name == "libc");
+        assert(rep.nid_contexts[0].library_name == "libc.prx");
     }
 
     // Meta 95: distribuição das extensões ModRM das instruções FF desconhecidas.

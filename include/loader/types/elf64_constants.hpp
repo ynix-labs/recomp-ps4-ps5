@@ -70,6 +70,8 @@ constexpr int64_t DT_SONAME   = 14;
 constexpr int64_t DT_JMPREL   = 23;
 
 constexpr int64_t DT_SCE_JMPREL    = 0x61000029;
+constexpr int64_t DT_SCE_IMPORT_LIB = 0x61000015;
+constexpr int64_t DT_SCE_IMPORT_LIB_PS5 = 0x61000049;
 constexpr int64_t DT_SCE_PLTRELSZ  = 0x6100002D;
 constexpr int64_t DT_SCE_STRTAB    = 0x61000035;
 constexpr int64_t DT_SCE_STRSZ     = 0x61000037;

@@ -178,6 +178,7 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         uint64_t rela_vaddr = 0;
         uint64_t relasz = 0;
         std::vector<uint64_t> needed_offsets;
+        std::vector<uint64_t> import_lib_values;
         uint64_t soname_off = 0;
         bool has_soname = false;
 
@@ -195,6 +196,9 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
             if (dyn.d_tag == DT_RELA) rela_vaddr = dyn.d_val;
             if (dyn.d_tag == DT_RELASZ) relasz = dyn.d_val;
             if (dyn.d_tag == DT_NEEDED) needed_offsets.push_back(dyn.d_val);
+            if (dyn.d_tag == DT_SCE_IMPORT_LIB || dyn.d_tag == DT_SCE_IMPORT_LIB_PS5) {
+                import_lib_values.push_back(dyn.d_val);
+            }
             if (dyn.d_tag == DT_SONAME) { soname_off = dyn.d_val; has_soname = true; }
         }
 
@@ -224,6 +228,14 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
             for (uint64_t noff : needed_offsets) {
                 std::string mod = read_dyn_str(noff);
                 if (!mod.empty()) bin.dynamic_info.needed_modules.push_back(std::move(mod));
+            }
+            for (uint64_t import_lib : import_lib_values) {
+                const uint8_t module_index = static_cast<uint8_t>(import_lib >> 48);
+                const uint32_t module_name_offset = static_cast<uint32_t>(import_lib & 0xFFFFFFFFu);
+                const std::string module_name = read_dyn_str(module_name_offset);
+                if (!module_name.empty()) {
+                    bin.dynamic_info.import_module_names[module_index] = module_name;
+                }
             }
 
             std::vector<std::string> dyn_sym_names;
