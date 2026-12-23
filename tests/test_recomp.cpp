@@ -1389,6 +1389,30 @@ int main() {
         assert(emitted.find("mem.write_bytes(ctx.regs[6] + static_cast<int64_t>(4LL), &new_val, 4);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..71 PS4 recomp tests passed!\n";
+    // 46. Teste da Meta 72: inc/dec (0xFF /0 /1) e not/neg (0xF7 /2 /3) em memória [base+disp]
+    {
+        const uint8_t m72_code[] = {
+            0x48, 0xFF, 0x47, 0x08, // inc qword ptr [rdi + 8]
+            0xFF, 0x4E, 0x04,       // dec dword ptr [rsi + 4]
+            0xF7, 0x53, 0x10,       // not dword ptr [rbx + 16]
+            0x48, 0xF7, 0x58, 0x18, // neg qword ptr [rax + 24]
+            0xC3                    // ret
+        };
+        const auto m72_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_unary_mem", m72_code, sizeof(m72_code), 0x00400000);
+        assert(m72_fn.insns.size() == 5);
+        assert(m72_fn.insns[0].kind == ps4::lifter::OpKind::IncMem && m72_fn.insns[0].is_64bit && m72_fn.insns[0].mem_disp == 8);
+        assert(m72_fn.insns[1].kind == ps4::lifter::OpKind::DecMem && !m72_fn.insns[1].is_64bit && m72_fn.insns[1].mem_disp == 4);
+        assert(m72_fn.insns[2].kind == ps4::lifter::OpKind::NotMem && !m72_fn.insns[2].is_64bit && m72_fn.insns[2].mem_disp == 16);
+        assert(m72_fn.insns[3].kind == ps4::lifter::OpKind::NegMem && m72_fn.insns[3].is_64bit && m72_fn.insns[3].mem_disp == 24);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m72_fn, {});
+        assert(emitted.find("const uint64_t res = static_cast<uint64_t>(cur + 1);") != std::string::npos);
+        assert(emitted.find("const uint32_t res = static_cast<uint32_t>(cur - 1);") != std::string::npos);
+        assert(emitted.find("const uint32_t res = static_cast<uint32_t>(~cur);") != std::string::npos);
+        assert(emitted.find("const uint64_t res = static_cast<uint64_t>(-static_cast<int64_t>(cur));") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..72 PS4 recomp tests passed!\n";
     return 0;
 }

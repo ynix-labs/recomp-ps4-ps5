@@ -75,7 +75,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **69** | Operações 8-bit em Registrador e Memória (`0xC6 /0`, `0xF6 /0`, `0x80`) | [69_META_INFO](69_META_INFO.md) | [69_META_STATUS](69_META_STATUS.md) | Concluída (100%) |
 | **70** | `xadd` (`0x0F 0xC1`) e `movd` 32-bit no Lifter | [70_META_INFO](70_META_INFO.md) | [70_META_STATUS](70_META_STATUS.md) | Concluída (100%) |
 | **71** | `cmpxchg` (`0x0F 0xB1`) e `xchg` (`0x87`) em Memória | [71_META_INFO](71_META_INFO.md) | [71_META_STATUS](71_META_STATUS.md) | Concluída (100%) |
-| **72** | `inc`/`dec` (`0xFF /0 /1`) e `not`/`neg` (`0xF7 /2 /3`) em Memória | [72_META_INFO](72_META_INFO.md) | [72_META_STATUS](72_META_STATUS.md) | Pendente |
+| **72** | `inc`/`dec` (`0xFF /0 /1`) e `not`/`neg` (`0xF7 /2 /3`) em Memória | [72_META_INFO](72_META_INFO.md) | [72_META_STATUS](72_META_STATUS.md) | Concluída (100%) |
+| **73** | Deslocamentos e Rotações em Memória `[base+disp]` (`0xC1`/`0xD1`/`0xD3`) | [73_META_INFO](73_META_INFO.md) | [73_META_STATUS](73_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

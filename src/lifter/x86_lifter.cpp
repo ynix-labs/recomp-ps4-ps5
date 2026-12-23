@@ -422,7 +422,7 @@ after_lea:
             return insn;
         }
         if (mod != 3 && !(mod == 0 && (rm & 7) == 5) &&
-            ((op == 0xFF && (subop == 2 || subop == 4 || subop == 6)) || (op == 0x8F && subop == 0))) {
+            ((op == 0xFF && (subop == 0 || subop == 1 || subop == 2 || subop == 4 || subop == 6)) || (op == 0x8F && subop == 0))) {
             uint8_t base_reg = rm;
             if ((rm & 7) == 4) {
                 if (pos >= max_len) return insn;
@@ -440,6 +440,12 @@ after_lea:
             if (op == 0x8F) {
                 insn.kind = OpKind::PopMem;
                 insn.raw_mnemonic = "pop";
+            } else if (subop == 0) {
+                insn.kind = OpKind::IncMem;
+                insn.raw_mnemonic = "inc";
+            } else if (subop == 1) {
+                insn.kind = OpKind::DecMem;
+                insn.raw_mnemonic = "dec";
             } else if (subop == 6) {
                 insn.kind = OpKind::PushMem;
                 insn.raw_mnemonic = "push";
@@ -452,6 +458,7 @@ after_lea:
             }
             insn.dst_reg = base_reg;
             insn.mem_disp = disp;
+            insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
             return insn;
         }
@@ -498,7 +505,7 @@ after_lea:
             insn.raw_mnemonic = "test " + reg_name(rm);
             return insn;
         }
-        if (subop == 0 && mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
+        if ((subop == 0 || (op == 0xF7 && (subop == 2 || subop == 3))) && mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
             uint8_t base_reg = rm;
             if ((rm & 7) == 4) {
                 if (pos >= max_len) return insn;
@@ -512,6 +519,15 @@ after_lea:
                 if (pos + 4 > max_len) return insn;
                 disp = read_i32(code + pos);
                 pos += 4;
+            }
+            if (subop == 2 || subop == 3) {
+                insn.kind = (subop == 2) ? OpKind::NotMem : OpKind::NegMem;
+                insn.dst_reg = base_reg;
+                insn.mem_disp = disp;
+                insn.is_64bit = rex_w;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = (subop == 2) ? "not" : "neg";
+                return insn;
             }
             if (pos + imm_sz <= max_len) {
                 insn.kind = (op == 0xF6) ? OpKind::TestMemImm8 : OpKind::TestMemImm;

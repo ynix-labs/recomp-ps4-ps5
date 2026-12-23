@@ -420,6 +420,35 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::IncMem:
+            case OpKind::DecMem:
+            case OpKind::NotMem:
+            case OpKind::NegMem: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const int d = static_cast<int>(insn.dst_reg);
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+                out << "    {\n";
+                out << "        uint64_t raw = 0;\n";
+                out << "        mem.read_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                out << "        const " << utype << " cur = static_cast<" << utype << ">(raw);\n";
+                if (insn.kind == OpKind::IncMem || insn.kind == OpKind::DecMem) {
+                    const char* op_str = (insn.kind == OpKind::IncMem) ? "+ 1" : "- 1";
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(cur " << op_str << ");\n";
+                    out << "        ctx.zf = (res == 0);\n";
+                    out << "        ctx.sf = (static_cast<" << stype << ">(res) < 0);\n";
+                } else if (insn.kind == OpKind::NotMem) {
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(~cur);\n";
+                } else {
+                    out << "        ctx.cf = (cur != 0);\n";
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(-static_cast<" << stype << ">(cur));\n";
+                    out << "        ctx.zf = (res == 0);\n";
+                    out << "        ctx.sf = (static_cast<" << stype << ">(res) < 0);\n";
+                }
+                out << "        mem.write_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &res, " << bytes << ");\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::CdqCqo:
                 if (insn.is_64bit) {
                     out << "    ctx.rdx() = (static_cast<int64_t>(ctx.rax()) < 0) ? ~0ULL : 0ULL;\n";
