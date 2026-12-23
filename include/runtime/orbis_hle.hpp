@@ -19,10 +19,21 @@ void sceUserServiceGetInitialUser(CpuContext& ctx, MemorySpace& mem);
 // libSceNet
 void sceNetInit(CpuContext& ctx, MemorySpace& mem);
 
-// libSceVideoOut / libScePad / libSceGnmDriver
+// libSceVideoOut & libSceGnmDriver
 void sceVideoOutOpen(CpuContext& ctx, MemorySpace& mem);
-void scePadInit(CpuContext& ctx, MemorySpace& mem);
+void sceVideoOutRegisterBuffers(CpuContext& ctx, MemorySpace& mem);
+void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& mem);
 void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem);
+
+// libScePad
+void scePadInit(CpuContext& ctx, MemorySpace& mem);
+void scePadOpen(CpuContext& ctx, MemorySpace& mem);
+void scePadReadState(CpuContext& ctx, MemorySpace& mem);
+
+// libSceAudioOut
+void sceAudioOutOpen(CpuContext& ctx, MemorySpace& mem);
+void sceAudioOutOutput(CpuContext& ctx, MemorySpace& mem);
+void sceAudioOutClose(CpuContext& ctx, MemorySpace& mem);
 
 // libc
 void scec_puts(CpuContext& ctx, MemorySpace& mem);

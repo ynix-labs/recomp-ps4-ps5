@@ -18,9 +18,16 @@ NidResolver::NidResolver() {
     // libSceNet
     register_fn("N-4d75890w8", "libSceNet", "sceNetInit", "ps4::runtime::orbis::sceNetInit");
 
-    // libSceVideoOut / libScePad / libSceGnmDriver
+    // libSceVideoOut / libScePad / libSceAudioOut / libSceGnmDriver
     register_fn("Up36PTk687E", "libSceVideoOut", "sceVideoOutOpen", "ps4::runtime::orbis::sceVideoOutOpen");
+    register_fn("w3BY+tAE+SI", "libSceVideoOut", "sceVideoOutRegisterBuffers", "ps4::runtime::orbis::sceVideoOutRegisterBuffers");
+    register_fn("U-6H+P4qY0U", "libSceVideoOut", "sceVideoOutSubmitFlip", "ps4::runtime::orbis::sceVideoOutSubmitFlip");
     register_fn("hv1luiJ5668", "libScePad", "scePadInit", "ps4::runtime::orbis::scePadInit");
+    register_fn("xk0A3LN3V4c", "libScePad", "scePadOpen", "ps4::runtime::orbis::scePadOpen");
+    register_fn("YndgVBQUzSI", "libScePad", "scePadReadState", "ps4::runtime::orbis::scePadReadState");
+    register_fn("ekNvsT22rsY", "libSceAudioOut", "sceAudioOutOpen", "ps4::runtime::orbis::sceAudioOutOpen");
+    register_fn("QOQtbeDqsT4", "libSceAudioOut", "sceAudioOutOutput", "ps4::runtime::orbis::sceAudioOutOutput");
+    register_fn("s1--uE9m22M", "libSceAudioOut", "sceAudioOutClose", "ps4::runtime::orbis::sceAudioOutClose");
     register_fn("xbxNPT6934k", "libSceGnmDriver", "sceGnmSubmitCommandBuffers", "ps4::runtime::orbis::sceGnmSubmitCommandBuffers");
 
     // libc

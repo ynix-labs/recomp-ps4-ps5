@@ -1,11 +1,36 @@
 #include "runtime/orbis_hle.hpp"
+#include "runtime/gpu_backend.hpp"
 
 #include <chrono>
+#include <cstring>
 #include <iostream>
 #include <string>
 #include <thread>
 
 namespace ps4::runtime::orbis {
+
+namespace {
+
+#pragma pack(push, 1)
+struct ScePadData {
+    uint32_t buttons;
+    uint8_t  left_stick_x;
+    uint8_t  left_stick_y;
+    uint8_t  right_stick_x;
+    uint8_t  right_stick_y;
+    uint8_t  l2_analog;
+    uint8_t  r2_analog;
+    uint8_t  padding[2];
+    uint64_t timestamp;
+    uint8_t  connected;
+    uint8_t  reserved[7];
+};
+#pragma pack(pop)
+
+int32_t g_next_pad_handle = 1;
+int32_t g_next_audio_handle = 1;
+
+} // namespace
 
 void sceKernelUsleep(CpuContext& ctx, MemorySpace& /*mem*/) {
     const uint32_t microseconds = static_cast<uint32_t>(ctx.rdi());
@@ -20,12 +45,10 @@ void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& /*mem*/) {
 }
 
 void sceSysmoduleLoadModule(CpuContext& ctx, MemorySpace& /*mem*/) {
-    std::cout << "[OrbisHLE] sceSysmoduleLoadModule(id=0x" << std::hex << ctx.rdi() << std::dec << ")\n";
     ctx.rax() = 0;
 }
 
 void sceUserServiceInitialize(CpuContext& ctx, MemorySpace& /*mem*/) {
-    std::cout << "[OrbisHLE] sceUserServiceInitialize()\n";
     ctx.rax() = 0;
 }
 
@@ -38,23 +61,74 @@ void sceUserServiceGetInitialUser(CpuContext& ctx, MemorySpace& mem) {
 }
 
 void sceNetInit(CpuContext& ctx, MemorySpace& /*mem*/) {
-    std::cout << "[OrbisHLE] sceNetInit()\n";
     ctx.rax() = 0;
 }
 
 void sceVideoOutOpen(CpuContext& ctx, MemorySpace& /*mem*/) {
-    std::cout << "[OrbisHLE] sceVideoOutOpen(userId=" << ctx.rdi() << ")\n";
-    ctx.rax() = 1;
+    ctx.rax() = static_cast<uint64_t>(
+        gpu::VideoOutDevice::instance().open(static_cast<int32_t>(ctx.rdi())));
+}
+
+void sceVideoOutRegisterBuffers(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const int32_t handle = static_cast<int32_t>(ctx.rdi());
+    const uint32_t start_idx = static_cast<uint32_t>(ctx.rsi());
+    const uint32_t count = static_cast<uint32_t>(ctx.rcx());
+    ctx.rax() = static_cast<uint64_t>(
+        gpu::VideoOutDevice::instance().register_buffers(handle, start_idx, count));
+}
+
+void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const int32_t handle = static_cast<int32_t>(ctx.rdi());
+    const uint32_t buf_idx = static_cast<uint32_t>(ctx.rsi());
+    ctx.rax() = static_cast<uint64_t>(
+        gpu::VideoOutDevice::instance().submit_flip(handle, buf_idx));
+}
+
+void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
+    const uint32_t count = static_cast<uint32_t>(ctx.rdi());
+    const uint64_t cmd_addrs_ptr = ctx.rsi();
+    const uint64_t cmd_sizes_ptr = ctx.rdx();
+    gpu::VideoOutDevice::instance().submit_gnm_commands(mem, count, cmd_addrs_ptr, cmd_sizes_ptr);
+    ctx.rax() = 0;
 }
 
 void scePadInit(CpuContext& ctx, MemorySpace& /*mem*/) {
-    std::cout << "[OrbisHLE] scePadInit()\n";
     ctx.rax() = 0;
 }
 
-void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& /*mem*/) {
-    std::cout << "[OrbisHLE] sceGnmSubmitCommandBuffers(count=" << ctx.rdi() << ")\n";
+void scePadOpen(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = static_cast<uint64_t>(g_next_pad_handle++);
+}
+
+void scePadReadState(CpuContext& ctx, MemorySpace& mem) {
+    const int32_t handle = static_cast<int32_t>(ctx.rdi());
+    const uint64_t data_ptr = ctx.rsi();
+    if (handle <= 0 || data_ptr == 0) {
+        ctx.rax() = static_cast<uint64_t>(-1);
+        return;
+    }
+    ScePadData pad{};
+    pad.left_stick_x = 128;
+    pad.left_stick_y = 128;
+    pad.right_stick_x = 128;
+    pad.right_stick_y = 128;
+    pad.connected = 1;
+    mem.write_bytes(data_ptr, &pad, sizeof(pad));
     ctx.rax() = 0;
+}
+
+void sceAudioOutOpen(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = static_cast<uint64_t>(g_next_audio_handle++);
+}
+
+void sceAudioOutOutput(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const int32_t handle = static_cast<int32_t>(ctx.rdi());
+    ctx.rax() = (handle > 0) ? 0ULL : static_cast<uint64_t>(-1);
+}
+
+void sceAudioOutClose(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const int32_t handle = static_cast<int32_t>(ctx.rdi());
+    ctx.rax() = (handle > 0) ? 0ULL : static_cast<uint64_t>(-1);
 }
 
 void scec_puts(CpuContext& ctx, MemorySpace& mem) {
@@ -82,7 +156,6 @@ void scec_strlen(CpuContext& ctx, MemorySpace& mem) {
 }
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& /*mem*/) {
-    std::cout << "[OrbisHLE] syscall num=" << ctx.rax() << "\n";
     ctx.rax() = 0;
 }
 

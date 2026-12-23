@@ -1,0 +1,94 @@
+#include "runtime/cpu_context.hpp"
+#include "runtime/gpu_backend.hpp"
+#include "runtime/orbis_hle.hpp"
+
+#include <cassert>
+#include <cstdint>
+#include <iostream>
+#include <vector>
+
+namespace {
+
+uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
+    return (3u << 30) | (static_cast<uint32_t>(payload_dwords - 1) << 16) |
+           (static_cast<uint32_t>(opcode) << 8);
+}
+
+} // namespace
+
+int main() {
+    ps4::runtime::gpu::VideoOutDevice::instance().reset_for_tests();
+    ps4::runtime::CpuContext ctx{};
+    ps4::runtime::MemorySpace mem(2 * 1024 * 1024, 0x00400000);
+
+    // 1. Test VideoOut lifecycle
+    ctx.rdi() = 0;
+    ps4::runtime::orbis::sceVideoOutOpen(ctx, mem);
+    const uint64_t video_handle = ctx.rax();
+    assert(video_handle == 1);
+
+    ctx.rdi() = video_handle;
+    ctx.rsi() = 0;
+    ctx.rcx() = 2;
+    ps4::runtime::orbis::sceVideoOutRegisterBuffers(ctx, mem);
+    assert(ctx.rax() == 0);
+
+    // 2. Build a PM4 Type-3 command buffer in MemorySpace:
+    //    IT_SET_CONTEXT_REG (1 dword) + IT_DRAW_INDEX_AUTO (1 dword) + IT_EVENT_WRITE_EOP (1 dword)
+    const std::vector<uint32_t> pm4_cmds = {
+        make_pm4_type3(ps4::runtime::gpu::PM4_IT_SET_CONTEXT_REG, 1), 0x00000010u,
+        make_pm4_type3(ps4::runtime::gpu::PM4_IT_DRAW_INDEX_AUTO, 1), 36u,
+        make_pm4_type3(ps4::runtime::gpu::PM4_IT_EVENT_WRITE_EOP, 1), 0u
+    };
+    const uint64_t cmd_vaddr = 0x00410000;
+    mem.write_bytes(cmd_vaddr, pm4_cmds.data(), pm4_cmds.size() * sizeof(uint32_t));
+
+    const uint64_t addrs_ptr = 0x00420000;
+    const uint64_t sizes_ptr = 0x00420100;
+    const uint32_t cmd_bytes = static_cast<uint32_t>(pm4_cmds.size() * sizeof(uint32_t));
+    mem.write_bytes(addrs_ptr, &cmd_vaddr, sizeof(cmd_vaddr));
+    mem.write_bytes(sizes_ptr, &cmd_bytes, sizeof(cmd_bytes));
+
+    ctx.rdi() = 1;
+    ctx.rsi() = addrs_ptr;
+    ctx.rdx() = sizes_ptr;
+    ps4::runtime::orbis::sceGnmSubmitCommandBuffers(ctx, mem);
+    assert(ctx.rax() == 0);
+
+    ctx.rdi() = video_handle;
+    ctx.rsi() = 0;
+    ps4::runtime::orbis::sceVideoOutSubmitFlip(ctx, mem);
+    assert(ctx.rax() == 0);
+
+    const auto& stats = ps4::runtime::gpu::VideoOutDevice::instance().stats();
+    assert(stats.submitted_buffers == 1);
+    assert(stats.parsed_packets == 3);
+    assert(stats.draw_calls == 1);
+    assert(stats.flips == 1);
+
+    // 3. Test Pad input
+    ps4::runtime::orbis::scePadInit(ctx, mem);
+    assert(ctx.rax() == 0);
+    ps4::runtime::orbis::scePadOpen(ctx, mem);
+    const uint64_t pad_handle = ctx.rax();
+    assert(pad_handle == 1);
+
+    ctx.rdi() = pad_handle;
+    ctx.rsi() = 0x00430000;
+    ps4::runtime::orbis::scePadReadState(ctx, mem);
+    assert(ctx.rax() == 0);
+
+    // 4. Test AudioOut
+    ps4::runtime::orbis::sceAudioOutOpen(ctx, mem);
+    const uint64_t audio_handle = ctx.rax();
+    assert(audio_handle == 1);
+    ctx.rdi() = audio_handle;
+    ps4::runtime::orbis::sceAudioOutOutput(ctx, mem);
+    assert(ctx.rax() == 0);
+    ctx.rdi() = audio_handle;
+    ps4::runtime::orbis::sceAudioOutClose(ctx, mem);
+    assert(ctx.rax() == 0);
+
+    std::cout << "All Meta 04 Runtime A/V (PM4, VideoOut, Pad, AudioOut) tests passed!\n";
+    return 0;
+}

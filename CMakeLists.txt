@@ -21,13 +21,20 @@ target_include_directories(pkg_archive PUBLIC
 )
 
 # 2. Orbis OS HLE Runtime Module
+find_package(Vulkan QUIET)
+
 add_library(orbis_runtime STATIC
     src/runtime/cpu_context.cpp
+    src/runtime/gpu_backend.cpp
     src/runtime/orbis_hle.cpp
 )
 target_include_directories(orbis_runtime PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+if(Vulkan_FOUND)
+    target_compile_definitions(orbis_runtime PUBLIC PS4_HAS_VULKAN=1)
+    target_link_libraries(orbis_runtime PUBLIC Vulkan::Vulkan)
+endif()
 
 # 3. Core Static Recompiler Module (Loader + Lifter + Emitter)
 add_library(recomp_core STATIC
@@ -57,3 +64,7 @@ add_test(NAME pkg_tests COMMAND test_pkg)
 add_executable(test_recomp tests/test_recomp.cpp)
 target_link_libraries(test_recomp PRIVATE recomp_core orbis_runtime)
 add_test(NAME recomp_tests COMMAND test_recomp)
+
+add_executable(test_runtime_av tests/test_runtime_av.cpp)
+target_link_libraries(test_runtime_av PRIVATE orbis_runtime)
+add_test(NAME runtime_av_tests COMMAND test_runtime_av)

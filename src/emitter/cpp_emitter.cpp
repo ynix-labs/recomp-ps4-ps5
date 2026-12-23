@@ -288,6 +288,7 @@ void CppEmitter::emit_project(
     cm << "add_executable(" << opts.project_name << "\n";
     cm << "    recompiled_main.cpp\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/cpu_context.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gpu_backend.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/orbis_hle.cpp\"\n";
     cm << ")\n";
     cm << "target_include_directories(" << opts.project_name << " PRIVATE \"${PS4RECOMP_ROOT}/include\")\n";
