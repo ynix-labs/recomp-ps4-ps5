@@ -8,6 +8,7 @@
 #include "runtime/orbis_hle.hpp"
 
 #include <cassert>
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -95,11 +96,14 @@ int main() {
     assert(resolver.resolve_nid("g8cM39EUZ6o").has_value());
 
     const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
-    assert(functions.size() == 2);
+    assert(functions.size() >= 2);
     assert(functions[0].name == "ps4_entry");
-    assert(functions[1].name == "sub_400006");
-    assert(functions[1].insns[0].kind == ps4::lifter::OpKind::XorpsRegReg);
-    assert(functions[1].insns[1].kind == ps4::lifter::OpKind::AddssRegReg);
+    const auto sse_fn = std::find_if(functions.begin(), functions.end(), [](const auto& fn) {
+        return fn.name == "sub_400006";
+    });
+    assert(sse_fn != functions.end());
+    assert(sse_fn->insns[0].kind == ps4::lifter::OpKind::XorpsRegReg);
+    assert(sse_fn->insns[1].kind == ps4::lifter::OpKind::AddssRegReg);
 
     // 2. Test CppEmitter output (SSE + load_segments)
     const std::string tmp_out = (std::filesystem::temp_directory_path() / "ps4recomp_test_out").string();
@@ -348,6 +352,23 @@ int main() {
         assert(emitted.find("if (ctx.zf) goto loc_400006;") != std::string::npos);
         assert(emitted.find("loc_400006:") != std::string::npos);
         assert(emitted.find("99ULL;") != std::string::npos);
+    }
+
+    // Meta 167: alvos de branch além do limite anterior de 512 instruções são recuperados.
+    {
+        std::vector<uint8_t> code(6 + 600 + 1, 0x90);
+        code[0] = 0x0F; code[1] = 0x84;
+        const int32_t displacement = 600;
+        std::memcpy(code.data() + 2, &displacement, sizeof(displacement));
+        code[6 + 600] = 0xC3;
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "branch_over_old_limit", code.data(), code.size(), 0x00400000);
+        const uint64_t target = 0x00400000 + 6 + 600;
+        assert(std::any_of(fn.insns.begin(), fn.insns.end(), [target](const auto& insn) {
+            return insn.address == target;
+        }));
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("loc_40025e:") != std::string::npos);
     }
 
     // 8. Teste da Meta 18: resolução de jump table em .rodata e emissão switch/goto

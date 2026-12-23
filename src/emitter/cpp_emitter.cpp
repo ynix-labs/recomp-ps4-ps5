@@ -80,8 +80,10 @@ std::string CppEmitter::emit_function_cpp(
     using lifter::OpKind;
 
     std::unordered_set<uint64_t> local_labels;
+    std::unordered_set<uint64_t> instruction_addresses;
+    for (const auto& insn : fn.insns) instruction_addresses.insert(insn.address);
     for (const auto& insn : fn.insns) {
-        if (is_branch(insn.kind)) {
+        if (is_branch(insn.kind) && instruction_addresses.count(insn.target_addr)) {
             local_labels.insert(insn.target_addr);
         }
     }
@@ -89,7 +91,7 @@ std::string CppEmitter::emit_function_cpp(
     for (const auto& jt : fn.jump_tables) {
         jt_by_addr[jt.jmp_insn_addr] = &jt;
         for (uint64_t t : jt.targets) {
-            local_labels.insert(t);
+            if (instruction_addresses.count(t)) local_labels.insert(t);
         }
     }
 
@@ -848,42 +850,46 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             case OpKind::JmpRel:
                 if (local_labels.count(insn.target_addr)) out << "    goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JeRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JneRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JlRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JgeRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JleRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (ctx.zf || ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JgRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.zf && !ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JbRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (ctx.cf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JaeRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.cf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JbeRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (ctx.cf || ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JaRel:
-                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.cf && !ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
-                break;
-            case OpKind::JccRel:
-                if (local_labels.count(insn.target_addr)) {
-                    out << "    if (" << cond_expr(insn.imm) << ") goto " << label_for(insn.target_addr) << ";\n";
+                else {
+                    out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(" << hex64(insn.target_addr) << "ULL)) fn_ptr(ctx, mem);\n";
+                    out << "    return;\n";
                 }
                 break;
+            case OpKind::JeRel:
+            case OpKind::JneRel:
+            case OpKind::JlRel:
+            case OpKind::JgeRel:
+            case OpKind::JleRel:
+            case OpKind::JgRel:
+            case OpKind::JbRel:
+            case OpKind::JaeRel:
+            case OpKind::JbeRel:
+            case OpKind::JaRel:
+            case OpKind::JccRel: {
+                const char* cond = "false";
+                switch (insn.kind) {
+                    case OpKind::JeRel: cond = "ctx.zf"; break;
+                    case OpKind::JneRel: cond = "!ctx.zf"; break;
+                    case OpKind::JlRel: cond = "(ctx.sf != ctx.of)"; break;
+                    case OpKind::JgeRel: cond = "(ctx.sf == ctx.of)"; break;
+                    case OpKind::JleRel: cond = "(ctx.zf || (ctx.sf != ctx.of))"; break;
+                    case OpKind::JgRel: cond = "(!ctx.zf && (ctx.sf == ctx.of))"; break;
+                    case OpKind::JbRel: cond = "ctx.cf"; break;
+                    case OpKind::JaeRel: cond = "!ctx.cf"; break;
+                    case OpKind::JbeRel: cond = "(ctx.cf || ctx.zf)"; break;
+                    case OpKind::JaRel: cond = "(!ctx.cf && !ctx.zf)"; break;
+                    case OpKind::JccRel: cond = cond_expr(insn.imm); break;
+                    default: break;
+                }
+                if (local_labels.count(insn.target_addr)) {
+                    out << "    if (" << cond << ") goto " << label_for(insn.target_addr) << ";\n";
+                } else {
+                    out << "    if (" << cond << ") {\n";
+                    out << "        if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(" << hex64(insn.target_addr) << "ULL)) fn_ptr(ctx, mem);\n";
+                    out << "        return;\n    }\n";
+                }
+                break;
+            }
             case OpKind::XchgRegReg: {
                 const int d = static_cast<int>(insn.dst_reg);
                 const int s = static_cast<int>(insn.src_reg);

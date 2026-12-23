@@ -2029,10 +2029,11 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
 
     std::vector<LiftedFunction> out;
     std::unordered_set<uint64_t> visited;
+    std::unordered_set<uint64_t> branch_seeds;
     std::queue<uint64_t> worklist;
 
     auto push_seed = [&](uint64_t addr) {
-        if (addr == 0 || visited.count(addr) || visited.size() >= 16384) return;
+        if (addr == 0 || visited.count(addr) || visited.size() >= 20480) return;
         const auto* seg = bin.find_segment_for_vaddr(addr);
         if (seg && seg->is_executable()) {
             visited.insert(addr);
@@ -2074,9 +2075,19 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
             name = hex_fn_name(addr);
         }
 
-        LiftedFunction fn = lift_function(name, seg->data.data() + off, seg->data.size() - off, addr);
+        const size_t function_limit = branch_seeds.count(addr) ? 32 : 4096;
+        LiftedFunction fn = lift_function(name, seg->data.data() + off, seg->data.size() - off, addr, function_limit);
         for (const auto& insn : fn.insns) {
-            if (insn.kind == OpKind::CallRel32 && !visited.count(insn.target_addr)) {
+            const bool branch_target = insn.kind >= OpKind::JmpRel && insn.kind <= OpKind::JccRel;
+            if (branch_target && !visited.count(insn.target_addr) && visited.size() < 20480) {
+                const auto* target_seg = bin.find_segment_for_vaddr(insn.target_addr);
+                if (target_seg && target_seg->is_executable()) {
+                    visited.insert(insn.target_addr);
+                    branch_seeds.insert(insn.target_addr);
+                    worklist.push(insn.target_addr);
+                }
+            }
+            if (insn.kind == OpKind::CallRel32 && !visited.count(insn.target_addr) && visited.size() < 20480) {
                 const auto* target_seg = bin.find_segment_for_vaddr(insn.target_addr);
                 if (target_seg && target_seg->is_executable()) {
                     visited.insert(insn.target_addr);

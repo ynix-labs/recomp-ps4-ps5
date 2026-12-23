@@ -24,6 +24,12 @@ public:
         return v;
     }
 
+    uint32_t read32(uint64_t vaddr) const {
+        uint32_t v = 0;
+        read_bytes(vaddr, &v, sizeof(v));
+        return v;
+    }
+
     void write64(uint64_t vaddr, uint64_t value) {
         write_bytes(vaddr, &value, sizeof(value));
     }

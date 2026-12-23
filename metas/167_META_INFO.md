@@ -1,9 +1,9 @@
-# Meta 167 — `sceNetCtlGetInfo` PS5
+# Meta 167 — Build C++ gerado para PPSA21703
 
 ## Objetivo
-Implementar `sceNetCtlGetInfo` (NID `obuxdTiwkF8`) para os campos básicos de conectividade/IP usados pelo binário PPSA21703, registrando os códigos consultados e os offsets guest cobertos.
+Fazer o projeto C++20 emitido para PPSA21703 compilar, corrigindo labels de branch ausentes e a leitura de operando 32-bit usada pelo código gerado.
 
 ## Escopo
-1. Confirmar códigos de informação e layout guest por call sites PS5/headers públicos antes de escrever o buffer.
-2. Retornar estado offline coerente e preencher somente campos cujo layout esteja confirmado.
-3. Testar códigos suportados e inválidos; build, `ctest` e cobertura PS5.
+1. Recuperar destinos de branch além do limite antigo e despachar alvos fora da função sem explodir o tamanho do projeto gerado.
+2. Implementar `MemorySpace::read32`.
+3. Cobrir o branch longo com teste e compilar o executável nativo de PPSA21703.
