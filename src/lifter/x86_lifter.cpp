@@ -64,11 +64,13 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
 
     bool rex_w = false;
     bool rex_r = false;
+    bool rex_x = false;
     bool rex_b = false;
 
     if (code[pos] >= 0x40 && code[pos] <= 0x4F) {
         rex_w = (code[pos] & 0x08) != 0;
         rex_r = (code[pos] & 0x04) != 0;
+        rex_x = (code[pos] & 0x02) != 0;
         rex_b = (code[pos] & 0x01) != 0;
         pos++;
         if (pos >= max_len) {
@@ -163,32 +165,49 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             insn.raw_mnemonic = "lea " + reg_name(reg) + ", [rip+disp32]";
             return insn;
         }
-        if (mod == 1 || mod == 2) {
+        if (mod == 0 || mod == 1 || mod == 2) {
+            if (mod == 0 && (rm & 7) == 5) {
+                pos--;
+                goto after_lea;
+            }
             uint8_t base_reg = rm;
+            bool has_index = false;
+            uint8_t index_reg = 0;
+            uint8_t scale = 1;
             if ((rm & 7) == 4) {
                 if (pos >= max_len) return insn;
                 const uint8_t sib = code[pos++];
+                if (mod == 0 && (sib & 7) == 5) return insn;
                 base_reg = static_cast<uint8_t>((sib & 7) | (rex_b ? 8 : 0));
+                const uint8_t idx = static_cast<uint8_t>(((sib >> 3) & 7) | (rex_x ? 8 : 0));
+                if (idx != 4) {
+                    has_index = true;
+                    index_reg = idx;
+                    scale = static_cast<uint8_t>(1u << ((sib >> 6) & 3));
+                }
             }
             int64_t disp = 0;
-            if (mod == 1 && pos + 1 <= max_len) {
+            if (mod == 1) {
+                if (pos + 1 > max_len) return insn;
                 disp = static_cast<int8_t>(code[pos++]);
-            } else if (mod == 2 && pos + 4 <= max_len) {
+            } else if (mod == 2) {
+                if (pos + 4 > max_len) return insn;
                 disp = read_i32(code + pos);
                 pos += 4;
-            } else {
-                return insn;
             }
-            insn.kind = OpKind::LeaRegBaseDisp;
+            insn.kind = has_index ? OpKind::LeaRegSib : OpKind::LeaRegBaseDisp;
             insn.dst_reg = reg;
             insn.src_reg = base_reg;
+            insn.index_reg = index_reg;
+            insn.scale = scale;
             insn.imm = disp;
             insn.length = static_cast<uint8_t>(pos);
-            insn.raw_mnemonic = "lea " + reg_name(reg) + ", [" + reg_name(base_reg) + "+disp]";
+            insn.raw_mnemonic = "lea";
             return insn;
         }
         pos--;
     }
+after_lea:
 
     // MOV r/m, r (0x89) and MOV r, r/m (0x8B)
     if ((op == 0x89 || op == 0x8B) && pos < max_len) {
@@ -207,34 +226,47 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             return insn;
         }
 
-        if (mod == 1 || mod == 2) {
+        if (mod == 0 || mod == 1 || mod == 2) {
+            if (mod == 0 && (rm & 7) == 5) return insn;
             uint8_t base_reg = rm;
+            bool has_index = false;
+            uint8_t index_reg = 0;
+            uint8_t scale = 1;
             if ((rm & 7) == 4) {
                 if (pos >= max_len) return insn;
                 const uint8_t sib = code[pos++];
+                if (mod == 0 && (sib & 7) == 5) return insn;
                 base_reg = static_cast<uint8_t>((sib & 7) | (rex_b ? 8 : 0));
+                const uint8_t idx = static_cast<uint8_t>(((sib >> 3) & 7) | (rex_x ? 8 : 0));
+                if (idx != 4) {
+                    has_index = true;
+                    index_reg = idx;
+                    scale = static_cast<uint8_t>(1u << ((sib >> 6) & 3));
+                }
             }
             int64_t disp = 0;
-            if (mod == 1 && pos + 1 <= max_len) {
+            if (mod == 1) {
+                if (pos + 1 > max_len) return insn;
                 disp = static_cast<int8_t>(code[pos++]);
-            } else if (mod == 2 && pos + 4 <= max_len) {
+            } else if (mod == 2) {
+                if (pos + 4 > max_len) return insn;
                 disp = read_i32(code + pos);
                 pos += 4;
-            } else {
-                return insn;
             }
+            insn.index_reg = index_reg;
+            insn.scale = scale;
             insn.imm = disp;
             insn.length = static_cast<uint8_t>(pos);
             if (op == 0x8B) {
-                insn.kind = OpKind::MovRegMemDisp;
+                insn.kind = has_index ? OpKind::MovRegMemSib : OpKind::MovRegMemDisp;
                 insn.dst_reg = reg;
                 insn.src_reg = base_reg;
-                insn.raw_mnemonic = "mov " + reg_name(reg) + ", [" + reg_name(base_reg) + "+disp]";
+                insn.raw_mnemonic = "mov";
             } else {
-                insn.kind = OpKind::MovMemDispReg;
+                insn.kind = has_index ? OpKind::MovMemSibReg : OpKind::MovMemDispReg;
                 insn.dst_reg = base_reg;
                 insn.src_reg = reg;
-                insn.raw_mnemonic = "mov [" + reg_name(base_reg) + "+disp], " + reg_name(reg);
+                insn.raw_mnemonic = "mov";
             }
             return insn;
         }

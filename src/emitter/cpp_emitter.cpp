@@ -50,6 +50,14 @@ const char* cond_expr(int64_t cc) {
     }
 }
 
+std::string sib_addr_expr(uint8_t base, uint8_t index, uint8_t scale, int64_t disp) {
+    std::ostringstream ss;
+    ss << "ctx.regs[" << static_cast<int>(base) << "] + ctx.regs["
+       << static_cast<int>(index) << "] * " << static_cast<int>(scale)
+       << "ULL + static_cast<int64_t>(" << disp << "LL)";
+    return ss.str();
+}
+
 } // namespace
 
 std::string CppEmitter::emit_function_cpp(
@@ -138,6 +146,19 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::LeaRegBaseDisp:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.regs["
                     << static_cast<int>(insn.src_reg) << "] + static_cast<int64_t>(" << insn.imm << "LL);\n";
+                break;
+            case OpKind::MovRegMemSib:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.read64("
+                    << sib_addr_expr(insn.src_reg, insn.index_reg, insn.scale, insn.imm) << ");\n";
+                break;
+            case OpKind::MovMemSibReg:
+                out << "    mem.write64("
+                    << sib_addr_expr(insn.dst_reg, insn.index_reg, insn.scale, insn.imm)
+                    << ", ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                break;
+            case OpKind::LeaRegSib:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
+                    << sib_addr_expr(insn.src_reg, insn.index_reg, insn.scale, insn.imm) << ";\n";
                 break;
             case OpKind::AddRegImm32:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += static_cast<uint64_t>(" << insn.imm << "LL);\n";

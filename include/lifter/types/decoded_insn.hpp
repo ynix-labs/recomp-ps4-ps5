@@ -12,6 +12,8 @@ struct DecodedInsn {
     OpKind   kind = OpKind::Unknown;
     uint8_t  dst_reg = 0;
     uint8_t  src_reg = 0;
+    uint8_t  index_reg = 0;
+    uint8_t  scale = 1;
     int64_t  imm = 0;
     uint64_t target_addr = 0;
     bool     is_64bit = true;

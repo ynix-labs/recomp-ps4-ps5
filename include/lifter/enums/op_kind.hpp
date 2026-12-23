@@ -18,8 +18,11 @@ enum class OpKind {
     MovRegImm32,
     MovRegMemDisp,   // dst_reg = *(src_reg + imm)
     MovMemDispReg,   // *(dst_reg + imm) = src_reg
+    MovRegMemSib,    // dst_reg = *(src_reg + index_reg*scale + imm)
+    MovMemSibReg,    // *(dst_reg + index_reg*scale + imm) = src_reg
     LeaRegRipRel,    // dst_reg = target_addr (RIP + disp32)
     LeaRegBaseDisp,  // dst_reg = src_reg + imm (ex.: [rsp+disp])
+    LeaRegSib,       // dst_reg = src_reg + index_reg*scale + imm
     AddRegImm32,
     AddRegReg,
     SubRegImm32,
