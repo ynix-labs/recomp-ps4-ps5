@@ -567,6 +567,18 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"CallReg\", \"Alvo indireto não registrado\");\n";
                 out << "    }\n";
                 break;
+            case OpKind::CallMemDisp:
+            case OpKind::JmpMemDisp: {
+                const bool is_jmp = (insn.kind == OpKind::JmpMemDisp);
+                out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(mem.read64(ctx.regs["
+                    << static_cast<int>(insn.dst_reg) << "] + static_cast<int64_t>(" << insn.mem_disp << "LL)))) {\n";
+                out << "        fn_ptr(ctx, mem);\n";
+                out << "    } else {\n";
+                out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"Vtable\", \"Alvo de vtable não registrado\");\n";
+                out << "    }\n";
+                if (is_jmp) out << "    return;\n";
+                break;
+            }
             case OpKind::MovapsRegReg:
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "] = ctx.xmm[" << static_cast<int>(insn.src_reg) << "];\n";
                 break;

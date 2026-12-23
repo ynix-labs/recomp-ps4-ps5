@@ -1168,6 +1168,24 @@ int main() {
         assert(emitted.find("mem.write64(ctx.regs[4] + static_cast<int64_t>(16LL), mem.pop64(ctx));") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..62 PS4 recomp tests passed!\n";
+    // 37. Teste da Meta 63: call [reg+disp] e jmp [reg+disp] (vtables C++)
+    {
+        const uint8_t vtbl_code[] = {
+            0xFF, 0x50, 0x18, // call qword ptr [rax + 0x18]
+            0xFF, 0x67, 0x20  // jmp qword ptr [rdi + 0x20]
+        };
+        const auto vt_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_vtable_calls", vtbl_code, sizeof(vtbl_code), 0x00400000);
+        assert(vt_fn.insns.size() == 2);
+        assert(vt_fn.insns[0].kind == ps4::lifter::OpKind::CallMemDisp && vt_fn.insns[0].dst_reg == 0 && vt_fn.insns[0].mem_disp == 24);
+        assert(vt_fn.insns[1].kind == ps4::lifter::OpKind::JmpMemDisp && vt_fn.insns[1].dst_reg == 7 && vt_fn.insns[1].mem_disp == 32);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(vt_fn, {});
+        assert(emitted.find("SyncManager::instance().find_function(mem.read64(ctx.regs[0] + static_cast<int64_t>(24LL)))") != std::string::npos);
+        assert(emitted.find("SyncManager::instance().find_function(mem.read64(ctx.regs[7] + static_cast<int64_t>(32LL)))") != std::string::npos);
+        assert(emitted.find("return;") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..63 PS4 recomp tests passed!\n";
     return 0;
 }

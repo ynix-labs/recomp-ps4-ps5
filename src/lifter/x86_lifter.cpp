@@ -381,7 +381,7 @@ after_lea:
             return insn;
         }
         if (mod != 3 && !(mod == 0 && (rm & 7) == 5) &&
-            ((op == 0xFF && subop == 6) || (op == 0x8F && subop == 0))) {
+            ((op == 0xFF && (subop == 2 || subop == 4 || subop == 6)) || (op == 0x8F && subop == 0))) {
             uint8_t base_reg = rm;
             if ((rm & 7) == 4) {
                 if (pos >= max_len) return insn;
@@ -396,11 +396,22 @@ after_lea:
                 disp = read_i32(code + pos);
                 pos += 4;
             }
-            insn.kind = (op == 0xFF) ? OpKind::PushMem : OpKind::PopMem;
+            if (op == 0x8F) {
+                insn.kind = OpKind::PopMem;
+                insn.raw_mnemonic = "pop";
+            } else if (subop == 6) {
+                insn.kind = OpKind::PushMem;
+                insn.raw_mnemonic = "push";
+            } else if (subop == 2) {
+                insn.kind = OpKind::CallMemDisp;
+                insn.raw_mnemonic = "call";
+            } else {
+                insn.kind = OpKind::JmpMemDisp;
+                insn.raw_mnemonic = "jmp";
+            }
             insn.dst_reg = base_reg;
             insn.mem_disp = disp;
             insn.length = static_cast<uint8_t>(pos);
-            insn.raw_mnemonic = (op == 0xFF) ? "push" : "pop";
             return insn;
         }
         if (op == 0xFF && mod == 3) {
@@ -976,7 +987,8 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
             offset += insn.length;
             total_insns++;
 
-            if (insn.kind == OpKind::Ret || insn.kind == OpKind::JmpReg || insn.kind == OpKind::JmpRipRelMem) {
+            if (insn.kind == OpKind::Ret || insn.kind == OpKind::JmpReg ||
+                insn.kind == OpKind::JmpRipRelMem || insn.kind == OpKind::JmpMemDisp) {
                 break;
             }
             if (insn.kind == OpKind::JmpRel) {
