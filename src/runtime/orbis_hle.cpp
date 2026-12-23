@@ -666,6 +666,44 @@ void scec_memmove(CpuContext& ctx, MemorySpace& mem) {
     scec_memcpy(ctx, mem);
 }
 
+static int compare_guest_strings_folded(MemorySpace& mem, uint64_t lhs, uint64_t rhs, size_t limit) {
+    for (size_t i = 0; i < limit; ++i) {
+        uint8_t a = 0, b = 0;
+        mem.read_bytes(lhs + i, &a, 1);
+        mem.read_bytes(rhs + i, &b, 1);
+        const int folded_a = std::tolower(static_cast<unsigned char>(a));
+        const int folded_b = std::tolower(static_cast<unsigned char>(b));
+        if (folded_a != folded_b) return folded_a - folded_b;
+        if (folded_a == 0) return 0;
+    }
+    return 0;
+}
+
+void scec_strcasecmp(CpuContext& ctx, MemorySpace& mem) {
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(compare_guest_strings_folded(
+        mem, ctx.rdi(), ctx.rsi(), 1u << 20)));
+}
+
+void scec_strncasecmp(CpuContext& ctx, MemorySpace& mem) {
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(compare_guest_strings_folded(
+        mem, ctx.rdi(), ctx.rsi(), static_cast<size_t>(ctx.rdx()))));
+}
+
+void scec_memset_s(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const size_t destination_size = static_cast<size_t>(ctx.rsi());
+    const uint8_t value = static_cast<uint8_t>(ctx.rdx());
+    const size_t count = static_cast<size_t>(ctx.rcx());
+    if (count == 0) { ctx.rax() = 0; return; }
+    if (dst == 0 || destination_size > (1u << 30)) { ctx.rax() = 22; return; }
+    const size_t writable = std::min(destination_size, count);
+    if (writable != 0) {
+        const std::vector<uint8_t> bytes(writable, value);
+        mem.write_bytes(dst, bytes.data(), bytes.size());
+    }
+    ctx.rax() = count > destination_size ? 34 : 0;
+}
+
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);

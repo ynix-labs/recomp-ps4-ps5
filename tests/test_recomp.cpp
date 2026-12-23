@@ -2015,6 +2015,9 @@ int main() {
         assert(resolver.resolve_nid("rDMyAf1Jhug")->hle_stub_name == "ps4::runtime::orbis::scec_isinff");
         assert(resolver.resolve_nid("G7yOZJObV+4")->hle_stub_name == "ps4::runtime::orbis::scec_qsort_s");
         assert(resolver.resolve_nid("+P6FRGH4LfA")->hle_stub_name == "ps4::runtime::orbis::scec_memmove");
+        assert(resolver.resolve_nid("AV6ipCNa4Rw")->hle_stub_name == "ps4::runtime::orbis::scec_strcasecmp");
+        assert(resolver.resolve_nid("pXvbDfchu6k")->hle_stub_name == "ps4::runtime::orbis::scec_strncasecmp");
+        assert(resolver.resolve_nid("h8GwqPFbu6I")->hle_stub_name == "ps4::runtime::orbis::scec_memset_s");
 
         ps4::loader::LoadedSymbol imported;
         imported.name = "XKRegsFpEpk#j#j";

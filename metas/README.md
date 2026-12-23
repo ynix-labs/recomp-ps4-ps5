@@ -127,7 +127,9 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **121** | HLEs matemáticos `__isnan` / `__isinf` | [121_META_INFO](121_META_INFO.md) | [121_META_STATUS](121_META_STATUS.md) | Concluída (100%) |
 | **122** | HLE `qsort_s` com contexto de comparador guest | [122_META_INFO](122_META_INFO.md) | [122_META_STATUS](122_META_STATUS.md) | Concluída (100%) |
 | **123** | HLE `memmove` com regiões sobrepostas | [123_META_INFO](123_META_INFO.md) | [123_META_STATUS](123_META_STATUS.md) | Concluída (100%) |
-| **124** | HLEs `strcasecmp` / `strncasecmp` | [124_META_INFO](124_META_INFO.md) | [124_META_STATUS](124_META_STATUS.md) | Em Andamento |
+| **124** | HLEs `strcasecmp` / `strncasecmp` | [124_META_INFO](124_META_INFO.md) | [124_META_STATUS](124_META_STATUS.md) | Concluída (100%) |
+| **125** | HLE seguro `memset_s` | [125_META_INFO](125_META_INFO.md) | [125_META_STATUS](125_META_STATUS.md) | Concluída (100%) |
+| **126** | HLE `memccpy` | [126_META_INFO](126_META_INFO.md) | [126_META_STATUS](126_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

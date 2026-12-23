@@ -141,7 +141,9 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 121** — [Info](../metas/121_META_INFO.md) | [Status](../metas/121_META_STATUS.md) *(HLEs `__isnan` / `__isinf` — Concluída)*
   * **Meta 122** — [Info](../metas/122_META_INFO.md) | [Status](../metas/122_META_STATUS.md) *(HLE `qsort_s` — Concluída)*
   * **Meta 123** — [Info](../metas/123_META_INFO.md) | [Status](../metas/123_META_STATUS.md) *(HLE `memmove` — Concluída)*
-  * **Meta 124** — [Info](../metas/124_META_INFO.md) | [Status](../metas/124_META_STATUS.md) *(HLEs `strcasecmp` / `strncasecmp`)*
+  * **Meta 124** — [Info](../metas/124_META_INFO.md) | [Status](../metas/124_META_STATUS.md) *(HLEs `strcasecmp` / `strncasecmp` — Concluída)*
+  * **Meta 125** — [Info](../metas/125_META_INFO.md) | [Status](../metas/125_META_STATUS.md) *(HLE `memset_s` — Concluída)*
+  * **Meta 126** — [Info](../metas/126_META_INFO.md) | [Status](../metas/126_META_STATUS.md) *(HLE `memccpy`)*
 
 ---
 Voltar ao [README principal](../README.md).

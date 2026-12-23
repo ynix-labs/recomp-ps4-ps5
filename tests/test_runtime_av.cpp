@@ -700,6 +700,42 @@ int main() {
         assert(ctx.rax() == 0x00401000);
     }
 
+    // Meta 124: comparações case-insensitive ASCII respeitam n.
+    {
+        ps4::runtime::MemorySpace case_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        case_mem.write_bytes(0x00401000, "Ynix-PS5", 9);
+        case_mem.write_bytes(0x00402000, "yNIX-ps4", 9);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00402000;
+        ps4::runtime::orbis::scec_strcasecmp(ctx, case_mem);
+        assert(static_cast<int64_t>(ctx.rax()) > 0);
+        ctx.rdx() = 4;
+        ps4::runtime::orbis::scec_strncasecmp(ctx, case_mem);
+        assert(ctx.rax() == 0);
+        ctx.rdx() = 8;
+        ps4::runtime::orbis::scec_strncasecmp(ctx, case_mem);
+        assert(static_cast<int64_t>(ctx.rax()) > 0);
+    }
+
+    // Meta 125: memset_s limita escritas ao tamanho declarado do destino.
+    {
+        ps4::runtime::MemorySpace secure_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        uint8_t initial[] = {1, 2, 3, 4, 5, 6};
+        secure_mem.write_bytes(0x00401000, initial, sizeof(initial));
+        ctx.rdi() = 0x00401000; ctx.rsi() = 4; ctx.rdx() = 0x5A; ctx.rcx() = 6;
+        ps4::runtime::orbis::scec_memset_s(ctx, secure_mem);
+        assert(ctx.rax() == 34);
+        uint8_t actual[6]{};
+        secure_mem.read_bytes(0x00401000, actual, sizeof(actual));
+        const uint8_t expected[] = {0x5A, 0x5A, 0x5A, 0x5A, 5, 6};
+        assert(std::memcmp(actual, expected, sizeof(expected)) == 0);
+        ctx.rcx() = 2;
+        ps4::runtime::orbis::scec_memset_s(ctx, secure_mem);
+        assert(ctx.rax() == 0);
+        assert(secure_mem.read64(0x00401000) != 0); // the two-byte fill is observable
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;
