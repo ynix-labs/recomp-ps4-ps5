@@ -196,6 +196,8 @@ enum class OpKind {
     MaxsdXmmXmm,
     MinpsXmmXmm,
     MaxpsXmmXmm,
+    PshufbXmmReg,
+    PshufbXmmMem,
     RepMovs,
     RepStos,
     Syscall,

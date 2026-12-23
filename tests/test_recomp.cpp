@@ -1351,6 +1351,21 @@ int main() {
         assert(emitted.find("ctx.xmm[3].u32[0], ctx.xmm[3].u32[0], ctx.xmm[3].u32[0], ctx.xmm[3].u32[0]") != std::string::npos);
     }
 
+    // Meta 168: PSHUFB SSSE3 register and memory forms.
+    {
+        const uint8_t reg_code[] = {0x66, 0x0F, 0x38, 0x00, 0xC1}; // pshufb xmm0, xmm1
+        const auto reg = ps4::lifter::X86Lifter::decode_one(reg_code, sizeof(reg_code), 0x1000);
+        assert(reg.kind == ps4::lifter::OpKind::PshufbXmmReg);
+        assert(reg.dst_reg == 0 && reg.src_reg == 1 && reg.length == sizeof(reg_code));
+        const uint8_t mem_code[] = {0x66, 0x0F, 0x38, 0x00, 0x48, 0x10}; // pshufb xmm1, [rax+16]
+        const auto mem = ps4::lifter::X86Lifter::decode_one(mem_code, sizeof(mem_code), 0x2000);
+        assert(mem.kind == ps4::lifter::OpKind::PshufbXmmMem);
+        assert(mem.dst_reg == 1 && mem.src_reg == 0 && mem.mem_disp == 16);
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_pshufb", reg_code, sizeof(reg_code), 0x1000);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("(ctl & 0x80) ? 0 : dst[ctl & 0x0F]") != std::string::npos);
+    }
+
     // 31. Teste da Meta 57: minss, maxss, minsd, maxsd, minps, maxps
     {
         const uint8_t mm_code[] = {

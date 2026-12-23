@@ -1440,6 +1440,21 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::PshufbXmmReg:
+            case OpKind::PshufbXmmMem: {
+                const int d = static_cast<int>(insn.dst_reg);
+                out << "    {\n        uint8_t src[16];\n";
+                if (insn.kind == OpKind::PshufbXmmReg) {
+                    out << "        std::memcpy(src, ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u8, 16);\n";
+                } else {
+                    out << "        mem.read_bytes(" << mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
+                        << ", src, 16);\n";
+                }
+                out << "        uint8_t dst[16];\n        std::memcpy(dst, ctx.xmm[" << d << "].u8, 16);\n";
+                out << "        for (int i = 0; i < 16; ++i) { const uint8_t ctl = src[i]; ctx.xmm[" << d
+                    << "].u8[i] = (ctl & 0x80) ? 0 : dst[ctl & 0x0F]; }\n    }\n";
+                break;
+            }
             case OpKind::MinssXmmXmm:
             case OpKind::MaxssXmmXmm:
             case OpKind::MinsdXmmXmm:
@@ -1550,6 +1565,7 @@ void CppEmitter::emit_project(
     cpp << "#include \"runtime/vfs_device.hpp\"\n";
     cpp << "#include <bit>\n";
     cpp << "#include <cmath>\n";
+    cpp << "#include <cstring>\n";
     cpp << "#include <filesystem>\n";
     cpp << "#include <iostream>\n\n";
 

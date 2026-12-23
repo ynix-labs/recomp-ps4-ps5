@@ -185,7 +185,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 165** — [Info](../metas/165_META_INFO.md) | [Status](../metas/165_META_STATUS.md) *(Tabela guest `_Getptolower`)*
   * **Meta 166** — [Info](../metas/166_META_INFO.md) | [Status](../metas/166_META_STATUS.md) *(Tabela guest `_Getptoupper`)*
   * **Meta 167** — [Info](../metas/167_META_INFO.md) | [Status](../metas/167_META_STATUS.md) *(Build C++ gerado de PPSA21703 — Concluída)*
-  * **Meta 168** — [Info](../metas/168_META_INFO.md) | [Status](../metas/168_META_STATUS.md) *(Lifter: cobertura de `PSHUFB` 0F 38 00)*
+  * **Meta 168** — [Info](../metas/168_META_INFO.md) | [Status](../metas/168_META_STATUS.md) *(Lifter `PSHUFB` 0F 38 00 — Concluída)*
+  * **Meta 169** — [Info](../metas/169_META_INFO.md) | [Status](../metas/169_META_STATUS.md) *(Diagnóstico de opcodes `0F 38` na coverage)*
 
 ---
 Voltar ao [README principal](../README.md).

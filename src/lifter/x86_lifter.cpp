@@ -1231,6 +1231,28 @@ after_lea:
     // Two-byte opcodes (0x0F ...)
     if (op == 0x0F && pos < max_len) {
         const uint8_t op2 = code[pos++];
+        if (op2 == 0x38 && pos + 1 < max_len && code[pos] == 0x00 && pfx_66) {
+            ++pos; // PSHUFB map opcode
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            insn.raw_mnemonic = "pshufb";
+            if (mod == 3) {
+                insn.kind = OpKind::PshufbXmmReg;
+                insn.src_reg = rm;
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok || (mod == 0 && (rm & 7) == 5)) return insn;
+                insn.kind = OpKind::PshufbXmmMem;
+                insn.src_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.length = static_cast<uint8_t>(pos);
+            return insn;
+        }
         if (op2 == 0x05) {
             insn.kind = OpKind::Syscall;
             insn.length = static_cast<uint8_t>(pos);
