@@ -120,7 +120,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **114** | HLE de atomic fetch add/sub de 32 bits | [114_META_INFO](114_META_INFO.md) | [114_META_STATUS](114_META_STATUS.md) | Concluída (100%) |
 | **115** | HLE de `strncpy` / `strnlen` | [115_META_INFO](115_META_INFO.md) | [115_META_STATUS](115_META_STATUS.md) | Concluída (100%) |
 | **116** | HLE de busca em memória/string (`strchr`, `strrchr`, `memchr`) | [116_META_INFO](116_META_INFO.md) | [116_META_STATUS](116_META_STATUS.md) | Concluída (100%) |
-| **117** | HLE `strstr` para busca de substring | [117_META_INFO](117_META_INFO.md) | [117_META_STATUS](117_META_STATUS.md) | Em Andamento |
+| **117** | HLE `strstr` para busca de substring | [117_META_INFO](117_META_INFO.md) | [117_META_STATUS](117_META_STATUS.md) | Concluída (100%) |
+| **118** | HLE `bcmp` para comparação de memória | [118_META_INFO](118_META_INFO.md) | [118_META_STATUS](118_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

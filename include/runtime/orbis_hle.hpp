@@ -99,5 +99,6 @@ void scec_strnlen(CpuContext& ctx, MemorySpace& mem);
 void scec_strchr(CpuContext& ctx, MemorySpace& mem);
 void scec_strrchr(CpuContext& ctx, MemorySpace& mem);
 void scec_memchr(CpuContext& ctx, MemorySpace& mem);
+void scec_strstr(CpuContext& ctx, MemorySpace& mem);
 
 } // namespace ps4::runtime::orbis

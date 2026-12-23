@@ -911,6 +911,35 @@ void scec_memchr(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = result;
 }
 
+void scec_strstr(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t haystack = ctx.rdi();
+    const uint64_t needle = ctx.rsi();
+    auto read_char = [&mem](uint64_t address) {
+        uint8_t ch = 0;
+        mem.read_bytes(address, &ch, 1);
+        return ch;
+    };
+    if (read_char(needle) == 0) {
+        ctx.rax() = haystack;
+        return;
+    }
+    uint64_t result = 0;
+    for (size_t i = 0; i < (1u << 20); ++i) {
+        const uint8_t first = read_char(haystack + i);
+        if (first == 0) break;
+        if (first != read_char(needle)) continue;
+        size_t j = 1;
+        while (j < (1u << 20)) {
+            const uint8_t ch = read_char(needle + j);
+            if (ch == 0) { result = haystack + i; break; }
+            if (read_char(haystack + i + j) != ch) break;
+            ++j;
+        }
+        if (result != 0) break;
+    }
+    ctx.rax() = result;
+}
+
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {

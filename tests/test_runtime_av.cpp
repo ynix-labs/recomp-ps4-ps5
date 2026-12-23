@@ -558,6 +558,23 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
+    // Meta 117: strstr retorna a primeira ocorrência e needle vazia aponta ao início.
+    {
+        ps4::runtime::MemorySpace string_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        string_mem.write_bytes(0x00401000, "bananana", 9);
+        string_mem.write_bytes(0x00402000, "ana", 4);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00402000;
+        ps4::runtime::orbis::scec_strstr(ctx, string_mem);
+        assert(ctx.rax() == 0x00401001);
+        string_mem.write_bytes(0x00402000, "xyz", 4);
+        ps4::runtime::orbis::scec_strstr(ctx, string_mem);
+        assert(ctx.rax() == 0);
+        string_mem.write_bytes(0x00402000, "", 1);
+        ps4::runtime::orbis::scec_strstr(ctx, string_mem);
+        assert(ctx.rax() == 0x00401000);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;
