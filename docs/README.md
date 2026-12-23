@@ -12,6 +12,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
 | [Runtime Orbis OS HLE](ORBIS_RUNTIME.md) | `CpuContext`, `MemorySpace`, threading, logs/telemetria e stubs HLE |
 | [GPU, PM4 & Shaders SPIR-V](GPU_AND_SHADERS.md) | `Pm4Parser`, `VideoOutDevice`, `GcnShaderDecoder` e `SpirvEmitter` |
 | [Empacotamento & VFS Nativo](PACKAGING_AND_VFS.md) | Estrutura `<Jogo>.exe` + `data.pak` compactado/protegido lido via VFS |
+| [Smoke Test Cross-Gen](CROSSGEN_SMOKE_TEST.md) | Auditoria comparativa de *Vampire Survivors* (PS4 vs. PS5) |
 | [Referências Técnicas Salvas](references/README.md) | Repositório local de documentações externas, specs e tabelas úteis |
 
 ## Metas do Projeto (`metas/`)
@@ -99,8 +100,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 80** — [Info](../metas/80_META_INFO.md) | [Status](../metas/80_META_STATUS.md) *(Entrada por Diretório no VFS + Parser `param.json` PS5 — Concluída)*
   * **Meta 81** — [Info](../metas/81_META_INFO.md) | [Status](../metas/81_META_STATUS.md) *(Abstração de Backend Gráfico `GNM` vs. `AGC` — Concluída)*
   * **Meta 82** — [Info](../metas/82_META_INFO.md) | [Status](../metas/82_META_STATUS.md) *(Tabela de Stubs / NIDs Separada por SDK `Orbis` vs. `Prospero` — Concluída)*
-  * **Meta 83** — [Info](../metas/83_META_INFO.md) | [Status](../metas/83_META_STATUS.md) *(Smoke Test Cross-Gen: Vampire Survivors PS4 vs. PS5)*
-  * **Meta 84** — *Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)* — ver [metas/README.md](../metas/README.md)
+  * **Meta 83** — [Info](../metas/83_META_INFO.md) | [Status](../metas/83_META_STATUS.md) *(Smoke Test Cross-Gen: Vampire Survivors PS4 vs. PS5 — Concluída)*
+  * **Meta 84** — [Info](../metas/84_META_INFO.md) | [Status](../metas/84_META_STATUS.md) *(Camada de Descompressão/I/O Plugável `Kraken`/`Oodle`)*
 
 ---
 Voltar ao [README principal](../README.md).

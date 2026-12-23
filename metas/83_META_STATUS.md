@@ -1,8 +1,8 @@
 # Status — Meta 83
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Inspecionar versão PS4 (`games/examples/ps4/`) com `ps4recomp`.
-- [ ] Inspecionar e rodar `--coverage` na versão PS5 (`games/examples/ps5/`).
-- [ ] Documentar relatório comparativo de lacunas (instruções, NIDs e shaders) em `docs/`.
+- [x] Inspecionar versão PS4 (`games/examples/ps4/`) com `ps4recomp --pkg-info`.
+- [x] Extrair, inspecionar e rodar `--dir-info`, `--inspect` e `--coverage` na versão PS5 (`games/examples/ps5/`).
+- [x] Documentar relatório comparativo de lacunas (instruções, NIDs, `.prx` e PFS) em [docs/CROSSGEN_SMOKE_TEST.md](../docs/CROSSGEN_SMOKE_TEST.md).
