@@ -343,7 +343,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             return insn;
         }
         if (vex_mmmmm == 1 && pos < max_len &&
-            (vop == 0x10 || vop == 0x11 || vop == 0x12 || vop == 0x14 || vop == 0x28 || vop == 0x29 ||
+            (vop == 0x10 || vop == 0x11 || vop == 0x12 || vop == 0x13 || vop == 0x14 || vop == 0x28 || vop == 0x29 ||
              vop == 0x2A || vop == 0x2C || vop == 0x2E || vop == 0x2F ||
              vop == 0x51 || vop == 0x54 || vop == 0x56 || vop == 0x57 ||
              vop == 0x58 || vop == 0x59 || vop == 0x5A || vop == 0x5C ||
@@ -352,7 +352,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
             const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
-            if (mod == 3 && (vop == 0x12 || vop == 0x14)) return insn;
+            if (mod == 3 && (vop == 0x12 || vop == 0x13 || vop == 0x14)) return insn;
             const bool is_scalar_ss_sd = (vex_pp == 2 || vex_pp == 3);
             const bool is_sd = (vex_pp == 3);
 
@@ -429,6 +429,15 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     insn.target_addr = taddr;
                     insn.length = static_cast<uint8_t>(pos);
                     insn.raw_mnemonic = vop == 0x12 ? "vmovddup" : "vunpcklpd";
+                    return insn;
+                }
+                if (vop == 0x13 && vex_pp == 0) {
+                    insn.kind = OpKind::VexRipRelStore;
+                    insn.src_reg = reg;
+                    insn.scale = 8;
+                    insn.target_addr = taddr;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = "vmovlps";
                     return insn;
                 }
                 if (vop == 0x11 || vop == 0x29 || vop == 0x7F) {

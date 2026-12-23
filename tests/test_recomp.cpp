@@ -1869,6 +1869,16 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 205: VMOVLPS stores the low 64 bits to RIP-relative memory.
+    {
+        const uint8_t code[] = {0xC5, 0xF8, 0x13, 0x0D, 0x10, 0, 0, 0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vmovlps", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 2 && fn.insns[0].kind == ps4::lifter::OpKind::VexRipRelStore);
+        assert(fn.insns[0].src_reg == 1 && fn.insns[0].scale == 8 && fn.insns[0].target_addr == 0x1018);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.write_bytes(0x1018ULL, &ctx.xmm[1], 8)") != std::string::npos);
+    }
+
     // Meta 204: instructions used by the PS5 static initializer.
     {
         const uint8_t code[] = {
