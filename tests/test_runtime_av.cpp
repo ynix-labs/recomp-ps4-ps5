@@ -855,6 +855,21 @@ int main() {
         fs::remove_all(dir);
     }
 
+    // Meta 131: cbrt/cbrtf preservam sinal e precisão na ABI XMM.
+    {
+        ps4::runtime::MemorySpace math_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ctx.xmm[0].f64[0] = -27.0;
+        ps4::runtime::orbis::scec_cbrt(ctx, math_mem);
+        assert(std::abs(ctx.xmm[0].f64[0] + 3.0) < 1e-12);
+        ctx.xmm[0].f32[0] = 125.0f;
+        ps4::runtime::orbis::scec_cbrtf(ctx, math_mem);
+        assert(std::abs(ctx.xmm[0].f32[0] - 5.0f) < 1e-6f);
+        ctx.xmm[0].f64[0] = std::numeric_limits<double>::infinity();
+        ps4::runtime::orbis::scec_cbrt(ctx, math_mem);
+        assert(std::isinf(ctx.xmm[0].f64[0]));
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

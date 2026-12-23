@@ -791,6 +791,14 @@ void scec_fclose(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = VfsDevice::instance().close(static_cast<int32_t>(ctx.rdi())) == 0 ? 0 : 1;
 }
 
+void scec_cbrt(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.xmm[0].f64[0] = std::cbrt(ctx.xmm[0].f64[0]);
+}
+
+void scec_cbrtf(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.xmm[0].f32[0] = std::cbrt(ctx.xmm[0].f32[0]);
+}
+
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);
