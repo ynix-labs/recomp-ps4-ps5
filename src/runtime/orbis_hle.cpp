@@ -940,6 +940,20 @@ void scec_strstr(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = result;
 }
 
+void scec_bcmp(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t lhs = ctx.rdi();
+    const uint64_t rhs = ctx.rsi();
+    const size_t count = static_cast<size_t>(ctx.rdx());
+    uint64_t result = 0;
+    for (size_t i = 0; i < count; ++i) {
+        uint8_t a = 0, b = 0;
+        mem.read_bytes(lhs + i, &a, 1);
+        mem.read_bytes(rhs + i, &b, 1);
+        if (a != b) { result = 1; break; }
+    }
+    ctx.rax() = result;
+}
+
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {

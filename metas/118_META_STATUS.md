@@ -1,9 +1,10 @@
 # Status — Meta 118
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar HLE `bcmp`.
-- [ ] Mapear o NID no resolver.
-- [ ] Testar igualdade, diferença e tamanho zero.
-- [ ] Fazer build completo, rodar `ctest` e medir NIDs PS5.
+- [x] Implementar HLE `bcmp`.
+- [x] Mapear o NID no resolver.
+- [x] Testar igualdade, diferença e tamanho zero.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 75/664 para 76/664; cobertura de instruções permaneceu em 95,1132%.

@@ -575,6 +575,23 @@ int main() {
         assert(ctx.rax() == 0x00401000);
     }
 
+    // Meta 118: bcmp compara exatamente n bytes e retorna zero/diferente de zero.
+    {
+        ps4::runtime::MemorySpace compare_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        compare_mem.write_bytes(0x00401000, "abcd", 4);
+        compare_mem.write_bytes(0x00402000, "abce", 4);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00402000; ctx.rdx() = 3;
+        ps4::runtime::orbis::scec_bcmp(ctx, compare_mem);
+        assert(ctx.rax() == 0);
+        ctx.rdx() = 4;
+        ps4::runtime::orbis::scec_bcmp(ctx, compare_mem);
+        assert(ctx.rax() != 0);
+        ctx.rdx() = 0;
+        ps4::runtime::orbis::scec_bcmp(ctx, compare_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;
