@@ -121,6 +121,14 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         insn.raw_mnemonic = "int3";
         return insn;
     }
+    if (op == 0x98) {
+        insn.kind = OpKind::CbwCwdeCdqe;
+        insn.is_64bit = rex_w;
+        insn.scale = rex_w ? 8 : (pfx_66 ? 2 : 4);
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = rex_w ? "cdqe" : (pfx_66 ? "cbw" : "cwde");
+        return insn;
+    }
     if (op == 0x99) {
         insn.kind = OpKind::CdqCqo;
         insn.is_64bit = rex_w;
@@ -496,7 +504,7 @@ after_lea:
         pos--;
     }
 
-    if ((op == 0x01 || op == 0x09 || op == 0x21 || op == 0x29 || op == 0x31 || op == 0x39 || op == 0x85) && pos < max_len) {
+    if ((op == 0x01 || op == 0x09 || op == 0x11 || op == 0x19 || op == 0x21 || op == 0x29 || op == 0x31 || op == 0x39 || op == 0x85) && pos < max_len) {
         const uint8_t modrm = code[pos++];
         if ((modrm & 0xC0) == 0xC0) {
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
@@ -507,6 +515,8 @@ after_lea:
             insn.length = static_cast<uint8_t>(pos);
             if (op == 0x01) { insn.kind = OpKind::AddRegReg;  insn.raw_mnemonic = "add"; }
             if (op == 0x09) { insn.kind = OpKind::OrRegReg;   insn.raw_mnemonic = "or"; }
+            if (op == 0x11) { insn.kind = OpKind::AdcRegReg;  insn.raw_mnemonic = "adc"; }
+            if (op == 0x19) { insn.kind = OpKind::SbbRegReg;  insn.raw_mnemonic = "sbb"; }
             if (op == 0x21) { insn.kind = OpKind::AndRegReg;  insn.raw_mnemonic = "and"; }
             if (op == 0x29) { insn.kind = OpKind::SubRegReg;  insn.raw_mnemonic = "sub"; }
             if (op == 0x31) { insn.kind = OpKind::XorRegReg;  insn.raw_mnemonic = "xor"; }
@@ -615,6 +625,8 @@ after_lea:
             insn.length = static_cast<uint8_t>(pos);
             if (subop == 0) { insn.kind = OpKind::AddRegImm32; insn.raw_mnemonic = "add"; return insn; }
             if (subop == 1) { insn.kind = OpKind::OrRegImm32;  insn.raw_mnemonic = "or";  return insn; }
+            if (subop == 2) { insn.kind = OpKind::AdcRegImm32; insn.raw_mnemonic = "adc"; return insn; }
+            if (subop == 3) { insn.kind = OpKind::SbbRegImm32; insn.raw_mnemonic = "sbb"; return insn; }
             if (subop == 4) { insn.kind = OpKind::AndRegImm32; insn.raw_mnemonic = "and"; return insn; }
             if (subop == 5) { insn.kind = OpKind::SubRegImm32; insn.raw_mnemonic = "sub"; return insn; }
             if (subop == 7) { insn.kind = OpKind::CmpRegImm32; insn.raw_mnemonic = "cmp"; return insn; }

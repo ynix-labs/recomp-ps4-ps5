@@ -83,7 +83,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 64** — [Info](../metas/64_META_INFO.md) | [Status](../metas/64_META_STATUS.md) *(Rotação de Bits `rol` / `ror` no Lifter)*
   * **Meta 65** — [Info](../metas/65_META_INFO.md) | [Status](../metas/65_META_STATUS.md) *(Deslocamentos e Rotações por `CL` `0xD3` no Lifter — Concluída)*
   * **Meta 66** — [Info](../metas/66_META_INFO.md) | [Status](../metas/66_META_STATUS.md) *(Multiplicação 128-bit `0xF7 /4 /5` e `shld`/`shrd` no Lifter — Concluída)*
-  * **Meta 67** — [Info](../metas/67_META_INFO.md) | [Status](../metas/67_META_STATUS.md) *(`cbw`/`cwde`/`cdqe` `0x98` e `adc`/`sbb` no Lifter)*
+  * **Meta 67** — [Info](../metas/67_META_INFO.md) | [Status](../metas/67_META_STATUS.md) *(`cbw`/`cwde`/`cdqe` `0x98` e `adc`/`sbb` no Lifter — Concluída)*
+  * **Meta 68** — [Info](../metas/68_META_INFO.md) | [Status](../metas/68_META_STATUS.md) *(ALU/TEST em Memória `[base+disp], imm` `0x81`/`0x83`, `0xF7 /0`)*
 
 ---
 Voltar ao [README principal](../README.md).

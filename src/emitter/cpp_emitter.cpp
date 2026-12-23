@@ -365,6 +365,48 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    ctx.rdx() = (static_cast<int32_t>(ctx.rax()) < 0) ? 0xFFFFFFFFULL : 0ULL;\n";
                 }
                 break;
+            case OpKind::CbwCwdeCdqe:
+                if (insn.scale == 8) {
+                    out << "    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(ctx.rax())));\n";
+                } else if (insn.scale == 2) {
+                    out << "    ctx.rax() = (ctx.rax() & ~0xFFFFULL) | static_cast<uint16_t>(static_cast<int16_t>(static_cast<int8_t>(ctx.rax())));\n";
+                } else {
+                    out << "    ctx.rax() = static_cast<uint32_t>(static_cast<int32_t>(static_cast<int16_t>(ctx.rax())));\n";
+                }
+                break;
+            case OpKind::AdcRegReg:
+            case OpKind::SbbRegReg:
+            case OpKind::AdcRegImm32:
+            case OpKind::SbbRegImm32: {
+                const bool is_adc = (insn.kind == OpKind::AdcRegReg || insn.kind == OpKind::AdcRegImm32);
+                const bool is_imm = (insn.kind == OpKind::AdcRegImm32 || insn.kind == OpKind::SbbRegImm32);
+                const int d = static_cast<int>(insn.dst_reg);
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+                const char* wtype = insn.is_64bit ? "unsigned __int128" : "uint64_t";
+                const int shift = insn.is_64bit ? 64 : 32;
+                out << "    {\n";
+                out << "        const " << utype << " lhs = static_cast<" << utype << ">(ctx.regs[" << d << "]);\n";
+                if (is_imm) {
+                    out << "        const " << utype << " rhs = static_cast<" << utype << ">(static_cast<int64_t>(" << insn.imm << "LL));\n";
+                } else {
+                    out << "        const " << utype << " rhs = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                }
+                out << "        const " << wtype << " c = ctx.cf ? 1 : 0;\n";
+                if (is_adc) {
+                    out << "        const " << wtype << " wide = static_cast<" << wtype << ">(lhs) + rhs + c;\n";
+                    out << "        ctx.cf = ((wide >> " << shift << ") != 0);\n";
+                    out << "        ctx.regs[" << d << "] = static_cast<" << utype << ">(wide);\n";
+                } else {
+                    out << "        const " << wtype << " sub = static_cast<" << wtype << ">(rhs) + c;\n";
+                    out << "        ctx.cf = (static_cast<" << wtype << ">(lhs) < sub);\n";
+                    out << "        ctx.regs[" << d << "] = static_cast<" << utype << ">(static_cast<" << wtype << ">(lhs) - sub);\n";
+                }
+                out << "        ctx.zf = (ctx.regs[" << d << "] == 0);\n";
+                out << "        ctx.sf = (static_cast<" << stype << ">(ctx.regs[" << d << "]) < 0);\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::DivReg:
             case OpKind::IdivReg: {
                 const bool is_signed = (insn.kind == OpKind::IdivReg);

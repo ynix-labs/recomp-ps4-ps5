@@ -1262,6 +1262,37 @@ int main() {
         assert(emitted.find("(dv >> sh) | (sv << (32 - sh))") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..66 PS4 recomp tests passed!\n";
+    // 41. Teste da Meta 67: cbw/cwde/cdqe (0x98) e adc/sbb
+    {
+        const uint8_t m67_code[] = {
+            0x66, 0x98,       // cbw
+            0x98,             // cwde
+            0x48, 0x98,       // cdqe
+            0x48, 0x11, 0xC8, // adc rax, rcx
+            0x19, 0xDA,       // sbb edx, ebx
+            0x48, 0x83, 0xD0, 0x01, // adc rax, 1
+            0x83, 0xD9, 0x02,       // sbb ecx, 2
+            0xC3                    // ret
+        };
+        const auto m67_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_cbw_adc_sbb", m67_code, sizeof(m67_code), 0x00400000);
+        assert(m67_fn.insns.size() == 8);
+        assert(m67_fn.insns[0].kind == ps4::lifter::OpKind::CbwCwdeCdqe && m67_fn.insns[0].scale == 2);
+        assert(m67_fn.insns[1].kind == ps4::lifter::OpKind::CbwCwdeCdqe && m67_fn.insns[1].scale == 4);
+        assert(m67_fn.insns[2].kind == ps4::lifter::OpKind::CbwCwdeCdqe && m67_fn.insns[2].scale == 8);
+        assert(m67_fn.insns[3].kind == ps4::lifter::OpKind::AdcRegReg && m67_fn.insns[3].is_64bit);
+        assert(m67_fn.insns[4].kind == ps4::lifter::OpKind::SbbRegReg && !m67_fn.insns[4].is_64bit);
+        assert(m67_fn.insns[5].kind == ps4::lifter::OpKind::AdcRegImm32 && m67_fn.insns[5].imm == 1);
+        assert(m67_fn.insns[6].kind == ps4::lifter::OpKind::SbbRegImm32 && m67_fn.insns[6].imm == 2);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m67_fn, {});
+        assert(emitted.find("static_cast<int16_t>(static_cast<int8_t>(ctx.rax()))") != std::string::npos);
+        assert(emitted.find("static_cast<int32_t>(static_cast<int16_t>(ctx.rax()))") != std::string::npos);
+        assert(emitted.find("static_cast<int64_t>(static_cast<int32_t>(ctx.rax()))") != std::string::npos);
+        assert(emitted.find("const unsigned __int128 wide = static_cast<unsigned __int128>(lhs) + rhs + c;") != std::string::npos);
+        assert(emitted.find("ctx.cf = (static_cast<uint64_t>(lhs) < sub);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..67 PS4 recomp tests passed!\n";
     return 0;
 }
