@@ -1,10 +1,10 @@
 # Status — Meta 31
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Integrar tabela de descritores de arquivo ao `VfsDevice`.
-- [ ] Implementar `sceKernelOpen`, `sceKernelRead`, `sceKernelWrite`, `sceKernelLseek`, `sceKernelClose`, `sceKernelStat` e `sceKernelFstat`.
-- [ ] Registrar os NIDs/símbolos no `NidResolver`.
-- [ ] Adicionar testes em `test_runtime_av.cpp` e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Integrar `stat` e `fstat` ao `VfsDevice`.
+- [x] Implementar `sceKernelWrite`, `sceKernelStat` e `sceKernelFstat` (completando `Open`/`Read`/`Lseek`/`Close` + syscalls `4`/`188`/`189`).
+- [x] Registrar os NIDs/símbolos no `NidResolver`.
+- [x] Adicionar testes em `test_runtime_av.cpp` e validar via `ctest` (`5/5` suítes aprovadas).
+- [x] Atualizar documentação em `docs/` e `metas/`.

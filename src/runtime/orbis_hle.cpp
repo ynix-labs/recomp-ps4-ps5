@@ -5,6 +5,7 @@
 #include "runtime/sync_manager.hpp"
 #include "runtime/vfs_device.hpp"
 
+#include <array>
 #include <chrono>
 #include <cstring>
 #include <iostream>
@@ -114,6 +115,74 @@ void sceKernelLseek(CpuContext& ctx, MemorySpace& /*mem*/) {
 void sceKernelClose(CpuContext& ctx, MemorySpace& /*mem*/) {
     const int32_t fd = static_cast<int32_t>(ctx.rdi());
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(VfsDevice::instance().close(fd)));
+}
+
+void sceKernelWrite(CpuContext& ctx, MemorySpace& mem) {
+    const int32_t fd = static_cast<int32_t>(ctx.rdi());
+    const uint64_t src_ptr = ctx.rsi();
+    const size_t nbytes = static_cast<size_t>(ctx.rdx());
+    // Permite escrita em stdout (1) e stderr (2); VFS de jogo é somente leitura.
+    if (fd != 1 && fd != 2) {
+        ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(-1));
+        return;
+    }
+    if (src_ptr != 0 && nbytes > 0) {
+        std::string text(nbytes, '\0');
+        mem.read_bytes(src_ptr, text.data(), nbytes);
+        RuntimeLogger::instance().log(LogLevel::Info, "OrbisStdout", text);
+    }
+    ctx.rax() = static_cast<uint64_t>(nbytes);
+}
+
+namespace {
+
+/// Preenche struct stat compatível com Orbis OS / FreeBSD (120 bytes; st_mode @ +8, st_size @ +72).
+void write_orbis_stat(MemorySpace& mem, uint64_t sb_ptr, uint64_t file_size) {
+    if (sb_ptr == 0) return;
+    std::array<uint8_t, 120> sb{};
+    const uint16_t mode = 0100644; // S_IFREG | 0644
+    std::memcpy(sb.data() + 8, &mode, sizeof(mode));
+    const int64_t sz = static_cast<int64_t>(file_size);
+    std::memcpy(sb.data() + 72, &sz, sizeof(sz));
+    mem.write_bytes(sb_ptr, sb.data(), sb.size());
+}
+
+std::string read_cstr_from_mem(MemorySpace& mem, uint64_t ptr) {
+    std::string out;
+    if (ptr == 0) return out;
+    for (size_t i = 0; i < 1024; ++i) {
+        uint8_t ch = 0;
+        mem.read_bytes(ptr + i, &ch, 1);
+        if (ch == 0) break;
+        out.push_back(static_cast<char>(ch));
+    }
+    return out;
+}
+
+} // namespace
+
+void sceKernelStat(CpuContext& ctx, MemorySpace& mem) {
+    const std::string path = read_cstr_from_mem(mem, ctx.rdi());
+    const uint64_t sb_ptr = ctx.rsi();
+    uint64_t sz = 0;
+    if (!VfsDevice::instance().stat(path, sz)) {
+        ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(-2)); // -ENOENT
+        return;
+    }
+    write_orbis_stat(mem, sb_ptr, sz);
+    ctx.rax() = 0;
+}
+
+void sceKernelFstat(CpuContext& ctx, MemorySpace& mem) {
+    const int32_t fd = static_cast<int32_t>(ctx.rdi());
+    const uint64_t sb_ptr = ctx.rsi();
+    uint64_t sz = 0;
+    if (!VfsDevice::instance().fstat(fd, sz)) {
+        ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(-9)); // -EBADF
+        return;
+    }
+    write_orbis_stat(mem, sb_ptr, sz);
+    ctx.rax() = 0;
 }
 
 void sceKernelAllocateDirectMemory(CpuContext& ctx, MemorySpace& mem) {
@@ -434,8 +503,11 @@ void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {
         case 3:   sceKernelRead(ctx, mem); break;          // sys_read
+        case 4:   sceKernelWrite(ctx, mem); break;         // sys_write
         case 5:   sceKernelOpen(ctx, mem); break;          // sys_open
         case 6:   sceKernelClose(ctx, mem); break;         // sys_close
+        case 188: sceKernelStat(ctx, mem); break;          // sys_stat
+        case 189: sceKernelFstat(ctx, mem); break;         // sys_fstat
         case 232: sceKernelClockGettime(ctx, mem); break;  // sys_clock_gettime
         case 478: sceKernelLseek(ctx, mem); break;         // sys_lseek
         default:

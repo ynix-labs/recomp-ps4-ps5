@@ -120,6 +120,33 @@ int32_t VfsDevice::close(int32_t fd) {
     return handles_.erase(fd) > 0 ? 0 : -1;
 }
 
+bool VfsDevice::stat(const std::string& virtual_path, uint64_t& out_size) const {
+    if (!is_mounted()) return false;
+    if (mounted_) {
+        if (const auto* entry = pak_.find_entry(virtual_path)) {
+            out_size = entry->uncompressed_size;
+            return true;
+        }
+    }
+    if (dir_mounted_) {
+        const std::string rel = strip_app0_prefix(virtual_path);
+        if (rel.empty()) return false;
+        const fs::path full_path = fs::path(local_root_) / rel;
+        if (fs::exists(full_path) && fs::is_regular_file(full_path)) {
+            out_size = static_cast<uint64_t>(fs::file_size(full_path));
+            return true;
+        }
+    }
+    return false;
+}
+
+bool VfsDevice::fstat(int32_t fd, uint64_t& out_size) const {
+    auto it = handles_.find(fd);
+    if (it == handles_.end()) return false;
+    out_size = static_cast<uint64_t>(it->second.decrypted_ram_data.size());
+    return true;
+}
+
 void VfsDevice::reset_for_tests() {
     handles_.clear();
     mounted_ = false;

@@ -10,7 +10,7 @@ O módulo `runtime` (`ps4::runtime`) fornece o ambiente de execução nativo par
 * **`SyncManager` ([sync_manager.hpp](../include/runtime/sync_manager.hpp))**: Gerencia *threads* reais (`std::thread` via `scePthreadCreate` com despacho de função por endereço virtual, `scePthreadJoin`, `scePthreadSelf`), mutexes (`scePthreadMutex*`) e semáforos (`sceKernel*Sema`).
 * **`RuntimeLogger` ([logger.hpp](../include/runtime/logger.hpp))**: Sistema estruturado de logs (`Trace`, `Info`, `Warn`, `Error`) e telemetria (`RuntimeTelemetry`) contabilizando chamadas HLE e *syscalls* não implementadas.
 * **Stubs Orbis OS (`ps4::runtime::orbis`)**:
-  * `libkernel`: `sceKernelUsleep`, `sceKernelGetProcessTime`, `sceKernelClockGettime`, `sceKernelGettimeofday`, `sceKernelOpen`, `sceKernelRead`, `sceKernelLseek`, `sceKernelClose`, `sceKernelAllocateDirectMemory`, `sceKernelMapDirectMemory`, `scePthreadMutex*`, `sceKernel*Sema`, `orbis_syscall` (despacho `sys_read`, `sys_open`, `sys_close`, `sys_clock_gettime`, `sys_lseek`)
+  * `libkernel`: `sceKernelUsleep`, `sceKernelGetProcessTime`, `sceKernelClockGettime`, `sceKernelGettimeofday`, `sceKernelOpen`, `sceKernelRead`, `sceKernelWrite`, `sceKernelLseek`, `sceKernelClose`, `sceKernelStat`, `sceKernelFstat`, `sceKernelAllocateDirectMemory`, `sceKernelMapDirectMemory`, `scePthreadMutex*`, `sceKernel*Sema`, `orbis_syscall` (despacho `sys_read`, `sys_write`, `sys_open`, `sys_close`, `sys_stat`, `sys_fstat`, `sys_clock_gettime`, `sys_lseek`)
   * `libSceSysmodule`: `sceSysmoduleLoadModule`
   * `libSceUserService`: `sceUserServiceInitialize`, `sceUserServiceGetInitialUser`
   * `libSceNet`: `sceNetInit`

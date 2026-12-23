@@ -48,6 +48,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 29** — [Info](../metas/29_META_INFO.md) | [Status](../metas/29_META_STATUS.md) *(Funções `libc` Essenciais `memcpy`/`memset`/`memcmp`/`strcmp`)*
   * **Meta 30** — [Info](../metas/30_META_INFO.md) | [Status](../metas/30_META_STATUS.md) *(Operações de String x86-64 `rep movsb`/`rep stosb` no Lifter)*
   * **Meta 31** — [Info](../metas/31_META_INFO.md) | [Status](../metas/31_META_STATUS.md) *(Sistema de Arquivos Orbis OS `sceKernelOpen`/`Read`/`Lseek`/`Close`/`Stat`)*
+  * **Meta 32** — [Info](../metas/32_META_INFO.md) | [Status](../metas/32_META_STATUS.md) *(Carregamento de Módulos PRX / SPRX `sceKernelLoadStartModule`/`Dlsym`)*
 
 ---
 Voltar ao [README principal](../README.md).

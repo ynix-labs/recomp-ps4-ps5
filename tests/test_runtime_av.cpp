@@ -6,9 +6,13 @@
 #include "runtime/logger.hpp"
 #include "runtime/orbis_hle.hpp"
 #include "runtime/sync_manager.hpp"
+#include "runtime/vfs_device.hpp"
 
 #include <cassert>
 #include <cstdint>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <vector>
 
@@ -374,6 +378,85 @@ int main() {
         assert(static_cast<int32_t>(ctx.rax()) > 0);
     }
 
-    std::cout << "All Meta 04..29 Runtime tests passed!\n";
+    // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
+    {
+        namespace fs = std::filesystem;
+        const fs::path tmp_dir = fs::temp_directory_path() / "ps4recomp_meta31_vfs";
+        fs::create_directories(tmp_dir);
+        {
+            std::ofstream ofs(tmp_dir / "data.bin", std::ios::binary);
+            ofs << "ORBIS_VFS_OK";
+        }
+
+        auto& vfs = ps4::runtime::VfsDevice::instance();
+        vfs.reset_for_tests();
+        vfs.mount_directory(tmp_dir.string());
+
+        ps4::runtime::MemorySpace io_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+
+        io_mem.write_bytes(0x00401000, "/app0/data.bin", 15);
+        // sceKernelStat("/app0/data.bin", sb)
+        ctx.rdi() = 0x00401000;
+        ctx.rsi() = 0x00402000;
+        ps4::runtime::orbis::sceKernelStat(ctx, io_mem);
+        assert(ctx.rax() == 0);
+        assert(io_mem.read64(0x00402000 + 72) == 12);
+
+        // sceKernelOpen("/app0/data.bin")
+        ctx.rdi() = 0x00401000;
+        ctx.rsi() = 0;
+        ctx.rdx() = 0;
+        ps4::runtime::orbis::sceKernelOpen(ctx, io_mem);
+        const int32_t fd = static_cast<int32_t>(ctx.rax());
+        assert(fd >= 100);
+
+        // sceKernelFstat(fd, sb2)
+        ctx.rdi() = static_cast<uint64_t>(fd);
+        ctx.rsi() = 0x00402200;
+        ps4::runtime::orbis::sceKernelFstat(ctx, io_mem);
+        assert(ctx.rax() == 0);
+        assert(io_mem.read64(0x00402200 + 72) == 12);
+
+        // sceKernelLseek(fd, 6, SEEK_SET=0) + sceKernelRead(fd, buf, 6) -> "VFS_OK"
+        ctx.rdi() = static_cast<uint64_t>(fd);
+        ctx.rsi() = 6;
+        ctx.rdx() = 0;
+        ps4::runtime::orbis::sceKernelLseek(ctx, io_mem);
+        assert(ctx.rax() == 6);
+
+        ctx.rdi() = static_cast<uint64_t>(fd);
+        ctx.rsi() = 0x00403000;
+        ctx.rdx() = 6;
+        ps4::runtime::orbis::sceKernelRead(ctx, io_mem);
+        assert(ctx.rax() == 6);
+        char out[7]{};
+        io_mem.read_bytes(0x00403000, out, 6);
+        assert(std::strcmp(out, "VFS_OK") == 0);
+
+        // sceKernelWrite em stdout (fd=1) e em fd de arquivo (somente leitura -> -1)
+        io_mem.write_bytes(0x00403100, "hello\n", 6);
+        ctx.rdi() = 1;
+        ctx.rsi() = 0x00403100;
+        ctx.rdx() = 6;
+        ps4::runtime::orbis::sceKernelWrite(ctx, io_mem);
+        assert(ctx.rax() == 6);
+
+        ctx.rdi() = static_cast<uint64_t>(fd);
+        ctx.rsi() = 0x00403100;
+        ctx.rdx() = 6;
+        ps4::runtime::orbis::sceKernelWrite(ctx, io_mem);
+        assert(static_cast<int64_t>(ctx.rax()) == -1);
+
+        // sceKernelClose(fd)
+        ctx.rdi() = static_cast<uint64_t>(fd);
+        ps4::runtime::orbis::sceKernelClose(ctx, io_mem);
+        assert(ctx.rax() == 0);
+
+        vfs.reset_for_tests();
+        fs::remove_all(tmp_dir);
+    }
+
+    std::cout << "All Meta 04..31 Runtime tests passed!\n";
     return 0;
 }

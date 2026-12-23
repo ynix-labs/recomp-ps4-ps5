@@ -25,6 +25,8 @@ public:
     int64_t read(int32_t fd, std::vector<uint8_t>& out_buf, size_t max_bytes);
     int64_t lseek(int32_t fd, int64_t offset, int32_t whence);
     int32_t close(int32_t fd);
+    bool stat(const std::string& virtual_path, uint64_t& out_size) const;
+    bool fstat(int32_t fd, uint64_t& out_size) const;
 
     void reset_for_tests();
 
