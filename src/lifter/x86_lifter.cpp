@@ -322,6 +322,20 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             vex_pp = static_cast<uint8_t>(b2 & 0x03);
         }
         const uint8_t vop = code[pos++];
+        // VBROADCASTSS xmm, m32 with RIP-relative addressing.
+        if (op == 0xC4 && vex_mmmmm == 2 && vex_pp == 1 && vop == 0x18 &&
+            (code[pos - 2] & 4) == 0 && vex_vvvv == 0 && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            if ((modrm & 0xC7) != 0x05 || pos + 4 > max_len) return insn;
+            const int32_t disp = read_i32(code + pos);
+            pos += 4;
+            insn.kind = OpKind::VexBroadcastSsRipRel;
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "vbroadcastss";
+            return insn;
+        }
         if (vex_mmmmm == 1 && vop == 0x77 && vex_pp == 0) {
             insn.kind = OpKind::VexZeroUpper;
             insn.length = static_cast<uint8_t>(pos);
@@ -407,6 +421,15 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 const int32_t disp = read_i32(code + pos);
                 pos += 4;
                 const uint64_t taddr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                if (vop == 0x11 || vop == 0x29 || vop == 0x7F) {
+                    insn.kind = OpKind::VexRipRelStore;
+                    insn.src_reg = reg;
+                    insn.scale = (vop == 0x11 && is_scalar_ss_sd) ? (is_sd ? 8 : 4) : 16;
+                    insn.target_addr = taddr;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = "vmov";
+                    return insn;
+                }
                 if (vop == 0x10 && is_scalar_ss_sd) {
                     insn.kind = OpKind::VexRipRelLoad;
                     insn.dst_reg = reg;

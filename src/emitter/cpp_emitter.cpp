@@ -1436,6 +1436,16 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::VexRipRelStore:
+                out << "    mem.write_bytes(" << hex64(insn.target_addr)
+                    << "ULL, &ctx.xmm[" << static_cast<int>(insn.src_reg) << "], "
+                    << static_cast<int>(insn.scale) << ");\n";
+                break;
+            case OpKind::VexBroadcastSsRipRel:
+                out << "    { uint32_t value = 0; mem.read_bytes(" << hex64(insn.target_addr)
+                    << "ULL, &value, 4); for (auto& lane : ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "].u32) lane = value; }\n";
+                break;
             case OpKind::VexRipRelLoad:
                 out << "    mem.read_bytes(0x" << std::hex << insn.target_addr << std::dec
                     << "ULL, &ctx.xmm[" << static_cast<int>(insn.dst_reg) << "], "

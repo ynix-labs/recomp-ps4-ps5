@@ -1869,6 +1869,26 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 201: VBROADCASTSS xmm, [rip+disp32].
+    {
+        const uint8_t code[] = {0xC4, 0xE2, 0x79, 0x18, 0x05, 0x10, 0, 0, 0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_broadcast", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexBroadcastSsRipRel);
+        assert(fn.insns[0].length == 9 && fn.insns[0].target_addr == 0x1019);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::Ret);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes(0x1019ULL, &value, 4)") != std::string::npos);
+    }
+    {
+        const uint8_t code[] = {0xC5, 0xF8, 0x11, 0x05, 0x10, 0, 0, 0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vex_store", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 2 && fn.insns[0].kind == ps4::lifter::OpKind::VexRipRelStore);
+        assert(fn.insns[0].target_addr == 0x1018 && fn.insns[0].scale == 16);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.write_bytes(0x1018ULL, &ctx.xmm[0], 16)") != std::string::npos);
+    }
+
     // Meta 199: calls place the guest return address on the stack.
     {
         const uint8_t code[] = {0xE8, 0, 0, 0, 0, 0xFF, 0xD0, 0xFF, 0x50, 0x18, 0xFF, 0x60, 0x18};

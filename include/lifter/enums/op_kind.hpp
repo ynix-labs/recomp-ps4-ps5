@@ -210,7 +210,9 @@ enum class OpKind {
     Int3,
     CmpRegRipRel,
     MovRegRipMem,
-    MovRipMemReg
+    MovRipMemReg,
+    VexBroadcastSsRipRel,
+    VexRipRelStore
 };
 
 } // namespace ps4::lifter
