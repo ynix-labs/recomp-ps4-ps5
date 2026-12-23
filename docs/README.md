@@ -56,6 +56,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 37** — [Info](../metas/37_META_INFO.md) | [Status](../metas/37_META_STATUS.md) *(Sistema de SaveData Orbis OS `libSceSaveData`)*
   * **Meta 38** — [Info](../metas/38_META_INFO.md) | [Status](../metas/38_META_STATUS.md) *(Operações Unárias e Extensão de Sinal `neg`/`not`/`inc`/`dec`/`cdq`/`cqo`)*
   * **Meta 39** — [Info](../metas/39_META_INFO.md) | [Status](../metas/39_META_STATUS.md) *(Divisão Inteira x86-64 `div` e `idiv` no Lifter)*
+  * **Meta 40** — [Info](../metas/40_META_INFO.md) | [Status](../metas/40_META_STATUS.md) *(Conversões SSE2 `cvtsi2ss`/`cvtsi2sd`/`cvttss2si`/`cvttsd2si`)*
 
 ---
 Voltar ao [README principal](../README.md).

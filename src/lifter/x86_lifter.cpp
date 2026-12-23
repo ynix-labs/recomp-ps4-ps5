@@ -337,17 +337,21 @@ after_lea:
         }
     }
 
-    // Group 3: 0xF7 /2 (not r) e /3 (neg r)
+    // Group 3: 0xF7 /2 (not r), /3 (neg r), /6 (div r), /7 (idiv r)
     if (op == 0xF7 && pos < max_len) {
         const uint8_t modrm = code[pos++];
         const uint8_t subop = (modrm >> 3) & 7;
-        if ((modrm & 0xC0) == 0xC0 && (subop == 2 || subop == 3)) {
+        if ((modrm & 0xC0) == 0xC0 && (subop == 2 || subop == 3 || subop == 6 || subop == 7)) {
             const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
-            insn.kind = (subop == 2) ? OpKind::NotReg : OpKind::NegReg;
+            const char* mnem = "not ";
+            if (subop == 2)      { insn.kind = OpKind::NotReg;  mnem = "not ";  }
+            else if (subop == 3) { insn.kind = OpKind::NegReg;  mnem = "neg ";  }
+            else if (subop == 6) { insn.kind = OpKind::DivReg;  mnem = "div ";  }
+            else                 { insn.kind = OpKind::IdivReg; mnem = "idiv "; }
             insn.dst_reg = rm;
             insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
-            insn.raw_mnemonic = std::string(subop == 2 ? "not " : "neg ") + reg_name(rm);
+            insn.raw_mnemonic = std::string(mnem) + reg_name(rm);
             return insn;
         }
         pos--;

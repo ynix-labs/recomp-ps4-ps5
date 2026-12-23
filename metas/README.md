@@ -42,7 +42,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **36** | Endereçamento SIB `[base + index*scale + disp]` no Lifter | [36_META_INFO](36_META_INFO.md) | [36_META_STATUS](36_META_STATUS.md) | Concluída (100%) |
 | **37** | Sistema de SaveData Orbis OS (`libSceSaveData`) | [37_META_INFO](37_META_INFO.md) | [37_META_STATUS](37_META_STATUS.md) | Concluída (100%) |
 | **38** | Operações Unárias e Extensão de Sinal (`neg`/`not`/`inc`/`dec`/`cdq`/`cqo`) | [38_META_INFO](38_META_INFO.md) | [38_META_STATUS](38_META_STATUS.md) | Concluída (100%) |
-| **39** | Divisão Inteira x86-64 (`div` / `idiv`) no Lifter | [39_META_INFO](39_META_INFO.md) | [39_META_STATUS](39_META_STATUS.md) | Pendente |
+| **39** | Divisão Inteira x86-64 (`div` / `idiv`) no Lifter | [39_META_INFO](39_META_INFO.md) | [39_META_STATUS](39_META_STATUS.md) | Concluída (100%) |
+| **40** | Conversões SSE2 (`cvtsi2ss`/`cvtsi2sd`/`cvttss2si`/`cvttsd2si`) | [40_META_INFO](40_META_INFO.md) | [40_META_STATUS](40_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

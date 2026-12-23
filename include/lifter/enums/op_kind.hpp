@@ -42,6 +42,8 @@ enum class OpKind {
     IncReg,
     DecReg,
     CdqCqo,
+    DivReg,
+    IdivReg,
     CmpRegImm32,
     CmpRegReg,
     TestRegReg,

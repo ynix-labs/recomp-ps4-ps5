@@ -742,6 +742,26 @@ int main() {
         assert(emitted.find("~0ULL : 0ULL;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..38 PS4 recomp tests passed!\n";
+    // 19. Teste da Meta 39: div e idiv (32/64 bits)
+    {
+        const uint8_t div_code[] = {
+            0xF7, 0xF1,       // div ecx
+            0x48, 0xF7, 0xFB, // idiv rbx
+            0xC3              // ret
+        };
+        const auto d_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_div_ops", div_code, sizeof(div_code), 0x00400000);
+        assert(d_fn.insns.size() == 3);
+        assert(d_fn.insns[0].kind == ps4::lifter::OpKind::DivReg && !d_fn.insns[0].is_64bit && d_fn.insns[0].dst_reg == 1);
+        assert(d_fn.insns[1].kind == ps4::lifter::OpKind::IdivReg && d_fn.insns[1].is_64bit && d_fn.insns[1].dst_reg == 3);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(d_fn, {});
+        assert(emitted.find("const uint64_t dividend =") != std::string::npos);
+        assert(emitted.find("const __int128 dividend =") != std::string::npos);
+        assert(emitted.find("dividend / divisor") != std::string::npos);
+        assert(emitted.find("dividend % divisor") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..39 PS4 recomp tests passed!\n";
     return 0;
 }

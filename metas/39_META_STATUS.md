@@ -1,10 +1,10 @@
 # Status — Meta 39
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Adicionar `OpKind::DivReg` e `OpKind::IdivReg` em `op_kind.hpp`.
-- [ ] Decodificar `0xF7 /6 /7` no `X86Lifter`.
-- [ ] Emitir divisão 32/64 bits sobre `rdx:rax` no `CppEmitter`.
-- [ ] Adicionar testes no `test_recomp.cpp` e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Adicionar `OpKind::DivReg` e `OpKind::IdivReg` em `op_kind.hpp`.
+- [x] Decodificar `0xF7 /6` (`div`) e `0xF7 /7` (`idiv`) no `X86Lifter`.
+- [x] Emitir divisão 32/64 bits sobre `rdx:rax` (com guarda para divisor zero) no `CppEmitter`.
+- [x] Adicionar testes no `test_recomp.cpp` e validar via `ctest` (`5/5` suítes aprovadas).
+- [x] Atualizar documentação em `docs/` e `metas/`.

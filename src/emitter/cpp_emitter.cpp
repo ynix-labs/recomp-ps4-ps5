@@ -254,6 +254,35 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    ctx.rdx() = (static_cast<int32_t>(ctx.rax()) < 0) ? 0xFFFFFFFFULL : 0ULL;\n";
                 }
                 break;
+            case OpKind::DivReg:
+            case OpKind::IdivReg: {
+                const bool is_signed = (insn.kind == OpKind::IdivReg);
+                const int d = static_cast<int>(insn.dst_reg);
+                out << "    {\n";
+                if (insn.is_64bit) {
+                    const char* t128 = is_signed ? "__int128" : "unsigned __int128";
+                    const char* t64  = is_signed ? "int64_t"  : "uint64_t";
+                    out << "        const " << t128 << " dividend = (static_cast<" << t128 << ">(static_cast<" << t64
+                        << ">(ctx.rdx())) << 64) | ctx.rax();\n";
+                    out << "        const " << t64 << " divisor = static_cast<" << t64 << ">(ctx.regs[" << d << "]);\n";
+                    out << "        if (divisor != 0) {\n";
+                    out << "            ctx.rax() = static_cast<uint64_t>(static_cast<" << t64 << ">(dividend / divisor));\n";
+                    out << "            ctx.rdx() = static_cast<uint64_t>(static_cast<" << t64 << ">(dividend % divisor));\n";
+                    out << "        }\n";
+                } else {
+                    const char* t64 = is_signed ? "int64_t"  : "uint64_t";
+                    const char* t32 = is_signed ? "int32_t"  : "uint32_t";
+                    out << "        const " << t64 << " dividend = (static_cast<" << t64 << ">(static_cast<" << t32
+                        << ">(ctx.rdx())) << 32) | static_cast<uint32_t>(ctx.rax());\n";
+                    out << "        const " << t32 << " divisor = static_cast<" << t32 << ">(ctx.regs[" << d << "]);\n";
+                    out << "        if (divisor != 0) {\n";
+                    out << "            ctx.rax() = static_cast<uint32_t>(static_cast<" << t32 << ">(dividend / divisor));\n";
+                    out << "            ctx.rdx() = static_cast<uint32_t>(static_cast<" << t32 << ">(dividend % divisor));\n";
+                    out << "        }\n";
+                }
+                out << "    }\n";
+                break;
+            }
             case OpKind::CmpRegImm32:
                 out << "    {\n";
                 out << "        const uint64_t lhs = " << (insn.is_64bit ? "ctx.regs[" : "static_cast<uint32_t>(ctx.regs[")
