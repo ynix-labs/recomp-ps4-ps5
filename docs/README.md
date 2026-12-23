@@ -97,8 +97,9 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 78** — [Info](../metas/78_META_INFO.md) | [Status](../metas/78_META_STATUS.md) *(Operações SSE2 Inteiras `paddd`/`psubd`/`paddq`/`pand`/`por` — Concluída)*
   * **Meta 79** — [Info](../metas/79_META_INFO.md) | [Status](../metas/79_META_STATUS.md) *(Deslocamentos e Comparações SSE2 `pslld`/`psllq`/`pcmpeqd` — Concluída)*
   * **Meta 80** — [Info](../metas/80_META_INFO.md) | [Status](../metas/80_META_STATUS.md) *(Entrada por Diretório no VFS + Parser `param.json` PS5 — Concluída)*
-  * **Meta 81** — [Info](../metas/81_META_INFO.md) | [Status](../metas/81_META_STATUS.md) *(Abstração de Backend Gráfico `GNM` vs. `AGC`)*
-  * **Metas 82..84** — *Roadmap Cross-Gen PS4 & PS5 (NIDs por SDK, Smoke Test e Descompressão I/O)* — ver [metas/README.md](../metas/README.md)
+  * **Meta 81** — [Info](../metas/81_META_INFO.md) | [Status](../metas/81_META_STATUS.md) *(Abstração de Backend Gráfico `GNM` vs. `AGC` — Concluída)*
+  * **Meta 82** — [Info](../metas/82_META_INFO.md) | [Status](../metas/82_META_STATUS.md) *(Tabela de Stubs / NIDs Separada por SDK `Orbis` vs. `Prospero`)*
+  * **Metas 83..84** — *Roadmap Cross-Gen PS4 & PS5 (Smoke Test e Descompressão I/O)* — ver [metas/README.md](../metas/README.md)
 
 ---
 Voltar ao [README principal](../README.md).

@@ -1425,6 +1425,7 @@ void CppEmitter::emit_project(
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gcn_shader.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/spirv_emitter.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/pm4_parser.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/graphics_command_bridge.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gpu_backend.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/audio_backend.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/pad_backend.cpp\"\n";

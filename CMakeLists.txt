@@ -41,6 +41,7 @@ add_library(orbis_runtime STATIC
     src/runtime/gcn_shader.cpp
     src/runtime/spirv_emitter.cpp
     src/runtime/pm4_parser.cpp
+    src/runtime/graphics_command_bridge.cpp
     src/runtime/gpu_backend.cpp
     src/runtime/audio_backend.cpp
     src/runtime/pad_backend.cpp

@@ -113,35 +113,24 @@ bool VideoOutDevice::pump_events() {
     return !should_close_;
 }
 
+void VideoOutDevice::set_graphics_api(GraphicsApiKind api) {
+    bridge_.set_api(api);
+}
+
 void VideoOutDevice::submit_gnm_commands(const MemorySpace& mem,
                                          uint32_t count,
                                          uint64_t cmd_addrs_ptr,
                                          uint64_t cmd_sizes_ptr) {
-    stats_.submitted_buffers += count;
-    if (cmd_addrs_ptr == 0 || cmd_sizes_ptr == 0) {
-        return;
-    }
+    bridge_.set_api(GraphicsApiKind::OrbisGnm);
+    bridge_.submit(mem, count, cmd_addrs_ptr, cmd_sizes_ptr, gpu_state_, stats_);
+}
 
-    for (uint32_t i = 0; i < count; ++i) {
-        uint64_t cmd_addr = 0;
-        uint32_t cmd_size = 0;
-        mem.read_bytes(cmd_addrs_ptr + i * sizeof(uint64_t), &cmd_addr, sizeof(cmd_addr));
-        mem.read_bytes(cmd_sizes_ptr + i * sizeof(uint32_t), &cmd_size, sizeof(cmd_size));
-
-        const auto packets = Pm4Parser::parse_command_buffer(mem, cmd_addr, cmd_size);
-        stats_.parsed_packets += packets.size();
-        for (const auto& pkt : packets) {
-            if (pkt.type != 3) continue;
-            if (pkt.opcode == PM4_IT_DRAW_INDEX_2 || pkt.opcode == PM4_IT_DRAW_INDEX_AUTO) {
-                stats_.draw_calls++;
-            } else if (pkt.opcode == PM4_IT_SET_CONTEXT_REG && pkt.payload.size() >= 2) {
-                const uint32_t reg_offset = pkt.payload[0] & 0xFFFFu;
-                for (size_t r = 1; r < pkt.payload.size(); ++r) {
-                    gpu_state_.set_context_reg(reg_offset + static_cast<uint32_t>(r - 1), pkt.payload[r]);
-                }
-            }
-        }
-    }
+void VideoOutDevice::submit_agc_commands(const MemorySpace& mem,
+                                         uint32_t count,
+                                         uint64_t cmd_addrs_ptr,
+                                         uint64_t cmd_sizes_ptr) {
+    bridge_.set_api(GraphicsApiKind::ProsperoAgc);
+    bridge_.submit(mem, count, cmd_addrs_ptr, cmd_sizes_ptr, gpu_state_, stats_);
 }
 
 void VideoOutDevice::reset_for_tests() {
@@ -151,6 +140,7 @@ void VideoOutDevice::reset_for_tests() {
     should_close_ = false;
     stats_ = GnmFrameStats{};
     gpu_state_ = GpuContextState{};
+    bridge_.set_api(GraphicsApiKind::OrbisGnm);
 }
 
 } // namespace ps4::runtime::gpu

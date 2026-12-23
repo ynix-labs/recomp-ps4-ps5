@@ -1,6 +1,8 @@
 #pragma once
 
 #include "runtime/cpu_context.hpp"
+#include "runtime/enums/graphics_api_kind.hpp"
+#include "runtime/graphics_command_bridge.hpp"
 #include "runtime/pm4_parser.hpp"
 #include "runtime/types/gnm_frame_stats.hpp"
 #include "runtime/types/gpu_context_state.hpp"
@@ -17,7 +19,10 @@ public:
     int32_t open(int32_t user_id);
     int32_t register_buffers(int32_t handle, uint32_t start_idx, uint32_t count);
     int32_t submit_flip(int32_t handle, uint32_t buffer_idx);
+    void set_graphics_api(GraphicsApiKind api);
+    GraphicsApiKind graphics_api() const { return bridge_.active_api(); }
     void submit_gnm_commands(const MemorySpace& mem, uint32_t count, uint64_t cmd_addrs_ptr, uint64_t cmd_sizes_ptr);
+    void submit_agc_commands(const MemorySpace& mem, uint32_t count, uint64_t cmd_addrs_ptr, uint64_t cmd_sizes_ptr);
 
     const GnmFrameStats& stats() const { return stats_; }
     const GpuContextState& gpu_state() const { return gpu_state_; }
@@ -38,6 +43,7 @@ private:
     void* native_hwnd_ = nullptr;
     GnmFrameStats stats_{};
     GpuContextState gpu_state_{};
+    GraphicsCommandBridge bridge_{};
 };
 
 } // namespace ps4::runtime::gpu

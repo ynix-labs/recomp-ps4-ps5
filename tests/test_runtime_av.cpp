@@ -663,6 +663,31 @@ int main() {
         pad.reset_for_tests();
     }
 
-    std::cout << "All Meta 04..46 Runtime tests passed!\n";
+    // Meta 81: Abstração de Backend Gráfico (GNM vs. AGC)
+    {
+        auto& gpu = ps4::runtime::gpu::VideoOutDevice::instance();
+        gpu.reset_for_tests();
+
+        ps4::runtime::MemorySpace gpu_mem(0x10000, 0x00400000);
+        // Pacote Type-3 DRAW_INDEX_AUTO (opcode 0x2D, count=0 -> 1 dword header + 1 dword payload)
+        const uint32_t pkt[2] = { (3u << 30) | (0x2Du << 8), 3u };
+        gpu_mem.write_bytes(0x00401000, pkt, sizeof(pkt));
+        const uint64_t addr = 0x00401000;
+        const uint32_t size = sizeof(pkt);
+        gpu_mem.write_bytes(0x00402000, &addr, sizeof(addr));
+        gpu_mem.write_bytes(0x00402010, &size, sizeof(size));
+
+        gpu.submit_gnm_commands(gpu_mem, 1, 0x00402000, 0x00402010);
+        assert(gpu.graphics_api() == ps4::runtime::gpu::GraphicsApiKind::OrbisGnm);
+        assert(gpu.stats().submitted_buffers == 1 && gpu.stats().draw_calls == 1 && gpu.stats().agc_submissions == 0);
+
+        gpu.submit_agc_commands(gpu_mem, 1, 0x00402000, 0x00402010);
+        assert(gpu.graphics_api() == ps4::runtime::gpu::GraphicsApiKind::ProsperoAgc);
+        assert(gpu.stats().submitted_buffers == 2 && gpu.stats().draw_calls == 2 && gpu.stats().agc_submissions == 1);
+
+        gpu.reset_for_tests();
+    }
+
+    std::cout << "All Meta 04..81 Runtime tests passed!\n";
     return 0;
 }
