@@ -217,7 +217,8 @@ enum class OpKind {
     VexMovddupRipRel,
     VexUnpcklpdRipRel,
     VexShufpsRegImm,
-    VexDppsRegImm
+    VexDppsRegImm,
+    UcomiRipRel
 };
 
 } // namespace ps4::lifter

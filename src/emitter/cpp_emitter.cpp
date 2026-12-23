@@ -1280,6 +1280,18 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::UcomiRipRel: {
+                const char* type = insn.is_64bit ? "double" : "float";
+                const char* field = insn.is_64bit ? ".f64[0]" : ".f32[0]";
+                out << "    {\n        " << type << " rhs{};\n";
+                out << "        mem.read_bytes(" << hex64(insn.target_addr) << "ULL, &rhs, "
+                    << (insn.is_64bit ? 8 : 4) << ");\n";
+                out << "        const " << type << " lhs = ctx.xmm[" << static_cast<int>(insn.dst_reg) << "]" << field << ";\n";
+                out << "        const bool unordered = std::isnan(lhs) || std::isnan(rhs);\n";
+                out << "        ctx.zf = unordered || lhs == rhs; ctx.cf = unordered || lhs < rhs;\n";
+                out << "        ctx.pf = unordered; ctx.sf = false; ctx.of = false;\n    }\n";
+                break;
+            }
             case OpKind::UcomiMem: {
                 const int bytes = insn.is_64bit ? 8 : 4;
                 const char* ftype = insn.is_64bit ? "double" : "float";

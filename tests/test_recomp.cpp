@@ -1869,6 +1869,21 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 208: VUCOMISS/VUCOMISD com memória relativa a RIP.
+    {
+        const uint8_t code[] = {0xC5, 0xF8, 0x2E, 0x1D, 0x10, 0, 0, 0,
+                                0xC5, 0xF9, 0x2E, 0x0D, 0xF0, 0xFF, 0xFF, 0xFF, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_ucomi_rip", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::UcomiRipRel && !fn.insns[0].is_64bit);
+        assert(fn.insns[0].dst_reg == 3 && fn.insns[0].target_addr == 0x1018);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::UcomiRipRel && fn.insns[1].is_64bit);
+        assert(fn.insns[1].target_addr == 0x1000);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.pf = unordered") != std::string::npos);
+        assert(emitted.find("&rhs, 8)") != std::string::npos);
+    }
+
     // Meta 207: VDPPS selects products and output lanes.
     {
         const uint8_t code[] = {0xC4, 0xE3, 0x61, 0x40, 0xDA, 0x7F, 0xC3};

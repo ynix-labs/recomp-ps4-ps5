@@ -459,6 +459,15 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     insn.raw_mnemonic = vop == 0x12 ? "vmovddup" : "vunpcklpd";
                     return insn;
                 }
+                if ((vop == 0x2E || vop == 0x2F) && vex_pp <= 1) {
+                    insn.kind = OpKind::UcomiRipRel;
+                    insn.dst_reg = reg;
+                    insn.is_64bit = vex_pp == 1;
+                    insn.target_addr = taddr;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = vex_pp == 1 ? "vucomisd" : "vucomiss";
+                    return insn;
+                }
                 if (vop == 0x13 && vex_pp == 0) {
                     insn.kind = OpKind::VexRipRelStore;
                     insn.src_reg = reg;
