@@ -1026,6 +1026,25 @@ void scec_length_error(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = static_cast<uint64_t>(-1ll);
 }
 
+void scec_increment_exception_refcount(CpuContext& ctx, MemorySpace& mem) {
+    constexpr uint64_t kCxaExceptionHeaderSize = 128;
+    constexpr uint64_t kReferenceCountOffset = 8;
+    const uint64_t thrown_object = ctx.rdi();
+    if (thrown_object != 0) {
+        if (thrown_object < mem.base() + kCxaExceptionHeaderSize) {
+            RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                          "Objeto de exceção guest inválido em refcount increment");
+            ctx.rax() = static_cast<uint64_t>(-1ll);
+            return;
+        }
+        static std::mutex refcount_mutex;
+        std::lock_guard<std::mutex> lock(refcount_mutex);
+        const uint64_t field = thrown_object - kCxaExceptionHeaderSize + kReferenceCountOffset;
+        mem.write64(field, mem.read64(field) + 1);
+    }
+    ctx.rax() = 0;
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }

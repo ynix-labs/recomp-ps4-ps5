@@ -155,7 +155,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **149** | Diagnóstico de `std::terminate` | [149_META_INFO](149_META_INFO.md) | [149_META_STATUS](149_META_STATUS.md) | Concluída (100%) |
 | **150** | Diagnóstico C++ bad allocation | [150_META_INFO](150_META_INFO.md) | [150_META_STATUS](150_META_STATUS.md) | Concluída (100%) |
 | **151** | Diagnóstico de C++ length error | [151_META_INFO](151_META_INFO.md) | [151_META_STATUS](151_META_STATUS.md) | Concluída (100%) |
-| **152** | Diagnóstico de refcount de exceção C++ | [152_META_INFO](152_META_INFO.md) | [152_META_STATUS](152_META_STATUS.md) | Em Andamento |
+| **152** | Incremento de refcount de exceção C++ | [152_META_INFO](152_META_INFO.md) | [152_META_STATUS](152_META_STATUS.md) | Concluída (100%) |
+| **153** | Decremento de refcount de exceção C++ | [153_META_INFO](153_META_INFO.md) | [153_META_STATUS](153_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

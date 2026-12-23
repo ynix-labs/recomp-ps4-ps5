@@ -1044,6 +1044,23 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 152: incrementa referenceCount no cabeçalho x64 libc++abi guest.
+    {
+        ps4::runtime::MemorySpace exception_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        constexpr uint64_t thrown_object = 0x00402000;
+        constexpr uint64_t reference_count = thrown_object - 128 + 8;
+        exception_mem.write64(reference_count, 3);
+        ctx.rdi() = thrown_object;
+        ps4::runtime::orbis::scec_increment_exception_refcount(ctx, exception_mem);
+        assert(ctx.rax() == 0);
+        assert(exception_mem.read64(reference_count) == 4);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_increment_exception_refcount(ctx, exception_mem);
+        assert(ctx.rax() == 0);
+        assert(exception_mem.read64(reference_count) == 4);
+    }
+
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.
     {
         ps4::runtime::MemorySpace scan_mem(0x10000, 0x00400000);
