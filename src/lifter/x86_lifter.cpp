@@ -19,6 +19,12 @@ int32_t read_i32(const uint8_t* p) {
     return v;
 }
 
+int16_t read_i16(const uint8_t* p) {
+    int16_t v = 0;
+    std::memcpy(&v, p, sizeof(v));
+    return v;
+}
+
 int64_t read_i64(const uint8_t* p) {
     int64_t v = 0;
     std::memcpy(&v, p, sizeof(v));
@@ -792,11 +798,12 @@ after_lea:
         const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
         if ((op == 0xC6 || op == 0xC7) && subop == 0 && mod == 0 && (modrm & 7) == 5) {
             const size_t disp_size = 4;
-            const size_t imm_size = op == 0xC6 ? 1 : 4;
+            const size_t imm_size = op == 0xC6 ? 1 : (pfx_66 && !rex_w ? 2 : 4);
             if (pos + disp_size + imm_size > max_len) return insn;
             const int64_t disp = read_i32(code + pos);
             pos += disp_size;
-            insn.imm = op == 0xC6 ? static_cast<int8_t>(code[pos]) : read_i32(code + pos);
+            insn.imm = op == 0xC6 ? static_cast<int8_t>(code[pos])
+                : (imm_size == 2 ? read_i16(code + pos) : read_i32(code + pos));
             pos += imm_size;
             insn.kind = OpKind::MovMemImm;
             insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
@@ -835,9 +842,10 @@ after_lea:
                 if (pos + 1 > max_len) return insn;
                 imm = static_cast<int8_t>(code[pos++]);
             } else {
-                if (pos + 4 > max_len) return insn;
-                imm = read_i32(code + pos);
-                pos += 4;
+                const size_t imm_size = pfx_66 && !rex_w ? 2 : 4;
+                if (pos + imm_size > max_len) return insn;
+                imm = imm_size == 2 ? read_i16(code + pos) : read_i32(code + pos);
+                pos += imm_size;
             }
             insn.kind = OpKind::MovMemImm;
             insn.dst_reg = base_reg;

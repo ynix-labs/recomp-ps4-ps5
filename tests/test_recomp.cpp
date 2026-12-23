@@ -1869,6 +1869,22 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 197: MOV word RIP relative uses a two-byte immediate.
+    {
+        const uint8_t code[] = {
+            0x66, 0xC7, 0x05, 0x10, 0x00, 0x00, 0x00, 0x5B, 0x00,
+            0x48, 0xC7, 0x05, 0x08, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_mov_word_rip", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::MovMemImm && fn.insns[0].scale == 2);
+        assert(fn.insns[0].length == 9 && fn.insns[0].target_addr == 0x1019 && fn.insns[0].imm == 0x5B);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::MovMemImm && fn.insns[1].is_64bit);
+        assert(fn.insns[1].length == 11 && fn.insns[1].target_addr == 0x101C);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.write_bytes(0x1019ULL, &val, 2)") != std::string::npos);
+    }
+
     // 35. Teste da Meta 61: mov [base+disp], imm32 (0xC7 /0)
     {
         const uint8_t mimm_code[] = {
