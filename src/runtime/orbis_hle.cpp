@@ -29,6 +29,7 @@
 #include <string_view>
 #include <thread>
 #include <unordered_map>
+#include <unordered_set>
 
 namespace ps4::runtime::orbis {
 
@@ -65,6 +66,8 @@ struct IostreamCategoryState {
 };
 std::mutex g_iostream_category_mutex;
 std::unordered_map<const MemorySpace*, std::shared_ptr<IostreamCategoryState>> g_iostream_categories;
+std::mutex g_locale_facets_mutex;
+std::unordered_map<const MemorySpace*, std::unordered_set<uint64_t>> g_locale_facets;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -1956,6 +1959,15 @@ void scec_strtoull(CpuContext& ctx, MemorySpace& mem) {
         mem.write_bytes(endptr, &final_address, sizeof(final_address));
     }
     ctx.rax() = static_cast<uint64_t>(value);
+}
+
+void scec_locale_facet_register(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t facet = ctx.rdi();
+    {
+        std::lock_guard<std::mutex> lock(g_locale_facets_mutex);
+        g_locale_facets[&mem].insert(facet);
+    }
+    RuntimeLogger::instance().record_hle_call("std::locale::facet::_Register");
 }
 
 void scec_qsort(CpuContext& ctx, MemorySpace& mem) {

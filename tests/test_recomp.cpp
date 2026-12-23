@@ -7,6 +7,7 @@
 #include "runtime/cpu_context.hpp"
 #include "runtime/heap_allocator.hpp"
 #include "runtime/orbis_hle.hpp"
+#include "runtime/logger.hpp"
 #include "runtime/sync_manager.hpp"
 
 #include <cassert>
@@ -183,6 +184,12 @@ int main() {
     assert(strtoull_nid->hle_stub_name == "ps4::runtime::orbis::scec_strtoull");
     assert(resolver.resolve_nid("5OqszGpy7Mg", ps4::loader::SdkProfile::OrbisPS4).has_value());
     assert(resolver.resolve_nid("5OqszGpy7Mg", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+    const auto facet_register_nid = resolver.resolve_nid("QW2jL1J5rwY");
+    assert(facet_register_nid.has_value() &&
+           facet_register_nid->symbol_name == "_ZNSt6locale5facet9_RegisterEv");
+    assert(facet_register_nid->hle_stub_name == "ps4::runtime::orbis::scec_locale_facet_register");
+    assert(resolver.resolve_nid("QW2jL1J5rwY", ps4::loader::SdkProfile::OrbisPS4).has_value());
+    assert(resolver.resolve_nid("QW2jL1J5rwY", ps4::loader::SdkProfile::ProsperoPS5).has_value());
     const auto mutex_trylock = resolver.resolve_nid("K-jXhbt2gn4", ps4::loader::SdkProfile::OrbisPS4);
     assert(mutex_trylock.has_value() && mutex_trylock->symbol_name == "pthread_mutex_trylock");
     assert(mutex_trylock->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexTrylock");
@@ -347,6 +354,10 @@ int main() {
     ps4::runtime::orbis::scec_strtoull(ctx, mem);
     mem.read_bytes(0x00400418, &endptr, sizeof(endptr));
     assert(ctx.rax() == 42 && endptr == 0x00400444);
+    const auto facet_calls_before = ps4::runtime::RuntimeLogger::instance().telemetry_snapshot().hle_calls;
+    ctx.rdi() = 0x00400500;
+    ps4::runtime::orbis::scec_locale_facet_register(ctx, mem);
+    assert(ps4::runtime::RuntimeLogger::instance().telemetry_snapshot().hle_calls == facet_calls_before + 1);
     char bounded[15]{};
     mem.read_bytes(0x00400390, bounded, sizeof(bounded));
     assert(std::string(bounded) == "hello worldabc");

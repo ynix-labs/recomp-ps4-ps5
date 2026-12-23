@@ -173,6 +173,7 @@ void scec_strstr(CpuContext& ctx, MemorySpace& mem);
 void scec_bcmp(CpuContext& ctx, MemorySpace& mem);
 void scec_strtol(CpuContext& ctx, MemorySpace& mem);
 void scec_strtoull(CpuContext& ctx, MemorySpace& mem);
+void scec_locale_facet_register(CpuContext& ctx, MemorySpace& mem);
 void scec_qsort(CpuContext& ctx, MemorySpace& mem);
 void scec_isnan(CpuContext& ctx, MemorySpace& mem);
 void scec_isnanf(CpuContext& ctx, MemorySpace& mem);
