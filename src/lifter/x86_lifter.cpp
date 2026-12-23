@@ -1127,6 +1127,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         if ((modrm & 0xC7) == 0x05 && pos + 4 <= max_len) {
             const int32_t disp = read_i32(code + pos);
             pos += 4;
+            insn.is_64bit = rex_w;
             insn.kind = OpKind::LeaRegRipRel;
             insn.dst_reg = reg;
             insn.length = static_cast<uint8_t>(pos);
@@ -1164,6 +1165,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 disp = read_i32(code + pos);
                 pos += 4;
             }
+            insn.is_64bit = rex_w;
             insn.kind = has_index ? OpKind::LeaRegSib : OpKind::LeaRegBaseDisp;
             insn.dst_reg = reg;
             insn.src_reg = base_reg;
@@ -1242,7 +1244,9 @@ after_lea:
             const bool is_byte = (op == 0x88 || op == 0x8A);
             const bool is_32bit_mem = (!is_byte && !pfx_66 && !rex_w);
             insn.index_reg = index_reg;
-            insn.scale = is_byte ? 1 : (pfx_66 ? 2 : (is_32bit_mem ? 4 : scale));
+            insn.mem_scale = scale;
+            insn.is_64bit = rex_w && !is_byte;
+            insn.scale = is_byte ? 1 : (pfx_66 ? 2 : (is_32bit_mem ? 4 : 8));
             insn.imm = disp;
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "mov";
@@ -1632,12 +1636,31 @@ after_lea:
             } else {
                 return insn;
             }
+            insn.is_64bit = rex_w;
             insn.kind = OpKind::ImulRegRegImm;
             insn.dst_reg = reg;
             insn.src_reg = rm;
             insn.imm = imm;
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "imul";
+            return insn;
+        }
+    }
+
+    // Shift byte register by an immediate count.
+    if (op == 0xC0 && pos + 2 <= max_len) {
+        const uint8_t modrm = code[pos++];
+        const uint8_t subop = (modrm >> 3) & 7;
+        if ((modrm >> 6) == 3 && (subop == 4 || subop == 5 || subop == 7)) {
+            const uint8_t rm = modrm & 7;
+            insn.dst_reg = rex_present ? static_cast<uint8_t>(rm | (rex_b ? 8 : 0))
+                                       : static_cast<uint8_t>(rm & 3);
+            insn.dst_byte_high = !rex_present && rm >= 4;
+            insn.imm = code[pos++];
+            insn.scale = subop;
+            insn.kind = OpKind::ShiftByteRegImm;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "shift";
             return insn;
         }
     }
@@ -1805,6 +1828,10 @@ after_lea:
             if (is_8bit) {
                 insn.dst_byte_high = !rex_present && (modrm & 7) >= 4;
                 if (insn.dst_byte_high) insn.dst_reg = (modrm & 7) - 4;
+                if (subop == 0 || subop == 1 || subop == 5 || subop == 6) {
+                    insn.kind = OpKind::AluByteRegImm; insn.scale = subop;
+                    insn.raw_mnemonic = "alu"; return insn;
+                }
                 if (subop == 4) { insn.kind = OpKind::AndByteRegImm; insn.raw_mnemonic = "and"; return insn; }
                 if (subop == 7) { insn.kind = OpKind::CmpRegImm8; insn.raw_mnemonic = "cmp"; return insn; }
             } else {

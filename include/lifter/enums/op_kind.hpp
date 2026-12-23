@@ -49,6 +49,8 @@ enum class OpKind {
     AddByteRegReg,
     AddByteRegMem,
     AddByteMemReg,
+    AluByteRegImm,
+    ShiftByteRegImm,
     AndByteRegReg,
     AndByteRegMem,
     AndByteMemReg,

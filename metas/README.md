@@ -245,3 +245,4 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **241** | Origem dos ponteiros inválidos | [241_META_INFO](241_META_INFO.md) | [241_META_STATUS](241_META_STATUS.md) | Concluída (100%) |
 | **242** | Inicialização pthread e operações de byte | [242_META_INFO](242_META_INFO.md) | [242_META_STATUS](242_META_STATUS.md) | Concluída (100%) |
 | **243** | Falha de mutex e ponteiro inválido | [243_META_INFO](243_META_INFO.md) | [243_META_STATUS](243_META_STATUS.md) | Concluída (100%) |
+| **244** | Estado de registradores na inicialização | [244_META_INFO](244_META_INFO.md) | [244_META_STATUS](244_META_STATUS.md) | Concluída (100%) |

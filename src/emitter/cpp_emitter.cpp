@@ -236,20 +236,29 @@ std::string CppEmitter::emit_function_cpp(
                     << static_cast<int>(insn.scale) << "); }\n";
                 break;
             case OpKind::LeaRegRipRel:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = " << hex64(insn.target_addr) << "ULL;\n";
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = " << (insn.is_64bit ? "" : "static_cast<uint32_t>(") << hex64(insn.target_addr) << "ULL" << (insn.is_64bit ? "" : ")") << ";\n";
                 break;
             case OpKind::LeaRegBaseDisp:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.regs["
-                    << static_cast<int>(insn.src_reg) << "] + static_cast<int64_t>(" << insn.imm << "LL);\n";
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ";
+                if (!insn.is_64bit) out << "static_cast<uint32_t>(";
+                out << "ctx.regs[" << static_cast<int>(insn.src_reg) << "] + static_cast<int64_t>(" << insn.imm << "LL)";
+                if (!insn.is_64bit) out << ")";
+                out << ";\n";
                 break;
-            case OpKind::MovRegMemSib:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.read64("
-                    << sib_addr_expr(insn.src_reg, insn.index_reg, insn.scale, insn.imm) << ");\n";
+            case OpKind::MovRegMemSib: {
+                const int width = insn.scale;
+                out << "    { uint64_t value = 0; mem.read_bytes("
+                    << sib_addr_expr(insn.src_reg, insn.index_reg, insn.mem_scale, insn.imm)
+                    << ", &value, " << width << "); ctx.regs[" << int(insn.dst_reg) << "] = ";
+                if (width == 1 || width == 2)
+                    out << "(ctx.regs[" << int(insn.dst_reg) << "] & ~" << (width == 1 ? "0xFFULL" : "0xFFFFULL") << ") | ";
+                out << "value; }\n";
                 break;
+            }
             case OpKind::MovMemSibReg:
-                out << "    mem.write64("
-                    << sib_addr_expr(insn.dst_reg, insn.index_reg, insn.scale, insn.imm)
-                    << ", ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                out << "    { const uint64_t value = ctx.regs[" << int(insn.src_reg) << "]; mem.write_bytes("
+                    << sib_addr_expr(insn.dst_reg, insn.index_reg, insn.mem_scale, insn.imm)
+                    << ", &value, " << int(insn.scale) << "); }\n";
                 break;
             case OpKind::MovSizedRegMem: {
                 const int sz = (insn.scale == 2) ? 2 : ((insn.scale == 4) ? 4 : 1);
@@ -279,7 +288,7 @@ std::string CppEmitter::emit_function_cpp(
             }
             case OpKind::LeaRegSib:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
-                    << sib_addr_expr(insn.src_reg, insn.index_reg, insn.scale, insn.imm) << ";\n";
+                    << (insn.is_64bit ? "" : "static_cast<uint32_t>(") << sib_addr_expr(insn.src_reg, insn.index_reg, insn.scale, insn.imm) << (insn.is_64bit ? "" : ")") << ";\n";
                 break;
             case OpKind::AddRegImm32:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += static_cast<uint64_t>(" << insn.imm << "LL);\n";
@@ -519,6 +528,48 @@ std::string CppEmitter::emit_function_cpp(
                     << "ctx.pf = ((0x9669U >> (v & 15)) & 1U) != 0; }\n";
                 break;
             }
+            case OpKind::AluByteRegImm: {
+                const int d = insn.dst_reg, shift = insn.dst_byte_high ? 8 : 0;
+                const int imm = static_cast<uint8_t>(insn.imm);
+                const char* op = insn.scale == 0 ? "+" : insn.scale == 1 ? "|" : insn.scale == 5 ? "-" : "^";
+                out << "    { const uint8_t lhs = static_cast<uint8_t>(ctx.regs[" << d << "] >> " << shift << "); "
+                    << "const uint8_t rhs = " << imm << "; const uint8_t res = static_cast<uint8_t>(lhs " << op << " rhs); "
+                    << "ctx.regs[" << d << "] = (ctx.regs[" << d << "] & ~" << (shift ? "0xFF00ULL" : "0xFFULL")
+                    << ") | (static_cast<uint64_t>(res) << " << shift << "); "
+                    << "ctx.zf = res == 0; ctx.sf = (res & 0x80) != 0; ";
+                if (insn.scale == 0)
+                    out << "ctx.cf = static_cast<unsigned>(lhs) + rhs > 255; ctx.of = ((~(lhs ^ rhs) & (lhs ^ res) & 0x80) != 0); ";
+                else if (insn.scale == 5)
+                    out << "ctx.cf = lhs < rhs; ctx.of = (((lhs ^ rhs) & (lhs ^ res) & 0x80) != 0); ";
+                else out << "ctx.cf = false; ctx.of = false; ";
+                out << "ctx.pf = ((0x9669U >> (res & 15)) & 1U) != 0; }\n";
+                break;
+            }
+            case OpKind::ShiftByteRegImm: {
+                const int d = insn.dst_reg, shift = insn.dst_byte_high ? 8 : 0;
+                const unsigned count = static_cast<unsigned>(insn.imm) & 31;
+                if (!count) break;
+                out << "    { const uint8_t lhs = static_cast<uint8_t>(ctx.regs[" << d << "] >> " << shift << "); ";
+                if (insn.scale == 4)
+                    out << "const uint8_t res = static_cast<uint8_t>(static_cast<uint32_t>(lhs) << " << count << "); ";
+                else if (insn.scale == 5)
+                    out << "const uint8_t res = static_cast<uint8_t>(static_cast<uint32_t>(lhs) >> " << count << "); ";
+                else
+                    out << "const uint8_t res = static_cast<uint8_t>(static_cast<int32_t>(static_cast<int8_t>(lhs)) >> " << count << "); ";
+                out << "ctx.regs[" << d << "] = (ctx.regs[" << d << "] & ~" << (shift ? "0xFF00ULL" : "0xFFULL")
+                    << ") | (static_cast<uint64_t>(res) << " << shift << "); ";
+                if (count < 8) {
+                    if (insn.scale == 4) out << "ctx.cf = ((lhs >> " << (8 - count) << ") & 1) != 0; ";
+                    else out << "ctx.cf = ((lhs >> " << (count - 1) << ") & 1) != 0; ";
+                }
+                if (count == 1) {
+                    if (insn.scale == 4) out << "ctx.of = ((res >> 7) ^ ctx.cf) != 0; ";
+                    else if (insn.scale == 5) out << "ctx.of = (lhs & 0x80) != 0; ";
+                    else out << "ctx.of = false; ";
+                }
+                out << "ctx.zf = res == 0; ctx.sf = (res & 0x80) != 0; ctx.pf = ((0x9669U >> (res & 15)) & 1U) != 0; }\n";
+                break;
+            }
             case OpKind::AndByteRegImm: {
                 const int reg = insn.dst_reg, imm = static_cast<uint8_t>(insn.imm);
                 out << "    { uint8_t v = static_cast<uint8_t>(ctx.regs[" << reg << "]" << (insn.dst_byte_high ? " >> 8" : "") << ") & " << imm << "; "
@@ -628,25 +679,28 @@ std::string CppEmitter::emit_function_cpp(
                     << static_cast<int>(insn.dst_reg) << "]) * static_cast<int64_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]));\n";
                 break;
             case OpKind::ImulRegRegImm:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint64_t>(static_cast<int64_t>(ctx.regs["
-                    << static_cast<int>(insn.src_reg) << "]) * " << insn.imm << "LL);\n";
+                out << "    ctx.regs[" << int(insn.dst_reg) << "] = ";
+                if (!insn.is_64bit) out << "static_cast<uint32_t>(";
+                out << "ctx.regs[" << int(insn.src_reg) << "] * static_cast<uint64_t>(" << insn.imm << "LL)";
+                if (!insn.is_64bit) out << ")";
+                out << ";\n";
                 break;
             case OpKind::AndRegReg:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] &= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
-                out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
-                break;
-            case OpKind::AndRegImm32:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] &= static_cast<uint64_t>(" << insn.imm << "LL);\n";
-                out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
-                break;
             case OpKind::OrRegReg:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] |= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
-                out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
+            case OpKind::AndRegImm32:
+            case OpKind::OrRegImm32: {
+                const bool is_and = insn.kind == OpKind::AndRegReg || insn.kind == OpKind::AndRegImm32;
+                const bool immediate = insn.kind == OpKind::AndRegImm32 || insn.kind == OpKind::OrRegImm32;
+                const int d = insn.dst_reg;
+                out << "    { const uint64_t value = ctx.regs[" << d << "] " << (is_and ? "&" : "|") << " ";
+                if (immediate) out << "static_cast<uint64_t>(" << insn.imm << "LL)";
+                else out << "ctx.regs[" << int(insn.src_reg) << "]";
+                out << "; ctx.regs[" << d << "] = " << (insn.is_64bit ? "value" : "static_cast<uint32_t>(value)") << ";\n";
+                out << "      const uint64_t result = ctx.regs[" << d << "]; ctx.zf = result == 0; ctx.sf = (result & "
+                    << (insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000ULL")
+                    << ") != 0; ctx.cf = false; ctx.of = false; ctx.pf = ((0x9669U >> (static_cast<uint8_t>(result) & 15)) & 1U) != 0; }\n";
                 break;
-            case OpKind::OrRegImm32:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] |= static_cast<uint64_t>(" << insn.imm << "LL);\n";
-                out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
-                break;
+            }
             case OpKind::ShlRegImm:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] <<= " << insn.imm << ";\n";
                 out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
@@ -731,10 +785,15 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
-            case OpKind::XorRegReg:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] ^= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
-                out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
+            case OpKind::XorRegReg: {
+                const int d = insn.dst_reg, r = insn.src_reg;
+                out << "    { const uint64_t value = ctx.regs[" << d << "] ^ ctx.regs[" << r << "]; ctx.regs[" << d
+                    << "] = " << (insn.is_64bit ? "value" : "static_cast<uint32_t>(value)") << ";\n";
+                out << "      const uint64_t result = ctx.regs[" << d << "]; ctx.zf = result == 0; ctx.sf = (result & "
+                    << (insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000ULL")
+                    << ") != 0; ctx.cf = false; ctx.of = false; ctx.pf = ((0x9669U >> (static_cast<uint8_t>(result) & 15)) & 1U) != 0; }\n";
                 break;
+            }
             case OpKind::NotReg:
                 if (insn.is_64bit) {
                     out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ~ctx.regs[" << static_cast<int>(insn.dst_reg) << "];\n";
@@ -1228,9 +1287,11 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::CallReg:
                 out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(ctx.regs["
                     << static_cast<int>(insn.dst_reg) << "])) {\n";
+                out << "        const uint64_t saved[] = {ctx.regs[3], ctx.regs[4], ctx.regs[5], ctx.regs[12], ctx.regs[13], ctx.regs[14], ctx.regs[15]};\n";
                 out << "        mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
                 out << "        fn_ptr(ctx, mem);\n";
-                out << "        (void)mem.pop64(ctx);\n";
+                out << "        const int registers[] = {3, 4, 5, 12, 13, 14, 15};\n";
+                out << "        for (int i = 0; i < 7; ++i) ctx.regs[registers[i]] = saved[i];\n";
                 out << "    } else {\n";
                 out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"CallReg\", \"Alvo indireto não registrado\");\n";
                 out << "    }\n";

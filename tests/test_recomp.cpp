@@ -653,7 +653,7 @@ int main() {
         const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(alu_fn, {});
         assert(emitted.find("<<= 2;") != std::string::npos);
         assert(emitted.find(">>= 1;") != std::string::npos);
-        assert(emitted.find("* 3LL") != std::string::npos);
+        assert(emitted.find("* static_cast<uint64_t>(3LL)") != std::string::npos);
     }
 
     // 7. Teste da Meta 17: recuperação de múltiplos blocos básicos com ret intermediário
@@ -1569,17 +1569,17 @@ int main() {
         assert(s_fn.insns.size() == 4);
         assert(s_fn.insns[0].kind == ps4::lifter::OpKind::MovRegMemSib);
         assert(s_fn.insns[0].dst_reg == 0 && s_fn.insns[0].src_reg == 7 &&
-               s_fn.insns[0].index_reg == 6 && s_fn.insns[0].scale == 4 && s_fn.insns[0].imm == 16);
+               s_fn.insns[0].index_reg == 6 && s_fn.insns[0].mem_scale == 4 && s_fn.insns[0].scale == 8 && s_fn.insns[0].imm == 16);
         assert(s_fn.insns[1].kind == ps4::lifter::OpKind::MovMemSibReg);
         assert(s_fn.insns[1].dst_reg == 7 && s_fn.insns[1].src_reg == 0 &&
-               s_fn.insns[1].index_reg == 1 && s_fn.insns[1].scale == 8 && s_fn.insns[1].imm == 0);
+               s_fn.insns[1].index_reg == 1 && s_fn.insns[1].mem_scale == 8 && s_fn.insns[1].imm == 0);
         assert(s_fn.insns[2].kind == ps4::lifter::OpKind::LeaRegSib);
         assert(s_fn.insns[2].dst_reg == 2 && s_fn.insns[2].src_reg == 0 &&
                s_fn.insns[2].index_reg == 3 && s_fn.insns[2].scale == 2 && s_fn.insns[2].imm == 4);
 
         const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(s_fn, {});
-        assert(emitted.find("mem.read64(ctx.regs[7] + ctx.regs[6] * 4ULL + static_cast<int64_t>(16LL));") != std::string::npos);
-        assert(emitted.find("mem.write64(ctx.regs[7] + ctx.regs[1] * 8ULL + static_cast<int64_t>(0LL), ctx.regs[0]);") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(ctx.regs[7] + ctx.regs[6] * 4ULL + static_cast<int64_t>(16LL), &value, 8)") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.regs[7] + ctx.regs[1] * 8ULL + static_cast<int64_t>(0LL), &value, 8)") != std::string::npos);
         assert(emitted.find("ctx.regs[2] = ctx.regs[0] + ctx.regs[3] * 2ULL + static_cast<int64_t>(4LL);") != std::string::npos);
     }
 
@@ -2319,7 +2319,7 @@ int main() {
         assert(emitted.find("mem.push64(ctx, 0x100AULL)") != std::string::npos);
         size_t pops = 0, pos = 0;
         while ((pos = emitted.find("(void)mem.pop64(ctx)", pos)) != std::string::npos) { ++pops; ++pos; }
-        assert(pops == 3); // The tail jump does not create a return address.
+        assert(pops == 2); // Indirect calls restore the saved stack pointer.
     }
 
     // Meta 198: MOV loads and stores using RIP-relative addressing.
@@ -3441,6 +3441,36 @@ int main() {
         for (uint64_t addr : {0x1020ULL, 0x1030ULL}) {
             assert(std::any_of(fns.begin(), fns.end(), [addr](const auto& fn) { return fn.start_addr == addr; }));
         }
+    }
+    {
+        const uint8_t code[] = {
+            0x46,0x8b,0x34,0x2f, // mov r14d,[rdi+r13]
+            0x4f,0x8d,0x2c,0x7f, // lea r13,[r15+r15*2]
+            0x41,0x21,0xdf,       // and r15d,ebx
+            0x83,0xe3,0xfc,       // and ebx,-4
+            0x6b,0xda,0x03,       // imul ebx,edx,3
+            0xff,0xd0,0xc3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function("widths", code, sizeof(code), 0x400000);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::MovRegMemSib);
+        assert(fn.insns[0].scale == 4 && fn.insns[0].mem_scale == 1);
+        assert(fn.insns[1].is_64bit);
+        assert(!fn.insns[2].is_64bit && !fn.insns[3].is_64bit && !fn.insns[4].is_64bit);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("ctx.regs[7] + ctx.regs[13] * 1ULL") != std::string::npos);
+        assert(cpp.find("&value, 4") != std::string::npos);
+        assert(cpp.find("static_cast<uint32_t>(value)") != std::string::npos);
+        assert(cpp.find("const uint64_t saved[]") != std::string::npos);
+    }
+    {
+        const uint8_t code[] = {0x41,0x80,0xc1,0xa9,0x41,0xc0,0xe0,0x04,0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("byte_shift", code, sizeof(code), 0xc10184);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::AluByteRegImm && fn.insns[0].dst_reg == 9);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::ShiftByteRegImm && fn.insns[1].dst_reg == 8);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("static_cast<unsigned>(lhs) + rhs") != std::string::npos);
+        assert(cpp.find("static_cast<uint32_t>(lhs) << 4") != std::string::npos);
     }
     return 0;
 }
