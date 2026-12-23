@@ -28,6 +28,7 @@ void sceKernelLoadStartModule(CpuContext& ctx, MemorySpace& mem);
 void sceKernelStopUnloadModule(CpuContext& ctx, MemorySpace& mem);
 void sceKernelDlsym(CpuContext& ctx, MemorySpace& mem);
 void set_data_folder(CpuContext& ctx, MemorySpace& mem);
+void sceKernelDirectMemoryQuery(CpuContext& ctx, MemorySpace& mem);
 void sceKernelGetDirectMemorySize(CpuContext& ctx, MemorySpace& mem);
 void sceKernelAllocateDirectMemory(CpuContext& ctx, MemorySpace& mem);
 void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem);

@@ -2069,9 +2069,10 @@ void CppEmitter::emit_project(
     const auto is_stack_guard = [](const auto& rel) {
         return rel.symbol_name == "__stack_chk_guard" || rel.symbol_name.rfind("f7uOxY9mM1U#", 0) == 0;
     };
-    if (std::any_of(bin.relocations.begin(), bin.relocations.end(), [&](const auto& rel) {
-            return rel.type == loader::R_X86_64_64 && is_stack_guard(rel);
-        })) {
+    const auto relocates_stack_guard = [&](const auto& rel) {
+        return (rel.type == loader::R_X86_64_64 || rel.type == loader::R_X86_64_GLOB_DAT) && is_stack_guard(rel);
+    };
+    if (std::any_of(bin.relocations.begin(), bin.relocations.end(), relocates_stack_guard)) {
         cpp << "    mem.write64(" << hex64(image_end + 0x100) << "ULL, 0x9e3779b97f4a7c00ULL);\n";
     }
     cpp << "    { static constexpr uint64_t relative[][2] = {\n";
@@ -2086,7 +2087,7 @@ void CppEmitter::emit_project(
     if (has_relative) cpp << "for (const auto& r : relative) mem.write64(r[0], r[1]); ";
     cpp << "}\n";
     for (const auto& rel : bin.relocations) {
-        if (rel.type == loader::R_X86_64_64 && is_stack_guard(rel)) {
+        if (relocates_stack_guard(rel)) {
             cpp << "    mem.write64(" << hex64(rel.offset) << "ULL, "
                 << hex64(image_end + 0x100 + rel.addend) << "ULL);\n";
         } else if (rel.type == loader::R_X86_64_JUMP_SLOT || rel.type == loader::R_X86_64_GLOB_DAT) {

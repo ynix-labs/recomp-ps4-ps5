@@ -321,6 +321,7 @@ NidResolver::NidResolver() {
     register_fn("rVjRvHJ0X6c", "libkernel", "sceKernelVirtualQuery", "ps4::runtime::orbis::sceKernelVirtualQuery");
     register_fn("35NoyMOtYpE", "Il2CppUserAssemblies", "SetDataFolder", "ps4::runtime::orbis::set_data_folder");
     register_fn("pO96TwzOm5E", "libkernel", "sceKernelGetDirectMemorySize", "ps4::runtime::orbis::sceKernelGetDirectMemorySize");
+    register_fn("BHouLQzh0X0", "libkernel", "sceKernelDirectMemoryQuery", "ps4::runtime::orbis::sceKernelDirectMemoryQuery");
     register_fn("libc_malloc",  "libc", "malloc",  "ps4::runtime::orbis::scec_malloc");
     register_fn("libc_free",    "libc", "free",    "ps4::runtime::orbis::scec_free");
     register_fn("libc_calloc",  "libc", "calloc",  "ps4::runtime::orbis::scec_calloc");

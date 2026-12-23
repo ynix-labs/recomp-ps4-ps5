@@ -17,6 +17,7 @@ struct SelfHeader {
     uint64_t file_size;
     uint16_t num_entries;
     uint16_t flags;
+    uint32_t reserved;
 };
 #pragma pack(pop)
 

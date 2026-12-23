@@ -160,8 +160,48 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         }
     }
 
+    // SELF program-header offsets describe the unwrapped ELF. Translate them
+    // through SELF entries before reading dynamic metadata.
+    std::unordered_map<uint32_t, std::vector<uint8_t>> decoded_metadata;
+    auto read_file_range = [&](uint64_t logical, void* dst, size_t size) -> bool {
+        if (!bin.is_self) {
+            if (logical > bytes.size() - elf_offset || size > bytes.size() - elf_offset - logical) return false;
+            std::memcpy(dst, bytes.data() + elf_offset + static_cast<size_t>(logical), size);
+            return true;
+        }
+        for (uint16_t i = 0; i < ehdr.e_phnum; ++i) {
+            const size_t off = elf_offset + static_cast<size_t>(ehdr.e_phoff) + i * sizeof(Elf64_Phdr);
+            if (off > bytes.size() || sizeof(Elf64_Phdr) > bytes.size() - off) break;
+            Elf64_Phdr ph{};
+            std::memcpy(&ph, bytes.data() + off, sizeof(ph));
+            if (logical < ph.p_offset || logical - ph.p_offset > ph.p_filesz ||
+                size > ph.p_filesz - (logical - ph.p_offset)) continue;
+            for (const auto& se : self_entries) {
+                if (!se.has_blocks() || se.is_encrypted() || se.segment_index() != i) continue;
+                if (se.offset > bytes.size() || se.compressed_size > bytes.size() - se.offset) return false;
+                const uint64_t delta = logical - ph.p_offset;
+                if (delta > se.uncompressed_size || size > se.uncompressed_size - delta) return false;
+                if (!se.is_compressed()) {
+                    if (delta > se.compressed_size || size > se.compressed_size - delta) return false;
+                    std::memcpy(dst, bytes.data() + static_cast<size_t>(se.offset + delta), size);
+                    return true;
+                }
+                auto it = decoded_metadata.find(i);
+                if (it == decoded_metadata.end()) {
+                    auto data = ZlibInflate::decompress_zlib(bytes.data() + static_cast<size_t>(se.offset),
+                                                            static_cast<size_t>(se.compressed_size));
+                    it = decoded_metadata.emplace(i, std::move(data)).first;
+                }
+                if (delta > it->second.size() || size > it->second.size() - delta) return false;
+                std::memcpy(dst, it->second.data() + static_cast<size_t>(delta), size);
+                return true;
+            }
+        }
+        return false;
+    };
+
     // Parse PT_DYNAMIC if present
-    uint64_t sce_dynlibdata_offset = 0;
+    std::vector<uint8_t> sce_dynlibdata;
     bool has_sce_dynlibdata = false;
     for (uint16_t i = 0; i < ehdr.e_phnum; ++i) {
         const size_t ph_off = elf_offset + static_cast<size_t>(ehdr.e_phoff) + i * sizeof(Elf64_Phdr);
@@ -169,8 +209,11 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         Elf64_Phdr phdr{};
         std::memcpy(&phdr, bytes.data() + ph_off, sizeof(Elf64_Phdr));
         if (phdr.p_type == PT_SCE_DYNLIBDATA) {
-            sce_dynlibdata_offset = phdr.p_offset;
-            has_sce_dynlibdata = true;
+            if (phdr.p_filesz <= bytes.size()) {
+                sce_dynlibdata.resize(static_cast<size_t>(phdr.p_filesz));
+                has_sce_dynlibdata = read_file_range(phdr.p_offset, sce_dynlibdata.data(), sce_dynlibdata.size());
+                if (!has_sce_dynlibdata) sce_dynlibdata.clear();
+            }
             break;
         }
     }
@@ -182,8 +225,10 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         std::memcpy(&phdr, bytes.data() + ph_off, sizeof(Elf64_Phdr));
         if (phdr.p_type != PT_DYNAMIC) continue;
 
-        const size_t dyn_off = elf_offset + static_cast<size_t>(phdr.p_offset);
-        const size_t dyn_count = static_cast<size_t>(phdr.p_filesz / sizeof(Elf64_Dyn));
+        if (phdr.p_filesz > bytes.size()) continue;
+        std::vector<uint8_t> dyn_data(static_cast<size_t>(phdr.p_filesz));
+        if (!read_file_range(phdr.p_offset, dyn_data.data(), dyn_data.size())) continue;
+        const size_t dyn_count = dyn_data.size() / sizeof(Elf64_Dyn);
         uint64_t strtab_vaddr = 0;
         uint64_t symtab_vaddr = 0;
         uint64_t symtab_sz = 0;
@@ -198,10 +243,9 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         bool has_soname = false;
 
         for (size_t d = 0; d < dyn_count; ++d) {
-            const size_t off = dyn_off + d * sizeof(Elf64_Dyn);
-            if (off + sizeof(Elf64_Dyn) > bytes.size()) break;
+            const size_t off = d * sizeof(Elf64_Dyn);
             Elf64_Dyn dyn{};
-            std::memcpy(&dyn, bytes.data() + off, sizeof(Elf64_Dyn));
+            std::memcpy(&dyn, dyn_data.data() + off, sizeof(Elf64_Dyn));
             if (dyn.d_tag == DT_NULL) break;
             if (dyn.d_tag == DT_STRTAB || dyn.d_tag == DT_SCE_STRTAB) strtab_vaddr = dyn.d_val;
             if (dyn.d_tag == DT_SYMTAB || dyn.d_tag == DT_SCE_SYMTAB) symtab_vaddr = dyn.d_val;
@@ -222,9 +266,8 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
 
         auto read_dyn_bytes = [&](uint64_t vaddr, void* dst, size_t sz) -> bool {
             if (has_sce_dynlibdata) {
-                const uint64_t file_off = static_cast<uint64_t>(elf_offset) + sce_dynlibdata_offset + vaddr;
-                if (file_off <= bytes.size() && sz <= bytes.size() - static_cast<size_t>(file_off)) {
-                    std::memcpy(dst, bytes.data() + static_cast<size_t>(file_off), sz);
+                if (vaddr <= sce_dynlibdata.size() && sz <= sce_dynlibdata.size() - static_cast<size_t>(vaddr)) {
+                    std::memcpy(dst, sce_dynlibdata.data() + static_cast<size_t>(vaddr), sz);
                     return true;
                 }
                 return false;
@@ -242,10 +285,10 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         if (strtab_vaddr != 0) {
             auto read_dyn_str = [&](uint64_t str_off) -> std::string {
                 if (has_sce_dynlibdata) {
-                    const uint64_t file_off = static_cast<uint64_t>(elf_offset) + sce_dynlibdata_offset + strtab_vaddr + str_off;
-                    if (file_off < bytes.size()) {
-                        const char* p = reinterpret_cast<const char*>(bytes.data() + static_cast<size_t>(file_off));
-                        return std::string(p, strnlen(p, bytes.size() - static_cast<size_t>(file_off)));
+                    if (strtab_vaddr < sce_dynlibdata.size() && str_off < sce_dynlibdata.size() - strtab_vaddr) {
+                        const size_t off = static_cast<size_t>(strtab_vaddr + str_off);
+                        const char* p = reinterpret_cast<const char*>(sce_dynlibdata.data() + off);
+                        return std::string(p, strnlen(p, sce_dynlibdata.size() - off));
                     }
                     return "";
                 }

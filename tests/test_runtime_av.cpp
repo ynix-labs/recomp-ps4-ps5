@@ -157,6 +157,10 @@ int main() {
     ps4::runtime::orbis::sceKernelAllocateDirectMemory(ctx, mem);
     assert(ctx.rax() == 0);
     const uint64_t phys_addr = mem.read64(0x00440000);
+    ctx.rdi() = phys_addr + 0x100; ctx.rsi() = 0; ctx.rdx() = 0x00440040; ctx.rcx() = 24;
+    ps4::runtime::orbis::sceKernelDirectMemoryQuery(ctx, mem);
+    assert(ctx.rax() == 0 && mem.read64(0x00440040) == phys_addr);
+    assert(mem.read64(0x00440048) == phys_addr + 0x10000);
     assert(phys_addr >= 0x10000000ULL);
     assert((phys_addr % 0x4000ULL) == 0);
 

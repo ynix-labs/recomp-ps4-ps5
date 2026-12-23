@@ -263,3 +263,5 @@ Voltar ao [README principal](../README.md).
   * **Meta 235** — [Info](../metas/235_META_INFO.md) | [Status](../metas/235_META_STATUS.md) *(Prioridade PS4 e consulta virtual PS5 — Concluída)*
 
   * **Meta 236** — [Info](../metas/236_META_INFO.md) | [Status](../metas/236_META_STATUS.md) *(Pasta de dados PS4 e memória direta PS5 — Concluída)*
+
+  * **Meta 237** — [Info](../metas/237_META_INFO.md) | [Status](../metas/237_META_STATUS.md) *(Metadados SELF e memória direta — Concluída)*

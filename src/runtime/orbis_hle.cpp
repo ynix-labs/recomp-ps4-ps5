@@ -49,6 +49,8 @@ std::unordered_map<MemorySpace*, std::vector<GuestExitHandler>> g_exit_handlers;
 constexpr uint64_t direct_memory_size = 0x40000000ULL;
 uint64_t g_next_direct_phys = 0x10000000ULL;
 std::mutex g_direct_memory_mutex;
+struct DirectAllocation { uint64_t start, end; uint32_t type; };
+std::vector<DirectAllocation> g_direct_allocations;
 
 std::mutex g_cxa_guard_mutex;
 std::condition_variable g_cxa_guard_cv;
@@ -477,6 +479,23 @@ void set_data_folder(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void sceKernelDirectMemoryQuery(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdx()) { ctx.rax() = 0x8002000E; return; }
+    if ((ctx.rsi() & ~1ULL) || ctx.rcx() < 24) { ctx.rax() = 0x80020016; return; }
+    std::lock_guard<std::mutex> lock(g_direct_memory_mutex);
+    for (const auto& entry : g_direct_allocations) {
+        if ((ctx.rdi() >= entry.start && ctx.rdi() < entry.end) ||
+            ((ctx.rsi() & 1) && entry.start >= ctx.rdi())) {
+            mem.write64(ctx.rdx(), entry.start);
+            mem.write64(ctx.rdx() + 8, entry.end);
+            mem.write64(ctx.rdx() + 16, entry.type);
+            ctx.rax() = 0;
+            return;
+        }
+    }
+    ctx.rax() = 0x8002000D;
+}
+
 void sceKernelGetDirectMemorySize(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = direct_memory_size;
 }
@@ -497,6 +516,7 @@ void sceKernelAllocateDirectMemory(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t allocated_phys = (begin + align - 1) & ~(align - 1);
     if (allocated_phys > end || len > end - allocated_phys) { ctx.rax() = 0x8002000C; return; }
     g_next_direct_phys = allocated_phys + len;
+    g_direct_allocations.push_back({allocated_phys, allocated_phys + len, static_cast<uint32_t>(ctx.regs[8])});
 
     if (phys_out_ptr != 0) {
         mem.write64(phys_out_ptr, allocated_phys);

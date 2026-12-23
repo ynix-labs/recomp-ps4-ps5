@@ -771,6 +771,11 @@ int main() {
         missing.offset = 0x00401008;
         missing.symbol_name = "unknownNID#lib#mod";
         gbin.relocations.push_back(missing);
+        auto guard = rel;
+        guard.offset = 0x00401010;
+        guard.type = ps4::loader::R_X86_64_GLOB_DAT;
+        guard.symbol_name = "f7uOxY9mM1U#k#N";
+        gbin.relocations.push_back(guard);
 
         const auto gfuncs = ps4::lifter::X86Lifter::lift_program(gbin);
         assert(gfuncs.size() == 1);
@@ -786,6 +791,7 @@ int main() {
         std::filesystem::remove_all(got_out);
         assert(g_ss.str().find("ps4::runtime::orbis::scePadInit(ctx, mem);") != std::string::npos);
         assert(g_ss.str().find("Unresolved import unknownNID#lib#mod at 0x401008") != std::string::npos);
+        assert(g_ss.str().find("mem.write64(0x401010ULL") != std::string::npos);
     }
 
     // 10. Teste da Meta 20: relatório de cobertura de instruções e NIDs
@@ -2898,6 +2904,37 @@ int main() {
         assert(loaded.relocations[0].type == ps4::loader::R_X86_64_JUMP_SLOT);
         assert(loaded.relocations[1].type == ps4::loader::R_X86_64_RELATIVE);
         assert(loaded.relocations[1].offset == 0x1810 && loaded.relocations[1].addend == 0x1234);
+    }
+
+    // Meta 237: SELF com PT_DYNAMIC dentro do segmento de metadados.
+    {
+        using namespace ps4::loader;
+        std::vector<uint8_t> image(0x1000, 0);
+        SelfHeader sh{}; sh.magic = PS4_SELF_MAGIC; sh.num_entries = 1;
+        SelfEntry se{}; se.flags = (1ULL << 20) | 0x800; se.offset = 0x800;
+        se.compressed_size = se.uncompressed_size = 0x200;
+        std::memcpy(image.data(), &sh, sizeof(sh));
+        std::memcpy(image.data() + sizeof(sh), &se, sizeof(se));
+        const size_t elf = sizeof(sh) + sizeof(se);
+        Elf64_Ehdr eh{};
+        eh.e_ident[0] = 0x7f; eh.e_ident[1] = 'E'; eh.e_ident[2] = 'L'; eh.e_ident[3] = 'F';
+        eh.e_ident[4] = ELFCLASS64; eh.e_ident[5] = 1; eh.e_ident[6] = 1;
+        eh.e_machine = EM_X86_64; eh.e_type = ET_SCE_DYNAMIC;
+        eh.e_phoff = sizeof(eh); eh.e_phnum = 2; eh.e_phentsize = sizeof(Elf64_Phdr);
+        std::memcpy(image.data() + elf, &eh, sizeof(eh));
+        Elf64_Phdr ph[2]{};
+        ph[0].p_type = PT_DYNAMIC; ph[0].p_offset = 0x500; ph[0].p_filesz = 4 * sizeof(Elf64_Dyn);
+        ph[1].p_type = PT_SCE_DYNLIBDATA; ph[1].p_offset = 0x400; ph[1].p_filesz = 0x200;
+        std::memcpy(image.data() + elf + sizeof(eh), ph, sizeof(ph));
+        const char names[] = "\0TestExport\0";
+        std::memcpy(image.data() + 0x820, names, sizeof(names));
+        Elf64_Sym sym{}; sym.st_name = 1; sym.st_info = 0x12; sym.st_shndx = 1; sym.st_value = 0x1000;
+        std::memcpy(image.data() + 0x8a0 + sizeof(sym), &sym, sizeof(sym));
+        Elf64_Dyn dyn[] = {{DT_SCE_STRTAB, 0x20}, {DT_SCE_SYMTAB, 0xa0},
+                           {DT_SCE_SYMTAB_SZ, 2 * sizeof(sym)}, {DT_NULL, 0}};
+        std::memcpy(image.data() + 0x900, dyn, sizeof(dyn));
+        auto loaded = BinaryLoader::load_from_bytes(image, "self_metadata");
+        assert(loaded.symbols.size() == 1 && loaded.symbols[0].name == "TestExport");
     }
 
     // Meta 236: contrato da pasta de dados e limite de memória direta.
