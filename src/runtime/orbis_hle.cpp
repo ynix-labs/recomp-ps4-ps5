@@ -1,5 +1,6 @@
 #include "runtime/orbis_hle.hpp"
 #include "runtime/gpu_backend.hpp"
+#include "runtime/sync_manager.hpp"
 #include "runtime/vfs_device.hpp"
 
 #include <chrono>
@@ -117,6 +118,57 @@ void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem) {
         mem.write64(addr_inout_ptr, mapped_vaddr);
     }
     ctx.rax() = 0; // SCE_OK
+}
+
+void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem) {
+    // rdi = ScePthreadMutex*
+    const uint64_t handle = SyncManager::instance().create_mutex();
+    if (ctx.rdi() != 0) {
+        mem.write64(ctx.rdi(), handle);
+    }
+    ctx.rax() = 0;
+}
+
+void scePthreadMutexLock(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t handle = (ctx.rdi() != 0) ? mem.read64(ctx.rdi()) : 0;
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(SyncManager::instance().lock_mutex(handle)));
+}
+
+void scePthreadMutexUnlock(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t handle = (ctx.rdi() != 0) ? mem.read64(ctx.rdi()) : 0;
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(SyncManager::instance().unlock_mutex(handle)));
+}
+
+void scePthreadMutexDestroy(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t handle = (ctx.rdi() != 0) ? mem.read64(ctx.rdi()) : 0;
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(SyncManager::instance().destroy_mutex(handle)));
+}
+
+void sceKernelCreateSema(CpuContext& ctx, MemorySpace& mem) {
+    // rdi = SceKernelSema*, rdx = initCount, rcx = maxCount
+    const uint64_t handle = SyncManager::instance().create_sema(
+        static_cast<int32_t>(ctx.rdx()), static_cast<int32_t>(ctx.rcx()));
+    if (ctx.rdi() != 0) {
+        mem.write64(ctx.rdi(), handle);
+    }
+    ctx.rax() = 0;
+}
+
+void sceKernelWaitSema(CpuContext& ctx, MemorySpace& /*mem*/) {
+    // rdi = SceKernelSema, rsi = needCount
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(
+        SyncManager::instance().wait_sema(ctx.rdi(), static_cast<int32_t>(ctx.rsi()))));
+}
+
+void sceKernelSignalSema(CpuContext& ctx, MemorySpace& /*mem*/) {
+    // rdi = SceKernelSema, rsi = signalCount
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(
+        SyncManager::instance().signal_sema(ctx.rdi(), static_cast<int32_t>(ctx.rsi()))));
+}
+
+void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(
+        SyncManager::instance().delete_sema(ctx.rdi())));
 }
 
 void sceSysmoduleLoadModule(CpuContext& ctx, MemorySpace& /*mem*/) {

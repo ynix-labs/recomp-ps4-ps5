@@ -12,6 +12,14 @@ NidResolver::NidResolver() {
     register_fn("3P2r90e-8M2", "libkernel", "sceKernelClose", "ps4::runtime::orbis::sceKernelClose");
     register_fn("rTXw65q90w8", "libkernel", "sceKernelAllocateDirectMemory", "ps4::runtime::orbis::sceKernelAllocateDirectMemory");
     register_fn("L-Q315I-0fM", "libkernel", "sceKernelMapDirectMemory", "ps4::runtime::orbis::sceKernelMapDirectMemory");
+    register_fn("7H0wR2-0P1M", "libkernel", "scePthreadMutexInit", "ps4::runtime::orbis::scePthreadMutexInit");
+    register_fn("9F0xM3-2Q4N", "libkernel", "scePthreadMutexLock", "ps4::runtime::orbis::scePthreadMutexLock");
+    register_fn("2K8nP5-4R6S", "libkernel", "scePthreadMutexUnlock", "ps4::runtime::orbis::scePthreadMutexUnlock");
+    register_fn("5L1mQ7-6T8U", "libkernel", "scePthreadMutexDestroy", "ps4::runtime::orbis::scePthreadMutexDestroy");
+    register_fn("1M4nR9-8V0W", "libkernel", "sceKernelCreateSema", "ps4::runtime::orbis::sceKernelCreateSema");
+    register_fn("3N6oS1-0X2Y", "libkernel", "sceKernelWaitSema", "ps4::runtime::orbis::sceKernelWaitSema");
+    register_fn("6P8qT3-2Z4A", "libkernel", "sceKernelSignalSema", "ps4::runtime::orbis::sceKernelSignalSema");
+    register_fn("8Q0rU5-4B6C", "libkernel", "sceKernelDeleteSema", "ps4::runtime::orbis::sceKernelDeleteSema");
     register_fn("k+AXQu2-oDM", "libkernel", "sceKernelMapNamedFlexibleMemory", "ps4::runtime::orbis::orbis_syscall");
 
     // libSceSysmodule

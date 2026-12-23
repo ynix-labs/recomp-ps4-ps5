@@ -354,6 +354,7 @@ void CppEmitter::emit_project(
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/cpu_context.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gcn_shader.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gpu_backend.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/sync_manager.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/vfs_device.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/orbis_hle.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/vfs/pak_crypto.cpp\"\n";

@@ -2,6 +2,7 @@
 #include "runtime/gcn_shader.hpp"
 #include "runtime/gpu_backend.hpp"
 #include "runtime/orbis_hle.hpp"
+#include "runtime/sync_manager.hpp"
 
 #include <cassert>
 #include <cstdint>
@@ -137,6 +138,50 @@ int main() {
         assert(spv[1] == ps4::runtime::gpu::SPIRV_VERSION);
     }
 
-    std::cout << "All Meta 04, Meta 11 & Meta 12 Runtime A/V tests passed!\n";
+    // 7. Testes de Mutex e Semáforo do Orbis OS (Meta 13)
+    {
+        ps4::runtime::SyncManager::instance().reset_for_tests();
+        const uint64_t mtx_ptr = 0x00450000;
+        ctx.rdi() = mtx_ptr;
+        ps4::runtime::orbis::scePthreadMutexInit(ctx, mem);
+        assert(ctx.rax() == 0);
+
+        ctx.rdi() = mtx_ptr;
+        ps4::runtime::orbis::scePthreadMutexLock(ctx, mem);
+        assert(ctx.rax() == 0);
+
+        ctx.rdi() = mtx_ptr;
+        ps4::runtime::orbis::scePthreadMutexUnlock(ctx, mem);
+        assert(ctx.rax() == 0);
+
+        ctx.rdi() = mtx_ptr;
+        ps4::runtime::orbis::scePthreadMutexDestroy(ctx, mem);
+        assert(ctx.rax() == 0);
+
+        const uint64_t sema_ptr = 0x00450010;
+        ctx.rdi() = sema_ptr;
+        ctx.rdx() = 0; // init_count = 0
+        ctx.rcx() = 2; // max_count = 2
+        ps4::runtime::orbis::sceKernelCreateSema(ctx, mem);
+        assert(ctx.rax() == 0);
+        const uint64_t sema_handle = mem.read64(sema_ptr);
+        assert(sema_handle > 0);
+
+        ctx.rdi() = sema_handle;
+        ctx.rsi() = 1;
+        ps4::runtime::orbis::sceKernelSignalSema(ctx, mem);
+        assert(ctx.rax() == 0);
+
+        ctx.rdi() = sema_handle;
+        ctx.rsi() = 1;
+        ps4::runtime::orbis::sceKernelWaitSema(ctx, mem);
+        assert(ctx.rax() == 0);
+
+        ctx.rdi() = sema_handle;
+        ps4::runtime::orbis::sceKernelDeleteSema(ctx, mem);
+        assert(ctx.rax() == 0);
+    }
+
+    std::cout << "All Meta 04, Meta 11, Meta 12 & Meta 13 Runtime tests passed!\n";
     return 0;
 }

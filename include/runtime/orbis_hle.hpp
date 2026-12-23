@@ -13,6 +13,14 @@ void sceKernelLseek(CpuContext& ctx, MemorySpace& mem);
 void sceKernelClose(CpuContext& ctx, MemorySpace& mem);
 void sceKernelAllocateDirectMemory(CpuContext& ctx, MemorySpace& mem);
 void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem);
+void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem);
+void scePthreadMutexLock(CpuContext& ctx, MemorySpace& mem);
+void scePthreadMutexUnlock(CpuContext& ctx, MemorySpace& mem);
+void scePthreadMutexDestroy(CpuContext& ctx, MemorySpace& mem);
+void sceKernelCreateSema(CpuContext& ctx, MemorySpace& mem);
+void sceKernelWaitSema(CpuContext& ctx, MemorySpace& mem);
+void sceKernelSignalSema(CpuContext& ctx, MemorySpace& mem);
+void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& mem);
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem);
 
 // libSceSysmodule
