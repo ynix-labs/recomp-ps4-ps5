@@ -1977,6 +1977,14 @@ int main() {
         assert(resolver.resolve_nid("j4ViWNHEgww")->symbol_name == "strlen");
         assert(resolver.resolve_nid("DfivPArhucg")->symbol_name == "memcmp");
         assert(resolver.resolve_nid("+BzXYkqYeLE")->symbol_name == "scePthreadSetspecific");
+        assert(resolver.resolve_nid("tIhsqj0qsFE")->hle_stub_name == "ps4::runtime::orbis::scec_free");
+        assert(resolver.resolve_nid("gQX+4GDQjpM")->hle_stub_name == "ps4::runtime::orbis::scec_malloc");
+        assert(resolver.resolve_nid("3GPpjQdAMTw")->symbol_name == "__cxa_guard_acquire");
+        assert(resolver.resolve_symbol("9rAeANT2tyE#j#j")->hle_stub_name == "ps4::runtime::orbis::scec_cxa_guard_release");
+        assert(resolver.resolve_nid("hv1luiJrqQM")->symbol_name == "scePadInit");
+        assert(resolver.resolve_nid("1G3lF1Gg1k8")->symbol_name == "sceKernelOpen");
+        assert(resolver.resolve_nid("U46NwOiJpys")->symbol_name == "sceVideoOutSubmitFlip");
+        assert(resolver.resolve_nid("6UgtwV+0zb4")->symbol_name == "scePthreadCreate");
 
         ps4::loader::Ps4Binary syn;
         syn.entry_point = 0x1000;

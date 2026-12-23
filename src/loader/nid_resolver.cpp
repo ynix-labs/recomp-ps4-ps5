@@ -81,6 +81,53 @@ NidResolver::NidResolver() {
     register_fn("j4ViWNHEgww", "libc", "strlen", "ps4::runtime::orbis::scec_strlen");
     register_fn("DfivPArhucg", "libc", "memcmp", "ps4::runtime::orbis::scec_memcmp");
 
+    // Exact NID/name matches from zecoxao/sce_symbols aerolib.csv at 6fd62a1.
+    // Map only functions backed by implemented local libc/C++ runtime behavior.
+    register_fn("tIhsqj0qsFE", "libc", "free", "ps4::runtime::orbis::scec_free");
+    register_fn("gQX+4GDQjpM", "libc", "malloc", "ps4::runtime::orbis::scec_malloc");
+    register_fn("Ovb2dSJOAuE", "libc", "strcmp", "ps4::runtime::orbis::scec_strcmp");
+    register_fn("aesyjrHVWy4", "libc", "strncmp", "ps4::runtime::orbis::scec_strncmp");
+    register_fn("Y7aJ1uydPMo", "libc", "realloc", "ps4::runtime::orbis::scec_realloc");
+    register_fn("kiZSXIWd9vg", "libc", "strcpy", "ps4::runtime::orbis::scec_strcpy");
+    register_fn("2X5agFjKxMc", "libc", "calloc", "ps4::runtime::orbis::scec_calloc");
+    register_fn("YQ0navp+YIc", "libc", "puts", "ps4::runtime::orbis::scec_puts");
+    register_fn("Q3VBxCXhUHs", "libc", "memcpy", "ps4::runtime::orbis::scec_memcpy");
+    register_fn("8zTFvBIAIN8", "libc", "memset", "ps4::runtime::orbis::scec_memset");
+    register_fn("3GPpjQdAMTw", "libc", "__cxa_guard_acquire", "ps4::runtime::orbis::scec_cxa_guard_acquire");
+    register_fn("9rAeANT2tyE", "libc", "__cxa_guard_release", "ps4::runtime::orbis::scec_cxa_guard_release");
+    // Additional PS4/PS5 NID variants whose implementations already exist in this runtime.
+    register_fn("1jfXLRVzisc", "libkernel", "sceKernelUsleep", "ps4::runtime::orbis::sceKernelUsleep");
+    register_fn("4J2sUJmuHZQ", "libkernel", "sceKernelGetProcessTime", "ps4::runtime::orbis::sceKernelGetProcessTime");
+    register_fn("1G3lF1Gg1k8", "libkernel", "sceKernelOpen", "ps4::runtime::orbis::sceKernelOpen");
+    register_fn("UK2Tl2DWUns", "libkernel", "sceKernelClose", "ps4::runtime::orbis::sceKernelClose");
+    register_fn("rTXw65xmLIA", "libkernel", "sceKernelAllocateDirectMemory", "ps4::runtime::orbis::sceKernelAllocateDirectMemory");
+    register_fn("wzvqT4UqKX8", "libkernel", "sceKernelLoadStartModule", "ps4::runtime::orbis::sceKernelLoadStartModule");
+    register_fn("aI+OeCz8xrQ", "libkernel", "scePthreadSelf", "ps4::runtime::orbis::scePthreadSelf");
+    register_fn("hv1luiJrqQM", "libScePad", "scePadInit", "ps4::runtime::orbis::scePadInit");
+    register_fn("j3YMu1MVNNo", "libSceUserService", "sceUserServiceInitialize", "ps4::runtime::orbis::sceUserServiceInitialize");
+    register_fn("CdWp0oHWGr0", "libSceUserService", "sceUserServiceGetInitialUser", "ps4::runtime::orbis::sceUserServiceGetInitialUser");
+    register_fn("cmo1RIYva9o", "libkernel", "scePthreadMutexInit", "ps4::runtime::orbis::scePthreadMutexInit");
+    register_fn("L-Q3LEjIbgA", "libkernel", "sceKernelMapDirectMemory", "ps4::runtime::orbis::sceKernelMapDirectMemory");
+    register_fn("2Of0f+3mhhE", "libkernel", "scePthreadMutexDestroy", "ps4::runtime::orbis::scePthreadMutexDestroy");
+    register_fn("9UK1vLZQft4", "libkernel", "scePthreadMutexLock", "ps4::runtime::orbis::scePthreadMutexLock");
+    register_fn("tn3VlD0hG60", "libkernel", "scePthreadMutexUnlock", "ps4::runtime::orbis::scePthreadMutexUnlock");
+    register_fn("xk0AcarP3V4", "libScePad", "scePadOpen", "ps4::runtime::orbis::scePadOpen");
+    register_fn("eV9wAD2riIA", "libkernel", "sceKernelStat", "ps4::runtime::orbis::sceKernelStat");
+    register_fn("oib76F-12fk", "libkernel", "sceKernelLseek", "ps4::runtime::orbis::sceKernelLseek");
+    register_fn("Cg4srZ6TKbU", "libkernel", "sceKernelRead", "ps4::runtime::orbis::sceKernelRead");
+    register_fn("4wSze92BhLI", "libkernel", "sceKernelWrite", "ps4::runtime::orbis::sceKernelWrite");
+    register_fn("kBwCPsYX-m4", "libkernel", "sceKernelFstat", "ps4::runtime::orbis::sceKernelFstat");
+    register_fn("U46NwOiJpys", "libSceVideoOut", "sceVideoOutSubmitFlip", "ps4::runtime::orbis::sceVideoOutSubmitFlip");
+    register_fn("QBi7HCK03hw", "libkernel", "sceKernelClockGettime", "ps4::runtime::orbis::sceKernelClockGettime");
+    register_fn("6UgtwV+0zb4", "libkernel", "scePthreadCreate", "ps4::runtime::orbis::scePthreadCreate");
+    register_fn("onNY9Byn-W8", "libkernel", "scePthreadJoin", "ps4::runtime::orbis::scePthreadJoin");
+    register_fn("s1--uE9mBFw", "libSceAudioOut", "sceAudioOutClose", "ps4::runtime::orbis::sceAudioOutClose");
+    register_fn("Zxa0VhQVTsk", "libkernel", "sceKernelWaitSema", "ps4::runtime::orbis::sceKernelWaitSema");
+    register_fn("188x57JYp0g", "libkernel", "sceKernelCreateSema", "ps4::runtime::orbis::sceKernelCreateSema");
+    register_fn("4czppHBiriw", "libkernel", "sceKernelSignalSema", "ps4::runtime::orbis::sceKernelSignalSema");
+    register_fn("R1Jvn8bSCW8", "libkernel", "sceKernelDeleteSema", "ps4::runtime::orbis::sceKernelDeleteSema");
+    register_fn("QKd0qM58Qes", "libkernel", "sceKernelStopUnloadModule", "ps4::runtime::orbis::sceKernelStopUnloadModule");
+
     // libc
     register_fn("libc_puts",    "libc", "puts",    "ps4::runtime::orbis::scec_puts");
     register_fn("libc_strlen",  "libc", "strlen",  "ps4::runtime::orbis::scec_strlen");

@@ -111,7 +111,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **105** | `CMP [RIP+disp32], imm8` (`REX.W + 0x83 /7`) | [105_META_INFO](105_META_INFO.md) | [105_META_STATUS](105_META_STATUS.md) | Concluída (100%) |
 | **106** | `OR r/m8, r8` e `OR r8, r/m8` (`0x08`/`0x0A`) | [106_META_INFO](106_META_INFO.md) | [106_META_STATUS](106_META_STATUS.md) | Concluída (100%) |
 | **107** | `CMP EAX/RAX, imm32` (`0x3D`) | [107_META_INFO](107_META_INFO.md) | [107_META_STATUS](107_META_STATUS.md) | Concluída (100%) |
-| **108** | Resolver NIDs importados do PS5 com mapa público verificado | [108_META_INFO](108_META_INFO.md) | [108_META_STATUS](108_META_STATUS.md) | Em Andamento |
+| **108** | Resolver NIDs importados do PS5 com mapa público verificado | [108_META_INFO](108_META_INFO.md) | [108_META_STATUS](108_META_STATUS.md) | Concluída (100%) |
+| **109** | `memalign`/`reallocalign` para imports de alocação PS5 | [109_META_INFO](109_META_INFO.md) | [109_META_STATUS](109_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

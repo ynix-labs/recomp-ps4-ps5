@@ -10,10 +10,13 @@
 
 #include <array>
 #include <chrono>
+#include <condition_variable>
 #include <cstring>
 #include <iostream>
+#include <mutex>
 #include <string>
 #include <thread>
+#include <unordered_map>
 
 namespace ps4::runtime::orbis {
 
@@ -21,6 +24,9 @@ namespace {
 
 uint64_t g_next_direct_phys = 0x10000000ULL;
 uint64_t g_next_direct_vaddr = 0x00800000ULL;
+std::mutex g_cxa_guard_mutex;
+std::condition_variable g_cxa_guard_cv;
+std::unordered_map<uint64_t, uint8_t> g_cxa_guard_states;
 
 } // namespace
 
@@ -572,6 +578,58 @@ void scec_strcmp(CpuContext& ctx, MemorySpace& mem) {
         if (c1 == 0) break;
     }
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(res));
+}
+
+void scec_strncmp(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t s1 = ctx.rdi();
+    const uint64_t s2 = ctx.rsi();
+    const size_t n = static_cast<size_t>(ctx.rdx());
+    int32_t result = 0;
+    for (size_t i = 0; i < n; ++i) {
+        uint8_t c1 = 0, c2 = 0;
+        mem.read_bytes(s1 + i, &c1, 1);
+        mem.read_bytes(s2 + i, &c2, 1);
+        if (c1 != c2) { result = c1 < c2 ? -1 : 1; break; }
+        if (c1 == 0) break;
+    }
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(result));
+}
+
+void scec_strcpy(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const uint64_t src = ctx.rsi();
+    for (size_t i = 0; i < 65536; ++i) {
+        uint8_t ch = 0;
+        mem.read_bytes(src + i, &ch, 1);
+        mem.write_bytes(dst + i, &ch, 1);
+        if (ch == 0) break;
+    }
+    ctx.rax() = dst;
+}
+
+void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t guard = ctx.rdi();
+    uint8_t initialized = 0;
+    mem.read_bytes(guard, &initialized, 1);
+    if (initialized != 0) { ctx.rax() = 0; return; }
+    std::unique_lock<std::mutex> lock(g_cxa_guard_mutex);
+    auto& state = g_cxa_guard_states[guard]; // 0=uninitialized, 1=initializing, 2=initialized
+    g_cxa_guard_cv.wait(lock, [&state] { return state != 1; });
+    if (state == 2) { ctx.rax() = 0; return; }
+    state = 1;
+    ctx.rax() = 1;
+}
+
+void scec_cxa_guard_release(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t guard = ctx.rdi();
+    const uint8_t initialized = 1;
+    mem.write_bytes(guard, &initialized, 1);
+    {
+        std::lock_guard<std::mutex> lock(g_cxa_guard_mutex);
+        g_cxa_guard_states[guard] = 2;
+    }
+    g_cxa_guard_cv.notify_all();
+    ctx.rax() = 0;
 }
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {

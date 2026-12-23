@@ -379,6 +379,32 @@ int main() {
         ctx.rsi() = 0x00403000;
         ps4::runtime::orbis::scec_strcmp(ctx, libc_mem);
         assert(static_cast<int32_t>(ctx.rax()) > 0);
+
+        libc_mem.write_bytes(0x00403300, "ynix", 5);
+        ctx.rdi() = 0x00403400;
+        ctx.rsi() = 0x00403300;
+        ps4::runtime::orbis::scec_strcpy(ctx, libc_mem);
+        assert(ctx.rax() == 0x00403400);
+        uint8_t copied[5]{};
+        libc_mem.read_bytes(0x00403400, copied, sizeof(copied));
+        assert(std::memcmp(copied, "ynix", 5) == 0);
+
+        libc_mem.write_bytes(0x00403500, "same", 5);
+        libc_mem.write_bytes(0x00403600, "samo", 5);
+        ctx.rdi() = 0x00403500; ctx.rsi() = 0x00403600; ctx.rdx() = 3;
+        ps4::runtime::orbis::scec_strncmp(ctx, libc_mem);
+        assert(static_cast<int32_t>(ctx.rax()) == 0);
+        ctx.rdx() = 4;
+        ps4::runtime::orbis::scec_strncmp(ctx, libc_mem);
+        assert(static_cast<int32_t>(ctx.rax()) < 0);
+
+        // C++ local-static guard: one caller initializes, subsequent callers skip.
+        ctx.rdi() = 0x00403700;
+        ps4::runtime::orbis::scec_cxa_guard_acquire(ctx, libc_mem);
+        assert(ctx.rax() == 1);
+        ps4::runtime::orbis::scec_cxa_guard_release(ctx, libc_mem);
+        ps4::runtime::orbis::scec_cxa_guard_acquire(ctx, libc_mem);
+        assert(ctx.rax() == 0);
     }
 
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
