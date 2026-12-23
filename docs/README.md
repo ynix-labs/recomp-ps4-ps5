@@ -154,7 +154,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 134** — [Info](../metas/134_META_INFO.md) | [Status](../metas/134_META_STATUS.md) *(HLE `time` — Concluída)*
   * **Meta 135** — [Info](../metas/135_META_INFO.md) | [Status](../metas/135_META_STATUS.md) *(HLEs atômicos compare-exchange — Concluída)*
   * **Meta 136** — [Info](../metas/136_META_INFO.md) | [Status](../metas/136_META_STATUS.md) *(HLE `uncaught_exception` — Concluída)*
-  * **Meta 137** — [Info](../metas/137_META_INFO.md) | [Status](../metas/137_META_STATUS.md) *(HLEs `fabs` / `floor` / `ceil`)*
+  * **Meta 137** — [Info](../metas/137_META_INFO.md) | [Status](../metas/137_META_STATUS.md) *(HLEs `fabs` / `floor` / `ceil` — Concluída)*
+  * **Meta 138** — [Info](../metas/138_META_INFO.md) | [Status](../metas/138_META_STATUS.md) *(HLE `modff`)*
 
 ---
 Voltar ao [README principal](../README.md).

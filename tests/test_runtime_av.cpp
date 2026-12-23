@@ -943,6 +943,30 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
+    // Meta 137: fabs/floor/ceil preservam precisão float/double e direção.
+    {
+        ps4::runtime::MemorySpace math_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ctx.xmm[0].f64[0] = -2.25;
+        ps4::runtime::orbis::scec_fabs(ctx, math_mem);
+        assert(ctx.xmm[0].f64[0] == 2.25);
+        ctx.xmm[0].f64[0] = -2.25;
+        ps4::runtime::orbis::scec_floor(ctx, math_mem);
+        assert(ctx.xmm[0].f64[0] == -3.0);
+        ctx.xmm[0].f64[0] = -2.25;
+        ps4::runtime::orbis::scec_ceil(ctx, math_mem);
+        assert(ctx.xmm[0].f64[0] == -2.0);
+        ctx.xmm[0].f32[0] = 3.25f;
+        ps4::runtime::orbis::scec_floorf(ctx, math_mem);
+        assert(ctx.xmm[0].f32[0] == 3.0f);
+        ctx.xmm[0].f32[0] = 3.25f;
+        ps4::runtime::orbis::scec_ceilf(ctx, math_mem);
+        assert(ctx.xmm[0].f32[0] == 4.0f);
+        ctx.xmm[0].f32[0] = -0.5f;
+        ps4::runtime::orbis::scec_fabsf(ctx, math_mem);
+        assert(ctx.xmm[0].f32[0] == 0.5f);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

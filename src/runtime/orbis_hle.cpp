@@ -837,6 +837,13 @@ void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }
 
+void scec_fabs(CpuContext& ctx, MemorySpace& /*mem*/) { ctx.xmm[0].f64[0] = std::fabs(ctx.xmm[0].f64[0]); }
+void scec_fabsf(CpuContext& ctx, MemorySpace& /*mem*/) { ctx.xmm[0].f32[0] = std::fabs(ctx.xmm[0].f32[0]); }
+void scec_floor(CpuContext& ctx, MemorySpace& /*mem*/) { ctx.xmm[0].f64[0] = std::floor(ctx.xmm[0].f64[0]); }
+void scec_floorf(CpuContext& ctx, MemorySpace& /*mem*/) { ctx.xmm[0].f32[0] = std::floor(ctx.xmm[0].f32[0]); }
+void scec_ceil(CpuContext& ctx, MemorySpace& /*mem*/) { ctx.xmm[0].f64[0] = std::ceil(ctx.xmm[0].f64[0]); }
+void scec_ceilf(CpuContext& ctx, MemorySpace& /*mem*/) { ctx.xmm[0].f32[0] = std::ceil(ctx.xmm[0].f32[0]); }
+
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);

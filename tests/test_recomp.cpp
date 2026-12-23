@@ -2037,6 +2037,12 @@ int main() {
         assert(resolver.resolve_nid("s+LfDF7LKxM")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("0AgCOypbQ90")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("Q1BL70XVV0o")->hle_stub_name == "ps4::runtime::orbis::scec_uncaught_exception");
+        assert(resolver.resolve_nid("388LcMWHRCA")->hle_stub_name == "ps4::runtime::orbis::scec_fabs");
+        assert(resolver.resolve_nid("fmT2cjPoWBs")->hle_stub_name == "ps4::runtime::orbis::scec_fabsf");
+        assert(resolver.resolve_nid("mpcTgMzhUY8")->hle_stub_name == "ps4::runtime::orbis::scec_floor");
+        assert(resolver.resolve_nid("mKhVDmYciWA")->hle_stub_name == "ps4::runtime::orbis::scec_floorf");
+        assert(resolver.resolve_nid("gacfOmO8hNs")->hle_stub_name == "ps4::runtime::orbis::scec_ceil");
+        assert(resolver.resolve_nid("GAUuLKGhsCw")->hle_stub_name == "ps4::runtime::orbis::scec_ceilf");
 
         ps4::loader::LoadedSymbol imported;
         imported.name = "XKRegsFpEpk#j#j";
