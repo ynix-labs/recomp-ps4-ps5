@@ -10,6 +10,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
 | [Formato PKG & SFO](PKG_AND_SFO.md) | Especificação nativa de pacotes PS4 `.pkg` (CNT), tabela de entradas e `param.sfo` |
 | [Lifter x86-64 & Emissor C++](LIFTER_AND_EMITTER.md) | Decodificação System V AMD64, descoberta multi-função e geração de C++20 |
 | [Runtime Orbis OS HLE](ORBIS_RUNTIME.md) | `CpuContext`, `MemorySpace`, resolução de NIDs e stubs do sistema do PS4 |
+| [Empacotamento & VFS Nativo](PACKAGING_AND_VFS.md) | Estrutura `<Jogo>.exe` + `data.pak` compactado/protegido lido via VFS |
 | [Referências Técnicas Salvas](references/README.md) | Repositório local de documentações externas, specs e tabelas úteis |
 
 ## Metas do Projeto (`metas/`)
@@ -19,6 +20,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 02** — [Info](../metas/02_META_INFO.md) | [Status](../metas/02_META_STATUS.md) *(Lifter x86-64, CFG Multi-Função & Emissor C++20)*
   * **Meta 03** — [Info](../metas/03_META_INFO.md) | [Status](../metas/03_META_STATUS.md) *(SSE/AVX, Jump Tables & Expansão Orbis OS)*
   * **Meta 04** — [Info](../metas/04_META_INFO.md) | [Status](../metas/04_META_STATUS.md) *(Backend Gráfico Vulkan GNM/GNMX & Input/Áudio)*
+  * **Meta 05** — [Info](../metas/05_META_INFO.md) | [Status](../metas/05_META_STATUS.md) *(Empacotamento Compactado `.pak` & VFS Nativo)*
 
 ---
 Voltar ao [README principal](../README.md).
