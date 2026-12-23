@@ -1208,6 +1208,9 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::DivsdRegReg:
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] /= ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0];\n";
                 break;
+            case OpKind::VexMovqXmmReg:
+                out << "    ctx.ymm_hi[" << static_cast<int>(insn.dst_reg) << "] = {};\n";
+                [[fallthrough]];
             case OpKind::MovqXmmReg:
                 if (insn.is_64bit) {
                     out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[0] = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
@@ -1217,6 +1220,7 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] = 0;\n";
                 }
                 break;
+            case OpKind::VexMovqRegXmm:
             case OpKind::MovqRegXmm:
                 if (insn.is_64bit) {
                     out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[0];\n";

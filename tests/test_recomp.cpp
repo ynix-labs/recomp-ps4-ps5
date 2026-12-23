@@ -903,6 +903,23 @@ int main() {
         assert((three_byte_rep.unknown_0f38_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x04, 1)));
     }
 
+    // Meta 223: VMOVD/VMOVQ entre registradores.
+    {
+        const uint8_t code[] = {0xC5, 0xF9, 0x6E, 0xC6,
+                                0xC4, 0x41, 0xF9, 0x6E, 0xC1,
+                                0xC5, 0x79, 0x7E, 0xC0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("vmovd", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 4);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexMovqXmmReg);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].src_reg == 6 && !fn.insns[0].is_64bit);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexMovqXmmReg);
+        assert(fn.insns[1].dst_reg == 8 && fn.insns[1].src_reg == 9 && fn.insns[1].is_64bit);
+        assert(fn.insns[2].kind == ps4::lifter::OpKind::VexMovqRegXmm);
+        assert(fn.insns[2].dst_reg == 0 && fn.insns[2].src_reg == 8);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.ymm_hi[0] = {};") != std::string::npos);
+    }
+
     // Meta 222: Jcc rel8, incluindo deslocamentos negativos.
     {
         for (unsigned op = 0x70; op <= 0x7F; ++op) {

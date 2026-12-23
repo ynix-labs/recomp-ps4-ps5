@@ -153,6 +153,8 @@ enum class OpKind {
     DivsdRegReg,
     MovqXmmReg,
     MovqRegXmm,
+    VexMovqXmmReg,
+    VexMovqRegXmm,
     Cvtsi2ssXmmReg,
     Cvtsi2sdXmmReg,
     Cvttss2siRegXmm,

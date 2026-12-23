@@ -354,6 +354,23 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             vex_pp = static_cast<uint8_t>(b2 & 0x03);
         }
         const uint8_t vop = code[pos++];
+        // VMOVD/VMOVQ between a general register and XMM (VEX.L=0).
+        if (vex_mmmmm == 1 && vex_pp == 1 && (code[pos - 2] & 4) == 0 &&
+            vex_vvvv == 0 && (vop == 0x6E || vop == 0x7E) && pos < max_len) {
+            const uint8_t modrm = code[pos];
+            if ((modrm >> 6) == 3) {
+                ++pos;
+                const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+                const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+                insn.kind = vop == 0x6E ? OpKind::VexMovqXmmReg : OpKind::VexMovqRegXmm;
+                insn.dst_reg = vop == 0x6E ? reg : rm;
+                insn.src_reg = vop == 0x6E ? rm : reg;
+                insn.is_64bit = vex_w;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = vex_w ? "vmovq" : "vmovd";
+                return insn;
+            }
+        }
         // VMOVUPS/UPD/APS/APD/DQA/DQU ymm.
         if (vex_mmmmm == 1 && (code[pos - 2] & 4) != 0 && pos < max_len &&
             ((vex_pp <= 1 && (vop == 0x10 || vop == 0x11 || vop == 0x28 || vop == 0x29)) ||
