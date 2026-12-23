@@ -526,6 +526,26 @@ int main() {
         assert(std::string(out_bytes.begin(), out_bytes.end()) == "PS4_ZLIB");
     }
 
-    std::cout << "All Meta 03..21 PS4 recomp tests passed!\n";
+    // 12. Teste da Meta 22: lea r64, [rsp/rbp + disp]
+    {
+        const uint8_t lea_code[] = {
+            0x48, 0x8D, 0x7C, 0x24, 0x20, // lea rdi, [rsp + 0x20]
+            0x48, 0x8D, 0x45, 0xF0,       // lea rax, [rbp - 0x10]
+            0xC3                          // ret
+        };
+        const auto lfn = ps4::lifter::X86Lifter::lift_function(
+            "test_lea_stack", lea_code, sizeof(lea_code), 0x00400000);
+        assert(lfn.insns.size() == 3);
+        assert(lfn.insns[0].kind == ps4::lifter::OpKind::LeaRegBaseDisp);
+        assert(lfn.insns[0].dst_reg == 7 && lfn.insns[0].src_reg == 4 && lfn.insns[0].imm == 32);
+        assert(lfn.insns[1].kind == ps4::lifter::OpKind::LeaRegBaseDisp);
+        assert(lfn.insns[1].dst_reg == 0 && lfn.insns[1].src_reg == 5 && lfn.insns[1].imm == -16);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(lfn, {});
+        assert(emitted.find("ctx.regs[7] = ctx.regs[4] + static_cast<int64_t>(32LL);") != std::string::npos);
+        assert(emitted.find("ctx.regs[0] = ctx.regs[5] + static_cast<int64_t>(-16LL);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..22 PS4 recomp tests passed!\n";
     return 0;
 }

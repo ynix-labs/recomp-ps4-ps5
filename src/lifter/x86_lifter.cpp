@@ -133,11 +133,14 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
     }
 
-    // LEA r64, [rip + disp32]
-    if (op == 0x8D && pos + 5 <= max_len) {
+    // LEA r64, [rip + disp32] ou [base + disp8/disp32]
+    if (op == 0x8D && pos < max_len) {
         const uint8_t modrm = code[pos++];
-        if ((modrm & 0xC7) == 0x05) {
-            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+        const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+
+        if ((modrm & 0xC7) == 0x05 && pos + 4 <= max_len) {
             const int32_t disp = read_i32(code + pos);
             pos += 4;
             insn.kind = OpKind::LeaRegRipRel;
@@ -145,6 +148,30 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             insn.length = static_cast<uint8_t>(pos);
             insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
             insn.raw_mnemonic = "lea " + reg_name(reg) + ", [rip+disp32]";
+            return insn;
+        }
+        if (mod == 1 || mod == 2) {
+            uint8_t base_reg = rm;
+            if ((rm & 7) == 4) {
+                if (pos >= max_len) return insn;
+                const uint8_t sib = code[pos++];
+                base_reg = static_cast<uint8_t>((sib & 7) | (rex_b ? 8 : 0));
+            }
+            int64_t disp = 0;
+            if (mod == 1 && pos + 1 <= max_len) {
+                disp = static_cast<int8_t>(code[pos++]);
+            } else if (mod == 2 && pos + 4 <= max_len) {
+                disp = read_i32(code + pos);
+                pos += 4;
+            } else {
+                return insn;
+            }
+            insn.kind = OpKind::LeaRegBaseDisp;
+            insn.dst_reg = reg;
+            insn.src_reg = base_reg;
+            insn.imm = disp;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "lea " + reg_name(reg) + ", [" + reg_name(base_reg) + "+disp]";
             return insn;
         }
         pos--;
