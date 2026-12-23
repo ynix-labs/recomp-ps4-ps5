@@ -1510,8 +1510,26 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
     std::unordered_set<uint64_t> visited;
     std::queue<uint64_t> worklist;
 
-    worklist.push(bin.entry_point);
-    visited.insert(bin.entry_point);
+    auto push_seed = [&](uint64_t addr) {
+        if (addr == 0 || visited.count(addr) || visited.size() >= 16384) return;
+        const auto* seg = bin.find_segment_for_vaddr(addr);
+        if (seg && seg->is_executable()) {
+            visited.insert(addr);
+            worklist.push(addr);
+        }
+    };
+
+    push_seed(bin.entry_point);
+    for (const auto& s : bin.symbols) {
+        if (!s.is_imported) {
+            push_seed(s.address);
+        }
+    }
+    for (const auto& r : bin.relocations) {
+        if (r.type == loader::R_X86_64_RELATIVE && r.addend > 0) {
+            push_seed(static_cast<uint64_t>(r.addend));
+        }
+    }
 
     while (!worklist.empty()) {
         const uint64_t addr = worklist.front();

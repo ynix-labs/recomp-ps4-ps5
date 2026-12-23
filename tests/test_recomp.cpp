@@ -1676,6 +1676,33 @@ int main() {
         assert(loaded.relocations[0].type == ps4::loader::R_X86_64_JUMP_SLOT);
     }
 
-    std::cout << "All Meta 03..85 PS4/PS5 recomp tests passed!\n";
+    // 56. Teste da Meta 86: NIDs reais PS4/PS5 e descoberta de funções por símbolos/relocações
+    {
+        ps4::loader::NidResolver resolver;
+        assert(resolver.resolve_nid("j4ViWNHEgww").has_value());
+        assert(resolver.resolve_nid("j4ViWNHEgww")->symbol_name == "strlen");
+        assert(resolver.resolve_nid("DfivPArhucg")->symbol_name == "memcmp");
+        assert(resolver.resolve_nid("+BzXYkqYeLE")->symbol_name == "scePthreadSetspecific");
+
+        ps4::loader::Ps4Binary syn;
+        syn.entry_point = 0x1000;
+        ps4::loader::LoadedSegment seg;
+        seg.vaddr = 0x1000;
+        seg.memsz = 0x100;
+        seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        seg.data.assign(0x100, 0xC3); // ret em cada endereço
+        syn.segments.push_back(std::move(seg));
+
+        ps4::loader::RelocationEntry rel;
+        rel.offset = 0x2000;
+        rel.type = ps4::loader::R_X86_64_RELATIVE;
+        rel.addend = 0x1040;
+        syn.relocations.push_back(rel);
+
+        const auto fns = ps4::lifter::X86Lifter::lift_program(syn);
+        assert(fns.size() == 2);
+    }
+
+    std::cout << "All Meta 03..86 PS4/PS5 recomp tests passed!\n";
     return 0;
 }

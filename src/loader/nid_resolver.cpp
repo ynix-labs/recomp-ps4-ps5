@@ -70,6 +70,17 @@ NidResolver::NidResolver() {
     register_fn("agcSubm0002", "libSceAgcDriver", "sceAgcDriverSubmitCommandBuffers",
                 "ps4::runtime::orbis::sceAgcDriverSubmitCommandBuffers", SdkProfile::ProsperoPS5);
 
+    // NIDs reais adicionais (libkernel / libc / libSceLibcInternal — PS4 & PS5)
+    register_fn("+BzXYkqYeLE", "libkernel", "scePthreadSetspecific", "ps4::runtime::orbis::orbis_syscall");
+    register_fn("eoht7mQOCmo", "libkernel", "scePthreadGetspecific", "ps4::runtime::orbis::orbis_syscall");
+    register_fn("bzQExy189ZI", "libc", "_init_env", "ps4::runtime::orbis::orbis_syscall");
+    register_fn("P330P3dFF68", "libc", "Need_sceLibc", "ps4::runtime::orbis::orbis_syscall");
+    register_fn("tsvEmnenz48", "libc", "__cxa_atexit", "ps4::runtime::orbis::orbis_syscall");
+    register_fn("8G2LB+A3rzg", "libc", "atexit", "ps4::runtime::orbis::orbis_syscall");
+    register_fn("uMei1W9uyNo", "libc", "exit", "ps4::runtime::orbis::orbis_syscall");
+    register_fn("j4ViWNHEgww", "libc", "strlen", "ps4::runtime::orbis::scec_strlen");
+    register_fn("DfivPArhucg", "libc", "memcmp", "ps4::runtime::orbis::scec_memcmp");
+
     // libc
     register_fn("libc_puts",    "libc", "puts",    "ps4::runtime::orbis::scec_puts");
     register_fn("libc_strlen",  "libc", "strlen",  "ps4::runtime::orbis::scec_strlen");
