@@ -1075,11 +1075,18 @@ after_lea:
             const bool is_ucomi_mem = (op2 == 0x2E) && !pfx_f3 && !pfx_f2;
             const bool is_cvtsi_mem = (op2 == 0x2A) && (pfx_f3 || pfx_f2);
             const bool is_sqrt_mem  = (op2 == 0x51) && (pfx_f3 || pfx_f2);
+            const bool is_vec128_float_mem =
+                (op2 == 0x58 || op2 == 0x59 || op2 == 0x5C || op2 == 0x5D || op2 == 0x5E || op2 == 0x5F) &&
+                !pfx_f3 && !pfx_f2 && !pfx_66;
+            const bool is_vec128_bit_mem =
+                ((op2 == 0x54 || op2 == 0x56 || op2 == 0x57) && !pfx_f3 && !pfx_f2 && !pfx_66) ||
+                (op2 == 0xEF && pfx_66);
             const bool is_vec128_mem =
                 ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29) && !pfx_f3 && !pfx_f2 && !pfx_66) ||
                 ((op2 == 0x6F || op2 == 0x7F) && (pfx_66 || pfx_f3));
 
-            if (mod != 3 && (is_scalar_mem || is_scalar_alu_mem || is_ucomi_mem || is_cvtsi_mem || is_sqrt_mem || is_vec128_mem)) {
+            if (mod != 3 && (is_scalar_mem || is_scalar_alu_mem || is_ucomi_mem || is_cvtsi_mem ||
+                             is_sqrt_mem || is_vec128_float_mem || is_vec128_bit_mem || is_vec128_mem)) {
                 if (mod == 0 && (rm & 7) == 5) {
                     return insn;
                 }
@@ -1123,6 +1130,25 @@ after_lea:
                         insn.is_64bit = pfx_f2;
                         insn.raw_mnemonic = pfx_f2 ? "sqrtsd" : "sqrtss";
                     }
+                    return insn;
+                }
+                if (is_vec128_float_mem || is_vec128_bit_mem) {
+                    insn.kind = is_vec128_float_mem ? OpKind::Vec128FloatMem : OpKind::Vec128BitwiseMem;
+                    insn.dst_reg = reg;
+                    insn.src_reg = base_reg;
+                    insn.scale = op2;
+                    insn.imm = disp;
+                    insn.length = static_cast<uint8_t>(pos);
+                    if (op2 == 0x58)      insn.raw_mnemonic = "addps";
+                    else if (op2 == 0x59) insn.raw_mnemonic = "mulps";
+                    else if (op2 == 0x5C) insn.raw_mnemonic = "subps";
+                    else if (op2 == 0x5D) insn.raw_mnemonic = "minps";
+                    else if (op2 == 0x5E) insn.raw_mnemonic = "divps";
+                    else if (op2 == 0x5F) insn.raw_mnemonic = "maxps";
+                    else if (op2 == 0x54) insn.raw_mnemonic = "andps";
+                    else if (op2 == 0x56) insn.raw_mnemonic = "orps";
+                    else if (op2 == 0x57) insn.raw_mnemonic = "xorps";
+                    else                  insn.raw_mnemonic = "pxor";
                     return insn;
                 }
                 const bool is_load = (op2 == 0x10 || op2 == 0x28 || op2 == 0x6F);

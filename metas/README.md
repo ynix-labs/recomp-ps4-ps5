@@ -79,7 +79,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **73** | Deslocamentos e Rotações em Memória `[base+disp]` (`0xC1`/`0xD1`/`0xD3`) | [73_META_INFO](73_META_INFO.md) | [73_META_STATUS](73_META_STATUS.md) | Concluída (100%) |
 | **74** | Operações SSE2 Escalares (`ss`/`sd`) com Memória `[base+disp]` | [74_META_INFO](74_META_INFO.md) | [74_META_STATUS](74_META_STATUS.md) | Concluída (100%) |
 | **75** | `ucomiss`/`ucomisd`, `cvtsi2ss`/`sd` e `sqrtss`/`sd` com Memória | [75_META_INFO](75_META_INFO.md) | [75_META_STATUS](75_META_STATUS.md) | Concluída (100%) |
-| **76** | Operações SSE2 Vetoriais (`addps`/`mulps`/`xorps`/`pxor`) com Memória | [76_META_INFO](76_META_INFO.md) | [76_META_STATUS](76_META_STATUS.md) | Pendente |
+| **76** | Operações SSE2 Vetoriais (`addps`/`mulps`/`xorps`/`pxor`) com Memória | [76_META_INFO](76_META_INFO.md) | [76_META_STATUS](76_META_STATUS.md) | Concluída (100%) |
+| **77** | Operações SSE2 Vetoriais `pd` (`addpd`/`mulpd`/`movapd`) | [77_META_INFO](77_META_INFO.md) | [77_META_STATUS](77_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

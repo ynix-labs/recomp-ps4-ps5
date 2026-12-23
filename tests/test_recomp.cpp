@@ -1494,6 +1494,30 @@ int main() {
         assert(emitted.find("ctx.xmm[1].f64[0] = std::sqrt(rhs);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..75 PS4 recomp tests passed!\n";
+    // 50. Teste da Meta 76: operações SSE2 vetoriais 128-bit com memória [base+disp]
+    {
+        const uint8_t m76_code[] = {
+            0x0F, 0x58, 0x47, 0x10,       // addps xmm0, xmmword ptr [rdi + 16]
+            0x0F, 0x59, 0x4E, 0x20,       // mulps xmm1, xmmword ptr [rsi + 32]
+            0x0F, 0x57, 0x53, 0x30,       // xorps xmm2, xmmword ptr [rbx + 48]
+            0x66, 0x0F, 0xEF, 0x58, 0x40, // pxor  xmm3, xmmword ptr [rax + 64]
+            0xC3                          // ret
+        };
+        const auto m76_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_vec128_mem", m76_code, sizeof(m76_code), 0x00400000);
+        assert(m76_fn.insns.size() == 5);
+        assert(m76_fn.insns[0].kind == ps4::lifter::OpKind::Vec128FloatMem && m76_fn.insns[0].scale == 0x58 && m76_fn.insns[0].imm == 16);
+        assert(m76_fn.insns[1].kind == ps4::lifter::OpKind::Vec128FloatMem && m76_fn.insns[1].scale == 0x59 && m76_fn.insns[1].imm == 32);
+        assert(m76_fn.insns[2].kind == ps4::lifter::OpKind::Vec128BitwiseMem && m76_fn.insns[2].scale == 0x57 && m76_fn.insns[2].imm == 48);
+        assert(m76_fn.insns[3].kind == ps4::lifter::OpKind::Vec128BitwiseMem && m76_fn.insns[3].scale == 0xEF && m76_fn.insns[3].imm == 64);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m76_fn, {});
+        assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[0].f32[i] += rhs[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[1].f32[i] *= rhs[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[2].u64[i] ^= rhs[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[3].u64[i] ^= rhs[i];") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..76 PS4 recomp tests passed!\n";
     return 0;
 }

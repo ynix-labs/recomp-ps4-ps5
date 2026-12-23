@@ -1069,6 +1069,36 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::Vec128FloatMem: {
+                const int d = static_cast<int>(insn.dst_reg);
+                out << "    {\n";
+                out << "        float rhs[4]{};\n";
+                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), rhs, 16);\n";
+                if (insn.scale == 0x5D || insn.scale == 0x5F) {
+                    const char* fn = (insn.scale == 0x5D) ? "std::min" : "std::max";
+                    out << "        for (int i = 0; i < 4; ++i) ctx.xmm[" << d << "].f32[i] = " << fn
+                        << "(ctx.xmm[" << d << "].f32[i], rhs[i]);\n";
+                } else {
+                    const char* op_str = (insn.scale == 0x58) ? "+="
+                        : ((insn.scale == 0x5C) ? "-="
+                        : ((insn.scale == 0x59) ? "*=" : "/="));
+                    out << "        for (int i = 0; i < 4; ++i) ctx.xmm[" << d << "].f32[i] " << op_str << " rhs[i];\n";
+                }
+                out << "    }\n";
+                break;
+            }
+            case OpKind::Vec128BitwiseMem: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const char* op_str = (insn.scale == 0x54) ? "&=" : ((insn.scale == 0x56) ? "|=" : "^=");
+                out << "    {\n";
+                out << "        uint64_t rhs[2]{};\n";
+                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), rhs, 16);\n";
+                out << "        for (int i = 0; i < 2; ++i) ctx.xmm[" << d << "].u64[i] " << op_str << " rhs[i];\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::MovXmm128Mem:
                 out << "    mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
                     << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["
