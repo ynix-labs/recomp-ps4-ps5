@@ -1107,6 +1107,22 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 155: _Stoul converte decimal/hex e grava endptr guest.
+    {
+        ps4::runtime::MemorySpace stoul_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        stoul_mem.write_bytes(0x00401000, "429 tail", 9);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00402000; ctx.rdx() = 10;
+        ps4::runtime::orbis::scec_stoul(ctx, stoul_mem);
+        assert(ctx.rax() == 429);
+        assert(stoul_mem.read64(0x00402000) == 0x00401003);
+        stoul_mem.write_bytes(0x00401000, "0x2af!", 7);
+        ctx.rdx() = 0;
+        ps4::runtime::orbis::scec_stoul(ctx, stoul_mem);
+        assert(ctx.rax() == 0x2af);
+        assert(stoul_mem.read64(0x00402000) == 0x00401005);
+    }
+
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.
     {
         ps4::runtime::MemorySpace scan_mem(0x10000, 0x00400000);
