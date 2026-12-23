@@ -5,13 +5,17 @@
 O módulo `runtime` (`ps4::runtime`) fornece o ambiente de execução nativo para o código C++20 gerado pelo recompilador.
 
 ## Componentes Principais
-* **`CpuContext`**: Mantém os 16 registradores de propósito geral x86-64 (`rax`..`r15`), `rip` e flags (`zf`, `sf`, `cf`), seguindo os índices padrão da System V AMD64 ABI (`RDI`, `RSI`, `RDX`, `RCX`, `R8`, `R9` para argumentos e `RAX` para retorno).
+* **`CpuContext`**: Mantém os 16 registradores de propósito geral x86-64 (`rax`..`r15`), os 16 registradores SIMD de 128 bits (`xmm[0..15]`), `rip` e flags (`zf`, `sf`, `cf`), seguindo os índices padrão da System V AMD64 ABI (`RDI`, `RSI`, `RDX`, `RCX`, `R8`, `R9` para argumentos e `RAX` para retorno).
 * **`MemorySpace`**: Espaço de endereçamento virtual mapeado com operações seguras `read_bytes`, `write_bytes`, `read64`, `write64`, `push64` e `pop64`.
 * **Stubs Orbis OS (`ps4::runtime::orbis`)**:
   * `libkernel`: `sceKernelUsleep`, `sceKernelGetProcessTime`, `orbis_syscall`
+  * `libSceSysmodule`: `sceSysmoduleLoadModule`
+  * `libSceUserService`: `sceUserServiceInitialize`, `sceUserServiceGetInitialUser`
+  * `libSceNet`: `sceNetInit`
   * `libSceVideoOut`: `sceVideoOutOpen`
   * `libScePad`: `scePadInit`
   * `libSceGnmDriver`: `sceGnmSubmitCommandBuffers`
+  * `libc`: `puts`, `strlen`
 
 ## Resolução de NIDs (`ps4::loader::NidResolver`)
 Os binários do PS4 importam funções usando **NIDs** (*Name IDs* em Base64/hash, frequentemente no formato `<NID>#<Module>#<Library>`). O `NidResolver` traduz esses identificadores diretamente para os stubs de `ps4::runtime::orbis`.

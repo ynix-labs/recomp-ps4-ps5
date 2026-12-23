@@ -35,6 +35,18 @@ enum class OpKind {
     JleRel,
     JgRel,
     CallRel32,
+    JmpReg,
+    CallReg,
+    MovapsRegReg,
+    XorpsRegReg,
+    PxorRegReg,
+    MovssRegReg,
+    AddssRegReg,
+    SubssRegReg,
+    MulssRegReg,
+    DivssRegReg,
+    MovsdRegReg,
+    AddsdRegReg,
     Syscall,
     Int3
 };

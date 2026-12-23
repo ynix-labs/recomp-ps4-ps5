@@ -3,12 +3,29 @@
 namespace ps4::loader {
 
 NidResolver::NidResolver() {
+    // libkernel
     register_fn("1jfX35I-0fM", "libkernel", "sceKernelUsleep", "ps4::runtime::orbis::sceKernelUsleep");
     register_fn("4J2s-R455z8", "libkernel", "sceKernelGetProcessTime", "ps4::runtime::orbis::sceKernelGetProcessTime");
     register_fn("k+AXQu2-oDM", "libkernel", "sceKernelMapNamedFlexibleMemory", "ps4::runtime::orbis::orbis_syscall");
+
+    // libSceSysmodule
+    register_fn("g8cM39EUZ6o", "libSceSysmodule", "sceSysmoduleLoadModule", "ps4::runtime::orbis::sceSysmoduleLoadModule");
+
+    // libSceUserService
+    register_fn("j3Y3-nK42rM", "libSceUserService", "sceUserServiceInitialize", "ps4::runtime::orbis::sceUserServiceInitialize");
+    register_fn("fXj9x8V5s9M", "libSceUserService", "sceUserServiceGetInitialUser", "ps4::runtime::orbis::sceUserServiceGetInitialUser");
+
+    // libSceNet
+    register_fn("N-4d75890w8", "libSceNet", "sceNetInit", "ps4::runtime::orbis::sceNetInit");
+
+    // libSceVideoOut / libScePad / libSceGnmDriver
     register_fn("Up36PTk687E", "libSceVideoOut", "sceVideoOutOpen", "ps4::runtime::orbis::sceVideoOutOpen");
     register_fn("hv1luiJ5668", "libScePad", "scePadInit", "ps4::runtime::orbis::scePadInit");
     register_fn("xbxNPT6934k", "libSceGnmDriver", "sceGnmSubmitCommandBuffers", "ps4::runtime::orbis::sceGnmSubmitCommandBuffers");
+
+    // libc
+    register_fn("libc_puts",   "libc", "puts",   "ps4::runtime::orbis::scec_puts");
+    register_fn("libc_strlen", "libc", "strlen", "ps4::runtime::orbis::scec_strlen");
 }
 
 void NidResolver::register_fn(const std::string& nid,

@@ -157,6 +157,42 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::JmpReg:
+                out << "    // indirect jmp via reg[" << static_cast<int>(insn.dst_reg) << "]\n";
+                out << "    return;\n";
+                break;
+            case OpKind::CallReg:
+                out << "    // indirect call via reg[" << static_cast<int>(insn.dst_reg) << "]\n";
+                break;
+            case OpKind::MovapsRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "] = ctx.xmm[" << static_cast<int>(insn.src_reg) << "];\n";
+                break;
+            case OpKind::XorpsRegReg:
+            case OpKind::PxorRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[0] ^= ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[0];\n";
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] ^= ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[1];\n";
+                break;
+            case OpKind::MovssRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f32[0] = ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[0];\n";
+                break;
+            case OpKind::AddssRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f32[0] += ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[0];\n";
+                break;
+            case OpKind::SubssRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f32[0] -= ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[0];\n";
+                break;
+            case OpKind::MulssRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f32[0] *= ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[0];\n";
+                break;
+            case OpKind::DivssRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f32[0] /= ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[0];\n";
+                break;
+            case OpKind::MovsdRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] = ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0];\n";
+                break;
+            case OpKind::AddsdRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] += ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0];\n";
+                break;
             case OpKind::Syscall:
                 out << "    ps4::runtime::orbis::orbis_syscall(ctx, mem);\n";
                 break;
@@ -213,9 +249,26 @@ void CppEmitter::emit_project(
     }
 
     const std::string entry_fn = functions.empty() ? "" : functions.front().name;
+    cpp << "static void load_segments(ps4::runtime::MemorySpace& mem) {\n";
+    for (size_t s = 0; s < bin.segments.size(); ++s) {
+        const auto& seg = bin.segments[s];
+        if (seg.data.empty()) continue;
+        cpp << "    {\n";
+        cpp << "        static const uint8_t seg" << s << "_data[] = {";
+        for (size_t b = 0; b < seg.data.size(); ++b) {
+            if (b > 0) cpp << ",";
+            cpp << static_cast<unsigned>(seg.data[b]);
+        }
+        cpp << "};\n";
+        cpp << "        mem.write_bytes(" << hex64(seg.vaddr) << "ULL, seg" << s << "_data, sizeof(seg" << s << "_data));\n";
+        cpp << "    }\n";
+    }
+    cpp << "}\n\n";
+
     cpp << "int main() {\n";
     cpp << "    ps4::runtime::CpuContext ctx{};\n";
     cpp << "    ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);\n";
+    cpp << "    load_segments(mem);\n";
     cpp << "    ctx.rsp() = 0x00400000 + 15 * 1024 * 1024;\n";
     if (!entry_fn.empty()) {
         cpp << "    " << entry_fn << "(ctx, mem);\n";

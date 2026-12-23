@@ -46,6 +46,21 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     }
 
     size_t pos = 0;
+    bool pfx_66 = false;
+    bool pfx_f2 = false;
+    bool pfx_f3 = false;
+
+    while (pos < max_len) {
+        const uint8_t b = code[pos];
+        if (b == 0x66) { pfx_66 = true; pos++; }
+        else if (b == 0xF2) { pfx_f2 = true; pos++; }
+        else if (b == 0xF3) { pfx_f3 = true; pos++; }
+        else break;
+    }
+    if (pos >= max_len) {
+        return insn;
+    }
+
     bool rex_w = false;
     bool rex_r = false;
     bool rex_b = false;
@@ -117,7 +132,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
     }
 
-    // LEA r64, [rip + disp32] (0x8D, mod=00, rm=101)
+    // LEA r64, [rip + disp32]
     if (op == 0x8D && pos + 5 <= max_len) {
         const uint8_t modrm = code[pos++];
         if ((modrm & 0xC7) == 0x05) {
@@ -131,10 +146,10 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             insn.raw_mnemonic = "lea " + reg_name(reg) + ", [rip+disp32]";
             return insn;
         }
-        pos--; // rewind if not RIP-relative
+        pos--;
     }
 
-    // MOV r/m, r (0x89) and MOV r, r/m (0x8B) with [base + disp8/disp32]
+    // MOV r/m, r (0x89) and MOV r, r/m (0x8B)
     if ((op == 0x89 || op == 0x8B) && pos < max_len) {
         const uint8_t modrm = code[pos++];
         const uint8_t mod = (modrm >> 6) & 3;
@@ -183,7 +198,30 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
     }
 
-    // ModRM register-to-register ALU/TEST (0x01, 0x29, 0x31, 0x39, 0x85)
+    // Group 5: 0xFF /2 (call r64), /4 (jmp r64)
+    if (op == 0xFF && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        if ((modrm & 0xC0) == 0xC0) {
+            const uint8_t subop = (modrm >> 3) & 7;
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            if (subop == 2) {
+                insn.kind = OpKind::CallReg;
+                insn.dst_reg = rm;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "call " + reg_name(rm);
+                return insn;
+            }
+            if (subop == 4) {
+                insn.kind = OpKind::JmpReg;
+                insn.dst_reg = rm;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "jmp " + reg_name(rm);
+                return insn;
+            }
+        }
+    }
+
+    // ModRM register-to-register ALU/TEST
     if ((op == 0x01 || op == 0x29 || op == 0x31 || op == 0x39 || op == 0x85) && pos < max_len) {
         const uint8_t modrm = code[pos++];
         if ((modrm & 0xC0) == 0xC0) {
@@ -225,7 +263,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
     }
 
-    // Short conditional / unconditional jumps (rel8)
+    // Short jumps (rel8)
     if ((op == 0xEB || op == 0x74 || op == 0x75 || op == 0x7C || op == 0x7D || op == 0x7E || op == 0x7F) &&
         pos + 1 <= max_len) {
         const int8_t rel = static_cast<int8_t>(code[pos++]);
@@ -243,7 +281,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         return insn;
     }
 
-    // CALL rel32 (0xE8) and JMP rel32 (0xE9)
+    // CALL rel32 / JMP rel32
     if ((op == 0xE8 || op == 0xE9) && pos + 4 <= max_len) {
         const int32_t rel = read_i32(code + pos);
         pos += 4;
@@ -278,6 +316,40 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 case 0x8F: insn.kind = OpKind::JgRel;  insn.raw_mnemonic = "jg";  break;
             }
             return insn;
+        }
+
+        // SSE/SSE2 register-to-register instructions
+        if ((op2 == 0x10 || op2 == 0x28 || op2 == 0x57 || op2 == 0x58 ||
+             op2 == 0x59 || op2 == 0x5C || op2 == 0x5E || op2 == 0xEF) && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            if ((modrm & 0xC0) == 0xC0) {
+                const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+                const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+                insn.dst_reg = reg;
+                insn.src_reg = rm;
+                insn.length = static_cast<uint8_t>(pos);
+
+                if (op2 == 0x28 && !pfx_66 && !pfx_f2 && !pfx_f3) {
+                    insn.kind = OpKind::MovapsRegReg; insn.raw_mnemonic = "movaps"; return insn;
+                }
+                if (op2 == 0x57 && !pfx_66 && !pfx_f2 && !pfx_f3) {
+                    insn.kind = OpKind::XorpsRegReg; insn.raw_mnemonic = "xorps"; return insn;
+                }
+                if (op2 == 0xEF && pfx_66) {
+                    insn.kind = OpKind::PxorRegReg; insn.raw_mnemonic = "pxor"; return insn;
+                }
+                if (pfx_f3) {
+                    if (op2 == 0x10) { insn.kind = OpKind::MovssRegReg; insn.raw_mnemonic = "movss"; return insn; }
+                    if (op2 == 0x58) { insn.kind = OpKind::AddssRegReg; insn.raw_mnemonic = "addss"; return insn; }
+                    if (op2 == 0x5C) { insn.kind = OpKind::SubssRegReg; insn.raw_mnemonic = "subss"; return insn; }
+                    if (op2 == 0x59) { insn.kind = OpKind::MulssRegReg; insn.raw_mnemonic = "mulss"; return insn; }
+                    if (op2 == 0x5E) { insn.kind = OpKind::DivssRegReg; insn.raw_mnemonic = "divss"; return insn; }
+                }
+                if (pfx_f2) {
+                    if (op2 == 0x10) { insn.kind = OpKind::MovsdRegReg; insn.raw_mnemonic = "movsd"; return insn; }
+                    if (op2 == 0x58) { insn.kind = OpKind::AddsdRegReg; insn.raw_mnemonic = "addsd"; return insn; }
+                }
+            }
         }
     }
 
