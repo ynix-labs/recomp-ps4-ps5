@@ -2736,6 +2736,8 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
     std::unordered_set<uint64_t> visited;
     std::unordered_set<uint64_t> branch_seeds;
     std::queue<uint64_t> worklist;
+    std::queue<uint64_t> pending_branches;
+    std::unordered_set<uint64_t> queued_branches;
 
     auto push_seed = [&](uint64_t addr) {
         if (addr == 0 || visited.count(addr) || visited.size() >= 20480) return;
@@ -2747,20 +2749,30 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
     };
 
     push_seed(bin.entry_point);
-    for (const auto& s : bin.symbols) {
-        if (!s.is_imported) {
-            push_seed(s.address);
+    size_t symbol_index = 0;
+    size_t relocation_index = 0;
+    while (!worklist.empty() || (visited.size() < 20480 && (!pending_branches.empty() ||
+           symbol_index < bin.symbols.size() || relocation_index < bin.relocations.size()))) {
+        // Follow direct calls before spending the budget on speculative seeds.
+        if (worklist.empty() && !pending_branches.empty()) {
+            const uint64_t branch = pending_branches.front();
+            pending_branches.pop();
+            if (!visited.count(branch)) {
+                push_seed(branch);
+                if (visited.count(branch)) branch_seeds.insert(branch);
+            }
         }
-    }
-    for (const auto& r : bin.relocations) {
-        // SCE relative entries also point to data and interior code addresses.
-        // Keep them for memory relocation without treating every value as a function.
-        if (!r.sce_dynamic && r.type == loader::R_X86_64_RELATIVE && r.addend > 0) {
-            push_seed(static_cast<uint64_t>(r.addend));
+        if (worklist.empty() && symbol_index < bin.symbols.size()) {
+            const auto& symbol = bin.symbols[symbol_index++];
+            if (!symbol.is_imported) push_seed(symbol.address);
         }
-    }
-
-    while (!worklist.empty()) {
+        if (worklist.empty() && symbol_index >= bin.symbols.size() &&
+            relocation_index < bin.relocations.size()) {
+            const auto& r = bin.relocations[relocation_index++];
+            if (!r.sce_dynamic && r.type == loader::R_X86_64_RELATIVE && r.addend > 0)
+                push_seed(static_cast<uint64_t>(r.addend));
+        }
+        if (worklist.empty()) continue;
         const uint64_t addr = worklist.front();
         worklist.pop();
 
@@ -2800,21 +2812,11 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
                     push_seed(insn.target_addr);
             }
             const bool branch_target = insn.kind >= OpKind::JmpRel && insn.kind <= OpKind::JccRel;
-            if (branch_target && !visited.count(insn.target_addr) && visited.size() < 20480) {
+            if (branch_target && !visited.count(insn.target_addr) && queued_branches.insert(insn.target_addr).second) {
                 const auto* target_seg = bin.find_segment_for_vaddr(insn.target_addr);
-                if (target_seg && target_seg->is_executable()) {
-                    visited.insert(insn.target_addr);
-                    branch_seeds.insert(insn.target_addr);
-                    worklist.push(insn.target_addr);
-                }
+                if (target_seg && target_seg->is_executable()) pending_branches.push(insn.target_addr);
             }
-            if (insn.kind == OpKind::CallRel32 && !visited.count(insn.target_addr) && visited.size() < 20480) {
-                const auto* target_seg = bin.find_segment_for_vaddr(insn.target_addr);
-                if (target_seg && target_seg->is_executable()) {
-                    visited.insert(insn.target_addr);
-                    worklist.push(insn.target_addr);
-                }
-            }
+            if (insn.kind == OpKind::CallRel32) push_seed(insn.target_addr);
         }
         out.push_back(std::move(fn));
     }

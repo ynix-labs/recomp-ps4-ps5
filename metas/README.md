@@ -236,3 +236,5 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **236** | Pasta de dados PS4 e memória direta PS5 | [236_META_INFO](236_META_INFO.md) | [236_META_STATUS](236_META_STATUS.md) | Concluída |
 
 | **237** | Metadados SELF e memória direta | [237_META_INFO](237_META_INFO.md) | [237_META_STATUS](237_META_STATUS.md) | Concluída |
+
+| **238** | Chamadas internas e exports IL2CPP | [238_META_INFO](238_META_INFO.md) | [238_META_STATUS](238_META_STATUS.md) | Em andamento |

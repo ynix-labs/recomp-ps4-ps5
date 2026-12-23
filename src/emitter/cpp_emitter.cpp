@@ -1129,7 +1129,7 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    " << it->second << "(ctx, mem);\n";
                     out << "    (void)mem.pop64(ctx);\n";
                 } else {
-                    out << "    // chamada não resolvida para " << hex64(insn.target_addr) << "\n";
+                    out << "    throw std::runtime_error(\"Unresolved call " << hex64(insn.target_addr) << "\");\n";
                 }
                 break;
             }
@@ -1998,14 +1998,14 @@ void CppEmitter::emit_project(
     const bool split_functions = functions.size() > functions_per_file;
     size_t part_count = 0;
     if (split_functions) {
-        std::ofstream declarations(fs::path(output_dir) / "recompiled_functions.hpp");
+        std::ostringstream declarations;
         if (!declarations) throw std::runtime_error("Failed to create function declarations");
         declarations << "#pragma once\n#include \"runtime/cpu_context.hpp\"\n#include <stdexcept>\n";
         emit_unresolved_imports(declarations);
         for (const auto& fn : functions) {
             declarations << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem);\n";
         }
-        declarations.close();
+        write_generated_unit(fs::path(output_dir) / "recompiled_functions.hpp", declarations.str());
         cpp << "#include \"recompiled_functions.hpp\"\n\n";
         for (size_t i = 0; i < functions.size();) {
             const auto unit_path = fs::path(output_dir) / ("recompiled_part_" + std::to_string(part_count++) + ".cpp");

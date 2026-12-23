@@ -3,6 +3,7 @@
 #include "lifter/x86_lifter.hpp"
 #include "loader/binary_loader.hpp"
 #include "loader/nid_resolver.hpp"
+#include "loader/module_exports.hpp"
 #include "pkg/param_json_parser.hpp"
 #include "pkg/pkg_archive.hpp"
 #include "pkg/sfo_parser.hpp"
@@ -354,6 +355,21 @@ int main(int argc, char* argv[]) {
         const std::string first = argv[1];
         if (first == "-h" || first == "--help") {
             print_usage();
+            return 0;
+        }
+        if (first == "--module-report") {
+            if (argc != 4) { print_usage(); return 1; }
+            const auto consumer = ps4::loader::BinaryLoader::load_from_file(argv[2]);
+            const auto module = ps4::loader::BinaryLoader::load_from_file(argv[3]);
+            const auto matches = ps4::loader::find_module_export_candidates(consumer, module);
+            size_t ambiguous = 0;
+            for (const auto& match : matches) {
+                if (match.ambiguous) ++ambiguous;
+                std::cout << "[Candidate] " << match.import_name << " -> 0x"
+                          << std::hex << match.export_address << std::dec
+                          << (match.ambiguous ? " ambiguous" : "") << "\n";
+            }
+            std::cout << "[Module] candidates=" << matches.size() << " ambiguous=" << ambiguous << "\n";
             return 0;
         }
         if (first == "--locate") {

@@ -1,3 +1,4 @@
+#include "loader/module_exports.hpp"
 #include "emitter/cpp_emitter.hpp"
 #include "lifter/x86_lifter.hpp"
 #include "loader/binary_loader.hpp"
@@ -3176,6 +3177,50 @@ int main() {
 
         const auto fns = ps4::lifter::X86Lifter::lift_program(syn);
         assert(fns.size() == 2);
+    }
+
+    {
+        ps4::loader::Ps4Binary consumer, module;
+        ps4::loader::LoadedSymbol imp;
+        imp.name = "abc#A#B";
+        imp.is_imported = true;
+        imp.parse_import_context();
+        consumer.symbols.push_back(imp);
+        ps4::loader::LoadedSymbol exp;
+        exp.name = "abc#A#A";
+        exp.address = 0x1234;
+        module.symbols.push_back(exp);
+        auto matches = ps4::loader::find_module_export_candidates(consumer, module);
+        assert(matches.size() == 1 && matches[0].export_address == 0x1234 && !matches[0].ambiguous);
+        exp.address = 0x5678;
+        module.symbols.push_back(exp);
+        matches = ps4::loader::find_module_export_candidates(consumer, module);
+        assert(matches.size() == 1 && matches[0].ambiguous);
+    }
+
+    // Direct calls must be discovered before speculative relocation seeds fill the budget.
+    {
+        ps4::loader::Ps4Binary bin;
+        bin.entry_point = 0x400000;
+        ps4::loader::LoadedSegment seg;
+        seg.vaddr = bin.entry_point;
+        seg.memsz = 0x7000;
+        seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        seg.data.assign(seg.memsz, 0xC3);
+        seg.data[0] = 0xE8;
+        const int32_t displacement = 0x6000 - 5;
+        std::memcpy(seg.data.data() + 1, &displacement, sizeof(displacement));
+        bin.segments.push_back(std::move(seg));
+        for (int i = 0; i < 20480; ++i) {
+            ps4::loader::RelocationEntry r;
+            r.type = ps4::loader::R_X86_64_RELATIVE;
+            r.addend = 0x400100 + i;
+            bin.relocations.push_back(r);
+        }
+        const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
+        bool found = false;
+        for (const auto& fn : functions) if (fn.start_addr == 0x406000) found = true;
+        assert(found);
     }
 
     // 57. Teste da Meta 87: prefixos VEX 2-byte/3-byte (AVX/AVX2 0xC4/0xC5)
