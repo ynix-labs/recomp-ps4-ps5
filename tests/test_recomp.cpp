@@ -1207,6 +1207,32 @@ int main() {
         assert(emitted.find("std::rotl(static_cast<uint64_t>(ctx.regs[2]), 1);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..64 PS4 recomp tests passed!\n";
+    // 39. Teste da Meta 65: deslocamentos e rotações variáveis por CL (0xD3)
+    {
+        const uint8_t cl_code[] = {
+            0x48, 0xD3, 0xE0, // shl rax, cl
+            0xD3, 0xE9,       // shr ecx, cl
+            0x48, 0xD3, 0xFA, // sar rdx, cl
+            0x48, 0xD3, 0xC3, // rol rbx, cl
+            0xD3, 0xC8,       // ror eax, cl
+            0xC3              // ret
+        };
+        const auto cl_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_shift_cl", cl_code, sizeof(cl_code), 0x00400000);
+        assert(cl_fn.insns.size() == 6);
+        assert(cl_fn.insns[0].kind == ps4::lifter::OpKind::ShlRegCl && cl_fn.insns[0].is_64bit);
+        assert(cl_fn.insns[1].kind == ps4::lifter::OpKind::ShrRegCl && !cl_fn.insns[1].is_64bit);
+        assert(cl_fn.insns[2].kind == ps4::lifter::OpKind::SarRegCl && cl_fn.insns[2].is_64bit);
+        assert(cl_fn.insns[3].kind == ps4::lifter::OpKind::RolRegCl && cl_fn.insns[3].is_64bit);
+        assert(cl_fn.insns[4].kind == ps4::lifter::OpKind::RorRegCl && !cl_fn.insns[4].is_64bit);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(cl_fn, {});
+        assert(emitted.find("ctx.rcx() & 63u") != std::string::npos);
+        assert(emitted.find("ctx.rcx() & 31u") != std::string::npos);
+        assert(emitted.find("std::rotl(static_cast<uint64_t>(ctx.regs[3]), sh);") != std::string::npos);
+        assert(emitted.find("std::rotr(static_cast<uint32_t>(ctx.regs[0]), sh);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..65 PS4 recomp tests passed!\n";
     return 0;
 }

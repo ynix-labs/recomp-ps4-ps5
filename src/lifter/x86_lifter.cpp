@@ -538,8 +538,8 @@ after_lea:
         }
     }
 
-    // Group 2 shifts & rotates: 0xC1 / 0xD1 /0 (rol), /1 (ror), /4 (shl), /5 (shr), /7 (sar)
-    if ((op == 0xC1 || op == 0xD1) && pos < max_len) {
+    // Group 2 shifts & rotates: 0xC1 / 0xD1 / 0xD3 /0 (rol), /1 (ror), /4 (shl), /5 (shr), /7 (sar)
+    if ((op == 0xC1 || op == 0xD1 || op == 0xD3) && pos < max_len) {
         const uint8_t modrm = code[pos++];
         if ((modrm & 0xC0) == 0xC0) {
             const uint8_t subop = (modrm >> 3) & 7;
@@ -549,15 +549,16 @@ after_lea:
                 if (pos >= max_len) return insn;
                 imm8 = code[pos++] & 0x3F;
             }
+            const bool is_cl = (op == 0xD3);
             insn.dst_reg = rm;
-            insn.imm = imm8;
+            insn.imm = is_cl ? 0 : imm8;
             insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
-            if (subop == 0) { insn.kind = OpKind::RolRegImm; insn.raw_mnemonic = "rol"; return insn; }
-            if (subop == 1) { insn.kind = OpKind::RorRegImm; insn.raw_mnemonic = "ror"; return insn; }
-            if (subop == 4) { insn.kind = OpKind::ShlRegImm; insn.raw_mnemonic = "shl"; return insn; }
-            if (subop == 5) { insn.kind = OpKind::ShrRegImm; insn.raw_mnemonic = "shr"; return insn; }
-            if (subop == 7) { insn.kind = OpKind::SarRegImm; insn.raw_mnemonic = "sar"; return insn; }
+            if (subop == 0) { insn.kind = is_cl ? OpKind::RolRegCl : OpKind::RolRegImm; insn.raw_mnemonic = "rol"; return insn; }
+            if (subop == 1) { insn.kind = is_cl ? OpKind::RorRegCl : OpKind::RorRegImm; insn.raw_mnemonic = "ror"; return insn; }
+            if (subop == 4) { insn.kind = is_cl ? OpKind::ShlRegCl : OpKind::ShlRegImm; insn.raw_mnemonic = "shl"; return insn; }
+            if (subop == 5) { insn.kind = is_cl ? OpKind::ShrRegCl : OpKind::ShrRegImm; insn.raw_mnemonic = "shr"; return insn; }
+            if (subop == 7) { insn.kind = is_cl ? OpKind::SarRegCl : OpKind::SarRegImm; insn.raw_mnemonic = "sar"; return insn; }
         }
     }
 

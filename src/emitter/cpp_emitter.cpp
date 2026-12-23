@@ -293,6 +293,33 @@ std::string CppEmitter::emit_function_cpp(
                     << "]), " << insn.imm << ");\n";
                 break;
             }
+            case OpKind::ShlRegCl:
+            case OpKind::ShrRegCl:
+            case OpKind::SarRegCl:
+            case OpKind::RolRegCl:
+            case OpKind::RorRegCl: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+                const unsigned mask = insn.is_64bit ? 63u : 31u;
+                out << "    {\n";
+                out << "        const int sh = static_cast<int>(ctx.rcx() & " << mask << "u);\n";
+                if (insn.kind == OpKind::ShlRegCl) {
+                    out << "        ctx.regs[" << d << "] = static_cast<" << utype << ">(ctx.regs[" << d << "]) << sh;\n";
+                    out << "        ctx.zf = (ctx.regs[" << d << "] == 0);\n";
+                } else if (insn.kind == OpKind::ShrRegCl) {
+                    out << "        ctx.regs[" << d << "] = static_cast<" << utype << ">(ctx.regs[" << d << "]) >> sh;\n";
+                    out << "        ctx.zf = (ctx.regs[" << d << "] == 0);\n";
+                } else if (insn.kind == OpKind::SarRegCl) {
+                    out << "        ctx.regs[" << d << "] = static_cast<" << utype << ">(static_cast<" << stype << ">(ctx.regs[" << d << "]) >> sh);\n";
+                    out << "        ctx.zf = (ctx.regs[" << d << "] == 0);\n";
+                } else {
+                    const char* fn = (insn.kind == OpKind::RolRegCl) ? "std::rotl" : "std::rotr";
+                    out << "        ctx.regs[" << d << "] = " << fn << "(static_cast<" << utype << ">(ctx.regs[" << d << "]), sh);\n";
+                }
+                out << "    }\n";
+                break;
+            }
             case OpKind::XorRegReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] ^= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
                 out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
