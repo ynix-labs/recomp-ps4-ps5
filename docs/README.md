@@ -106,7 +106,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 86** — [Info](../metas/86_META_INFO.md) | [Status](../metas/86_META_STATUS.md) *(Expansão de NIDs Reais e Descoberta de Funções PS4/PS5 — Concluída)*
   * **Meta 87** — [Info](../metas/87_META_INFO.md) | [Status](../metas/87_META_STATUS.md) *(Suporte Inicial a Prefixos `VEX` AVX/AVX2 `0xC4`/`0xC5` — Concluída)*
   * **Meta 88** — [Info](../metas/88_META_INFO.md) | [Status](../metas/88_META_STATUS.md) *(Extensão `VEX` `vucomis*`, `vcvt*`, `vsqrt*` e `[rip+disp32]` — Concluída)*
-  * **Meta 89** — [Info](../metas/89_META_INFO.md) | [Status](../metas/89_META_STATUS.md) *(Endereçamento `SIB` Completo em `ALU`/`CMP`/`VEX`)*
+  * **Meta 89** — [Info](../metas/89_META_INFO.md) | [Status](../metas/89_META_STATUS.md) *(Endereçamento `SIB` Completo em `ALU`/`CMP`/`VEX` — Concluída)*
+  * **Meta 90** — [Info](../metas/90_META_INFO.md) | [Status](../metas/90_META_STATUS.md) *(Leitura de PFS `mode = 0x0d` em `.pkg` PS4 `CUSA47783`)*
 
 ---
 Voltar ao [README principal](../README.md).

@@ -14,6 +14,8 @@ struct DecodedInsn {
     uint8_t  src_reg = 0;
     uint8_t  index_reg = 0;
     uint8_t  scale = 1;
+    uint8_t  mem_index = 4; // 4 = sem índice SIB
+    uint8_t  mem_scale = 1;
     int64_t  imm = 0;
     int64_t  mem_disp = 0;
     uint64_t target_addr = 0;

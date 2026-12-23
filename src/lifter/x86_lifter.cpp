@@ -29,6 +29,50 @@ std::string hex_fn_name(uint64_t addr) {
     return ss.str();
 }
 
+struct MemOperand {
+    uint8_t base = 0;
+    uint8_t index = 4;
+    uint8_t scale = 1;
+    int64_t disp = 0;
+    bool ok = false;
+};
+
+MemOperand parse_mem_operand(const uint8_t* code,
+                             size_t max_len,
+                             size_t& pos,
+                             uint8_t mod,
+                             uint8_t rm,
+                             bool rex_b,
+                             bool rex_x) {
+    MemOperand m;
+    m.base = rm;
+    if ((rm & 7) == 4) {
+        if (pos >= max_len) return m;
+        const uint8_t sib = code[pos++];
+        m.scale = static_cast<uint8_t>(1u << ((sib >> 6) & 3));
+        const uint8_t raw_idx = static_cast<uint8_t>(((sib >> 3) & 7) | (rex_x ? 8 : 0));
+        m.index = (raw_idx == 4) ? 4 : raw_idx;
+        m.base = static_cast<uint8_t>((sib & 7) | (rex_b ? 8 : 0));
+        if (mod == 0 && (m.base & 7) == 5) {
+            if (pos + 4 > max_len) return m;
+            m.disp = read_i32(code + pos);
+            pos += 4;
+            m.ok = true;
+            return m;
+        }
+    }
+    if (mod == 1) {
+        if (pos + 1 > max_len) return m;
+        m.disp = static_cast<int8_t>(code[pos++]);
+    } else if (mod == 2) {
+        if (pos + 4 > max_len) return m;
+        m.disp = read_i32(code + pos);
+        pos += 4;
+    }
+    m.ok = true;
+    return m;
+}
+
 } // namespace
 
 std::string X86Lifter::reg_name(uint8_t reg_idx) {
@@ -84,6 +128,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     // Prefixos VEX 2-byte (0xC5) e 3-byte (0xC4) para AVX/AVX2 (Meta 87)
     if ((op == 0xC4 || op == 0xC5) && !pfx_66 && !pfx_f2 && !pfx_f3 && !rex_w && !rex_r && !rex_x && !rex_b) {
         bool vex_r = false;
+        bool vex_x = false;
         bool vex_b = false;
         bool vex_w = false;
         uint8_t vex_vvvv = 0;
@@ -100,6 +145,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             const uint8_t b1 = code[pos++];
             const uint8_t b2 = code[pos++];
             vex_r = (b1 & 0x80) == 0;
+            vex_x = (b1 & 0x40) == 0;
             vex_b = (b1 & 0x20) == 0;
             vex_mmmmm = static_cast<uint8_t>(b1 & 0x1F);
             vex_w = (b2 & 0x80) != 0;
@@ -223,20 +269,12 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     return insn;
                 }
             } else {
-                uint8_t base_reg = rm;
-                if ((rm & 7) == 4) {
-                    if (pos >= max_len) return insn;
-                    base_reg = static_cast<uint8_t>((code[pos++] & 7) | (vex_b ? 8 : 0));
-                }
-                int64_t disp = 0;
-                if (mod == 1) {
-                    if (pos + 1 > max_len) return insn;
-                    disp = static_cast<int8_t>(code[pos++]);
-                } else if (mod == 2) {
-                    if (pos + 4 > max_len) return insn;
-                    disp = read_i32(code + pos);
-                    pos += 4;
-                }
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, vex_b, vex_x);
+                if (!mem.ok) return insn;
+                const uint8_t base_reg = mem.base;
+                const int64_t disp = mem.disp;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
                 if ((vop == 0x10 || vop == 0x11) && is_scalar_ss_sd) {
                     const bool is_load = (vop == 0x10);
                     insn.kind = is_sd
@@ -794,24 +832,14 @@ after_lea:
         const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
         const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
         if (mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
-            uint8_t base_reg = rm;
-            if ((rm & 7) == 4) {
-                if (pos >= max_len) return insn;
-                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
-            }
-            int64_t disp = 0;
-            if (mod == 1) {
-                if (pos + 1 > max_len) return insn;
-                disp = static_cast<int8_t>(code[pos++]);
-            } else if (mod == 2) {
-                if (pos + 4 > max_len) return insn;
-                disp = read_i32(code + pos);
-                pos += 4;
-            }
+            const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+            if (!mem.ok) return insn;
             insn.kind = (op == 0x03) ? OpKind::AddRegMem : ((op == 0x2B) ? OpKind::SubRegMem : OpKind::CmpRegMem);
             insn.dst_reg = reg;
-            insn.src_reg = base_reg;
-            insn.imm = disp;
+            insn.src_reg = mem.base;
+            insn.mem_index = mem.index;
+            insn.mem_scale = mem.scale;
+            insn.imm = mem.disp;
             insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = (op == 0x03) ? "add" : ((op == 0x2B) ? "sub" : "cmp");
@@ -936,20 +964,8 @@ after_lea:
         const bool is_8bit = (op == 0x80);
         if (mod != 3 && !(mod == 0 && (rm & 7) == 5) &&
             (subop == 0 || subop == 1 || subop == 4 || subop == 5 || subop == 6 || subop == 7)) {
-            uint8_t base_reg = rm;
-            if ((rm & 7) == 4) {
-                if (pos >= max_len) return insn;
-                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
-            }
-            int64_t disp = 0;
-            if (mod == 1) {
-                if (pos + 1 > max_len) return insn;
-                disp = static_cast<int8_t>(code[pos++]);
-            } else if (mod == 2) {
-                if (pos + 4 > max_len) return insn;
-                disp = read_i32(code + pos);
-                pos += 4;
-            }
+            const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+            if (!mem.ok) return insn;
             int64_t imm = 0;
             if ((op == 0x80 || op == 0x83) && pos + 1 <= max_len) {
                 imm = static_cast<int8_t>(code[pos++]);
@@ -959,8 +975,10 @@ after_lea:
             } else {
                 return insn;
             }
-            insn.dst_reg = base_reg;
-            insn.mem_disp = disp;
+            insn.dst_reg = mem.base;
+            insn.mem_index = mem.index;
+            insn.mem_scale = mem.scale;
+            insn.mem_disp = mem.disp;
             insn.imm = imm;
             insn.is_64bit = !is_8bit && rex_w;
             insn.length = static_cast<uint8_t>(pos);

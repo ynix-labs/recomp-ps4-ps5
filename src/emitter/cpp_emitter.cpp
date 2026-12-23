@@ -58,6 +58,15 @@ std::string sib_addr_expr(uint8_t base, uint8_t index, uint8_t scale, int64_t di
     return ss.str();
 }
 
+std::string mem_addr_expr(uint8_t base, uint8_t mem_index, uint8_t mem_scale, int64_t disp) {
+    if (mem_index != 4) {
+        return sib_addr_expr(base, mem_index, mem_scale, disp);
+    }
+    std::ostringstream ss;
+    ss << "ctx.regs[" << static_cast<int>(base) << "] + static_cast<int64_t>(" << disp << "LL)";
+    return ss.str();
+}
+
 } // namespace
 
 std::string CppEmitter::emit_function_cpp(
@@ -203,8 +212,7 @@ std::string CppEmitter::emit_function_cpp(
                 const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
                 out << "    {\n";
                 out << "        uint64_t rhs = 0;\n";
-                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
-                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &rhs, " << bytes << ");\n";
+                out << "        mem.read_bytes(" << mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.imm) << ", &rhs, " << bytes << ");\n";
                 if (insn.kind == OpKind::AddRegMem) {
                     out << "        const " << utype << " res = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) + static_cast<" << utype << ">(rhs);\n";
                     out << "        ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n";
@@ -233,8 +241,7 @@ std::string CppEmitter::emit_function_cpp(
                 const char* stype = is_8bit ? "int8_t"  : (insn.is_64bit ? "int64_t"  : "int32_t");
                 out << "    {\n";
                 out << "        uint64_t raw = 0;\n";
-                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
-                    << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                out << "        mem.read_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << ", &raw, " << bytes << ");\n";
                 out << "        const " << utype << " lhs = static_cast<" << utype << ">(raw);\n";
                 out << "        const " << utype << " rhs = static_cast<" << utype << ">(static_cast<int64_t>(" << insn.imm << "LL));\n";
                 out << "        ctx.zf = (lhs == rhs);\n";
@@ -266,8 +273,7 @@ std::string CppEmitter::emit_function_cpp(
                 else if (insn.scale == 6) op_sym = "^";
                 out << "    {\n";
                 out << "        uint64_t raw = 0;\n";
-                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
-                    << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                out << "        mem.read_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << ", &raw, " << bytes << ");\n";
                 out << "        const " << utype << " res = static_cast<" << utype << ">(raw) " << op_sym
                     << " static_cast<" << utype << ">(static_cast<int64_t>(" << insn.imm << "LL));\n";
                 out << "        mem.write_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
@@ -999,18 +1005,16 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::MovsdXmmMem: {
                 const int bytes = (insn.kind == OpKind::MovsdXmmMem) ? 8 : 4;
                 const char* field = (insn.kind == OpKind::MovsdXmmMem) ? ".u64[0]" : ".u32[0]";
-                out << "    mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
-                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["
-                    << static_cast<int>(insn.dst_reg) << "]" << field << ", " << bytes << ");\n";
+                out << "    mem.read_bytes(" << mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.imm)
+                    << ", &ctx.xmm[" << static_cast<int>(insn.dst_reg) << "]" << field << ", " << bytes << ");\n";
                 break;
             }
             case OpKind::MovssMemXmm:
             case OpKind::MovsdMemXmm: {
                 const int bytes = (insn.kind == OpKind::MovsdMemXmm) ? 8 : 4;
                 const char* field = (insn.kind == OpKind::MovsdMemXmm) ? ".u64[0]" : ".u32[0]";
-                out << "    mem.write_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
-                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["
-                    << static_cast<int>(insn.src_reg) << "]" << field << ", " << bytes << ");\n";
+                out << "    mem.write_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.imm)
+                    << ", &ctx.xmm[" << static_cast<int>(insn.src_reg) << "]" << field << ", " << bytes << ");\n";
                 break;
             }
             case OpKind::ScalarFloatMem: {

@@ -1752,6 +1752,30 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x40003cULL, &rhs, 8);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..88 PS4/PS5 recomp tests passed!\n";
+    // 59. Teste da Meta 89: endereçamento SIB completo [base + index*scale + disp] em ALU/CMP/VEX
+    {
+        const uint8_t m89_code[] = {
+            0x48, 0x03, 0x44, 0xB7, 0x08,       // add rax, [rdi + rsi*4 + 8]
+            0x83, 0x7C, 0xCB, 0x00, 0x00,       // cmp dword ptr [rbx + rcx*8 + 0], 0
+            0xC5, 0xFA, 0x10, 0x44, 0x90, 0x10, // vmovss xmm0, dword ptr [rax + rdx*4 + 16]
+            0xC3                                // ret
+        };
+        const auto m89_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sib_full", m89_code, sizeof(m89_code), 0x00400000);
+        assert(m89_fn.insns.size() == 4);
+        assert(m89_fn.insns[0].kind == ps4::lifter::OpKind::AddRegMem &&
+               m89_fn.insns[0].src_reg == 7 && m89_fn.insns[0].mem_index == 6 && m89_fn.insns[0].mem_scale == 4);
+        assert(m89_fn.insns[1].kind == ps4::lifter::OpKind::CmpMemImm &&
+               m89_fn.insns[1].dst_reg == 3 && m89_fn.insns[1].mem_index == 1 && m89_fn.insns[1].mem_scale == 8);
+        assert(m89_fn.insns[2].kind == ps4::lifter::OpKind::MovssXmmMem &&
+               m89_fn.insns[2].src_reg == 0 && m89_fn.insns[2].mem_index == 2 && m89_fn.insns[2].mem_scale == 4);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m89_fn, {});
+        assert(emitted.find("ctx.regs[7] + ctx.regs[6] * 4ULL + static_cast<int64_t>(8LL)") != std::string::npos);
+        assert(emitted.find("ctx.regs[3] + ctx.regs[1] * 8ULL + static_cast<int64_t>(0LL)") != std::string::npos);
+        assert(emitted.find("ctx.regs[0] + ctx.regs[2] * 4ULL + static_cast<int64_t>(16LL)") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..89 PS4/PS5 recomp tests passed!\n";
     return 0;
 }
