@@ -106,7 +106,9 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **100** | Saltos condicionais próximos `0F 80`–`0F 8F` no lifter | [100_META_INFO](100_META_INFO.md) | [100_META_STATUS](100_META_STATUS.md) | Concluída (100%) |
 | **101** | Distribuição do segundo byte em desconhecidos com prefixo REX.W `0x48` | [101_META_INFO](101_META_INFO.md) | [101_META_STATUS](101_META_STATUS.md) | Concluída (100%) |
 | **102** | `MOVSXD` (`REX.W + 0x63`) no Lifter | [102_META_INFO](102_META_INFO.md) | [102_META_STATUS](102_META_STATUS.md) | Concluída (100%) |
-| **103** | `CMP r/m64, r64` (`REX.W + 0x39`) no Lifter | [103_META_INFO](103_META_INFO.md) | [103_META_STATUS](103_META_STATUS.md) | Em Andamento |
+| **103** | `CMP r/m64, r64` (`REX.W + 0x39`) no Lifter | [103_META_INFO](103_META_INFO.md) | [103_META_STATUS](103_META_STATUS.md) | Concluída (100%) |
+| **104** | Extensões ModRM desconhecidas em `REX.W + 0x83` | [104_META_INFO](104_META_INFO.md) | [104_META_STATUS](104_META_STATUS.md) | Concluída (100%) |
+| **105** | `CMP [RIP+disp32], imm8` (`REX.W + 0x83 /7`) | [105_META_INFO](105_META_INFO.md) | [105_META_STATUS](105_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

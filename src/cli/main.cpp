@@ -253,6 +253,12 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
                           << std::dec << std::nouppercase << " : " << occurrences << "\n";
             }
         }
+        if (!cov.unknown_48_83_extensions.empty()) {
+            std::cout << "  Unknown 0x48 0x83 ModRM extensions:\n";
+            for (const auto& [extension, occurrences] : cov.unknown_48_83_extensions) {
+                std::cout << "    /" << static_cast<unsigned>(extension) << " : " << occurrences << "\n";
+            }
+        }
         for (const auto& miss : cov.missing_nids) {
             std::cout << "    [Missing NID] " << miss << "\n";
         }

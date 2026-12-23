@@ -121,6 +121,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 101** — [Info](../metas/101_META_INFO.md) | [Status](../metas/101_META_STATUS.md) *(Distribuição do segundo byte em desconhecidos com prefixo REX.W `0x48`)*
   * **Meta 102** — [Info](../metas/102_META_INFO.md) | [Status](../metas/102_META_STATUS.md) *(MOVSXD `REX.W + 0x63` no lifter)*
   * **Meta 103** — [Info](../metas/103_META_INFO.md) | [Status](../metas/103_META_STATUS.md) *(CMP `r/m64, r64` `REX.W + 0x39` no lifter)*
+  * **Meta 104** — [Info](../metas/104_META_INFO.md) | [Status](../metas/104_META_STATUS.md) *(Extensões ModRM desconhecidas em `REX.W + 0x83`)*
+  * **Meta 105** — [Info](../metas/105_META_INFO.md) | [Status](../metas/105_META_STATUS.md) *(`CMP [RIP+disp32], imm8` `REX.W + 0x83 /7`)*
 
 ---
 Voltar ao [README principal](../README.md).

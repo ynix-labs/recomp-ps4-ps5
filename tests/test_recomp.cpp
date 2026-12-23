@@ -603,6 +603,42 @@ int main() {
         assert(emitted.find("static_cast<int32_t>(mem.read32(ctx.regs[3] + ctx.regs[1] * 4ULL") != std::string::npos);
     }
 
+    // Meta 103: CMP r/m64, r64 preserva o destino e emite flags de subtração.
+    {
+        const uint8_t reg_bytes[] = {0x48, 0x39, 0xD8};
+        const auto reg = ps4::lifter::X86Lifter::decode_one(reg_bytes, sizeof(reg_bytes), 0x550000);
+        assert(reg.kind == ps4::lifter::OpKind::CmpRegReg && reg.dst_reg == 0 && reg.src_reg == 3 && reg.is_64bit);
+
+        const uint8_t mem_bytes[] = {0x48, 0x39, 0x5C, 0x8B, 0x10};
+        const auto mem = ps4::lifter::X86Lifter::decode_one(mem_bytes, sizeof(mem_bytes), 0x550100);
+        assert(mem.kind == ps4::lifter::OpKind::CmpMemReg && mem.dst_reg == 3 && mem.src_reg == 3);
+        assert(mem.mem_index == 1 && mem.mem_scale == 4 && mem.mem_disp == 0x10);
+
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "cmp_mem_reg";
+        fn.insns.push_back(mem);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.cf = (lhs < rhs)") != std::string::npos);
+        assert(emitted.find("ctx.of = (((lhs ^ rhs) & (lhs ^ res)") != std::string::npos);
+        assert(emitted.find("mem.write") == std::string::npos);
+    }
+
+    // Meta 104: extensões ModRM para instruções desconhecidas 48 83.
+    {
+        ps4::loader::Ps4Binary cbin;
+        cbin.entry_point = 0x560000;
+        ps4::loader::LoadedSegment seg;
+        seg.type = ps4::loader::PT_LOAD;
+        seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        seg.vaddr = 0x560000;
+        seg.memsz = 5;
+        seg.data = {0x48, 0x83, 0xF0, 0x01, 0xC3}; // extensão /6 não suportada
+        cbin.segments.push_back(std::move(seg));
+        const auto rep = ps4::lifter::X86Lifter::analyze_coverage(cbin, resolver);
+        assert(!rep.unknown_48_83_extensions.empty());
+        assert((rep.unknown_48_83_extensions[0] == std::make_pair<uint8_t, size_t>(6, 1)));
+    }
+
     // Meta 96: ADD com destino em memória e endereço SIB.
     {
         const uint8_t add_mem_reg[] = {0x01, 0x4C, 0x88, 0x08, 0xC3};

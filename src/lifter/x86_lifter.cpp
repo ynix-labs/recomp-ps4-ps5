@@ -923,6 +923,29 @@ after_lea:
             insn.raw_mnemonic = "add";
             return insn;
         }
+        if (op == 0x39 && mod != 3) {
+            insn.dst_reg = rm;
+            insn.src_reg = reg;
+            insn.is_64bit = rex_w;
+            insn.raw_mnemonic = "cmp";
+            if (mod == 0 && (modrm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int64_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::CmpRipReg;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok) return insn;
+                insn.kind = OpKind::CmpMemReg;
+                insn.dst_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.length = static_cast<uint8_t>(pos);
+            return insn;
+        }
         if ((modrm & 0xC0) == 0xC0) {
             insn.dst_reg = rm;
             insn.src_reg = reg;
@@ -1814,6 +1837,7 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
     std::array<size_t, 256> opcode_after_66{};
     std::array<size_t, 256> opcode_after_0f{};
     std::array<size_t, 256> opcode_after_48{};
+    std::array<size_t, 8> extensions_after_48_83{};
 
     for (const auto& fn : functions) {
         for (const auto& insn : fn.insns) {
@@ -1836,7 +1860,11 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
                             ++opcode_after_0f[seg->data[static_cast<size_t>(offset + 1)]];
                         }
                         if (opcode == 0x48 && offset + 1 < seg->data.size()) {
-                            ++opcode_after_48[seg->data[static_cast<size_t>(offset + 1)]];
+                            const uint8_t next = seg->data[static_cast<size_t>(offset + 1)];
+                            ++opcode_after_48[next];
+                            if (next == 0x83 && offset + 2 < seg->data.size()) {
+                                ++extensions_after_48_83[(seg->data[static_cast<size_t>(offset + 2)] >> 3) & 7];
+                            }
                         }
                     }
                 }
@@ -1888,6 +1916,15 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
         }
     }
     std::sort(rep.unknown_48_next_bytes.begin(), rep.unknown_48_next_bytes.end(),
+              [](const auto& lhs, const auto& rhs) {
+                  return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
+              });
+    for (size_t extension = 0; extension < extensions_after_48_83.size(); ++extension) {
+        if (extensions_after_48_83[extension] != 0) {
+            rep.unknown_48_83_extensions.emplace_back(static_cast<uint8_t>(extension), extensions_after_48_83[extension]);
+        }
+    }
+    std::sort(rep.unknown_48_83_extensions.begin(), rep.unknown_48_83_extensions.end(),
               [](const auto& lhs, const auto& rhs) {
                   return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
               });
