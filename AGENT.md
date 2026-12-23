@@ -31,7 +31,10 @@ Construir um **recompilador estático (Static Recompiler)** modular em **C++20**
 ---
 
 ## 3. Regras Técnicas Inegociáveis
-* **Sem Prefixos `ynix_` / `YNIX`:** Não utilize `ynix` em namespaces, nomes de arquivos, pastas ou targets do CMake. Utilize o namespace raiz `ps4` dividido por módulo:
+* **Código 100% Geral/Global (Sem Prefixos de Jogo ou `ynix_`):**
+  - **Nunca** coloque prefixos ou nomes específicos de jogos (ex.: `limbo_`, `bloodborne_`, hacks por `TITLE_ID`) no código-fonte, nem prefixos `ynix_` / `YNIX` em namespaces, nomes de arquivos, pastas ou targets do CMake.
+  - Todo o código dos módulos (`pkg`, `loader`, `lifter`, `emitter`, `runtime`, `vfs`) deve ser **genérico e global**, funcionando para qualquer título de PS4.
+  - Utilize o namespace raiz `ps4` dividido por módulo:
   * `ps4::pkg` (`include/pkg/`, `src/pkg/`)
   * `ps4::loader` (`include/loader/`, `src/loader/`)
   * `ps4::lifter` (`include/lifter/`, `src/lifter/`)
