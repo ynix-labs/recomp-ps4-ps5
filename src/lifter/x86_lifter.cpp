@@ -1077,12 +1077,12 @@ after_lea:
             const bool is_sqrt_mem  = (op2 == 0x51) && (pfx_f3 || pfx_f2);
             const bool is_vec128_float_mem =
                 (op2 == 0x58 || op2 == 0x59 || op2 == 0x5C || op2 == 0x5D || op2 == 0x5E || op2 == 0x5F) &&
-                !pfx_f3 && !pfx_f2 && !pfx_66;
+                !pfx_f3 && !pfx_f2;
             const bool is_vec128_bit_mem =
-                ((op2 == 0x54 || op2 == 0x56 || op2 == 0x57) && !pfx_f3 && !pfx_f2 && !pfx_66) ||
+                ((op2 == 0x54 || op2 == 0x56 || op2 == 0x57) && !pfx_f3 && !pfx_f2) ||
                 (op2 == 0xEF && pfx_66);
             const bool is_vec128_mem =
-                ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29) && !pfx_f3 && !pfx_f2 && !pfx_66) ||
+                ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29) && !pfx_f3 && !pfx_f2) ||
                 ((op2 == 0x6F || op2 == 0x7F) && (pfx_66 || pfx_f3));
 
             if (mod != 3 && (is_scalar_mem || is_scalar_alu_mem || is_ucomi_mem || is_cvtsi_mem ||
@@ -1137,17 +1137,19 @@ after_lea:
                     insn.dst_reg = reg;
                     insn.src_reg = base_reg;
                     insn.scale = op2;
+                    insn.is_64bit = is_vec128_float_mem && pfx_66;
                     insn.imm = disp;
                     insn.length = static_cast<uint8_t>(pos);
-                    if (op2 == 0x58)      insn.raw_mnemonic = "addps";
-                    else if (op2 == 0x59) insn.raw_mnemonic = "mulps";
-                    else if (op2 == 0x5C) insn.raw_mnemonic = "subps";
-                    else if (op2 == 0x5D) insn.raw_mnemonic = "minps";
-                    else if (op2 == 0x5E) insn.raw_mnemonic = "divps";
-                    else if (op2 == 0x5F) insn.raw_mnemonic = "maxps";
-                    else if (op2 == 0x54) insn.raw_mnemonic = "andps";
-                    else if (op2 == 0x56) insn.raw_mnemonic = "orps";
-                    else if (op2 == 0x57) insn.raw_mnemonic = "xorps";
+                    const char* sfx = pfx_66 ? "pd" : "ps";
+                    if (op2 == 0x58)      insn.raw_mnemonic = std::string("add") + sfx;
+                    else if (op2 == 0x59) insn.raw_mnemonic = std::string("mul") + sfx;
+                    else if (op2 == 0x5C) insn.raw_mnemonic = std::string("sub") + sfx;
+                    else if (op2 == 0x5D) insn.raw_mnemonic = std::string("min") + sfx;
+                    else if (op2 == 0x5E) insn.raw_mnemonic = std::string("div") + sfx;
+                    else if (op2 == 0x5F) insn.raw_mnemonic = std::string("max") + sfx;
+                    else if (op2 == 0x54) insn.raw_mnemonic = std::string("and") + sfx;
+                    else if (op2 == 0x56) insn.raw_mnemonic = std::string("or")  + sfx;
+                    else if (op2 == 0x57) insn.raw_mnemonic = std::string("xor") + sfx;
                     else                  insn.raw_mnemonic = "pxor";
                     return insn;
                 }
@@ -1159,8 +1161,8 @@ after_lea:
                     insn.raw_mnemonic = pfx_f3 ? "movss" : "movsd";
                 } else {
                     insn.kind = is_load ? OpKind::MovXmm128Mem : OpKind::MovMemXmm128;
-                    if (op2 == 0x28 || op2 == 0x29)      insn.raw_mnemonic = "movaps";
-                    else if (op2 == 0x10 || op2 == 0x11) insn.raw_mnemonic = "movups";
+                    if (op2 == 0x28 || op2 == 0x29)      insn.raw_mnemonic = pfx_66 ? "movapd" : "movaps";
+                    else if (op2 == 0x10 || op2 == 0x11) insn.raw_mnemonic = pfx_66 ? "movupd" : "movups";
                     else                                 insn.raw_mnemonic = pfx_66 ? "movdqa" : "movdqu";
                 }
                 insn.dst_reg = is_load ? reg : base_reg;
@@ -1175,16 +1177,31 @@ after_lea:
                 insn.is_64bit = rex_w;
                 insn.length = static_cast<uint8_t>(pos);
 
-                if (op2 == 0x28 && !pfx_66 && !pfx_f2 && !pfx_f3) {
-                    insn.kind = OpKind::MovapsRegReg; insn.raw_mnemonic = "movaps"; return insn;
+                if (op2 == 0x28 && !pfx_f2 && !pfx_f3) {
+                    insn.kind = OpKind::MovapsRegReg; insn.raw_mnemonic = pfx_66 ? "movapd" : "movaps"; return insn;
                 }
                 if ((op2 == 0x2E || op2 == 0x2F) && !pfx_f2 && !pfx_f3) {
                     insn.kind = pfx_66 ? OpKind::UcomisdXmmXmm : OpKind::UcomissXmmXmm;
                     insn.raw_mnemonic = (op2 == 0x2E) ? (pfx_66 ? "ucomisd" : "ucomiss") : (pfx_66 ? "comisd" : "comiss");
                     return insn;
                 }
-                if (op2 == 0x57 && !pfx_66 && !pfx_f2 && !pfx_f3) {
-                    insn.kind = OpKind::XorpsRegReg; insn.raw_mnemonic = "xorps"; return insn;
+                if (op2 == 0x57 && !pfx_f2 && !pfx_f3) {
+                    insn.kind = OpKind::XorpsRegReg; insn.raw_mnemonic = pfx_66 ? "xorpd" : "xorps"; return insn;
+                }
+                if (pfx_66 && !pfx_f2 && !pfx_f3) {
+                    if (op2 == 0x54) { insn.kind = OpKind::AndpsRegReg; insn.raw_mnemonic = "andpd"; return insn; }
+                    if (op2 == 0x56) { insn.kind = OpKind::OrpsRegReg;  insn.raw_mnemonic = "orpd";  return insn; }
+                    if (op2 == 0x58 || op2 == 0x59 || op2 == 0x5C || op2 == 0x5D || op2 == 0x5E || op2 == 0x5F) {
+                        insn.kind = OpKind::Vec128DoubleReg;
+                        insn.scale = op2;
+                        if (op2 == 0x58)      insn.raw_mnemonic = "addpd";
+                        else if (op2 == 0x59) insn.raw_mnemonic = "mulpd";
+                        else if (op2 == 0x5C) insn.raw_mnemonic = "subpd";
+                        else if (op2 == 0x5D) insn.raw_mnemonic = "minpd";
+                        else if (op2 == 0x5E) insn.raw_mnemonic = "divpd";
+                        else                  insn.raw_mnemonic = "maxpd";
+                        return insn;
+                    }
                 }
                 if (!pfx_66 && !pfx_f2 && !pfx_f3) {
                     if (op2 == 0x54) { insn.kind = OpKind::AndpsRegReg; insn.raw_mnemonic = "andps"; return insn; }

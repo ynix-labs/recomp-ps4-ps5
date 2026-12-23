@@ -1518,6 +1518,30 @@ int main() {
         assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[3].u64[i] ^= rhs[i];") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..76 PS4 recomp tests passed!\n";
+    // 51. Teste da Meta 77: operações SSE2 vetoriais de dupla precisão (pd) e movapd/movupd
+    {
+        const uint8_t m77_code[] = {
+            0x66, 0x0F, 0x28, 0xC1,       // movapd xmm0, xmm1
+            0x66, 0x0F, 0x58, 0xC2,       // addpd xmm0, xmm2
+            0x66, 0x0F, 0x59, 0x4F, 0x10, // mulpd xmm1, xmmword ptr [rdi + 16]
+            0x66, 0x0F, 0x57, 0xDA,       // xorpd xmm3, xmm2
+            0x66, 0x0F, 0x10, 0x46, 0x20, // movupd xmm0, xmmword ptr [rsi + 32]
+            0xC3                          // ret
+        };
+        const auto m77_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_double_vec", m77_code, sizeof(m77_code), 0x00400000);
+        assert(m77_fn.insns.size() == 6);
+        assert(m77_fn.insns[0].kind == ps4::lifter::OpKind::MovapsRegReg);
+        assert(m77_fn.insns[1].kind == ps4::lifter::OpKind::Vec128DoubleReg && m77_fn.insns[1].scale == 0x58);
+        assert(m77_fn.insns[2].kind == ps4::lifter::OpKind::Vec128FloatMem && m77_fn.insns[2].is_64bit && m77_fn.insns[2].scale == 0x59);
+        assert(m77_fn.insns[3].kind == ps4::lifter::OpKind::XorpsRegReg);
+        assert(m77_fn.insns[4].kind == ps4::lifter::OpKind::MovXmm128Mem && m77_fn.insns[4].imm == 32);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m77_fn, {});
+        assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[0].f64[i] += ctx.xmm[2].f64[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[1].f64[i] *= rhs[i];") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..77 PS4 recomp tests passed!\n";
     return 0;
 }

@@ -1071,21 +1071,40 @@ std::string CppEmitter::emit_function_cpp(
             }
             case OpKind::Vec128FloatMem: {
                 const int d = static_cast<int>(insn.dst_reg);
+                const int lanes = insn.is_64bit ? 2 : 4;
+                const char* ftype = insn.is_64bit ? "double" : "float";
+                const char* field = insn.is_64bit ? ".f64[i]" : ".f32[i]";
                 out << "    {\n";
-                out << "        float rhs[4]{};\n";
+                out << "        " << ftype << " rhs[" << lanes << "]{};\n";
                 out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
                     << "] + static_cast<int64_t>(" << insn.imm << "LL), rhs, 16);\n";
                 if (insn.scale == 0x5D || insn.scale == 0x5F) {
                     const char* fn = (insn.scale == 0x5D) ? "std::min" : "std::max";
-                    out << "        for (int i = 0; i < 4; ++i) ctx.xmm[" << d << "].f32[i] = " << fn
-                        << "(ctx.xmm[" << d << "].f32[i], rhs[i]);\n";
+                    out << "        for (int i = 0; i < " << lanes << "; ++i) ctx.xmm[" << d << "]" << field << " = " << fn
+                        << "(ctx.xmm[" << d << "]" << field << ", rhs[i]);\n";
                 } else {
                     const char* op_str = (insn.scale == 0x58) ? "+="
                         : ((insn.scale == 0x5C) ? "-="
                         : ((insn.scale == 0x59) ? "*=" : "/="));
-                    out << "        for (int i = 0; i < 4; ++i) ctx.xmm[" << d << "].f32[i] " << op_str << " rhs[i];\n";
+                    out << "        for (int i = 0; i < " << lanes << "; ++i) ctx.xmm[" << d << "]" << field << " " << op_str << " rhs[i];\n";
                 }
                 out << "    }\n";
+                break;
+            }
+            case OpKind::Vec128DoubleReg: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                if (insn.scale == 0x5D || insn.scale == 0x5F) {
+                    const char* fn = (insn.scale == 0x5D) ? "std::min" : "std::max";
+                    out << "    for (int i = 0; i < 2; ++i) ctx.xmm[" << d << "].f64[i] = " << fn
+                        << "(ctx.xmm[" << d << "].f64[i], ctx.xmm[" << s << "].f64[i]);\n";
+                } else {
+                    const char* op_str = (insn.scale == 0x58) ? "+="
+                        : ((insn.scale == 0x5C) ? "-="
+                        : ((insn.scale == 0x59) ? "*=" : "/="));
+                    out << "    for (int i = 0; i < 2; ++i) ctx.xmm[" << d << "].f64[i] " << op_str
+                        << " ctx.xmm[" << s << "].f64[i];\n";
+                }
                 break;
             }
             case OpKind::Vec128BitwiseMem: {

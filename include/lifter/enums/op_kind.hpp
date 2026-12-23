@@ -154,6 +154,7 @@ enum class OpKind {
     SqrtScalarMem,
     Vec128FloatMem,
     Vec128BitwiseMem,
+    Vec128DoubleReg,
     MovXmm128Mem,
     MovMemXmm128,
     AddpsRegReg,

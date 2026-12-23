@@ -93,7 +93,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 74** — [Info](../metas/74_META_INFO.md) | [Status](../metas/74_META_STATUS.md) *(Operações SSE2 Escalares `ss`/`sd` com Memória `[base+disp]` — Concluída)*
   * **Meta 75** — [Info](../metas/75_META_INFO.md) | [Status](../metas/75_META_STATUS.md) *(`ucomiss`/`ucomisd`, `cvtsi2ss`/`sd` e `sqrtss`/`sd` com Memória — Concluída)*
   * **Meta 76** — [Info](../metas/76_META_INFO.md) | [Status](../metas/76_META_STATUS.md) *(Operações SSE2 Vetoriais `addps`/`mulps`/`xorps`/`pxor` com Memória — Concluída)*
-  * **Meta 77** — [Info](../metas/77_META_INFO.md) | [Status](../metas/77_META_STATUS.md) *(Operações SSE2 Vetoriais `pd` `addpd`/`mulpd`/`movapd`)*
+  * **Meta 77** — [Info](../metas/77_META_INFO.md) | [Status](../metas/77_META_STATUS.md) *(Operações SSE2 Vetoriais `pd` `addpd`/`mulpd`/`movapd` — Concluída)*
+  * **Meta 78** — [Info](../metas/78_META_INFO.md) | [Status](../metas/78_META_STATUS.md) *(Operações SSE2 Inteiras `paddd`/`psubd`/`paddq`/`pand`/`por`)*
 
 ---
 Voltar ao [README principal](../README.md).
