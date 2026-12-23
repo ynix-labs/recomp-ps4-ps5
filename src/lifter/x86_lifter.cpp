@@ -634,7 +634,7 @@ after_lea:
         if ((op2 == 0x10 || op2 == 0x28 || op2 == 0x2A || op2 == 0x2C ||
              op2 == 0x2E || op2 == 0x2F ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5C ||
-             op2 == 0x5E || op2 == 0xEF) && pos < max_len) {
+             op2 == 0x5E || op2 == 0x6E || op2 == 0x7E || op2 == 0xEF) && pos < max_len) {
             const uint8_t modrm = code[pos++];
             if ((modrm & 0xC0) == 0xC0) {
                 const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
@@ -658,6 +658,18 @@ after_lea:
                 if (op2 == 0xEF && pfx_66) {
                     insn.kind = OpKind::PxorRegReg; insn.raw_mnemonic = "pxor"; return insn;
                 }
+                if (pfx_66 && op2 == 0x6E) {
+                    insn.kind = OpKind::MovqXmmReg;
+                    insn.raw_mnemonic = rex_w ? "movq" : "movd";
+                    return insn;
+                }
+                if (pfx_66 && op2 == 0x7E) {
+                    insn.kind = OpKind::MovqRegXmm;
+                    insn.dst_reg = rm;
+                    insn.src_reg = reg;
+                    insn.raw_mnemonic = rex_w ? "movq" : "movd";
+                    return insn;
+                }
                 if (pfx_f3) {
                     if (op2 == 0x10) { insn.kind = OpKind::MovssRegReg;    insn.raw_mnemonic = "movss";    return insn; }
                     if (op2 == 0x2A) { insn.kind = OpKind::Cvtsi2ssXmmReg; insn.raw_mnemonic = "cvtsi2ss"; return insn; }
@@ -672,6 +684,9 @@ after_lea:
                     if (op2 == 0x2A) { insn.kind = OpKind::Cvtsi2sdXmmReg; insn.raw_mnemonic = "cvtsi2sd"; return insn; }
                     if (op2 == 0x2C) { insn.kind = OpKind::Cvttsd2siRegXmm;insn.raw_mnemonic = "cvttsd2si";return insn; }
                     if (op2 == 0x58) { insn.kind = OpKind::AddsdRegReg;    insn.raw_mnemonic = "addsd";    return insn; }
+                    if (op2 == 0x5C) { insn.kind = OpKind::SubsdRegReg;    insn.raw_mnemonic = "subsd";    return insn; }
+                    if (op2 == 0x59) { insn.kind = OpKind::MulsdRegReg;    insn.raw_mnemonic = "mulsd";    return insn; }
+                    if (op2 == 0x5E) { insn.kind = OpKind::DivsdRegReg;    insn.raw_mnemonic = "divsd";    return insn; }
                 }
             }
         }

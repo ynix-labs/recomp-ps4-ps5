@@ -521,6 +521,31 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::AddsdRegReg:
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] += ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0];\n";
                 break;
+            case OpKind::SubsdRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] -= ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0];\n";
+                break;
+            case OpKind::MulsdRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] *= ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0];\n";
+                break;
+            case OpKind::DivsdRegReg:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] /= ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0];\n";
+                break;
+            case OpKind::MovqXmmReg:
+                if (insn.is_64bit) {
+                    out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[0] = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                    out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] = 0;\n";
+                } else {
+                    out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[0] = static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                    out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] = 0;\n";
+                }
+                break;
+            case OpKind::MovqRegXmm:
+                if (insn.is_64bit) {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[0];\n";
+                } else {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u32[0];\n";
+                }
+                break;
             case OpKind::Cvtsi2ssXmmReg:
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f32[0] = static_cast<float>(static_cast<"
                     << (insn.is_64bit ? "int64_t" : "int32_t") << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]));\n";

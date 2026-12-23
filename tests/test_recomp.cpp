@@ -885,6 +885,33 @@ int main() {
         assert(emitted.find("std::isnan(a) || std::isnan(b)") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..50 PS4 recomp tests passed!\n";
+    // 25. Teste da Meta 51: subsd, mulsd, divsd, movd, movq
+    {
+        const uint8_t dbl_code[] = {
+            0xF2, 0x0F, 0x5C, 0xC1,       // subsd xmm0, xmm1
+            0xF2, 0x0F, 0x59, 0xD3,       // mulsd xmm2, xmm3
+            0xF2, 0x0F, 0x5E, 0xC2,       // divsd xmm0, xmm2
+            0x66, 0x48, 0x0F, 0x6E, 0xC3, // movq xmm0, rbx
+            0x66, 0x0F, 0x7E, 0xC8,       // movd eax, xmm1
+            0xC3                          // ret
+        };
+        const auto d_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_double_movq", dbl_code, sizeof(dbl_code), 0x00400000);
+        assert(d_fn.insns.size() == 6);
+        assert(d_fn.insns[0].kind == ps4::lifter::OpKind::SubsdRegReg);
+        assert(d_fn.insns[1].kind == ps4::lifter::OpKind::MulsdRegReg);
+        assert(d_fn.insns[2].kind == ps4::lifter::OpKind::DivsdRegReg);
+        assert(d_fn.insns[3].kind == ps4::lifter::OpKind::MovqXmmReg && d_fn.insns[3].is_64bit);
+        assert(d_fn.insns[4].kind == ps4::lifter::OpKind::MovqRegXmm && !d_fn.insns[4].is_64bit);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(d_fn, {});
+        assert(emitted.find("ctx.xmm[0].f64[0] -= ctx.xmm[1].f64[0];") != std::string::npos);
+        assert(emitted.find("ctx.xmm[2].f64[0] *= ctx.xmm[3].f64[0];") != std::string::npos);
+        assert(emitted.find("ctx.xmm[0].f64[0] /= ctx.xmm[2].f64[0];") != std::string::npos);
+        assert(emitted.find("ctx.xmm[0].u64[0] = ctx.regs[3];") != std::string::npos);
+        assert(emitted.find("ctx.regs[0] = ctx.xmm[1].u32[0];") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..51 PS4 recomp tests passed!\n";
     return 0;
 }
