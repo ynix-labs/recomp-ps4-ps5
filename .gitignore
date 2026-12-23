@@ -1,4 +1,5 @@
 build/
+work/
 out/
 recompiled_out/
 games/build/standalone/*
