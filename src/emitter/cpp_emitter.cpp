@@ -178,6 +178,18 @@ std::string CppEmitter::emit_function_cpp(
                     << "] + static_cast<int64_t>(" << insn.imm << "LL), ctx.regs["
                     << static_cast<int>(insn.src_reg) << "]);\n";
                 break;
+            case OpKind::MovRegRipMem:
+                out << "    { uint64_t tmp = 0; mem.read_bytes(" << hex64(insn.target_addr) << "ULL, &tmp, "
+                    << static_cast<int>(insn.scale) << "); ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ";
+                if (insn.scale == 2) out << "(ctx.regs[" << static_cast<int>(insn.dst_reg) << "] & ~0xFFFFULL) | tmp";
+                else out << "tmp";
+                out << "; }\n";
+                break;
+            case OpKind::MovRipMemReg:
+                out << "    { const uint64_t tmp = ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "]; mem.write_bytes(" << hex64(insn.target_addr) << "ULL, &tmp, "
+                    << static_cast<int>(insn.scale) << "); }\n";
+                break;
             case OpKind::LeaRegRipRel:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = " << hex64(insn.target_addr) << "ULL;\n";
                 break;
@@ -1656,13 +1668,39 @@ void CppEmitter::emit_project(
     cpp << "#include <filesystem>\n";
     cpp << "#include <iostream>\n\n";
 
-    for (const auto& fn : functions) {
-        cpp << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem);\n";
-    }
-    cpp << "\n";
-
-    for (const auto& fn : functions) {
-        cpp << emit_function_cpp(fn, call_targets) << "\n";
+    constexpr size_t functions_per_file = 256;
+    const bool split_functions = functions.size() > functions_per_file;
+    size_t part_count = 0;
+    if (split_functions) {
+        std::ofstream declarations(fs::path(output_dir) / "recompiled_functions.hpp");
+        if (!declarations) throw std::runtime_error("Failed to create function declarations");
+        declarations << "#pragma once\n#include \"runtime/cpu_context.hpp\"\n";
+        for (const auto& fn : functions) {
+            declarations << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem);\n";
+        }
+        declarations.close();
+        cpp << "#include \"recompiled_functions.hpp\"\n\n";
+        for (size_t i = 0; i < functions.size();) {
+            std::ofstream unit(fs::path(output_dir) / ("recompiled_part_" + std::to_string(part_count++) + ".cpp"));
+            if (!unit) throw std::runtime_error("Failed to create generated function unit");
+            unit << "#include \"recompiled_functions.hpp\"\n"
+                    "#include \"runtime/logger.hpp\"\n#include \"runtime/orbis_hle.hpp\"\n"
+                    "#include \"runtime/sync_manager.hpp\"\n#include <bit>\n#include <cmath>\n#include <cstring>\n\n";
+            size_t count = 0;
+            while (i < functions.size() && count < functions_per_file) {
+                unit << emit_function_cpp(functions[i++], call_targets) << "\n";
+                ++count;
+                // Large guest functions can expand to hundreds of kilobytes.
+                // Bound each translation unit to keep compiler memory use manageable.
+                if (unit.tellp() >= std::streampos(4 * 1024 * 1024)) break;
+            }
+        }
+    } else {
+        for (const auto& fn : functions) {
+            cpp << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem);\n";
+        }
+        cpp << "\n";
+        for (const auto& fn : functions) cpp << emit_function_cpp(fn, call_targets) << "\n";
     }
 
     std::string entry_fn;
@@ -1747,6 +1785,9 @@ void CppEmitter::emit_project(
     cm << "set(PS4RECOMP_ROOT \"" << root_path << "\" CACHE PATH \"Path to PS4 Recomp root\")\n";
     cm << "add_executable(" << opts.project_name << "\n";
     cm << "    recompiled_main.cpp\n";
+    for (size_t part = 0; part < part_count; ++part) {
+        cm << "    recompiled_part_" << part << ".cpp\n";
+    }
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/cpu_context.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gcn_shader.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/spirv_emitter.cpp\"\n";

@@ -738,6 +738,18 @@ after_lea:
         }
 
         if (mod == 0 || mod == 1 || mod == 2) {
+            if (mod == 0 && (modrm & 7) == 5 && (op == 0x89 || op == 0x8B)) {
+                if (pos + 4 > max_len) return insn;
+                const int64_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = op == 0x8B ? OpKind::MovRegRipMem : OpKind::MovRipMemReg;
+                insn.dst_reg = reg;
+                insn.scale = rex_w ? 8 : (pfx_66 ? 2 : 4);
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "mov";
+                return insn;
+            }
             if (mod == 0 && (rm & 7) == 5) return insn;
             uint8_t base_reg = rm;
             bool has_index = false;

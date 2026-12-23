@@ -189,6 +189,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **195** | Mapeamento da imagem gerada PS4/PS5 | [195_META_INFO](195_META_INFO.md) | [195_META_STATUS](195_META_STATUS.md) | Concluída |
 | **196** | CMP relativo a RIP | [196_META_INFO](196_META_INFO.md) | [196_META_STATUS](196_META_STATUS.md) | Concluída |
 | **197** | MOV imediato de 16 bits relativo a RIP | [197_META_INFO](197_META_INFO.md) | [197_META_STATUS](197_META_STATUS.md) | Concluída |
+| **198** | MOV relativo a RIP | [198_META_INFO](198_META_INFO.md) | [198_META_STATUS](198_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

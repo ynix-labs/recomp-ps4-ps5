@@ -1869,6 +1869,26 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 198: MOV loads and stores using RIP-relative addressing.
+    {
+        const uint8_t code[] = {
+            0x48, 0x89, 0x0D, 0x10, 0, 0, 0,
+            0x8B, 0x05, 0xF3, 0xFF, 0xFF, 0xFF,
+            0x66, 0x8B, 0x15, 0, 0, 0, 0, 0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_mov_rip", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 4);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::MovRipMemReg && fn.insns[0].scale == 8);
+        assert(fn.insns[0].target_addr == 0x1017 && fn.insns[0].dst_reg == 1);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::MovRegRipMem && fn.insns[1].scale == 4);
+        assert(fn.insns[1].target_addr == 0x1000);
+        assert(fn.insns[2].kind == ps4::lifter::OpKind::MovRegRipMem && fn.insns[2].scale == 2);
+        assert(fn.insns[2].target_addr == 0x1014);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.write_bytes(0x1017ULL, &tmp, 8)") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(0x1000ULL, &tmp, 4)") != std::string::npos);
+    }
+
     // Meta 197: MOV word RIP relative uses a two-byte immediate.
     {
         const uint8_t code[] = {
