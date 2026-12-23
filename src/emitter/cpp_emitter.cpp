@@ -1526,6 +1526,21 @@ std::string CppEmitter::emit_function_cpp(
                     << "ULL, &value, 8); ctx.xmm[" << static_cast<int>(insn.dst_reg)
                     << "].u64[0] = value; ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] = value; }\n";
                 break;
+            case OpKind::VexUnpcklpsReg: {
+                const int d = insn.dst_reg, a = insn.index_reg, b = insn.src_reg;
+                out << "    { const auto a = ctx.xmm[" << a << "], b = ctx.xmm[" << b << "];\n";
+                out << "      ctx.xmm[" << d << "].u32[0] = a.u32[0]; ctx.xmm[" << d
+                    << "].u32[1] = b.u32[0]; ctx.xmm[" << d << "].u32[2] = a.u32[1]; ctx.xmm["
+                    << d << "].u32[3] = b.u32[1];\n";
+                if (insn.is_64bit) {
+                    out << "      const auto ah = ctx.ymm_hi[" << a << "], bh = ctx.ymm_hi[" << b << "];\n";
+                    out << "      ctx.ymm_hi[" << d << "].u32[0] = ah.u32[0]; ctx.ymm_hi[" << d
+                        << "].u32[1] = bh.u32[0]; ctx.ymm_hi[" << d << "].u32[2] = ah.u32[1]; ctx.ymm_hi["
+                        << d << "].u32[3] = bh.u32[1];\n";
+                } else out << "      ctx.ymm_hi[" << d << "] = {};\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::VexUnpcklpdRipRel:
                 out << "    { uint64_t value = 0; mem.read_bytes(" << hex64(insn.target_addr)
                     << "ULL, &value, 8); ctx.xmm[" << static_cast<int>(insn.dst_reg)

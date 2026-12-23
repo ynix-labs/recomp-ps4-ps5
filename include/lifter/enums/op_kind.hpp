@@ -223,6 +223,7 @@ enum class OpKind {
     MovzxRegRipMem,
     VexMovddupRipRel,
     VexUnpcklpdRipRel,
+    VexUnpcklpsReg,
     VexShufpsRegImm,
     VexDppsRegImm,
     UcomiRipRel,

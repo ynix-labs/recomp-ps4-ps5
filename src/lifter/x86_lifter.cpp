@@ -553,6 +553,20 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             insn.raw_mnemonic = "vshufps";
             return insn;
         }
+        // VUNPCKLPS xmm/ymm, xmm/ymm, xmm/ymm.
+        if (vex_mmmmm == 1 && vex_pp == 0 && vop == 0x14 &&
+            pos < max_len && (code[pos] >> 6) == 3) {
+            const bool wide = (code[pos - 2] & 4) != 0;
+            const uint8_t modrm = code[pos++];
+            insn.kind = OpKind::VexUnpcklpsReg;
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.index_reg = vex_vvvv;
+            insn.src_reg = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            insn.is_64bit = wide;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "vunpcklps";
+            return insn;
+        }
         // VBROADCASTSS xmm/ymm, xmm.
         if (vex_mmmmm == 2 && vex_pp == 1 && vop == 0x18 && vex_vvvv == 0 &&
             pos < max_len && (code[pos] >> 6) == 3) {

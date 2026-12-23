@@ -219,6 +219,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **225** | VMOVDQU de memória | [225_META_INFO](225_META_INFO.md) | [225_META_STATUS](225_META_STATUS.md) | Concluída |
 | **226** | VEXTRACTPS e UD2 | [226_META_INFO](226_META_INFO.md) | [226_META_STATUS](226_META_STATUS.md) | Concluída |
 | **227** | Callbacks e VBROADCASTSS | [227_META_INFO](227_META_INFO.md) | [227_META_STATUS](227_META_STATUS.md) | Concluída |
+| **228** | VUNPCKLPS e geração PS4 | [228_META_INFO](228_META_INFO.md) | [228_META_STATUS](228_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

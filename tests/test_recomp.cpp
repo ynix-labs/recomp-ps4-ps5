@@ -903,6 +903,19 @@ int main() {
         assert((three_byte_rep.unknown_0f38_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x04, 1)));
     }
 
+    // Meta 228: VUNPCKLPS preserva fontes sobrepostas.
+    {
+        const uint8_t code[] = {0xC5, 0xE0, 0x14, 0xDC, 0xC5, 0xE4, 0x14, 0xDC, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("unpcklps", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexUnpcklpsReg);
+        assert(fn.insns[0].dst_reg == 3 && fn.insns[0].index_reg == 3 && fn.insns[0].src_reg == 4);
+        assert(fn.insns[1].is_64bit);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.ymm_hi[3] = {};") != std::string::npos);
+        assert(emitted.find("ctx.ymm_hi[3].u32[3] = bh.u32[1]") != std::string::npos);
+    }
+
     // Meta 227: endereço de callback e VBROADCASTSS de registrador.
     {
         ps4::loader::Ps4Binary bin;
