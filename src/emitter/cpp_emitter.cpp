@@ -1455,6 +1455,32 @@ std::string CppEmitter::emit_function_cpp(
                     << "].u8[i] = (ctl & 0x80) ? 0 : dst[ctl & 0x0F]; }\n    }\n";
                 break;
             }
+            case OpKind::MovbeRegMem:
+            case OpKind::MovbeMemReg: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int bytes = static_cast<int>(insn.imm);
+                const std::string addr = insn.src_reg == 0xFF
+                    ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    {\n        uint8_t raw[" << bytes << "]{};\n";
+                if (insn.kind == OpKind::MovbeRegMem) {
+                    out << "        mem.read_bytes(" << addr << ", raw, " << bytes << ");\n";
+                    out << "        uint64_t value = 0;\n        for (int i = 0; i < " << bytes << "; ++i) value = (value << 8) | raw[i];\n";
+                    if (bytes == 2) {
+                        out << "        ctx.regs[" << d << "] = (ctx.regs[" << d << "] & ~0xFFFFULL) | value;\n";
+                    } else if (bytes == 4) {
+                        out << "        ctx.regs[" << d << "] = static_cast<uint32_t>(value);\n";
+                    } else {
+                        out << "        ctx.regs[" << d << "] = value;\n";
+                    }
+                } else {
+                    out << "        const uint64_t value = ctx.regs[" << d << "];\n";
+                    out << "        for (int i = 0; i < " << bytes << "; ++i) raw[i] = static_cast<uint8_t>(value >> (8 * (" << (bytes - 1) << " - i)));\n";
+                    out << "        mem.write_bytes(" << addr << ", raw, " << bytes << ");\n";
+                }
+                out << "    }\n";
+                break;
+            }
             case OpKind::MinssXmmXmm:
             case OpKind::MaxssXmmXmm:
             case OpKind::MinsdXmmXmm:

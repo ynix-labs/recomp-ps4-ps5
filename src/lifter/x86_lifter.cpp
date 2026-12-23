@@ -1253,6 +1253,33 @@ after_lea:
             insn.length = static_cast<uint8_t>(pos);
             return insn;
         }
+        if (op2 == 0x38 && pos + 1 < max_len && (code[pos] == 0xF0 || code[pos] == 0xF1) && !pfx_f2 && !pfx_f3) {
+            const uint8_t op3 = code[pos++];
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            if (mod == 3) return insn;
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            insn.imm = rex_w ? 8 : (pfx_66 ? 2 : 4);
+            insn.raw_mnemonic = "movbe";
+            if (mod == 0 && (rm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.src_reg = 0xFF;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok) return insn;
+                insn.src_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.kind = op3 == 0xF0 ? OpKind::MovbeRegMem : OpKind::MovbeMemReg;
+            insn.length = static_cast<uint8_t>(pos);
+            return insn;
+        }
         if (op2 == 0x05) {
             insn.kind = OpKind::Syscall;
             insn.length = static_cast<uint8_t>(pos);

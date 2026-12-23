@@ -1379,6 +1379,23 @@ int main() {
         assert(emitted.find("(ctl & 0x80) ? 0 : dst[ctl & 0x0F]") != std::string::npos);
     }
 
+    // Meta 170: MOVBE load/store widths and RIP-relative memory addressing.
+    {
+        const uint8_t load32[] = {0x0F, 0x38, 0xF0, 0x08}; // movbe ecx, [rax]
+        const auto l32 = ps4::lifter::X86Lifter::decode_one(load32, sizeof(load32), 0x3000);
+        assert(l32.kind == ps4::lifter::OpKind::MovbeRegMem && l32.dst_reg == 1 && l32.imm == 4);
+        const uint8_t load16[] = {0x66, 0x0F, 0x38, 0xF0, 0x48, 0x10};
+        const auto l16 = ps4::lifter::X86Lifter::decode_one(load16, sizeof(load16), 0x3000);
+        assert(l16.kind == ps4::lifter::OpKind::MovbeRegMem && l16.imm == 2 && l16.mem_disp == 16);
+        const uint8_t store64_rip[] = {0x48, 0x0F, 0x38, 0xF1, 0x0D, 0x10, 0, 0, 0};
+        const auto s64 = ps4::lifter::X86Lifter::decode_one(store64_rip, sizeof(store64_rip), 0x4000);
+        assert(s64.kind == ps4::lifter::OpKind::MovbeMemReg && s64.imm == 8 && s64.src_reg == 0xFF);
+        assert(s64.target_addr == 0x4010 + sizeof(store64_rip));
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_movbe", load16, sizeof(load16), 0x3000);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("value = (value << 8) | raw[i]") != std::string::npos);
+    }
+
     // 31. Teste da Meta 57: minss, maxss, minsd, maxsd, minps, maxps
     {
         const uint8_t mm_code[] = {
