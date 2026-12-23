@@ -1469,6 +1469,43 @@ void scec_strcpy(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = dst;
 }
 
+void scec_strcat(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const uint64_t src = ctx.rsi();
+    if (dst == 0 || src == 0) {
+        ctx.rax() = 0;
+        return;
+    }
+
+    size_t dst_len = 0;
+    for (; dst_len < 65536; ++dst_len) {
+        uint8_t ch = 0;
+        mem.read_bytes(dst + dst_len, &ch, 1);
+        if (ch == 0) break;
+    }
+    if (dst_len == 65536) {
+        ctx.rax() = 0;
+        return;
+    }
+
+    size_t src_len = 0;
+    for (; src_len < 65536; ++src_len) {
+        uint8_t ch = 0;
+        mem.read_bytes(src + src_len, &ch, 1);
+        if (ch == 0) break;
+    }
+    if (src_len == 65536) {
+        ctx.rax() = 0;
+        return;
+    }
+    for (size_t i = 0; i <= src_len; ++i) {
+        uint8_t ch = 0;
+        mem.read_bytes(src + i, &ch, 1);
+        mem.write_bytes(dst + dst_len + i, &ch, 1);
+    }
+    ctx.rax() = dst;
+}
+
 void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t guard = ctx.rdi();
     uint8_t initialized = 0;

@@ -203,6 +203,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 182** — [Info](../metas/182_META_INFO.md) | [Status](../metas/182_META_STATUS.md) *(POSIX PS4 e categoria iostream PS5 — Em Andamento)*
   * **Meta 183** — [Info](../metas/183_META_INFO.md) | [Status](../metas/183_META_STATUS.md) *(Timer Orbis PS4 e MOV byte-immediate PS5 — Concluída)*
   * **Meta 184** — [Info](../metas/184_META_INFO.md) | [Status](../metas/184_META_STATUS.md) *(Trylock POSIX PS4 e destrutor runtime_error PS5 — Concluída)*
+  * **Meta 185** — [Info](../metas/185_META_INFO.md) | [Status](../metas/185_META_STATUS.md) *(HLE `strcat` compartilhado PS4/PS5 — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).
