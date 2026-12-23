@@ -632,7 +632,7 @@ after_lea:
 
         // SSE/SSE2 register-to-register and memory scalar/vector load/store instructions
         if ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29 || op2 == 0x2A || op2 == 0x2C ||
-             op2 == 0x2E || op2 == 0x2F || op2 == 0x51 ||
+             op2 == 0x2E || op2 == 0x2F || op2 == 0x51 || op2 == 0x54 || op2 == 0x56 ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5A || op2 == 0x5C ||
              op2 == 0x5E || op2 == 0x6E || op2 == 0x6F || op2 == 0x7E || op2 == 0x7F || op2 == 0xEF) && pos < max_len) {
             const uint8_t modrm = code[pos++];
@@ -698,6 +698,14 @@ after_lea:
                 }
                 if (op2 == 0x57 && !pfx_66 && !pfx_f2 && !pfx_f3) {
                     insn.kind = OpKind::XorpsRegReg; insn.raw_mnemonic = "xorps"; return insn;
+                }
+                if (!pfx_66 && !pfx_f2 && !pfx_f3) {
+                    if (op2 == 0x54) { insn.kind = OpKind::AndpsRegReg; insn.raw_mnemonic = "andps"; return insn; }
+                    if (op2 == 0x56) { insn.kind = OpKind::OrpsRegReg;  insn.raw_mnemonic = "orps";  return insn; }
+                    if (op2 == 0x58) { insn.kind = OpKind::AddpsRegReg; insn.raw_mnemonic = "addps"; return insn; }
+                    if (op2 == 0x59) { insn.kind = OpKind::MulpsRegReg; insn.raw_mnemonic = "mulps"; return insn; }
+                    if (op2 == 0x5C) { insn.kind = OpKind::SubpsRegReg; insn.raw_mnemonic = "subps"; return insn; }
+                    if (op2 == 0x5E) { insn.kind = OpKind::DivpsRegReg; insn.raw_mnemonic = "divps"; return insn; }
                 }
                 if (op2 == 0xEF && pfx_66) {
                     insn.kind = OpKind::PxorRegReg; insn.raw_mnemonic = "pxor"; return insn;

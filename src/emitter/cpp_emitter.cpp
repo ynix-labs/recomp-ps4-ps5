@@ -622,6 +622,24 @@ std::string CppEmitter::emit_function_cpp(
                     << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["
                     << static_cast<int>(insn.src_reg) << "], 16);\n";
                 break;
+            case OpKind::AddpsRegReg:
+            case OpKind::SubpsRegReg:
+            case OpKind::MulpsRegReg:
+            case OpKind::DivpsRegReg: {
+                const char* op_str = (insn.kind == OpKind::AddpsRegReg) ? "+="
+                    : ((insn.kind == OpKind::SubpsRegReg) ? "-="
+                    : ((insn.kind == OpKind::MulpsRegReg) ? "*=" : "/="));
+                out << "    for (int i = 0; i < 4; ++i) ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "].f32[i] " << op_str << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[i];\n";
+                break;
+            }
+            case OpKind::AndpsRegReg:
+            case OpKind::OrpsRegReg: {
+                const char* op_str = (insn.kind == OpKind::AndpsRegReg) ? "&=" : "|=";
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[0] " << op_str << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[0];\n";
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] " << op_str << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[1];\n";
+                break;
+            }
             case OpKind::RepMovs: {
                 const int64_t step = insn.imm > 0 ? insn.imm : 1;
                 out << "    {\n"

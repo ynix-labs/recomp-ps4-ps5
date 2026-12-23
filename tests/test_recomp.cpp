@@ -984,6 +984,36 @@ int main() {
         assert(emitted.find("mem.write_bytes(ctx.regs[5] + static_cast<int64_t>(-16LL), &ctx.xmm[3], 16);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..54 PS4 recomp tests passed!\n";
+    // 29. Teste da Meta 55: vetores empacotados SSE (addps, subps, mulps, divps, andps, orps)
+    {
+        const uint8_t vecop_code[] = {
+            0x0F, 0x58, 0xC1, // addps xmm0, xmm1
+            0x0F, 0x5C, 0xD3, // subps xmm2, xmm3
+            0x0F, 0x59, 0xC2, // mulps xmm0, xmm2
+            0x0F, 0x5E, 0xCB, // divps xmm1, xmm3
+            0x0F, 0x54, 0xC1, // andps xmm0, xmm1
+            0x0F, 0x56, 0xD3, // orps xmm2, xmm3
+            0xC3              // ret
+        };
+        const auto vo_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_packed_ps", vecop_code, sizeof(vecop_code), 0x00400000);
+        assert(vo_fn.insns.size() == 7);
+        assert(vo_fn.insns[0].kind == ps4::lifter::OpKind::AddpsRegReg);
+        assert(vo_fn.insns[1].kind == ps4::lifter::OpKind::SubpsRegReg);
+        assert(vo_fn.insns[2].kind == ps4::lifter::OpKind::MulpsRegReg);
+        assert(vo_fn.insns[3].kind == ps4::lifter::OpKind::DivpsRegReg);
+        assert(vo_fn.insns[4].kind == ps4::lifter::OpKind::AndpsRegReg);
+        assert(vo_fn.insns[5].kind == ps4::lifter::OpKind::OrpsRegReg);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(vo_fn, {});
+        assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[0].f32[i] += ctx.xmm[1].f32[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[2].f32[i] -= ctx.xmm[3].f32[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[0].f32[i] *= ctx.xmm[2].f32[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[1].f32[i] /= ctx.xmm[3].f32[i];") != std::string::npos);
+        assert(emitted.find("ctx.xmm[0].u64[0] &= ctx.xmm[1].u64[0];") != std::string::npos);
+        assert(emitted.find("ctx.xmm[2].u64[1] |= ctx.xmm[3].u64[1];") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..55 PS4 recomp tests passed!\n";
     return 0;
 }
