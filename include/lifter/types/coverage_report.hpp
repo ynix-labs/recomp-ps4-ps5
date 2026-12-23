@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace ps4::lifter {
@@ -15,6 +16,7 @@ struct CoverageReport {
     size_t imported_symbols = 0;
     size_t resolved_nids = 0;
     std::vector<std::string> missing_nids;
+    std::vector<std::pair<uint8_t, size_t>> unknown_opcode_counts;
 
     double insn_coverage_percent() const {
         if (total_insns == 0) return 0.0;

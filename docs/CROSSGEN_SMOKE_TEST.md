@@ -12,7 +12,8 @@ Comando: `ps4recomp --pkg-info <arquivo.pkg> --passcode 000000000000000000000000
 - **Title / Title ID / App Version**: `Vampire Survivors` / `CUSA47783` / `01.00`
 - **Entradas CNT**: `60` entradas lidas (`param.sfo`, `playgo-manifest.xml`, `snd0.at9`, troféus, etc.).
 - **Superblock PFS (`0x1600000`)**: `mode = 0x0d`, `block_size = 0x10000`, `ndinode = 4`, `superroot = 0`.
-- **Lacuna identificada**: `PFS Files : 0` ao tentar descriptografar o PFS externo com passcode padrão (`0000...0000`), bloqueando a extração automática do `eboot.bin` de PS4 neste estágio. Será necessário investigar a derivação/chave do PFS externo (`dinodeS32` / `XTS` em fPKGs `mode = 0x0d`) ou usar um dump já extraído de PS4.
+- **Meta 90**: o parser valida explicitamente as chaves candidatas pela estrutura da raiz do PFS. O diagnóstico atual é `PFS Files: 0` e `PFS Status: Encrypted (passcode/EKPFS mismatch; provide --passcode <32_chars> or decrypted dump)`.
+- A passcode de 32 zeros não descriptografa este PKG. A leitura de `eboot.bin` continua bloqueada até ser fornecida a passcode correta, o `image_key` (EKPFS) apropriado ou um dump descriptografado. Sem uma dessas entradas, não há cobertura PS4 real a reportar.
 
 ## 3. Resultados — PS5 (`PPSA21703`)
 Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage <dir>/eboot.bin`
@@ -26,7 +27,7 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
     - Áudio/Rede/Save/Input: `libSceAudioOut.prx`, `libSceAudio3d.prx`, `libScePad.prx`, `libSceSaveData.native.prx`, `libSceNet.prx`, `libSceHttp2.prx`, `libSceAvPlayer.native.prx`, `libSceAjm.native.prx`
 - **Cobertura Inicial (`--coverage`)**:
   - `Functions: 7`
-  - `Total Insns: 203` | `Decoded Insns: 113 (55.665%)` | `Unknown Insns: 90`
+  - Resultado inicial da Meta 83: `Total Insns: 203` | `Decoded Insns: 113 (55.665%)` | `Unknown Insns: 90`
   - `Symbols: 0` | `Relocations: 0` | `Imported NIDs: 0/0 resolved`
 
 ## 4. Lacunas Prioritárias Mapeadas para Próximas Metas
@@ -37,3 +38,8 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
 3. **Descriptografia de PFS Externo PS4 (`mode = 0x0d`)**:
    - Validar o offset/layout de `dinodeS32` e `XTS` para destravar `eboot.bin` direto de `.pkg` de PS4.
 4. **Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)** *(Meta 84)*.
+
+## 5. Estado atual após as Metas 87–92
+- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 92, `17.888` funções, `393.203` instruções, `350.467` decodificadas (`89,1313%`), `42.736` desconhecidas e `14/664` NIDs resolvidos. Antes da Meta 92, `0x00` liderava com `9.208` ocorrências; a implementação de `add r/m8,r8` / `add r8,r/m8` removeu `6.810` instruções desconhecidas da análise.
+- O próximo padrão líder observado após essa implementação é `0x0F` (`2.975` ocorrências), seguido de `0xFF` (`2.582`) e `0x01` (`2.557`).
+- **PS4 (`CUSA47783`)**: a inspeção do cabeçalho PKG funciona, mas a análise do ELF aguarda uma chave de PFS válida. A tentativa com passcode zero foi rejeitada pelo diagnóstico da Meta 90.

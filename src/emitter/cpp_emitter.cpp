@@ -204,6 +204,49 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::AddRegReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
                 break;
+            case OpKind::AddByteRegReg: {
+                const int d = insn.dst_reg;
+                const int s = insn.src_reg;
+                const char* lhs = insn.dst_byte_high ? "((ctx.regs[D] >> 8) & 0xFFULL)" : "(ctx.regs[D] & 0xFFULL)";
+                const char* rhs = insn.src_byte_high ? "((ctx.regs[S] >> 8) & 0xFFULL)" : "(ctx.regs[S] & 0xFFULL)";
+                std::string lhs_expr(lhs), rhs_expr(rhs);
+                lhs_expr.replace(lhs_expr.find('D'), 1, std::to_string(d));
+                rhs_expr.replace(rhs_expr.find('S'), 1, std::to_string(s));
+                out << "    { const uint8_t lhs = static_cast<uint8_t>(" << lhs_expr << ");\n"
+                    << "      const uint8_t rhs = static_cast<uint8_t>(" << rhs_expr << ");\n"
+                    << "      const uint16_t wide = static_cast<uint16_t>(lhs) + rhs;\n"
+                    << "      const uint8_t res = static_cast<uint8_t>(wide);\n"
+                    << "      ctx.regs[" << d << "] = (ctx.regs[" << d << "] & ~0x"
+                    << (insn.dst_byte_high ? "FF00ULL" : "FFULL") << ") | (static_cast<uint64_t>(res)"
+                    << (insn.dst_byte_high ? " << 8" : "") << ");\n"
+                    << "      ctx.zf = (res == 0); ctx.sf = (static_cast<int8_t>(res) < 0); ctx.cf = (wide > 0xFF); }\n";
+                break;
+            }
+            case OpKind::AddByteRegMem:
+            case OpKind::AddByteMemReg: {
+                const bool reg_dest = insn.kind == OpKind::AddByteRegMem;
+                const int reg = reg_dest ? insn.dst_reg : insn.src_reg;
+                const bool high = reg_dest ? insn.dst_byte_high : insn.src_byte_high;
+                out << "    { uint8_t lhs = 0, rhs = 0;\n";
+                if (reg_dest) {
+                    out << "      mem.read_bytes(" << mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << ", &rhs, 1);\n"
+                        << "      lhs = static_cast<uint8_t>((ctx.regs[" << reg << "] >> " << (high ? 8 : 0) << ") & 0xFF);\n";
+                } else {
+                    out << "      mem.read_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << ", &lhs, 1);\n"
+                        << "      rhs = static_cast<uint8_t>((ctx.regs[" << reg << "] >> " << (high ? 8 : 0) << ") & 0xFF);\n";
+                }
+                out << "      const uint16_t wide = static_cast<uint16_t>(lhs) + rhs;\n"
+                    << "      const uint8_t res = static_cast<uint8_t>(wide);\n";
+                if (reg_dest) {
+                    out << "      ctx.regs[" << reg << "] = (ctx.regs[" << reg << "] & ~0x"
+                        << (high ? "FF00ULL" : "FFULL") << ") | (static_cast<uint64_t>(res)"
+                        << (high ? " << 8" : "") << ");\n";
+                } else {
+                    out << "      mem.write_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << ", &res, 1);\n";
+                }
+                out << "      ctx.zf = (res == 0); ctx.sf = (static_cast<int8_t>(res) < 0); ctx.cf = (wide > 0xFF); }\n";
+                break;
+            }
             case OpKind::AddRegMem:
             case OpKind::SubRegMem:
             case OpKind::CmpRegMem: {

@@ -1,6 +1,7 @@
 #include "lifter/x86_lifter.hpp"
 
 #include <algorithm>
+#include <array>
 #include <cstring>
 #include <queue>
 #include <sstream>
@@ -111,8 +112,10 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     bool rex_r = false;
     bool rex_x = false;
     bool rex_b = false;
+    bool rex_present = false;
 
     if (code[pos] >= 0x40 && code[pos] <= 0x4F) {
+        rex_present = true;
         rex_w = (code[pos] & 0x08) != 0;
         rex_r = (code[pos] & 0x04) != 0;
         rex_x = (code[pos] & 0x02) != 0;
@@ -124,6 +127,43 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     }
 
     const uint8_t op = code[pos++];
+
+    // ADD r/m8, r8 (0x00) and ADD r8, r/m8 (0x02).
+    if ((op == 0x00 || op == 0x02) && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t reg_code = (modrm >> 3) & 7;
+        const uint8_t reg = static_cast<uint8_t>(reg_code | (rex_r ? 8 : 0));
+        const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        const bool reg_high = !rex_present && reg_code >= 4;
+        const bool rm_high = !rex_present && (modrm & 7) >= 4;
+        if (mod == 3) {
+            const bool rm_to_reg = op == 0x02;
+            insn.kind = OpKind::AddByteRegReg;
+            insn.dst_reg = rm_to_reg ? reg : rm;
+            insn.src_reg = rm_to_reg ? rm : reg;
+            insn.dst_byte_high = rm_to_reg ? reg_high : rm_high;
+            insn.src_byte_high = rm_to_reg ? rm_high : reg_high;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "add";
+            return insn;
+        }
+        if (!(mod == 0 && (rm & 7) == 5)) {
+            const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+            if (!mem.ok) return insn;
+            insn.dst_reg = op == 0x02 ? reg : mem.base;
+            insn.src_reg = op == 0x02 ? mem.base : reg;
+            insn.dst_byte_high = op == 0x02 && reg_high;
+            insn.src_byte_high = op == 0x00 && reg_high;
+            insn.mem_index = mem.index;
+            insn.mem_scale = mem.scale;
+            insn.mem_disp = mem.disp;
+            insn.kind = op == 0x02 ? OpKind::AddByteRegMem : OpKind::AddByteMemReg;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "add";
+            return insn;
+        }
+    }
 
     // Prefixos VEX 2-byte (0xC5) e 3-byte (0xC4) para AVX/AVX2 (Meta 87)
     if ((op == 0xC4 || op == 0xC5) && !pfx_66 && !pfx_f2 && !pfx_f3 && !rex_w && !rex_r && !rex_x && !rex_b) {
@@ -1718,17 +1758,35 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
     CoverageReport rep;
     const auto functions = lift_program(bin);
     rep.function_count = functions.size();
+    std::array<size_t, 256> opcode_counts{};
 
     for (const auto& fn : functions) {
         for (const auto& insn : fn.insns) {
             rep.total_insns++;
             if (insn.kind == OpKind::Unknown) {
                 rep.unknown_insns++;
+                const auto* seg = bin.find_segment_for_vaddr(insn.address);
+                if (seg && insn.address >= seg->vaddr) {
+                    const uint64_t offset = insn.address - seg->vaddr;
+                    if (offset < seg->data.size()) {
+                        ++opcode_counts[seg->data[static_cast<size_t>(offset)]];
+                    }
+                }
             } else {
                 rep.decoded_insns++;
             }
         }
     }
+
+    for (size_t opcode = 0; opcode < opcode_counts.size(); ++opcode) {
+        if (opcode_counts[opcode] != 0) {
+            rep.unknown_opcode_counts.emplace_back(static_cast<uint8_t>(opcode), opcode_counts[opcode]);
+        }
+    }
+    std::sort(rep.unknown_opcode_counts.begin(), rep.unknown_opcode_counts.end(),
+              [](const auto& lhs, const auto& rhs) {
+                  return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
+              });
 
     for (const auto& sym : bin.symbols) {
         if (!sym.is_imported || sym.name.empty()) continue;

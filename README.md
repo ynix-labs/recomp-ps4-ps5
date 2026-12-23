@@ -55,4 +55,4 @@ ctest --test-dir build --output-on-failure
 
 ## Documentação e Metas
 * [Índice Central da Documentação](docs/README.md) — Arquitetura, PKG/SFO, Lifter x86-64 e Runtime Orbis OS.
-* [Metas do Projeto](metas/README.md) — Acompanhamento de marcos (`01` a `04`) com arquivos `INFO` e `STATUS`.
+* [Metas do Projeto](metas/README.md) — Acompanhamento das metas com arquivos `INFO` e `STATUS`.

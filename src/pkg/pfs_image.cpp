@@ -121,6 +121,37 @@ std::vector<uint8_t> read_dinode_data(std::ifstream* ifs,
     return out;
 }
 
+bool has_valid_directory_entries(const std::vector<uint8_t>& bytes, uint64_t dinode_count) {
+    size_t pos = 0;
+    size_t valid_entries = 0;
+    while (pos + 16 <= bytes.size()) {
+        const uint32_t ino = read_le32(bytes.data() + pos);
+        const uint32_t name_len = read_le32(bytes.data() + pos + 8);
+        const uint32_t entry_size = read_le32(bytes.data() + pos + 12);
+        if (entry_size < 16 || entry_size > bytes.size() - pos ||
+            name_len > entry_size - 16 || name_len > 255 ||
+            (ino != 0 && ino >= dinode_count)) {
+            return false;
+        }
+
+        if (ino != 0 && name_len != 0) {
+            const auto* name = bytes.data() + pos + 16;
+            bool printable = true;
+            for (uint32_t i = 0; i < name_len; ++i) {
+                if (name[i] < 0x20 || name[i] == '/' || name[i] == '\\') {
+                    printable = false;
+                    break;
+                }
+            }
+            if (printable) {
+                ++valid_entries;
+            }
+        }
+        pos += entry_size;
+    }
+    return pos == bytes.size() || bytes.size() - pos < 16 ? valid_entries != 0 : false;
+}
+
 void traverse_dir(std::ifstream* ifs,
                   const std::vector<uint8_t>* mem,
                   uint64_t base_offset,
@@ -232,12 +263,25 @@ PfsImage PfsImage::parse_impl(std::ifstream* ifs,
             if (superroot_ino * dinode_sz + dinode_sz <= test_buf.size()) {
                 const uint8_t* sptr = test_buf.data() + superroot_ino * dinode_sz;
                 const DinodeInfo snode = is_signed ? parse_dinodeS32(sptr) : parse_dinode32(sptr);
-                if (snode.is_dir() && snode.size > 0 && snode.size < 0x1000000ULL) {
+                if (snode.is_dir() && snode.size > 0 && snode.size < 0x1000000ULL &&
+                    !snode.blocks.empty()) {
+                    const auto root_data = read_dinode_data(ifs, mem_ptr, base_offset,
+                                                            img.block_size_, snode, true,
+                                                            candidate_keys);
+                    if (!has_valid_directory_entries(root_data, img.ndinode_)) {
+                        continue;
+                    }
                     img.xts_keys_ = candidate_keys;
+                    img.keys_valid_ = true;
                     break;
                 }
             }
         }
+        if (!img.keys_valid_) {
+            return img;
+        }
+    } else {
+        img.keys_valid_ = true;
     }
 
     const uint64_t dinode_table_off = base_offset + img.block_size_;

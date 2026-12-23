@@ -296,11 +296,20 @@ int main() {
         // Criptografa blocos 1..6 com XTS (setores 1..6)
         ps4::pkg::PfsCrypto::xts_encrypt_sectors(keys2, 1, outer_pfs.data() + blk_sz, 6 * blk_sz);
 
+        // Uma EKPFS incorreta deve falhar na validação das chaves, sem lançar erro
+        // de superbloco: use o PFS válido acima, mas criptografado com outra EKPFS.
+        std::array<uint8_t, 32> wrong_ekpfs{};
+        wrong_ekpfs.fill(0xAA);
+        const auto rejected = ps4::pkg::PfsImage::open_from_bytes(outer_pfs, wrong_ekpfs);
+        assert(rejected.is_encrypted() && !rejected.keys_valid());
+
         const auto mounted = ps4::pkg::PfsImage::open_from_bytes(std::move(outer_pfs), ekpfs);
+        assert(!mounted.is_encrypted() && mounted.keys_valid());
         const auto* inner_eboot = mounted.find_file("/eboot.bin");
         assert(inner_eboot != nullptr);
         const auto inner_data = mounted.read_file(*inner_eboot);
         assert(inner_data.size() == 4 && inner_data[0] == 0x7F && inner_data[1] == 'E');
+
     }
 
     // 5. Teste da Meta 80: parser de param.json (PS5 Prospero OS)

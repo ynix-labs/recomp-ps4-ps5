@@ -466,10 +466,36 @@ int main() {
         assert(rep.total_insns == 4);
         assert(rep.decoded_insns == 3);
         assert(rep.unknown_insns == 1);
+        assert(rep.unknown_opcode_counts.size() == 1);
+        assert(rep.unknown_opcode_counts[0].first == 0xF4 && rep.unknown_opcode_counts[0].second == 1);
         assert(rep.insn_coverage_percent() == 75.0);
         assert(rep.imported_symbols == 2);
         assert(rep.resolved_nids == 1);
         assert(rep.missing_nids.size() == 1 && rep.missing_nids[0] == "unknownNid123");
+    }
+
+    // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)
+    // 14b. Meta 92: soma de 8 bits nos dois sentidos, inclusive SIB.
+    {
+        const uint8_t add_rm8_r8[] = {0x00, 0xC1, 0xC3}; // add cl, al; ret
+        const auto rr = ps4::lifter::X86Lifter::lift_function("add8_rr", add_rm8_r8, sizeof(add_rm8_r8), 0x400000);
+        assert(rr.insns.size() == 2 && rr.insns[0].kind == ps4::lifter::OpKind::AddByteRegReg);
+        assert(rr.insns[0].dst_reg == 1 && rr.insns[0].src_reg == 0);
+
+        const uint8_t add_r8_rm8[] = {0x02, 0xC1, 0xC3}; // add al, cl; ret
+        const auto rr_rev = ps4::lifter::X86Lifter::lift_function("add8_rr_rev", add_r8_rm8, sizeof(add_r8_rm8), 0x400000);
+        assert(rr_rev.insns.size() == 2 && rr_rev.insns[0].dst_reg == 0 && rr_rev.insns[0].src_reg == 1);
+
+        const uint8_t add_mem_reg[] = {0x00, 0x04, 0x88, 0xC3}; // add [rax+rcx*4], al; ret
+        const auto mr = ps4::lifter::X86Lifter::lift_function("add8_mem_reg", add_mem_reg, sizeof(add_mem_reg), 0x400000);
+        assert(mr.insns.size() == 2 && mr.insns[0].kind == ps4::lifter::OpKind::AddByteMemReg);
+        assert(mr.insns[0].mem_index == 1 && mr.insns[0].mem_scale == 4);
+
+        const uint8_t add_reg_mem[] = {0x02, 0x04, 0x88, 0xC3}; // add al, [rax+rcx*4]; ret
+        const auto rm = ps4::lifter::X86Lifter::lift_function("add8_reg_mem", add_reg_mem, sizeof(add_reg_mem), 0x400000);
+        assert(rm.insns.size() == 2 && rm.insns[0].kind == ps4::lifter::OpKind::AddByteRegMem);
+        const auto emitted8 = ps4::emitter::CppEmitter::emit_function_cpp(mr, {});
+        assert(emitted8.find("mem.write_bytes(ctx.regs[0] + ctx.regs[1] * 4") != std::string::npos);
     }
 
     // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)

@@ -8,6 +8,7 @@
 #include "vfs/pak_archive.hpp"
 #include "vfs/pak_writer.hpp"
 
+#include <algorithm>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -121,6 +122,9 @@ int handle_pkg_info(const std::string& pkg_path, const std::string& passcode) {
     if (pkg.find_pfs_offset().has_value()) {
         const auto pfs = pkg.open_pfs(passcode);
         std::cout << "  PFS Files      : " << pfs.entries().size() << "\n";
+        if (pfs.is_encrypted() && !pfs.keys_valid()) {
+            std::cout << "  PFS Status     : Encrypted (passcode/EKPFS mismatch; provide --passcode <32_chars> or decrypted dump)\n";
+        }
         for (const auto& pe : pfs.entries()) {
             std::cout << "    [PFS] " << pe.path << (pe.is_directory ? " <DIR>" : "")
                       << " (" << pe.size << " bytes)\n";
@@ -204,6 +208,18 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
                   << " (" << cov.insn_coverage_percent() << "%)\n"
                   << "  Unknown Insns : " << cov.unknown_insns << "\n"
                   << "  Imported NIDs : " << cov.resolved_nids << "/" << cov.imported_symbols << " resolved\n";
+        if (!cov.unknown_opcode_counts.empty()) {
+            std::cout << "  Unknown opcode bytes (top 16):\n";
+            const size_t count = std::min<size_t>(16, cov.unknown_opcode_counts.size());
+            for (size_t i = 0; i < count; ++i) {
+                const auto [opcode, occurrences] = cov.unknown_opcode_counts[i];
+                const double percent = cov.unknown_insns == 0 ? 0.0 :
+                    100.0 * static_cast<double>(occurrences) / static_cast<double>(cov.unknown_insns);
+                std::cout << "    0x" << std::hex << std::uppercase << static_cast<unsigned>(opcode)
+                          << std::dec << std::nouppercase << " : " << occurrences << " ("
+                          << percent << "% of unknown)\n";
+            }
+        }
         for (const auto& miss : cov.missing_nids) {
             std::cout << "    [Missing NID] " << miss << "\n";
         }
