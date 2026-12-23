@@ -1,4 +1,5 @@
 #include "runtime/cpu_context.hpp"
+#include "runtime/gcn_shader.hpp"
 #include "runtime/gpu_backend.hpp"
 #include "runtime/orbis_hle.hpp"
 
@@ -110,6 +111,32 @@ int main() {
     assert(mapped_vaddr >= 0x00800000ULL);
     assert((mapped_vaddr % 0x4000ULL) == 0);
 
-    std::cout << "All Meta 04 & Meta 11 Runtime A/V (PM4, GpuContextState, DirectMemory, VideoOut, Pad, AudioOut) tests passed!\n";
+    // 6. Test GCN/PSSL Shader Decoder & SPIR-V Emitter (Meta 12)
+    {
+        const std::vector<uint8_t> sb_blob = {'O', 'r', 'b', 'S', 'h', 'd', 'r', 0, 0,0,0,0, 0,0,0,0, 0,0,0,0};
+        const auto hdr = ps4::runtime::gpu::GcnShaderDecoder::parse_header(sb_blob);
+        assert(hdr.is_pssl_sb);
+        assert(hdr.code_size_bytes == 4);
+
+        // VOP1 v_mov_b32 v0, v1 (0x7E000280), VOP2 v_add_f32 v2, v0, v1 (0x06040280), s_endpgm (0xBF810000)
+        const std::vector<uint32_t> gcn_code = {
+            0x7E000280u, // VOP1: op=1 (v_mov_b32), dst=0
+            0x06040280u, // VOP2: op=3 (v_add_f32), dst=2
+            0xBF810000u  // s_endpgm
+        };
+        const auto insns = ps4::runtime::gpu::GcnShaderDecoder::decode_program(gcn_code);
+        assert(insns.size() == 3);
+        assert(insns[0].kind == ps4::runtime::gpu::GcnOpKind::V_MovB32);
+        assert(insns[1].kind == ps4::runtime::gpu::GcnOpKind::V_AddF32);
+        assert(insns[2].kind == ps4::runtime::gpu::GcnOpKind::S_EndPgm);
+
+        const auto spv = ps4::runtime::gpu::SpirvEmitter::emit_minimal_module(
+            ps4::runtime::gpu::ShaderStage::Pixel, insns);
+        assert(spv.size() >= 10);
+        assert(spv[0] == ps4::runtime::gpu::SPIRV_MAGIC);
+        assert(spv[1] == ps4::runtime::gpu::SPIRV_VERSION);
+    }
+
+    std::cout << "All Meta 04, Meta 11 & Meta 12 Runtime A/V tests passed!\n";
     return 0;
 }

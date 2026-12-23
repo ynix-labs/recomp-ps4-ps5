@@ -352,6 +352,7 @@ void CppEmitter::emit_project(
     cm << "add_executable(" << opts.project_name << "\n";
     cm << "    recompiled_main.cpp\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/cpu_context.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gcn_shader.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gpu_backend.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/vfs_device.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/orbis_hle.cpp\"\n";

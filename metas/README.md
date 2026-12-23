@@ -15,7 +15,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **09** | Parser Completo de SELF & Segmentos Comerciais do PS4 | [09_META_INFO](09_META_INFO.md) | [09_META_STATUS](09_META_STATUS.md) | Concluída |
 | **10** | Decodificação x86-64 Avançada (`imul`, Shifts, Bitwise & SIB) | [10_META_INFO](10_META_INFO.md) | [10_META_STATUS](10_META_STATUS.md) | Concluída |
 | **11** | Registradores de Contexto GPU (PM4) & Memória Gráfica | [11_META_INFO](11_META_INFO.md) | [11_META_STATUS](11_META_STATUS.md) | Concluída |
-| **12** | Decodificador de Shaders GCN/PSSL & Emissão SPIR-V | [12_META_INFO](12_META_INFO.md) | [12_META_STATUS](12_META_STATUS.md) | Pendente |
+| **12** | Decodificador de Shaders GCN/PSSL & Emissão SPIR-V | [12_META_INFO](12_META_INFO.md) | [12_META_STATUS](12_META_STATUS.md) | Concluída |
+| **13** | Primitivas de Threading & Sincronização Orbis OS | [13_META_INFO](13_META_INFO.md) | [13_META_STATUS](13_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

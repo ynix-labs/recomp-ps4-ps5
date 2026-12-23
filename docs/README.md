@@ -28,6 +28,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 10** — [Info](../metas/10_META_INFO.md) | [Status](../metas/10_META_STATUS.md) *(Decodificação x86-64 Avançada: `imul`, Shifts, Bitwise & SIB)*
   * **Meta 11** — [Info](../metas/11_META_INFO.md) | [Status](../metas/11_META_STATUS.md) *(Registradores de Contexto GPU PM4 & Memória Gráfica)*
   * **Meta 12** — [Info](../metas/12_META_INFO.md) | [Status](../metas/12_META_STATUS.md) *(Decodificador de Shaders GCN/PSSL & Emissão SPIR-V)*
+  * **Meta 13** — [Info](../metas/13_META_INFO.md) | [Status](../metas/13_META_STATUS.md) *(Primitivas de Threading & Sincronização Orbis OS)*
 
 ---
 Voltar ao [README principal](../README.md).

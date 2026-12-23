@@ -43,7 +43,7 @@ Construir um **recompilador estático (Static Recompiler)** modular em **C++20**
 * **Modularidade Estrita e Separação de Tipos (`types/`):**
   - Cada responsabilidade deve permanecer isolada em seu módulo e exposta por headers limpos em `include/<modulo>/`.
   - **Nunca** empilhe várias `struct`s/tipos de dados junto com classes de lógica/parser no mesmo arquivo. Separe os tipos/estruturas de dados em `include/<modulo>/types/<nome_do_tipo>.hpp` (padrão idiomático C++ — um arquivo por `struct`/`enum` principal, ex.: `include/pkg/types/sfo_entry.hpp`, `include/pkg/types/pkg_header.hpp`), mantendo os parsers/serviços limpos em `include/<modulo>/`.
-* **Documentação Sempre em Português (PT-BR):** Toda documentação em `docs/`, `metas/`, `README.md` e `AGENT.md` deve ser escrita em **Português do Brasil (PT-BR)**.
+* **Documentação e Comentários de Código Sempre em Português (PT-BR):** Toda documentação em `docs/`, `metas/`, `README.md`, `AGENT.md`, bem como **todos os comentários (`//`) e docstrings (`///`) no código-fonte** (`include/`, `src/`, `tests/`), devem ser escritos em **Português do Brasil (PT-BR)**.
 * **Testes Obrigatórios:** Nenhuma meta pode ser marcada como concluída sem testes unitários/integração em `tests/` cobrindo as novas funcionalidades e passando no `ctest`.
 * **Build Padrão (Windows / MinGW):**
   ```powershell
