@@ -239,14 +239,14 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     }
 after_lea:
 
-    // MOV r/m, r (0x89) and MOV r, r/m (0x8B)
-    if ((op == 0x89 || op == 0x8B) && pos < max_len) {
+    // MOV r/m, r (0x88/0x89) and MOV r, r/m (0x8A/0x8B)
+    if ((op == 0x88 || op == 0x89 || op == 0x8A || op == 0x8B) && pos < max_len) {
         const uint8_t modrm = code[pos++];
         const uint8_t mod = (modrm >> 6) & 3;
         const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
         const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
 
-        if (mod == 3) {
+        if (mod == 3 && (op == 0x89 || op == 0x8B)) {
             insn.kind = OpKind::MovRegReg;
             insn.is_64bit = rex_w;
             insn.dst_reg = (op == 0x89) ? rm : reg;
@@ -283,23 +283,29 @@ after_lea:
                 disp = read_i32(code + pos);
                 pos += 4;
             }
+            const bool is_load = (op == 0x8A || op == 0x8B);
+            const bool is_byte = (op == 0x88 || op == 0x8A);
             insn.index_reg = index_reg;
-            insn.scale = scale;
+            insn.scale = is_byte ? 1 : (pfx_66 ? 2 : scale);
             insn.imm = disp;
             insn.length = static_cast<uint8_t>(pos);
-            if (op == 0x8B) {
+            insn.raw_mnemonic = "mov";
+            if ((is_byte || pfx_66) && !has_index) {
+                insn.kind = is_load ? OpKind::MovSizedRegMem : OpKind::MovSizedMemReg;
+                insn.dst_reg = is_load ? reg : base_reg;
+                insn.src_reg = is_load ? base_reg : reg;
+            } else if (is_load) {
                 insn.kind = has_index ? OpKind::MovRegMemSib : OpKind::MovRegMemDisp;
                 insn.dst_reg = reg;
                 insn.src_reg = base_reg;
-                insn.raw_mnemonic = "mov";
             } else {
                 insn.kind = has_index ? OpKind::MovMemSibReg : OpKind::MovMemDispReg;
                 insn.dst_reg = base_reg;
                 insn.src_reg = reg;
-                insn.raw_mnemonic = "mov";
             }
             return insn;
         }
+        pos--;
     }
 
     // MOVSXD r64, r32 (0x63 com REX.W)
@@ -550,9 +556,10 @@ after_lea:
         // MOVZX (0x0F 0xB6/0xB7) e MOVSX (0x0F 0xBE/0xBF)
         if ((op2 == 0xB6 || op2 == 0xB7 || op2 == 0xBE || op2 == 0xBF) && pos < max_len) {
             const uint8_t modrm = code[pos++];
-            if ((modrm & 0xC0) == 0xC0) {
-                const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
-                const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            const uint8_t mod = (modrm >> 6) & 3;
+            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+            const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            if (mod == 3) {
                 insn.kind = (op2 == 0xB6 || op2 == 0xB7) ? OpKind::MovzxRegReg : OpKind::MovsxRegReg;
                 insn.dst_reg = reg;
                 insn.src_reg = rm;
@@ -560,6 +567,31 @@ after_lea:
                 insn.is_64bit = rex_w;
                 insn.length = static_cast<uint8_t>(pos);
                 insn.raw_mnemonic = (insn.kind == OpKind::MovzxRegReg) ? "movzx" : "movsx";
+                return insn;
+            }
+            if ((op2 == 0xB6 || op2 == 0xB7) && !(mod == 0 && (rm & 7) == 5)) {
+                uint8_t base_reg = rm;
+                if ((rm & 7) == 4) {
+                    if (pos >= max_len) return insn;
+                    const uint8_t sib = code[pos++];
+                    base_reg = static_cast<uint8_t>((sib & 7) | (rex_b ? 8 : 0));
+                }
+                int64_t disp = 0;
+                if (mod == 1) {
+                    if (pos + 1 > max_len) return insn;
+                    disp = static_cast<int8_t>(code[pos++]);
+                } else if (mod == 2) {
+                    if (pos + 4 > max_len) return insn;
+                    disp = read_i32(code + pos);
+                    pos += 4;
+                }
+                insn.kind = OpKind::MovSizedRegMem;
+                insn.dst_reg = reg;
+                insn.src_reg = base_reg;
+                insn.scale = (op2 == 0xB6) ? 1 : 2;
+                insn.imm = disp;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "movzx";
                 return insn;
             }
         }

@@ -156,6 +156,20 @@ std::string CppEmitter::emit_function_cpp(
                     << sib_addr_expr(insn.dst_reg, insn.index_reg, insn.scale, insn.imm)
                     << ", ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
                 break;
+            case OpKind::MovSizedRegMem: {
+                const int sz = (insn.scale == 2) ? 2 : ((insn.scale == 4) ? 4 : 1);
+                out << "    { uint64_t tmp = 0; mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &tmp, " << sz << "); ctx.regs["
+                    << static_cast<int>(insn.dst_reg) << "] = tmp; }\n";
+                break;
+            }
+            case OpKind::MovSizedMemReg: {
+                const int sz = (insn.scale == 2) ? 2 : ((insn.scale == 4) ? 4 : 1);
+                out << "    { const uint64_t tmp = ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "]; mem.write_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &tmp, " << sz << "); }\n";
+                break;
+            }
             case OpKind::LeaRegSib:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
                     << sib_addr_expr(insn.src_reg, insn.index_reg, insn.scale, insn.imm) << ";\n";

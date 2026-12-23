@@ -75,6 +75,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 56** — [Info](../metas/56_META_INFO.md) | [Status](../metas/56_META_STATUS.md) *(Embaralhamento Vetorial SSE/SSE2 `shufps` / `pshufd`)*
   * **Meta 57** — [Info](../metas/57_META_INFO.md) | [Status](../metas/57_META_STATUS.md) *(Mínimo e Máximo SSE/SSE2 `minss`/`maxss`/`minsd`/`maxsd`/`minps`/`maxps`)*
   * **Meta 58** — [Info](../metas/58_META_INFO.md) | [Status](../metas/58_META_STATUS.md) *(Acesso de Memória 8-bit e 16-bit `0x88`/`0x8A`/`movzx [base+disp]`)*
+  * **Meta 59** — [Info](../metas/59_META_INFO.md) | [Status](../metas/59_META_STATUS.md) *(Largura Explícita 32-bit em Memória `mov r32, [mem]` / `mov [mem], r32`)*
 
 ---
 Voltar ao [README principal](../README.md).

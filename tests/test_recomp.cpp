@@ -1059,6 +1059,32 @@ int main() {
         assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[0].f32[i] = (ctx.xmm[0].f32[i] < ctx.xmm[1].f32[i])") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..57 PS4 recomp tests passed!\n";
+    // 32. Teste da Meta 58: acesso de memória 8-bit e 16-bit (0x88, 0x8A, 0x66 0x89, movzx [base+disp])
+    {
+        const uint8_t sz_code[] = {
+            0x88, 0x47, 0x04,       // mov byte ptr [rdi + 4], al
+            0x8A, 0x4E, 0x08,       // mov cl, byte ptr [rsi + 8]
+            0x66, 0x89, 0x54, 0x24, 0x10, // mov word ptr [rsp + 0x10], dx
+            0x0F, 0xB6, 0x00,       // movzx eax, byte ptr [rax]
+            0x0F, 0xB7, 0x5D, 0xFE, // movzx ebx, word ptr [rbp - 2]
+            0xC3                    // ret
+        };
+        const auto sz_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sized_mem", sz_code, sizeof(sz_code), 0x00400000);
+        assert(sz_fn.insns.size() == 6);
+        assert(sz_fn.insns[0].kind == ps4::lifter::OpKind::MovSizedMemReg && sz_fn.insns[0].scale == 1);
+        assert(sz_fn.insns[1].kind == ps4::lifter::OpKind::MovSizedRegMem && sz_fn.insns[1].scale == 1);
+        assert(sz_fn.insns[2].kind == ps4::lifter::OpKind::MovSizedMemReg && sz_fn.insns[2].scale == 2 && sz_fn.insns[2].dst_reg == 4);
+        assert(sz_fn.insns[3].kind == ps4::lifter::OpKind::MovSizedRegMem && sz_fn.insns[3].scale == 1);
+        assert(sz_fn.insns[4].kind == ps4::lifter::OpKind::MovSizedRegMem && sz_fn.insns[4].scale == 2 && sz_fn.insns[4].imm == -2);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(sz_fn, {});
+        assert(emitted.find("mem.write_bytes(ctx.regs[7] + static_cast<int64_t>(4LL), &tmp, 1);") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(ctx.regs[6] + static_cast<int64_t>(8LL), &tmp, 1);") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.regs[4] + static_cast<int64_t>(16LL), &tmp, 2);") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(ctx.regs[5] + static_cast<int64_t>(-2LL), &tmp, 2);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..58 PS4 recomp tests passed!\n";
     return 0;
 }
