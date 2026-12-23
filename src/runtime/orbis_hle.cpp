@@ -998,6 +998,53 @@ void scec_strtol(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = value;
 }
 
+void scec_qsort(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t base = ctx.rdi();
+    const size_t count = static_cast<size_t>(ctx.rsi());
+    const size_t element_size = static_cast<size_t>(ctx.rdx());
+    const uint64_t comparator_address = ctx.rcx();
+    if (count < 2 || element_size == 0) return;
+    const auto comparator = SyncManager::instance().find_function(comparator_address);
+    if (comparator == nullptr || count > (1u << 20) || element_size > (1u << 20) ||
+        count > std::numeric_limits<size_t>::max() / element_size) {
+        ctx.rax() = 0;
+        return;
+    }
+    std::vector<size_t> order(count);
+    for (size_t i = 0; i < count; ++i) order[i] = i;
+    auto compare_guest = [&](size_t lhs, size_t rhs) {
+        CpuContext callback_ctx{};
+        callback_ctx.rdi() = base + lhs * element_size;
+        callback_ctx.rsi() = base + rhs * element_size;
+        comparator(callback_ctx, mem);
+        return static_cast<int64_t>(callback_ctx.rax());
+    };
+    std::sort(order.begin(), order.end(), [&](size_t lhs, size_t rhs) {
+        return compare_guest(lhs, rhs) < 0;
+    });
+    std::vector<uint8_t> sorted(count * element_size);
+    for (size_t i = 0; i < count; ++i) {
+        mem.read_bytes(base + order[i] * element_size, sorted.data() + i * element_size, element_size);
+    }
+    mem.write_bytes(base, sorted.data(), sorted.size());
+}
+
+void scec_isnan(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = std::isnan(ctx.xmm[0].f64[0]) ? 1 : 0;
+}
+
+void scec_isnanf(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = std::isnan(ctx.xmm[0].f32[0]) ? 1 : 0;
+}
+
+void scec_isinf(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = std::isinf(ctx.xmm[0].f64[0]) ? 1 : 0;
+}
+
+void scec_isinff(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = std::isinf(ctx.xmm[0].f32[0]) ? 1 : 0;
+}
+
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {

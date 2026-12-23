@@ -2008,6 +2008,11 @@ int main() {
         assert(resolver.resolve_nid("viiwFMaNamA")->hle_stub_name == "ps4::runtime::orbis::scec_strstr");
         assert(resolver.resolve_nid("5TjaJwkLWxE")->hle_stub_name == "ps4::runtime::orbis::scec_bcmp");
         assert(resolver.resolve_nid("mXlxhmLNMPg")->hle_stub_name == "ps4::runtime::orbis::scec_strtol");
+        assert(resolver.resolve_nid("AEJdIVZTEmo")->hle_stub_name == "ps4::runtime::orbis::scec_qsort");
+        assert(resolver.resolve_nid("GfxAp9Xyiqs")->hle_stub_name == "ps4::runtime::orbis::scec_isnan");
+        assert(resolver.resolve_nid("lA94ZgT+vMM")->hle_stub_name == "ps4::runtime::orbis::scec_isnanf");
+        assert(resolver.resolve_nid("V02oFv+-JzA")->hle_stub_name == "ps4::runtime::orbis::scec_isinf");
+        assert(resolver.resolve_nid("rDMyAf1Jhug")->hle_stub_name == "ps4::runtime::orbis::scec_isinff");
 
         ps4::loader::LoadedSymbol imported;
         imported.name = "XKRegsFpEpk#j#j";

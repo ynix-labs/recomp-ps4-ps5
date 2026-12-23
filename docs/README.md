@@ -137,7 +137,9 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 117** — [Info](../metas/117_META_INFO.md) | [Status](../metas/117_META_STATUS.md) *(HLE `strstr` — Concluída)*
   * **Meta 118** — [Info](../metas/118_META_INFO.md) | [Status](../metas/118_META_STATUS.md) *(HLE `bcmp` — Concluída)*
   * **Meta 119** — [Info](../metas/119_META_INFO.md) | [Status](../metas/119_META_STATUS.md) *(HLE `strtol` — Concluída)*
-  * **Meta 120** — [Info](../metas/120_META_INFO.md) | [Status](../metas/120_META_STATUS.md) *(HLE `qsort`)*
+  * **Meta 120** — [Info](../metas/120_META_INFO.md) | [Status](../metas/120_META_STATUS.md) *(HLE `qsort` — Concluída)*
+  * **Meta 121** — [Info](../metas/121_META_INFO.md) | [Status](../metas/121_META_STATUS.md) *(HLEs `__isnan` / `__isinf` — Concluída)*
+  * **Meta 122** — [Info](../metas/122_META_INFO.md) | [Status](../metas/122_META_STATUS.md) *(HLE `qsort_s`)*
 
 ---
 Voltar ao [README principal](../README.md).

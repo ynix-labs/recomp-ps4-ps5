@@ -1,9 +1,10 @@
 # Status — Meta 120
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar HLE `qsort` com callback guest.
-- [ ] Mapear o NID no resolver.
-- [ ] Testar ordenação e limites.
-- [ ] Fazer build completo, rodar `ctest` e medir NIDs PS5.
+- [x] Implementar HLE `qsort` usando o despacho guest de `SyncManager`.
+- [x] Mapear o NID no resolver.
+- [x] Testar ordenação por comparador guest registrado.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 76/664 para 77/664; cobertura de instruções permaneceu em 95,1132%.

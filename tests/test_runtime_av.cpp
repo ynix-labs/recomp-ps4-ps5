@@ -7,6 +7,7 @@
 #include "runtime/logger.hpp"
 #include "runtime/module_manager.hpp"
 #include "runtime/orbis_hle.hpp"
+#include "runtime/sync_manager.hpp"
 #include "runtime/pad_backend.hpp"
 #include "runtime/sync_manager.hpp"
 #include "runtime/vfs_device.hpp"
@@ -606,6 +607,50 @@ int main() {
         ps4::runtime::orbis::scec_strtol(ctx, number_mem);
         assert(ctx.rax() == 5);
         assert(number_mem.read64(0x00402000) == 0x00401003);
+    }
+
+    // Meta 120: qsort despacha o comparador guest registrado por endereço.
+    {
+        ps4::runtime::MemorySpace sort_mem(0x10000, 0x00400000);
+        const uint64_t comparator_address = 0x00600000;
+        ps4::runtime::SyncManager::instance().register_function(comparator_address,
+            [](ps4::runtime::CpuContext& callback_ctx, ps4::runtime::MemorySpace& callback_mem) {
+                int32_t lhs = 0, rhs = 0;
+                callback_mem.read_bytes(callback_ctx.rdi(), &lhs, sizeof(lhs));
+                callback_mem.read_bytes(callback_ctx.rsi(), &rhs, sizeof(rhs));
+                callback_ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>((lhs > rhs) - (lhs < rhs)));
+            });
+        const int32_t values[] = {4, -2, 9, 1};
+        sort_mem.write_bytes(0x00401000, values, sizeof(values));
+        ps4::runtime::CpuContext ctx;
+        ctx.rdi() = 0x00401000; ctx.rsi() = 4; ctx.rdx() = sizeof(int32_t); ctx.rcx() = comparator_address;
+        ps4::runtime::orbis::scec_qsort(ctx, sort_mem);
+        int32_t sorted[4]{};
+        sort_mem.read_bytes(0x00401000, sorted, sizeof(sorted));
+        const int32_t expected[] = {-2, 1, 4, 9};
+        assert(std::memcmp(sorted, expected, sizeof(expected)) == 0);
+        ps4::runtime::SyncManager::instance().reset_for_tests();
+    }
+
+    // Meta 121: predicados isnan/isinf respeitam argumentos XMM float/double.
+    {
+        ps4::runtime::MemorySpace math_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ctx.xmm[0].f64[0] = std::numeric_limits<double>::quiet_NaN();
+        ps4::runtime::orbis::scec_isnan(ctx, math_mem);
+        assert(ctx.rax() == 1);
+        ctx.xmm[0].f64[0] = std::numeric_limits<double>::infinity();
+        ps4::runtime::orbis::scec_isinf(ctx, math_mem);
+        assert(ctx.rax() == 1);
+        ctx.xmm[0].f32[0] = std::numeric_limits<float>::quiet_NaN();
+        ps4::runtime::orbis::scec_isnanf(ctx, math_mem);
+        assert(ctx.rax() == 1);
+        ctx.xmm[0].f32[0] = -std::numeric_limits<float>::infinity();
+        ps4::runtime::orbis::scec_isinff(ctx, math_mem);
+        assert(ctx.rax() == 1);
+        ctx.xmm[0].f64[0] = 42.0;
+        ps4::runtime::orbis::scec_isnan(ctx, math_mem);
+        assert(ctx.rax() == 0);
     }
 
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
