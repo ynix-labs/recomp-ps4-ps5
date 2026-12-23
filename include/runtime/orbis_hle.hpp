@@ -41,6 +41,12 @@ void sceSysmoduleLoadModule(CpuContext& ctx, MemorySpace& mem);
 void sceUserServiceInitialize(CpuContext& ctx, MemorySpace& mem);
 void sceUserServiceGetInitialUser(CpuContext& ctx, MemorySpace& mem);
 
+// libSceSaveData
+void sceSaveDataInitialize(CpuContext& ctx, MemorySpace& mem);
+void sceSaveDataMount(CpuContext& ctx, MemorySpace& mem);
+void sceSaveDataUmount(CpuContext& ctx, MemorySpace& mem);
+void sceSaveDataDelete(CpuContext& ctx, MemorySpace& mem);
+
 // libSceNet
 void sceNetInit(CpuContext& ctx, MemorySpace& mem);
 

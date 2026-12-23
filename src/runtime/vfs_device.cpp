@@ -10,13 +10,13 @@ namespace ps4::runtime {
 
 namespace {
 
-std::string strip_app0_prefix(const std::string& virtual_path) {
+std::string strip_prefix_rel(const std::string& virtual_path, const char* prefix_slash, const char* prefix_plain) {
     std::string p = virtual_path;
     std::replace(p.begin(), p.end(), '\\', '/');
-    if (p.rfind("/app0/", 0) == 0) {
-        p = p.substr(6);
-    } else if (p.rfind("app0/", 0) == 0) {
-        p = p.substr(5);
+    if (p.rfind(prefix_slash, 0) == 0) {
+        p = p.substr(std::char_traits<char>::length(prefix_slash));
+    } else if (p.rfind(prefix_plain, 0) == 0) {
+        p = p.substr(std::char_traits<char>::length(prefix_plain));
     }
     while (!p.empty() && p.front() == '/') {
         p.erase(p.begin());
@@ -25,6 +25,14 @@ std::string strip_app0_prefix(const std::string& virtual_path) {
         return "";
     }
     return p;
+}
+
+std::string strip_app0_prefix(const std::string& virtual_path) {
+    return strip_prefix_rel(virtual_path, "/app0/", "app0/");
+}
+
+bool is_savedata_path(const std::string& virtual_path) {
+    return virtual_path.rfind("/savedata0/", 0) == 0 || virtual_path.rfind("savedata0/", 0) == 0;
 }
 
 } // namespace
@@ -45,10 +53,50 @@ void VfsDevice::mount_directory(const std::string& local_dir) {
     dir_mounted_ = fs::exists(local_dir) && fs::is_directory(local_dir);
 }
 
+void VfsDevice::mount_savedata(const std::string& save_dir) {
+    savedata_root_ = save_dir;
+    if (!savedata_root_.empty()) {
+        fs::create_directories(savedata_root_);
+        savedata_mounted_ = fs::exists(savedata_root_) && fs::is_directory(savedata_root_);
+    } else {
+        savedata_mounted_ = false;
+    }
+}
+
+void VfsDevice::umount_savedata() {
+    savedata_mounted_ = false;
+}
+
+void VfsDevice::delete_savedata() {
+    if (!savedata_root_.empty() && fs::exists(savedata_root_)) {
+        fs::remove_all(savedata_root_);
+    }
+    savedata_mounted_ = false;
+}
+
 int32_t VfsDevice::open(const std::string& virtual_path) {
     if (!is_mounted()) return -1;
 
     OpenHandle h;
+    if (savedata_mounted_ && is_savedata_path(virtual_path)) {
+        const std::string rel = strip_prefix_rel(virtual_path, "/savedata0/", "savedata0/");
+        if (rel.empty()) return -1;
+        const fs::path full_path = fs::path(savedata_root_) / rel;
+        if (fs::exists(full_path) && fs::is_regular_file(full_path)) {
+            std::ifstream ifs(full_path, std::ios::binary | std::ios::ate);
+            if (!ifs) return -1;
+            const auto sz = static_cast<size_t>(ifs.tellg());
+            ifs.seekg(0, std::ios::beg);
+            h.decrypted_ram_data.resize(sz);
+            if (sz > 0) {
+                ifs.read(reinterpret_cast<char*>(h.decrypted_ram_data.data()), static_cast<std::streamsize>(sz));
+            }
+            const int32_t fd = next_fd_++;
+            handles_[fd] = std::move(h);
+            return fd;
+        }
+        return -1;
+    }
     if (mounted_) {
         if (const auto* entry = pak_.find_entry(virtual_path)) {
             h.decrypted_ram_data = pak_.read_entry_ram(*entry, key_);
@@ -122,6 +170,16 @@ int32_t VfsDevice::close(int32_t fd) {
 
 bool VfsDevice::stat(const std::string& virtual_path, uint64_t& out_size) const {
     if (!is_mounted()) return false;
+    if (savedata_mounted_ && is_savedata_path(virtual_path)) {
+        const std::string rel = strip_prefix_rel(virtual_path, "/savedata0/", "savedata0/");
+        if (rel.empty()) return false;
+        const fs::path full_path = fs::path(savedata_root_) / rel;
+        if (fs::exists(full_path) && fs::is_regular_file(full_path)) {
+            out_size = static_cast<uint64_t>(fs::file_size(full_path));
+            return true;
+        }
+        return false;
+    }
     if (mounted_) {
         if (const auto* entry = pak_.find_entry(virtual_path)) {
             out_size = entry->uncompressed_size;
@@ -151,7 +209,9 @@ void VfsDevice::reset_for_tests() {
     handles_.clear();
     mounted_ = false;
     dir_mounted_ = false;
+    savedata_mounted_ = false;
     local_root_.clear();
+    savedata_root_.clear();
     key_.fill(0);
     next_fd_ = 100;
 }

@@ -505,6 +505,67 @@ int main() {
         mgr.reset_for_tests();
     }
 
-    std::cout << "All Meta 04..32 Runtime tests passed!\n";
+    // Meta 37: Sistema de SaveData Orbis OS (libSceSaveData + /savedata0)
+    {
+        namespace fs = std::filesystem;
+        const fs::path save_dir = fs::temp_directory_path() / "ps4recomp_meta37_savedata";
+        fs::remove_all(save_dir);
+
+        auto& vfs = ps4::runtime::VfsDevice::instance();
+        vfs.reset_for_tests();
+        vfs.mount_savedata(save_dir.string());
+        {
+            std::ofstream ofs(save_dir / "slot0.sav", std::ios::binary);
+            ofs << "SAVE_OK_123";
+        }
+
+        ps4::runtime::MemorySpace save_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+
+        ps4::runtime::orbis::sceSaveDataInitialize(ctx, save_mem);
+        assert(ctx.rax() == 0);
+
+        ctx.rdi() = 0x00401000;
+        ctx.rsi() = 0x00402000; // mountResult
+        ps4::runtime::orbis::sceSaveDataMount(ctx, save_mem);
+        assert(ctx.rax() == 0);
+        assert(vfs.savedata_mounted());
+
+        char mount_pt[16]{};
+        save_mem.read_bytes(0x00402000, mount_pt, sizeof(mount_pt));
+        assert(std::strcmp(mount_pt, "/savedata0") == 0);
+
+        // Abre e lê /savedata0/slot0.sav via sceKernelOpen/Read/Close
+        save_mem.write_bytes(0x00401200, "/savedata0/slot0.sav", 21);
+        ctx.rdi() = 0x00401200;
+        ps4::runtime::orbis::sceKernelOpen(ctx, save_mem);
+        const int32_t sfd = static_cast<int32_t>(ctx.rax());
+        assert(sfd >= 100);
+
+        ctx.rdi() = static_cast<uint64_t>(sfd);
+        ctx.rsi() = 0x00403000;
+        ctx.rdx() = 11;
+        ps4::runtime::orbis::sceKernelRead(ctx, save_mem);
+        assert(ctx.rax() == 11);
+        char sbuf[12]{};
+        save_mem.read_bytes(0x00403000, sbuf, 11);
+        assert(std::strcmp(sbuf, "SAVE_OK_123") == 0);
+
+        ctx.rdi() = static_cast<uint64_t>(sfd);
+        ps4::runtime::orbis::sceKernelClose(ctx, save_mem);
+        assert(ctx.rax() == 0);
+
+        ps4::runtime::orbis::sceSaveDataUmount(ctx, save_mem);
+        assert(ctx.rax() == 0);
+        assert(!vfs.savedata_mounted());
+
+        ps4::runtime::orbis::sceSaveDataDelete(ctx, save_mem);
+        assert(ctx.rax() == 0);
+        assert(!fs::exists(save_dir));
+
+        vfs.reset_for_tests();
+    }
+
+    std::cout << "All Meta 04..37 Runtime tests passed!\n";
     return 0;
 }

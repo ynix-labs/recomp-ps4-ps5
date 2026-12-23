@@ -14,6 +14,7 @@ O módulo `runtime` (`ps4::runtime`) fornece o ambiente de execução nativo par
   * `libkernel`: `sceKernelUsleep`, `sceKernelGetProcessTime`, `sceKernelClockGettime`, `sceKernelGettimeofday`, `sceKernelOpen`, `sceKernelRead`, `sceKernelWrite`, `sceKernelLseek`, `sceKernelClose`, `sceKernelStat`, `sceKernelFstat`, `sceKernelAllocateDirectMemory`, `sceKernelMapDirectMemory`, `scePthreadMutex*`, `sceKernel*Sema`, `orbis_syscall` (despacho `sys_read`, `sys_write`, `sys_open`, `sys_close`, `sys_stat`, `sys_fstat`, `sys_clock_gettime`, `sys_lseek`)
   * `libSceSysmodule`: `sceSysmoduleLoadModule`
   * `libSceUserService`: `sceUserServiceInitialize`, `sceUserServiceGetInitialUser`
+  * `libSceSaveData`: `sceSaveDataInitialize`, `sceSaveDataMount`, `sceSaveDataUmount`, `sceSaveDataDelete` (ponto de montagem `/savedata0`)
   * `libSceNet`: `sceNetInit`
   * `libSceVideoOut`: `sceVideoOutOpen`
   * `libScePad`: `scePadInit`

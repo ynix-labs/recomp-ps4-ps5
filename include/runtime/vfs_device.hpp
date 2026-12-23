@@ -19,7 +19,14 @@ public:
     /// Monta um diretório local sem criptografia para testes rápidos (/app0).
     void mount_directory(const std::string& local_dir);
 
-    bool is_mounted() const { return mounted_ || dir_mounted_; }
+    /// Monta o diretório persistente de SaveData (/savedata0).
+    void mount_savedata(const std::string& save_dir);
+    void umount_savedata();
+    void delete_savedata();
+    bool savedata_mounted() const { return savedata_mounted_; }
+    const std::string& savedata_root() const { return savedata_root_; }
+
+    bool is_mounted() const { return mounted_ || dir_mounted_ || savedata_mounted_; }
 
     int32_t open(const std::string& virtual_path);
     int64_t read(int32_t fd, std::vector<uint8_t>& out_buf, size_t max_bytes);
@@ -40,7 +47,9 @@ private:
 
     bool mounted_ = false;
     bool dir_mounted_ = false;
+    bool savedata_mounted_ = false;
     std::string local_root_;
+    std::string savedata_root_;
     vfs::PakArchive pak_;
     vfs::Key256 key_{};
     int32_t next_fd_ = 100;

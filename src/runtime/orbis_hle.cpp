@@ -224,6 +224,38 @@ void sceKernelDlsym(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void sceSaveDataInitialize(CpuContext& ctx, MemorySpace& /*mem*/) {
+    if (VfsDevice::instance().savedata_root().empty()) {
+        VfsDevice::instance().mount_savedata("savedata0");
+    }
+    ctx.rax() = 0;
+}
+
+void sceSaveDataMount(CpuContext& ctx, MemorySpace& mem) {
+    // System V AMD64 ABI: rdi=mountParam, rsi=mountResult (char mountPoint[16] @ +0)
+    const std::string root = VfsDevice::instance().savedata_root().empty()
+        ? "savedata0"
+        : VfsDevice::instance().savedata_root();
+    VfsDevice::instance().mount_savedata(root);
+    const uint64_t mount_res_ptr = ctx.rsi();
+    if (mount_res_ptr != 0) {
+        std::array<char, 16> mp{};
+        std::memcpy(mp.data(), "/savedata0", 11);
+        mem.write_bytes(mount_res_ptr, mp.data(), mp.size());
+    }
+    ctx.rax() = 0;
+}
+
+void sceSaveDataUmount(CpuContext& ctx, MemorySpace& /*mem*/) {
+    VfsDevice::instance().umount_savedata();
+    ctx.rax() = 0;
+}
+
+void sceSaveDataDelete(CpuContext& ctx, MemorySpace& /*mem*/) {
+    VfsDevice::instance().delete_savedata();
+    ctx.rax() = 0;
+}
+
 void sceKernelAllocateDirectMemory(CpuContext& ctx, MemorySpace& mem) {
     // System V AMD64 ABI: rdi=searchStart, rsi=searchEnd, rdx=len, rcx=alignment, r8=memoryType, r9=physAddrOut
     const uint64_t len = ctx.rdx();

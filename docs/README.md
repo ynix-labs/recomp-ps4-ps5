@@ -54,6 +54,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 35** — [Info](../metas/35_META_INFO.md) | [Status](../metas/35_META_STATUS.md) *(Instruções Condicionais `cmovcc` e `setcc` x86-64 no Lifter)*
   * **Meta 36** — [Info](../metas/36_META_INFO.md) | [Status](../metas/36_META_STATUS.md) *(Endereçamento SIB `[base + index*scale + disp]` no Lifter)*
   * **Meta 37** — [Info](../metas/37_META_INFO.md) | [Status](../metas/37_META_STATUS.md) *(Sistema de SaveData Orbis OS `libSceSaveData`)*
+  * **Meta 38** — [Info](../metas/38_META_INFO.md) | [Status](../metas/38_META_STATUS.md) *(Operações Unárias e Extensão de Sinal `neg`/`not`/`inc`/`dec`/`cdq`/`cqo`)*
 
 ---
 Voltar ao [README principal](../README.md).

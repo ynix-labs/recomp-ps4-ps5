@@ -40,6 +40,12 @@ NidResolver::NidResolver() {
     register_fn("j3Y3-nK42rM", "libSceUserService", "sceUserServiceInitialize", "ps4::runtime::orbis::sceUserServiceInitialize");
     register_fn("fXj9x8V5s9M", "libSceUserService", "sceUserServiceGetInitialUser", "ps4::runtime::orbis::sceUserServiceGetInitialUser");
 
+    // libSceSaveData
+    register_fn("32H+E4mF7L0", "libSceSaveData", "sceSaveDataInitialize", "ps4::runtime::orbis::sceSaveDataInitialize");
+    register_fn("0z45+7rK9N2", "libSceSaveData", "sceSaveDataMount",      "ps4::runtime::orbis::sceSaveDataMount");
+    register_fn("B87+Z1pM3Q4", "libSceSaveData", "sceSaveDataUmount",     "ps4::runtime::orbis::sceSaveDataUmount");
+    register_fn("C98+A2qN4R5", "libSceSaveData", "sceSaveDataDelete",     "ps4::runtime::orbis::sceSaveDataDelete");
+
     // libSceNet
     register_fn("N-4d75890w8", "libSceNet", "sceNetInit", "ps4::runtime::orbis::sceNetInit");
 
