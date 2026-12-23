@@ -1,4 +1,5 @@
 #include "runtime/cpu_context.hpp"
+#include <string>
 
 namespace ps4::runtime {
 
@@ -7,11 +8,11 @@ MemorySpace::MemorySpace(size_t size_bytes, uint64_t base_vaddr)
 
 size_t MemorySpace::translate(uint64_t vaddr, size_t len) const {
     if (vaddr < base_vaddr_) {
-        throw std::out_of_range("Virtual address below mapped memory base");
+        throw std::out_of_range("Virtual address below mapped memory base: " + std::to_string(vaddr));
     }
     const uint64_t offset = vaddr - base_vaddr_;
-    if (offset + len > mem_.size()) {
-        throw std::out_of_range("Virtual address exceeds mapped memory size");
+    if (offset > mem_.size() || len > mem_.size() - static_cast<size_t>(offset)) {
+        throw std::out_of_range("Virtual address exceeds mapped memory size: " + std::to_string(vaddr));
     }
     return static_cast<size_t>(offset);
 }

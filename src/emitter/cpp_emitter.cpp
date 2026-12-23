@@ -1657,7 +1657,17 @@ void CppEmitter::emit_project(
         cpp << emit_function_cpp(fn, call_targets) << "\n";
     }
 
-    const std::string entry_fn = functions.empty() ? "" : functions.front().name;
+    std::string entry_fn;
+    for (const auto& fn : functions) {
+        if (fn.start_addr == bin.entry_point) { entry_fn = fn.name; break; }
+    }
+    uint64_t image_end = 0x400000;
+    for (const auto& seg : bin.segments) {
+        if (seg.memsz > UINT64_MAX - seg.vaddr) throw std::runtime_error("Guest segment address overflow");
+        image_end = std::max(image_end, seg.vaddr + seg.memsz);
+    }
+    constexpr uint64_t runtime_reserve = 16 * 1024 * 1024;
+    if (image_end > UINT64_MAX - runtime_reserve) throw std::runtime_error("Guest image size overflow");
     cpp << "static void load_segments(ps4::runtime::MemorySpace& mem) {\n";
     for (size_t s = 0; s < bin.segments.size(); ++s) {
         const auto& seg = bin.segments[s];
@@ -1705,10 +1715,10 @@ void CppEmitter::emit_project(
     cpp << "        ps4::runtime::VfsDevice::instance().mount_pak(\"data.pak\", key);\n";
     cpp << "    }\n";
     cpp << "    ps4::runtime::CpuContext ctx{};\n";
-    cpp << "    ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);\n";
+    cpp << "    ps4::runtime::MemorySpace mem(" << (image_end + runtime_reserve) << "ULL, 0);\n";
     cpp << "    load_segments(mem);\n";
     cpp << "    apply_relocations(mem);\n";
-    cpp << "    ctx.rsp() = 0x00400000 + 15 * 1024 * 1024;\n";
+    cpp << "    ctx.rsp() = " << (image_end + runtime_reserve - 4096) << "ULL;\n";
     if (!entry_fn.empty()) {
         cpp << "    " << entry_fn << "(ctx, mem);\n";
     }

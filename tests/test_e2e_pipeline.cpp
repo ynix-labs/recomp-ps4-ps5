@@ -42,7 +42,7 @@ std::vector<uint8_t> build_e2e_ps4_elf() {
     code.insert(code.end(), helper.begin(), helper.end());
 
     const uint64_t code_offset = sizeof(ps4::loader::Elf64_Ehdr) + sizeof(ps4::loader::Elf64_Phdr);
-    const uint64_t entry_vaddr = 0x00400000;
+    const uint64_t entry_vaddr = 0x1000;
 
     ps4::loader::Elf64_Ehdr ehdr{};
     ehdr.e_ident[0] = 0x7F; ehdr.e_ident[1] = 'E'; ehdr.e_ident[2] = 'L'; ehdr.e_ident[3] = 'F';
@@ -60,16 +60,16 @@ std::vector<uint8_t> build_e2e_ps4_elf() {
     phdr.p_type = ps4::loader::PT_LOAD;
     phdr.p_flags = ps4::loader::PF_R | ps4::loader::PF_X;
     phdr.p_offset = code_offset;
-    phdr.p_vaddr = entry_vaddr;
-    phdr.p_paddr = entry_vaddr;
-    phdr.p_filesz = code.size();
-    phdr.p_memsz = code.size();
+    phdr.p_vaddr = 0;
+    phdr.p_paddr = 0;
+    phdr.p_filesz = entry_vaddr + code.size();
+    phdr.p_memsz = phdr.p_filesz + 0x1000;
     phdr.p_align = 0x1000;
 
-    std::vector<uint8_t> image(code_offset + code.size(), 0);
+    std::vector<uint8_t> image(code_offset + phdr.p_filesz, 0);
     std::memcpy(image.data(), &ehdr, sizeof(ehdr));
     std::memcpy(image.data() + sizeof(ehdr), &phdr, sizeof(phdr));
-    std::memcpy(image.data() + code_offset, code.data(), code.size());
+    std::memcpy(image.data() + code_offset + entry_vaddr, code.data(), code.size());
     return image;
 }
 
