@@ -935,6 +935,14 @@ int main() {
         assert(ctx.rax() == 0 && value == 9);
     }
 
+    // Meta 136: fora de stack unwinding C++ não há exceção não capturada.
+    {
+        ps4::runtime::MemorySpace exception_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::orbis::scec_uncaught_exception(ctx, exception_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

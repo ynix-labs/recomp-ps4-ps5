@@ -17,6 +17,7 @@
 #include <condition_variable>
 #include <cstdio>
 #include <cstring>
+#include <exception>
 #include <iostream>
 #include <initializer_list>
 #include <limits>
@@ -830,6 +831,10 @@ void scec_time(CpuContext& ctx, MemorySpace& mem) {
     const int64_t seconds = static_cast<int64_t>(now);
     if (ctx.rdi() != 0) mem.write_bytes(ctx.rdi(), &seconds, sizeof(seconds));
     ctx.rax() = static_cast<uint64_t>(seconds);
+}
+
+void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }
 
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {

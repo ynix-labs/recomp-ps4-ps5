@@ -92,6 +92,7 @@ void scec_cbrtf(CpuContext& ctx, MemorySpace& mem);
 void scec_modf(CpuContext& ctx, MemorySpace& mem);
 void scec_sprintf_s(CpuContext& ctx, MemorySpace& mem);
 void scec_time(CpuContext& ctx, MemorySpace& mem);
+void scec_uncaught_exception(CpuContext& ctx, MemorySpace& mem);
 void scec_vsnprintf(CpuContext& ctx, MemorySpace& mem);
 void scec_memset(CpuContext& ctx, MemorySpace& mem);
 void scec_memcmp(CpuContext& ctx, MemorySpace& mem);
