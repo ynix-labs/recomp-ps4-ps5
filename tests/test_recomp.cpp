@@ -766,6 +766,10 @@ int main() {
         rel.type = ps4::loader::R_X86_64_JUMP_SLOT;
         rel.symbol_name = "hv1luiJ5668#libScePad#libScePad"; // scePadInit
         gbin.relocations.push_back(rel);
+        auto missing = rel;
+        missing.offset = 0x00401008;
+        missing.symbol_name = "unknownNID#lib#mod";
+        gbin.relocations.push_back(missing);
 
         const auto gfuncs = ps4::lifter::X86Lifter::lift_program(gbin);
         assert(gfuncs.size() == 1);
@@ -780,6 +784,7 @@ int main() {
         g_ifs.close();
         std::filesystem::remove_all(got_out);
         assert(g_ss.str().find("ps4::runtime::orbis::scePadInit(ctx, mem);") != std::string::npos);
+        assert(g_ss.str().find("Unresolved import unknownNID#lib#mod at 0x401008") != std::string::npos);
     }
 
     // 10. Teste da Meta 20: relatório de cobertura de instruções e NIDs
@@ -901,6 +906,20 @@ int main() {
         const auto three_byte_rep = ps4::lifter::X86Lifter::analyze_coverage(three_byte_bin, resolver);
         assert(!three_byte_rep.unknown_0f38_next_bytes.empty());
         assert((three_byte_rep.unknown_0f38_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x04, 1)));
+    }
+
+    // Meta 229: ciclo de vida FIOS e resolução do NID de inicialização.
+    {
+        assert(resolver.resolve_symbol("wAKZ-det+yo#O#P")->hle_stub_name == "ps4::runtime::orbis::sceFiosInitialize");
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::MemorySpace mem(0x10000);
+        ps4::runtime::orbis::sceFiosTerminate(ctx, mem);
+        ps4::runtime::orbis::sceFiosIsInitialized(ctx, mem);
+        assert(ctx.rax() == 0);
+        ps4::runtime::orbis::sceFiosInitialize(ctx, mem);
+        ps4::runtime::orbis::sceFiosIsInitialized(ctx, mem);
+        assert(ctx.rax() == 1);
+        ps4::runtime::orbis::sceFiosTerminate(ctx, mem);
     }
 
     // Meta 228: VUNPCKLPS preserva fontes sobrepostas.

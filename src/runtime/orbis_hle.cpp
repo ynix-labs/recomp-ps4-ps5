@@ -9,6 +9,7 @@
 #include "runtime/vfs_device.hpp"
 
 #include <array>
+#include <atomic>
 #include <algorithm>
 #include <charconv>
 #include <chrono>
@@ -41,6 +42,7 @@ struct GuestExitHandler {
     uint64_t argument;
     uint64_t dso;
 };
+std::atomic<bool> g_fios_initialized{false};
 std::mutex g_exit_mutex;
 std::unordered_map<MemorySpace*, std::vector<GuestExitHandler>> g_exit_handlers;
 
@@ -582,6 +584,23 @@ void scePthreadJoin(CpuContext& ctx, MemorySpace& mem) {
 
 void scePthreadSelf(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = SyncManager::instance().current_thread_id();
+}
+
+// FIOS lifecycle only. File operations currently use the runtime VFS.
+void sceFiosInitialize(CpuContext& ctx, MemorySpace& /*mem*/) {
+    if (!g_fios_initialized.exchange(true)) {
+        RuntimeLogger::instance().log(LogLevel::Warn, "FIOS", "Inicialização parcial; operações assíncronas indisponíveis");
+    }
+    ctx.rax() = 0;
+}
+
+void sceFiosIsInitialized(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = g_fios_initialized.load() ? 1 : 0;
+}
+
+void sceFiosTerminate(CpuContext& ctx, MemorySpace& /*mem*/) {
+    g_fios_initialized.store(false);
+    ctx.rax() = 0;
 }
 
 void sceSysmoduleLoadModule(CpuContext& ctx, MemorySpace& /*mem*/) {

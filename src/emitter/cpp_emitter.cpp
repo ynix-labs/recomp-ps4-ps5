@@ -1892,11 +1892,22 @@ void CppEmitter::emit_project(
             }
         }
     }
+    std::vector<std::pair<std::string, std::string>> unresolved_imports;
     for (const auto& rel : bin.relocations) {
         if ((rel.type == loader::R_X86_64_JUMP_SLOT || rel.type == loader::R_X86_64_GLOB_DAT) &&
             !rel.symbol_name.empty()) {
             if (auto hle = resolver.resolve_symbol(rel.symbol_name)) {
                 call_targets[rel.offset] = hle->hle_stub_name;
+            } else {
+                const std::string name = "unresolved_import_" + std::to_string(rel.offset);
+                std::string symbol;
+                for (const char c : rel.symbol_name) {
+                    const bool safe = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') ||
+                                      (c >= '0' && c <= '9') || c == '#' || c == '+' || c == '-' || c == '_';
+                    symbol += safe ? c : '?';
+                }
+                call_targets[rel.offset] = name;
+                unresolved_imports.emplace_back(name, symbol + " at " + hex64(rel.offset));
             }
         }
     }
@@ -1939,15 +1950,23 @@ void CppEmitter::emit_project(
     cpp << "#include <cmath>\n";
     cpp << "#include <cstring>\n";
     cpp << "#include <filesystem>\n";
-    cpp << "#include <iostream>\n\n";
+    cpp << "#include <iostream>\n#include <stdexcept>\n\n";
 
+    auto emit_unresolved_imports = [&](std::ostream& stream) {
+        for (const auto& [name, symbol] : unresolved_imports) {
+            stream << "inline void " << name
+                   << "(ps4::runtime::CpuContext&, ps4::runtime::MemorySpace&) { throw std::runtime_error(\"Unresolved import "
+                   << symbol << "\"); }\n";
+        }
+    };
     constexpr size_t functions_per_file = 256;
     const bool split_functions = functions.size() > functions_per_file;
     size_t part_count = 0;
     if (split_functions) {
         std::ofstream declarations(fs::path(output_dir) / "recompiled_functions.hpp");
         if (!declarations) throw std::runtime_error("Failed to create function declarations");
-        declarations << "#pragma once\n#include \"runtime/cpu_context.hpp\"\n";
+        declarations << "#pragma once\n#include \"runtime/cpu_context.hpp\"\n#include <stdexcept>\n";
+        emit_unresolved_imports(declarations);
         for (const auto& fn : functions) {
             declarations << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem);\n";
         }
@@ -1970,6 +1989,7 @@ void CppEmitter::emit_project(
             write_generated_unit(unit_path, unit.str());
         }
     } else {
+        emit_unresolved_imports(cpp);
         for (const auto& fn : functions) {
             cpp << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem);\n";
         }

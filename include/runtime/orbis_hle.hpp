@@ -4,6 +4,11 @@
 
 namespace ps4::runtime::orbis {
 
+// libSceFios2
+void sceFiosInitialize(CpuContext& ctx, MemorySpace& mem);
+void sceFiosIsInitialized(CpuContext& ctx, MemorySpace& mem);
+void sceFiosTerminate(CpuContext& ctx, MemorySpace& mem);
+
 // libkernel
 void sceKernelUsleep(CpuContext& ctx, MemorySpace& mem);
 void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& mem);
