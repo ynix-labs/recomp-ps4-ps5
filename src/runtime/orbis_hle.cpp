@@ -18,6 +18,7 @@
 #include <cstring>
 #include <iostream>
 #include <initializer_list>
+#include <limits>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -952,6 +953,49 @@ void scec_bcmp(CpuContext& ctx, MemorySpace& mem) {
         if (a != b) { result = 1; break; }
     }
     ctx.rax() = result;
+}
+
+void scec_strtol(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t input = ctx.rdi();
+    const uint64_t endptr = ctx.rsi();
+    int base = static_cast<int>(ctx.rdx());
+    size_t pos = 0;
+    auto at = [&mem, input](size_t offset) {
+        uint8_t ch = 0;
+        mem.read_bytes(input + offset, &ch, 1);
+        return ch;
+    };
+    while (pos < (1u << 20) && std::isspace(at(pos))) ++pos;
+    bool negative = false;
+    if (at(pos) == '+' || at(pos) == '-') { negative = at(pos) == '-'; ++pos; }
+    if ((base == 0 || base == 16) && at(pos) == '0' && (at(pos + 1) == 'x' || at(pos + 1) == 'X')) {
+        pos += 2;
+        if (base == 0) base = 16;
+    } else if (base == 0) {
+        base = at(pos) == '0' ? 8 : 10;
+    }
+    const size_t digits_start = pos;
+    uint64_t value = 0;
+    const uint64_t limit = negative
+        ? static_cast<uint64_t>(std::numeric_limits<int64_t>::max()) + 1ull
+        : static_cast<uint64_t>(std::numeric_limits<int64_t>::max());
+    while (pos < (1u << 20)) {
+        const uint8_t ch = at(pos);
+        int digit = ch >= '0' && ch <= '9' ? ch - '0'
+                  : ch >= 'a' && ch <= 'z' ? ch - 'a' + 10
+                  : ch >= 'A' && ch <= 'Z' ? ch - 'A' + 10 : -1;
+        if (digit < 0 || digit >= base || base < 2 || base > 36) break;
+        if (value > (limit - static_cast<uint64_t>(digit)) / static_cast<uint64_t>(base)) value = limit;
+        else value = value * static_cast<uint64_t>(base) + static_cast<uint64_t>(digit);
+        ++pos;
+    }
+    if (pos == digits_start) pos = 0;
+    else if (negative) value = uint64_t{0} - value;
+    if (endptr != 0) {
+        const uint64_t final_address = input + pos;
+        mem.write_bytes(endptr, &final_address, sizeof(final_address));
+    }
+    ctx.rax() = value;
 }
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {

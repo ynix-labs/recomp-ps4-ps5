@@ -1,9 +1,10 @@
 # Status — Meta 119
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar HLE `strtol` com bases e ponteiro final.
-- [ ] Mapear o NID no resolver.
-- [ ] Testar valores, base e ponteiro final.
-- [ ] Fazer build completo, rodar `ctest` e medir NIDs PS5.
+- [x] Implementar HLE `strtol` com bases, sinal, autodetecção e ponteiro final.
+- [x] Mapear o NID no resolver.
+- [x] Testar conversões e endereço final.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: 76/664 NIDs resolvidos (sem alteração; este NID não está importado pelo ELF medido).

@@ -122,7 +122,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **116** | HLE de busca em memória/string (`strchr`, `strrchr`, `memchr`) | [116_META_INFO](116_META_INFO.md) | [116_META_STATUS](116_META_STATUS.md) | Concluída (100%) |
 | **117** | HLE `strstr` para busca de substring | [117_META_INFO](117_META_INFO.md) | [117_META_STATUS](117_META_STATUS.md) | Concluída (100%) |
 | **118** | HLE `bcmp` para comparação de memória | [118_META_INFO](118_META_INFO.md) | [118_META_STATUS](118_META_STATUS.md) | Concluída (100%) |
-| **119** | HLE `strtol` com base e ponteiro final | [119_META_INFO](119_META_INFO.md) | [119_META_STATUS](119_META_STATUS.md) | Em Andamento |
+| **119** | HLE `strtol` com base e ponteiro final | [119_META_INFO](119_META_INFO.md) | [119_META_STATUS](119_META_STATUS.md) | Concluída (100%) |
+| **120** | HLE `qsort` com comparador guest | [120_META_INFO](120_META_INFO.md) | [120_META_STATUS](120_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

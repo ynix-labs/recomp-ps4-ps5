@@ -592,6 +592,22 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
+    // Meta 119: strtol reconhece sinal/base e grava endptr guest.
+    {
+        ps4::runtime::MemorySpace number_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        number_mem.write_bytes(0x00401000, " -0x2a!", 8);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00402000; ctx.rdx() = 0;
+        ps4::runtime::orbis::scec_strtol(ctx, number_mem);
+        assert(static_cast<int64_t>(ctx.rax()) == -42);
+        assert(number_mem.read64(0x00402000) == 0x00401006);
+        number_mem.write_bytes(0x00401000, "101tail", 8);
+        ctx.rdx() = 2;
+        ps4::runtime::orbis::scec_strtol(ctx, number_mem);
+        assert(ctx.rax() == 5);
+        assert(number_mem.read64(0x00402000) == 0x00401003);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;
