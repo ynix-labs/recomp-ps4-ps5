@@ -15,6 +15,7 @@ struct Ps4Binary {
     bool is_self = false;
     uint16_t elf_type = 0;
     uint64_t entry_point = 0;
+    uint64_t init_function = 0;
     std::vector<LoadedSegment> segments;
     std::vector<LoadedSymbol> symbols;
     std::vector<RelocationEntry> relocations;

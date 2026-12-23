@@ -2877,7 +2877,7 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
 
     const std::unordered_set<uint64_t> startups(bin.startup_functions.begin(), bin.startup_functions.end());
     std::unordered_map<uint64_t, uint64_t> startup_pointers;
-    if (!startups.empty()) {
+    {
         for (const auto& rel : bin.relocations) {
             if (rel.type != loader::R_X86_64_RELATIVE || rel.addend <= 0) continue;
             const auto* target = bin.find_segment_for_vaddr(static_cast<uint64_t>(rel.addend));
@@ -2956,6 +2956,31 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
 
         const size_t function_limit = branch_seeds.count(addr) ? 32 : 4096;
         LiftedFunction fn = lift_function(name, seg->data.data() + off, seg->data.size() - off, addr, function_limit);
+        // Seed constructor tables referenced by code that calls through a register.
+        // Both the start and one-past-the-end addresses occur in startup loops.
+        const bool calls_indirectly = std::any_of(fn.insns.begin(), fn.insns.end(),
+            [](const auto& insn) { return insn.kind == OpKind::CallReg; });
+        if (calls_indirectly && (addr == bin.init_function || startups.count(addr))) {
+            for (const auto& insn : fn.insns) {
+                if (insn.kind != OpKind::LeaRegRipRel) continue;
+                const uint64_t base = insn.target_addr;
+                std::vector<uint64_t> targets;
+                for (uint64_t slot = base; targets.size() < 4096; slot += 8) {
+                    const auto it = startup_pointers.find(slot);
+                    if (it == startup_pointers.end()) break;
+                    targets.push_back(it->second);
+                }
+                if (base >= 8) {
+                    for (uint64_t slot = base - 8; targets.size() < 4096; slot -= 8) {
+                        const auto it = startup_pointers.find(slot);
+                        if (it == startup_pointers.end()) break;
+                        targets.push_back(it->second);
+                        if (slot < 8) break;
+                    }
+                }
+                if (targets.size() >= 2) for (const auto target : targets) push_seed(target);
+            }
+        }
         for (size_t i = 0; i < fn.insns.size(); ++i) {
             const auto& insn = fn.insns[i];
             // Legacy PRX startup walks a contiguous constructor table backwards.

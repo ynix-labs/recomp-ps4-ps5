@@ -402,7 +402,11 @@ int main() {
     assert(ctx.rax() == 0);
     ctx.rdi() = 0x00400500;
     ps4::runtime::orbis::scePthreadMutexTrylock(ctx, mem);
-    assert(static_cast<int64_t>(ctx.rax()) == -1);
+    assert(ctx.rax() == 0 && mem.read64(ctx.rdi()) != 0);
+    ps4::runtime::orbis::scePthreadMutexUnlock(ctx, mem);
+    assert(ctx.rax() == 0);
+    ps4::runtime::orbis::scePthreadMutexDestroy(ctx, mem);
+    assert(ctx.rax() == 0);
     const uint64_t runtime_error_object = 0x00400600;
     mem.write_bytes(runtime_error_object + 0x10, "guest error", 12);
     mem.write64(runtime_error_object + 0x20, 11);
@@ -3406,6 +3410,37 @@ int main() {
         assert(cpp.find("lhs & rhs") != std::string::npos);
         assert(cpp.find("ctx.regs[0] >> 8") != std::string::npos);
         assert(cpp.find("~0xff00ULL") != std::string::npos);
+    }
+    {
+        ps4::loader::Ps4Binary bin;
+        bin.entry_point = 0x1000;
+        bin.init_function = 0x1000;
+        ps4::loader::LoadedSegment code;
+        code.vaddr = 0x1000; code.memsz = 0x100;
+        code.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        code.data.assign(0x100, 0xc3);
+        const uint8_t entry[] = {0x48,0x8d,0x1d,0x79,0,0,0,0xff,0xd0,0xc3};
+        std::memcpy(code.data.data(), entry, sizeof(entry));
+        bin.segments.push_back(std::move(code));
+        ps4::loader::LoadedSegment data;
+        data.vaddr = 0x2000; data.memsz = 0x100;
+        data.flags = ps4::loader::PF_R; data.data.assign(0x100, 0);
+        // Point the LEA at the table using a RIP-relative displacement.
+        bin.segments[0].data[3] = 0xf9;
+        bin.segments[0].data[4] = 0x0f;
+        bin.segments.push_back(std::move(data));
+        for (int i = 0; i < 2; ++i) {
+            ps4::loader::RelocationEntry rel;
+            rel.offset = 0x2000 + i * 8;
+            rel.type = ps4::loader::R_X86_64_RELATIVE;
+            rel.addend = 0x1020 + i * 0x10;
+            rel.sce_dynamic = true;
+            bin.relocations.push_back(rel);
+        }
+        const auto fns = ps4::lifter::X86Lifter::lift_program(bin);
+        for (uint64_t addr : {0x1020ULL, 0x1030ULL}) {
+            assert(std::any_of(fns.begin(), fns.end(), [addr](const auto& fn) { return fn.start_addr == addr; }));
+        }
     }
     return 0;
 }

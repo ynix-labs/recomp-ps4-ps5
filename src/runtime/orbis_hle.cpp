@@ -750,6 +750,25 @@ void pthread_cond_timedwait(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = ctx.rax() == 0 ? 0 : ctx.rax() == 2 ? 110 : 22;
 }
 
+namespace {
+std::mutex guest_mutex_init_guard;
+
+uint64_t guest_mutex_handle(MemorySpace& mem, uint64_t address, bool initialize) {
+    if (!address) return 0;
+    std::lock_guard<std::mutex> lock(guest_mutex_init_guard);
+    uint64_t handle = mem.read64(address);
+    if (!handle && initialize) {
+        handle = SyncManager::instance().create_mutex();
+        mem.write64(address, handle);
+    }
+    return handle;
+}
+}
+
+void scec_stack_chk_fail(CpuContext& /*ctx*/, MemorySpace& /*mem*/) {
+    throw std::runtime_error("Guest stack canary check failed (__stack_chk_fail)");
+}
+
 void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem) {
     // rdi = ScePthreadMutex*
     const uint64_t handle = SyncManager::instance().create_mutex();
@@ -760,23 +779,23 @@ void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem) {
 }
 
 void scePthreadMutexLock(CpuContext& ctx, MemorySpace& mem) {
-    const uint64_t handle = (ctx.rdi() != 0) ? mem.read64(ctx.rdi()) : 0;
+    const uint64_t handle = guest_mutex_handle(mem, ctx.rdi(), true);
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(SyncManager::instance().lock_mutex(handle)));
 }
 
 void scePthreadMutexTrylock(CpuContext& ctx, MemorySpace& mem) {
-    const uint64_t handle = (ctx.rdi() != 0) ? mem.read64(ctx.rdi()) : 0;
+    const uint64_t handle = guest_mutex_handle(mem, ctx.rdi(), true);
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(
         SyncManager::instance().try_lock_mutex(handle)));
 }
 
 void scePthreadMutexUnlock(CpuContext& ctx, MemorySpace& mem) {
-    const uint64_t handle = (ctx.rdi() != 0) ? mem.read64(ctx.rdi()) : 0;
+    const uint64_t handle = guest_mutex_handle(mem, ctx.rdi(), false);
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(SyncManager::instance().unlock_mutex(handle)));
 }
 
 void scePthreadMutexDestroy(CpuContext& ctx, MemorySpace& mem) {
-    const uint64_t handle = (ctx.rdi() != 0) ? mem.read64(ctx.rdi()) : 0;
+    const uint64_t handle = guest_mutex_handle(mem, ctx.rdi(), false);
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(SyncManager::instance().destroy_mutex(handle)));
 }
 

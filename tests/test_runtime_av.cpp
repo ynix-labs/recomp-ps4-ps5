@@ -57,6 +57,23 @@ int main() {
         MemorySpace mem(4096, 0);
         CpuContext ctx{};
         ctx.rdi() = 64;
+        orbis::scePthreadMutexLock(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(64) != 0);
+        orbis::scePthreadMutexUnlock(ctx, mem);
+        assert(ctx.rax() == 0);
+        orbis::scePthreadMutexDestroy(ctx, mem);
+        assert(ctx.rax() == 0);
+        bool failed = false;
+        try { orbis::scec_stack_chk_fail(ctx, mem); }
+        catch (const std::runtime_error&) { failed = true; }
+        assert(failed);
+    }
+
+    {
+        using namespace ps4::runtime;
+        MemorySpace mem(4096, 0);
+        CpuContext ctx{};
+        ctx.rdi() = 64;
         orbis::pthread_key_create(ctx, mem);
         assert(ctx.rax() == 0);
         const uint32_t key = mem.read32(64);

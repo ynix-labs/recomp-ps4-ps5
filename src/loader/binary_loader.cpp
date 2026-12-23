@@ -248,6 +248,7 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
             Elf64_Dyn dyn{};
             std::memcpy(&dyn, dyn_data.data() + off, sizeof(Elf64_Dyn));
             if (dyn.d_tag == DT_NULL) break;
+            if (dyn.d_tag == 12) bin.init_function = dyn.d_val; // DT_INIT
             if (dyn.d_tag == DT_STRTAB || dyn.d_tag == DT_SCE_STRTAB) strtab_vaddr = dyn.d_val;
             if (dyn.d_tag == DT_SYMTAB || dyn.d_tag == DT_SCE_SYMTAB) symtab_vaddr = dyn.d_val;
             if (dyn.d_tag == DT_SCE_SYMTAB_SZ) symtab_sz = dyn.d_val;
