@@ -491,6 +491,19 @@ int main() {
         assert((rep.unknown_ff_extensions[1] == std::make_pair<uint8_t, size_t>(5, 1)));
     }
 
+    // Meta 96: ADD com destino em memória e endereço SIB.
+    {
+        const uint8_t add_mem_reg[] = {0x01, 0x4C, 0x88, 0x08, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("add_mem_reg_sib", add_mem_reg, sizeof(add_mem_reg), 0x400000);
+        assert(fn.insns.size() == 2 && fn.insns[0].kind == ps4::lifter::OpKind::AddMemReg);
+        assert(!fn.insns[0].is_64bit && fn.insns[0].src_reg == 1);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].mem_index == 1);
+        assert(fn.insns[0].mem_scale == 4 && fn.insns[0].mem_disp == 8);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[0] + ctx.regs[1] * 4ULL + static_cast<int64_t>(8LL)") != std::string::npos);
+        assert(emitted.find("ctx.cf = (res < lhs)") != std::string::npos);
+    }
+
     // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)
     // 14b. Meta 92: soma de 8 bits nos dois sentidos, inclusive SIB.
     {

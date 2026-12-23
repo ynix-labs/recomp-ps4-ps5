@@ -37,6 +37,7 @@ enum class OpKind {
     AddRegImm32,
     AddRegReg,
     AddRegMem,
+    AddMemReg,
     AddByteRegReg,
     AddByteRegMem,
     AddByteMemReg,

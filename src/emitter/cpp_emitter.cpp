@@ -246,6 +246,21 @@ std::string CppEmitter::emit_function_cpp(
                 out << "      ctx.zf = (res == 0); ctx.sf = (static_cast<int8_t>(res) < 0); ctx.cf = (wide > 0xFF); }\n";
                 break;
             }
+            case OpKind::AddMemReg: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t" : "int32_t";
+                out << "    { uint64_t raw = 0;\n"
+                    << "      mem.read_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
+                    << ", &raw, " << bytes << ");\n"
+                    << "      const " << utype << " lhs = static_cast<" << utype << ">(raw);\n"
+                    << "      const " << utype << " rhs = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n"
+                    << "      const " << utype << " res = static_cast<" << utype << ">(lhs + rhs);\n"
+                    << "      mem.write_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
+                    << ", &res, " << bytes << ");\n"
+                    << "      ctx.zf = (res == 0); ctx.sf = (static_cast<" << stype << ">(res) < 0); ctx.cf = (res < lhs); }\n";
+                break;
+            }
             case OpKind::AddRegMem:
             case OpKind::SubRegMem:
             case OpKind::CmpRegMem: {

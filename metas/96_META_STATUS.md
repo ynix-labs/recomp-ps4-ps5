@@ -1,9 +1,10 @@
 # Status — Meta 96
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Decodificar `0x01` com destino em memória, incluindo SIB.
-- [ ] Emitir soma de 32/64 bits e flags.
-- [ ] Adicionar testes unitários.
-- [ ] Rodar `ctest` e medir cobertura PS5 real.
+- [x] Decodificar `0x01` com destino em memória, incluindo SIB.
+- [x] Emitir soma de 32/64 bits e atualizar `ZF`, `SF` e `CF`.
+- [x] Adicionar teste unitário de decodificação e emissão SIB.
+- [x] Rodar `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: cobertura subiu de `90,1842%` para `90,6910%`; as desconhecidas caíram de `37.965` para `35.958`.

@@ -888,9 +888,24 @@ after_lea:
 
     if ((op == 0x01 || op == 0x09 || op == 0x11 || op == 0x19 || op == 0x21 || op == 0x29 || op == 0x31 || op == 0x39 || op == 0x85) && pos < max_len) {
         const uint8_t modrm = code[pos++];
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+        const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if (op == 0x01 && mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
+            const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+            if (!mem.ok) return insn;
+            insn.kind = OpKind::AddMemReg;
+            insn.dst_reg = mem.base;
+            insn.src_reg = reg;
+            insn.mem_index = mem.index;
+            insn.mem_scale = mem.scale;
+            insn.mem_disp = mem.disp;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "add";
+            return insn;
+        }
         if ((modrm & 0xC0) == 0xC0) {
-            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
-            const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
             insn.dst_reg = rm;
             insn.src_reg = reg;
             insn.is_64bit = rex_w;
