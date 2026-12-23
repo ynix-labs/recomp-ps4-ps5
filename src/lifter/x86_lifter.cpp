@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <array>
 #include <cstring>
+#include <map>
 #include <queue>
 #include <sstream>
 #include <unordered_map>
@@ -2118,16 +2119,35 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
                   return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
               });
 
+    std::map<std::pair<uint8_t, uint8_t>, NidContextCoverage> nid_contexts;
     for (const auto& sym : bin.symbols) {
         if (!sym.is_imported || sym.name.empty()) continue;
         rep.imported_symbols++;
         if (sym.has_import_context) rep.imports_with_context++;
-        if (resolver.resolve_symbol(sym.name).has_value()) {
+        const bool resolved = resolver.resolve_symbol(sym.name).has_value();
+        if (sym.has_import_context) {
+            auto& context = nid_contexts[{sym.import_module_index, sym.import_library_index}];
+            context.module_index = sym.import_module_index;
+            context.library_index = sym.import_library_index;
+            ++context.imports;
+            if (resolved) ++context.resolved;
+            else ++context.unresolved;
+        }
+        if (resolved) {
             rep.resolved_nids++;
         } else {
             rep.missing_nids.push_back(sym.name);
         }
     }
+    for (const auto& [key, context] : nid_contexts) {
+        (void)key;
+        rep.nid_contexts.push_back(context);
+    }
+    std::sort(rep.nid_contexts.begin(), rep.nid_contexts.end(), [](const auto& lhs, const auto& rhs) {
+        return lhs.unresolved != rhs.unresolved ? lhs.unresolved > rhs.unresolved
+             : lhs.imports != rhs.imports ? lhs.imports > rhs.imports
+             : lhs.module_index < rhs.module_index;
+    });
 
     return rep;
 }

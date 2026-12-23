@@ -209,6 +209,17 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
                   << "  Unknown Insns : " << cov.unknown_insns << "\n"
                   << "  Imported NIDs : " << cov.resolved_nids << "/" << cov.imported_symbols << " resolved\n";
         std::cout << "  Import Context: " << cov.imports_with_context << "/" << cov.imported_symbols << " IDs parsed\n";
+        if (!cov.nid_contexts.empty()) {
+            std::cout << "  Pending NIDs by context (module/library):\n";
+            const size_t count = std::min<size_t>(8, cov.nid_contexts.size());
+            for (size_t i = 0; i < count; ++i) {
+                const auto& context = cov.nid_contexts[i];
+                if (context.unresolved == 0) continue;
+                std::cout << "    " << static_cast<unsigned>(context.module_index) << "/"
+                          << static_cast<unsigned>(context.library_index) << " : " << context.unresolved
+                          << " pending, " << context.resolved << "/" << context.imports << " resolved\n";
+            }
+        }
         if (!cov.unknown_opcode_counts.empty()) {
             std::cout << "  Unknown opcode bytes (top 16):\n";
             const size_t count = std::min<size_t>(16, cov.unknown_opcode_counts.size());

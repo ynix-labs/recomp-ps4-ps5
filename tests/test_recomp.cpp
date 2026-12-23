@@ -497,6 +497,10 @@ int main() {
         assert(rep.imports_with_context == 1);
         assert(rep.resolved_nids == 1);
         assert(rep.missing_nids.size() == 2 && rep.missing_nids[0] == "unknownNid123");
+        assert(rep.nid_contexts.size() == 1);
+        assert(rep.nid_contexts[0].module_index == s3.import_module_index);
+        assert(rep.nid_contexts[0].library_index == s3.import_library_index);
+        assert(rep.nid_contexts[0].unresolved == 1 && rep.nid_contexts[0].imports == 1);
     }
 
     // Meta 95: distribuição das extensões ModRM das instruções FF desconhecidas.

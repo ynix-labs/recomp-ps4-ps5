@@ -7,6 +7,14 @@
 
 namespace ps4::lifter {
 
+struct NidContextCoverage {
+    uint8_t module_index = 0;
+    uint8_t library_index = 0;
+    size_t imports = 0;
+    size_t resolved = 0;
+    size_t unresolved = 0;
+};
+
 /// Relatório de cobertura de instruções x86-64 e NIDs do Orbis OS.
 struct CoverageReport {
     size_t function_count = 0;
@@ -17,6 +25,7 @@ struct CoverageReport {
     size_t resolved_nids = 0;
     size_t imports_with_context = 0;
     std::vector<std::string> missing_nids;
+    std::vector<NidContextCoverage> nid_contexts;
     std::vector<std::pair<uint8_t, size_t>> unknown_opcode_counts;
     std::vector<std::pair<uint8_t, size_t>> unknown_ff_extensions;
     std::vector<std::pair<uint8_t, size_t>> unknown_66_next_bytes;
