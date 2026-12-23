@@ -193,7 +193,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 173** — [Info](../metas/173_META_INFO.md) | [Status](../metas/173_META_STATUS.md) *(Contexto de NIDs pendentes — Concluída)*
   * **Meta 174** — [Info](../metas/174_META_INFO.md) | [Status](../metas/174_META_STATUS.md) *(`.sce_dynlib_data`: nomes de contextos NID — Concluída)*
   * **Meta 175** — [Info](../metas/175_META_INFO.md) | [Status](../metas/175_META_STATUS.md) *(libc HLE `catchReturnFromMain` — Concluída)*
-  * **Meta 176** — [Info](../metas/176_META_INFO.md) | [Status](../metas/176_META_STATUS.md) *(identificar libc NID `DuW5ZqZv-70`)*
+  * **Meta 176** — [Info](../metas/176_META_INFO.md) | [Status](../metas/176_META_STATUS.md) *(libc HLE diagnóstica `std::exception::_Raise` — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).
+  * **Meta 177** — [Info](../metas/177_META_INFO.md) | [Status](../metas/177_META_STATUS.md) *(diagnosticar libc NID `N2f485TmJms`)*

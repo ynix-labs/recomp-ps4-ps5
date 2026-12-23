@@ -97,6 +97,9 @@ int main() {
     const auto catch_main = resolver.resolve_nid("XKRegsFpEpk");
     assert(catch_main.has_value() && catch_main->symbol_name == "catchReturnFromMain");
     assert(catch_main->hle_stub_name == "ps4::runtime::orbis::scec_catch_return_from_main");
+    const auto exception_raise = resolver.resolve_nid("DuW5ZqZv-70");
+    assert(exception_raise.has_value() && exception_raise->symbol_name == "_ZNKSt9exception6_RaiseEv");
+    assert(exception_raise->hle_stub_name == "ps4::runtime::orbis::scec_exception_raise");
 
     const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
     assert(functions.size() >= 2);
@@ -2173,6 +2176,7 @@ int main() {
         assert(resolver.resolve_nid("0AgCOypbQ90")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("lku-VgKK0RE")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("Q1BL70XVV0o")->hle_stub_name == "ps4::runtime::orbis::scec_uncaught_exception");
+        assert(resolver.resolve_nid("DuW5ZqZv-70")->hle_stub_name == "ps4::runtime::orbis::scec_exception_raise");
         assert(resolver.resolve_nid("388LcMWHRCA")->hle_stub_name == "ps4::runtime::orbis::scec_fabs");
         assert(resolver.resolve_nid("fmT2cjPoWBs")->hle_stub_name == "ps4::runtime::orbis::scec_fabsf");
         assert(resolver.resolve_nid("mpcTgMzhUY8")->hle_stub_name == "ps4::runtime::orbis::scec_floor");

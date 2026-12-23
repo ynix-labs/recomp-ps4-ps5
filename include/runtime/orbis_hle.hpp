@@ -119,6 +119,7 @@ void scec_getpctype(CpuContext& ctx, MemorySpace& mem);
 void scec_getptolower(CpuContext& ctx, MemorySpace& mem);
 void scec_getptoupper(CpuContext& ctx, MemorySpace& mem);
 void scec_catch_return_from_main(CpuContext& ctx, MemorySpace& mem);
+void scec_exception_raise(CpuContext& ctx, MemorySpace& mem);
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& mem);
 void scec_sscanf(CpuContext& ctx, MemorySpace& mem);
 void scec_fabs(CpuContext& ctx, MemorySpace& mem);

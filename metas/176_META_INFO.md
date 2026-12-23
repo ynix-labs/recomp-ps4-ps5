@@ -1,13 +1,14 @@
 # Meta 176 — Identificar libc NID `DuW5ZqZv-70`
 
 ## Objetivo
-Identificar o nome e a assinatura do próximo NID libc pendente `DuW5ZqZv-70` em PPSA21703 e só então adicionar sua resolução HLE compatível.
+Identificar e registrar explicitamente o NID libc `DuW5ZqZv-70` encontrado em PPSA21703, sem simular suporte a exceções guest que o runtime ainda não possui.
 
-## Medição inicial
-- Grupo `libc/libc.prx`: 96 imports pendentes após Meta 175.
-- `DuW5ZqZv-70#j#j` é o primeiro NID pendente desse grupo.
+## Evidência
+- PPSA21703 importa `DuW5ZqZv-70#j#j` pelo grupo libc.
+- O catálogo público `zecoxao/sce_symbols` (`aerolib.csv`) associa o NID ao símbolo C++ mangled `_ZNKSt9exception6_RaiseEv` (`std::exception::_Raise() const`).
+- A rotina solicita propagação/raise de exceção. O runtime atual não implementa propagação de exceções guest; o stub deve emitir diagnóstico explícito.
 
 ## Escopo
-1. Procurar o NID em fontes/catálogos verificáveis e confirmar o nome.
-2. Implementar uma HLE pequena se a semântica e ABI forem confirmáveis; caso contrário, registrar o resultado da pesquisa sem inventar stub.
-3. Testar resolução e build, rodar `ctest` e medir PPSA21703.
+1. Registrar o NID no resolver para remover a ausência de símbolo.
+2. Fazer o stub reportar o comportamento não suportado com erro explícito.
+3. Validar regressão, build, `ctest`, cobertura PPSA21703 e build do C++ gerado.

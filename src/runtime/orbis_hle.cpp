@@ -1847,6 +1847,14 @@ void scec_catch_return_from_main(CpuContext& /*ctx*/, MemorySpace& /*mem*/) {
     // CRT hook used only when the guest main function returns; it has no work in this host runtime.
 }
 
+void scec_exception_raise(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("std::exception::_Raise");
+    RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                  "std::exception::_Raise solicitou propagação de exceção guest, não suportada");
+    ctx.rax() = static_cast<uint64_t>(-1ll);
+}
+
+
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {
