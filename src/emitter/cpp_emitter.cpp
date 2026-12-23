@@ -303,6 +303,43 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.cf = ((ctx.regs[" << static_cast<int>(insn.dst_reg) << "] >> (ctx.regs["
                     << static_cast<int>(insn.src_reg) << "] & " << (insn.is_64bit ? "63ULL" : "31ULL") << ")) & 1ULL) != 0;\n";
                 break;
+            case OpKind::BswapReg: {
+                const int d = static_cast<int>(insn.dst_reg);
+                out << "    {\n";
+                if (insn.is_64bit) {
+                    out << "        const uint64_t v = ctx.regs[" << d << "];\n";
+                    out << "        ctx.regs[" << d << "] = ((v & 0x00000000000000FFULL) << 56) | ((v & 0x000000000000FF00ULL) << 40) |\n"
+                        << "                          ((v & 0x0000000000FF0000ULL) << 24) | ((v & 0x00000000FF000000ULL) << 8) |\n"
+                        << "                          ((v & 0x000000FF00000000ULL) >> 8)  | ((v & 0x0000FF0000000000ULL) >> 24) |\n"
+                        << "                          ((v & 0x00FF000000000000ULL) >> 40) | ((v & 0xFF00000000000000ULL) >> 56);\n";
+                } else {
+                    out << "        const uint32_t v = static_cast<uint32_t>(ctx.regs[" << d << "]);\n";
+                    out << "        ctx.regs[" << d << "] = ((v & 0x000000FFu) << 24) | ((v & 0x0000FF00u) << 8) |\n"
+                        << "                          ((v & 0x00FF0000u) >> 8)  | ((v & 0xFF000000u) >> 24);\n";
+                }
+                out << "    }\n";
+                break;
+            }
+            case OpKind::PopcntRegReg:
+            case OpKind::LzcntRegReg:
+            case OpKind::TzcntRegReg: {
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* fn = (insn.kind == OpKind::PopcntRegReg)
+                    ? "std::popcount"
+                    : ((insn.kind == OpKind::LzcntRegReg) ? "std::countl_zero" : "std::countr_zero");
+                out << "    {\n";
+                out << "        const " << utype << " val = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                out << "        ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint64_t>(" << fn << "(val));\n";
+                if (insn.kind == OpKind::PopcntRegReg) {
+                    out << "        ctx.zf = (val == 0);\n";
+                    out << "        ctx.cf = false;\n";
+                } else {
+                    out << "        ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
+                    out << "        ctx.cf = (val == 0);\n";
+                }
+                out << "    }\n";
+                break;
+            }
             case OpKind::CmpRegImm32:
                 out << "    {\n";
                 out << "        const uint64_t lhs = " << (insn.is_64bit ? "ctx.regs[" : "static_cast<uint32_t>(ctx.regs[")

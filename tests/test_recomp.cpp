@@ -810,6 +810,33 @@ int main() {
         assert(emitted.find("ctx.cf = ((ctx.regs[0] >> (ctx.regs[3] & 63ULL)) & 1ULL) != 0;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..47 PS4 recomp tests passed!\n";
+    // 22. Teste da Meta 48: bswap, popcnt, lzcnt, tzcnt
+    {
+        const uint8_t bcnt_code[] = {
+            0x48, 0x0F, 0xC8,             // bswap rax
+            0x0F, 0xC9,                   // bswap ecx
+            0xF3, 0x48, 0x0F, 0xB8, 0xC3, // popcnt rax, rbx
+            0xF3, 0x0F, 0xBD, 0xCA,       // lzcnt ecx, edx
+            0xF3, 0x48, 0x0F, 0xBC, 0xD6, // tzcnt rdx, rsi
+            0xC3                          // ret
+        };
+        const auto bc_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_bit_count_swap", bcnt_code, sizeof(bcnt_code), 0x00400000);
+        assert(bc_fn.insns.size() == 6);
+        assert(bc_fn.insns[0].kind == ps4::lifter::OpKind::BswapReg && bc_fn.insns[0].is_64bit && bc_fn.insns[0].dst_reg == 0);
+        assert(bc_fn.insns[1].kind == ps4::lifter::OpKind::BswapReg && !bc_fn.insns[1].is_64bit && bc_fn.insns[1].dst_reg == 1);
+        assert(bc_fn.insns[2].kind == ps4::lifter::OpKind::PopcntRegReg && bc_fn.insns[2].is_64bit);
+        assert(bc_fn.insns[3].kind == ps4::lifter::OpKind::LzcntRegReg && !bc_fn.insns[3].is_64bit);
+        assert(bc_fn.insns[4].kind == ps4::lifter::OpKind::TzcntRegReg && bc_fn.insns[4].is_64bit);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(bc_fn, {});
+        assert(emitted.find("0x00000000000000FFULL") != std::string::npos);
+        assert(emitted.find("0x000000FFu") != std::string::npos);
+        assert(emitted.find("std::popcount(val)") != std::string::npos);
+        assert(emitted.find("std::countl_zero(val)") != std::string::npos);
+        assert(emitted.find("std::countr_zero(val)") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..48 PS4 recomp tests passed!\n";
     return 0;
 }

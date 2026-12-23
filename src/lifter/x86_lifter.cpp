@@ -556,8 +556,19 @@ after_lea:
             }
         }
 
-        // Bit scan & bit test: BSF (0x0F 0xBC), BSR (0x0F 0xBD), BT (0x0F 0xA3)
-        if ((op2 == 0xBC || op2 == 0xBD || op2 == 0xA3) && pos < max_len) {
+        // BSWAP r32/r64 (0x0F 0xC8..0xCF)
+        if (op2 >= 0xC8 && op2 <= 0xCF) {
+            const uint8_t reg = static_cast<uint8_t>((op2 - 0xC8) | (rex_b ? 8 : 0));
+            insn.kind = OpKind::BswapReg;
+            insn.dst_reg = reg;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "bswap " + reg_name(reg);
+            return insn;
+        }
+
+        // Bit scan, bit test & bit count: BSF/TZCNT (0xBC), BSR/LZCNT (0xBD), POPCNT (F3 0xB8), BT (0xA3)
+        if ((op2 == 0xBC || op2 == 0xBD || op2 == 0xA3 || (pfx_f3 && op2 == 0xB8)) && pos < max_len) {
             const uint8_t modrm = code[pos++];
             if ((modrm & 0xC0) == 0xC0) {
                 const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
@@ -570,10 +581,13 @@ after_lea:
                     insn.src_reg = reg;
                     insn.raw_mnemonic = "bt";
                 } else {
-                    insn.kind = (op2 == 0xBC) ? OpKind::BsfRegReg : OpKind::BsrRegReg;
                     insn.dst_reg = reg;
                     insn.src_reg = rm;
-                    insn.raw_mnemonic = (op2 == 0xBC) ? "bsf" : "bsr";
+                    if (pfx_f3 && op2 == 0xB8)      { insn.kind = OpKind::PopcntRegReg; insn.raw_mnemonic = "popcnt"; }
+                    else if (pfx_f3 && op2 == 0xBC) { insn.kind = OpKind::TzcntRegReg;  insn.raw_mnemonic = "tzcnt"; }
+                    else if (pfx_f3 && op2 == 0xBD) { insn.kind = OpKind::LzcntRegReg;  insn.raw_mnemonic = "lzcnt"; }
+                    else if (op2 == 0xBC)           { insn.kind = OpKind::BsfRegReg;    insn.raw_mnemonic = "bsf"; }
+                    else                            { insn.kind = OpKind::BsrRegReg;    insn.raw_mnemonic = "bsr"; }
                 }
                 return insn;
             }
