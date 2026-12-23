@@ -1869,6 +1869,26 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 204: instructions used by the PS5 static initializer.
+    {
+        const uint8_t code[] = {
+            0xC5, 0xFB, 0x12, 0x0D, 0x10, 0, 0, 0,
+            0xC5, 0xF9, 0x14, 0x05, 0xE8, 0xFF, 0xFF, 0xFF,
+            0x88, 0x0D, 0x10, 0, 0, 0,
+            0x88, 0x25, 0, 0, 0, 0, 0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_init_ops", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 5);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexMovddupRipRel && fn.insns[0].target_addr == 0x1018);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexUnpcklpdRipRel && fn.insns[1].target_addr == 0xFF8);
+        assert(fn.insns[2].kind == ps4::lifter::OpKind::MovRipMemReg && fn.insns[2].scale == 1);
+        assert(fn.insns[3].src_byte_high && fn.insns[3].dst_reg == 0);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.xmm[1].u64[1] = value") != std::string::npos);
+        assert(emitted.find("ctx.xmm[0].u64[0] = ctx.xmm[0].u64[0]") != std::string::npos);
+        assert(emitted.find("ctx.regs[0] >> 8") != std::string::npos);
+    }
+
     // Meta 202: MOVZX byte/word from RIP-relative memory.
     {
         const uint8_t code[] = {0x0F, 0xB6, 0x05, 0x10, 0, 0, 0, 0x4C, 0x0F, 0xB7, 0x0D, 0xF0, 0xFF, 0xFF, 0xFF, 0xC3};

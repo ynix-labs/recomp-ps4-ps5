@@ -343,7 +343,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             return insn;
         }
         if (vex_mmmmm == 1 && pos < max_len &&
-            (vop == 0x10 || vop == 0x11 || vop == 0x28 || vop == 0x29 ||
+            (vop == 0x10 || vop == 0x11 || vop == 0x12 || vop == 0x14 || vop == 0x28 || vop == 0x29 ||
              vop == 0x2A || vop == 0x2C || vop == 0x2E || vop == 0x2F ||
              vop == 0x51 || vop == 0x54 || vop == 0x56 || vop == 0x57 ||
              vop == 0x58 || vop == 0x59 || vop == 0x5A || vop == 0x5C ||
@@ -352,6 +352,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
             const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            if (mod == 3 && (vop == 0x12 || vop == 0x14)) return insn;
             const bool is_scalar_ss_sd = (vex_pp == 2 || vex_pp == 3);
             const bool is_sd = (vex_pp == 3);
 
@@ -421,6 +422,15 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 const int32_t disp = read_i32(code + pos);
                 pos += 4;
                 const uint64_t taddr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                if ((vop == 0x12 && vex_pp == 3) || (vop == 0x14 && vex_pp == 1)) {
+                    insn.kind = vop == 0x12 ? OpKind::VexMovddupRipRel : OpKind::VexUnpcklpdRipRel;
+                    insn.dst_reg = reg;
+                    insn.index_reg = vex_vvvv;
+                    insn.target_addr = taddr;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = vop == 0x12 ? "vmovddup" : "vunpcklpd";
+                    return insn;
+                }
                 if (vop == 0x11 || vop == 0x29 || vop == 0x7F) {
                     insn.kind = OpKind::VexRipRelStore;
                     insn.src_reg = reg;
@@ -761,13 +771,17 @@ after_lea:
         }
 
         if (mod == 0 || mod == 1 || mod == 2) {
-            if (mod == 0 && (modrm & 7) == 5 && (op == 0x89 || op == 0x8B)) {
+            if (mod == 0 && (modrm & 7) == 5 && (op == 0x88 || op == 0x89 || op == 0x8B)) {
                 if (pos + 4 > max_len) return insn;
                 const int64_t disp = read_i32(code + pos);
                 pos += 4;
                 insn.kind = op == 0x8B ? OpKind::MovRegRipMem : OpKind::MovRipMemReg;
                 insn.dst_reg = reg;
-                insn.scale = rex_w ? 8 : (pfx_66 ? 2 : 4);
+                if (op == 0x88 && !rex_present && reg >= 4 && reg <= 7) {
+                    insn.dst_reg = static_cast<uint8_t>(reg - 4);
+                    insn.src_byte_high = true;
+                }
+                insn.scale = op == 0x88 ? 1 : (rex_w ? 8 : (pfx_66 ? 2 : 4));
                 insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
                 insn.length = static_cast<uint8_t>(pos);
                 insn.raw_mnemonic = "mov";

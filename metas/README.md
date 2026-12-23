@@ -195,6 +195,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **201** | Operações VEX relativas a RIP | [201_META_INFO](201_META_INFO.md) | [201_META_STATUS](201_META_STATUS.md) | Concluída |
 | **202** | MOVZX relativo a RIP | [202_META_INFO](202_META_INFO.md) | [202_META_STATUS](202_META_STATUS.md) | Concluída |
 | **203** | Chamadas diretas a thunks PLT | [203_META_INFO](203_META_INFO.md) | [203_META_STATUS](203_META_STATUS.md) | Concluída |
+| **204** | Decodificação do inicializador | [204_META_INFO](204_META_INFO.md) | [204_META_STATUS](204_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

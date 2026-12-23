@@ -206,7 +206,7 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             case OpKind::MovRipMemReg:
                 out << "    { const uint64_t tmp = ctx.regs[" << static_cast<int>(insn.dst_reg)
-                    << "]; mem.write_bytes(" << hex64(insn.target_addr) << "ULL, &tmp, "
+                    << "]" << (insn.src_byte_high ? " >> 8" : "") << "; mem.write_bytes(" << hex64(insn.target_addr) << "ULL, &tmp, "
                     << static_cast<int>(insn.scale) << "); }\n";
                 break;
             case OpKind::LeaRegRipRel:
@@ -1455,6 +1455,17 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::VexMovddupRipRel:
+                out << "    { uint64_t value = 0; mem.read_bytes(" << hex64(insn.target_addr)
+                    << "ULL, &value, 8); ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "].u64[0] = value; ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] = value; }\n";
+                break;
+            case OpKind::VexUnpcklpdRipRel:
+                out << "    { uint64_t value = 0; mem.read_bytes(" << hex64(insn.target_addr)
+                    << "ULL, &value, 8); ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "].u64[0] = ctx.xmm[" << static_cast<int>(insn.index_reg)
+                    << "].u64[0]; ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] = value; }\n";
+                break;
             case OpKind::VexRipRelStore:
                 out << "    mem.write_bytes(" << hex64(insn.target_addr)
                     << "ULL, &ctx.xmm[" << static_cast<int>(insn.src_reg) << "], "
