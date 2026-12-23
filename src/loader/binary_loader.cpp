@@ -161,6 +161,20 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
     }
 
     // Parse PT_DYNAMIC if present
+    uint64_t sce_dynlibdata_offset = 0;
+    bool has_sce_dynlibdata = false;
+    for (uint16_t i = 0; i < ehdr.e_phnum; ++i) {
+        const size_t ph_off = elf_offset + static_cast<size_t>(ehdr.e_phoff) + i * sizeof(Elf64_Phdr);
+        if (ph_off + sizeof(Elf64_Phdr) > bytes.size()) break;
+        Elf64_Phdr phdr{};
+        std::memcpy(&phdr, bytes.data() + ph_off, sizeof(Elf64_Phdr));
+        if (phdr.p_type == PT_SCE_DYNLIBDATA) {
+            sce_dynlibdata_offset = phdr.p_offset;
+            has_sce_dynlibdata = true;
+            break;
+        }
+    }
+
     for (uint16_t i = 0; i < ehdr.e_phnum; ++i) {
         const size_t ph_off = elf_offset + static_cast<size_t>(ehdr.e_phoff) + i * sizeof(Elf64_Phdr);
         if (ph_off + sizeof(Elf64_Phdr) > bytes.size()) break;
@@ -203,6 +217,14 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         }
 
         auto read_dyn_bytes = [&](uint64_t vaddr, void* dst, size_t sz) -> bool {
+            if (has_sce_dynlibdata) {
+                const uint64_t file_off = static_cast<uint64_t>(elf_offset) + sce_dynlibdata_offset + vaddr;
+                if (file_off <= bytes.size() && sz <= bytes.size() - static_cast<size_t>(file_off)) {
+                    std::memcpy(dst, bytes.data() + static_cast<size_t>(file_off), sz);
+                    return true;
+                }
+                return false;
+            }
             if (const auto* seg = bin.find_segment_for_vaddr(vaddr)) {
                 const size_t rel = static_cast<size_t>(vaddr - seg->vaddr);
                 if (rel + sz <= seg->data.size()) {
@@ -215,6 +237,14 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
 
         if (strtab_vaddr != 0) {
             auto read_dyn_str = [&](uint64_t str_off) -> std::string {
+                if (has_sce_dynlibdata) {
+                    const uint64_t file_off = static_cast<uint64_t>(elf_offset) + sce_dynlibdata_offset + strtab_vaddr + str_off;
+                    if (file_off < bytes.size()) {
+                        const char* p = reinterpret_cast<const char*>(bytes.data() + static_cast<size_t>(file_off));
+                        return std::string(p, strnlen(p, bytes.size() - static_cast<size_t>(file_off)));
+                    }
+                    return "";
+                }
                 if (const auto* seg = bin.find_segment_for_vaddr(strtab_vaddr + str_off)) {
                     const size_t rel = static_cast<size_t>((strtab_vaddr + str_off) - seg->vaddr);
                     if (rel < seg->data.size()) {

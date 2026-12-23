@@ -198,6 +198,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 177** — [Info](../metas/177_META_INFO.md) | [Status](../metas/177_META_STATUS.md) *(diagnóstico libc `_Doraise` (`tyHd3P7oDrU` — Concluída))*
   * **Meta 178** — [Info](../metas/178_META_INFO.md) | [Status](../metas/178_META_STATUS.md) *(destrutor guest `std::ios_base::failure` — Concluída)*
   * **Meta 179** — [Info](../metas/179_META_INFO.md) | [Status](../metas/179_META_STATUS.md) *(resolver `std::iostream_category()`)*
+  * **Meta 180** — [Info](../metas/180_META_INFO.md) | [Status](../metas/180_META_STATUS.md) *(Destravar análise PS4 CUSA47783 — Parcial)*
+  * **Meta 181** — [Info](../metas/181_META_INFO.md) | [Status](../metas/181_META_STATUS.md) *(Alcançar paridade PS4 com PPSA21703 — Em Andamento)*
 
 ---
 Voltar ao [README principal](../README.md).

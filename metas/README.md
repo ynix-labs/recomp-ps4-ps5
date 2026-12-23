@@ -171,6 +171,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **165** | Tabela guest `_Getptolower` | [165_META_INFO](165_META_INFO.md) | [165_META_STATUS](165_META_STATUS.md) | Concluída (100%) |
 | **166** | Tabela guest `_Getptoupper` | [166_META_INFO](166_META_INFO.md) | [166_META_STATUS](166_META_STATUS.md) | Concluída (100%) |
 | **167** | HLE PS5 `sceNetCtlGetInfo` | [167_META_INFO](167_META_INFO.md) | [167_META_STATUS](167_META_STATUS.md) | Em Andamento |
+| **180** | Destravar análise PS4 CUSA47783 | [180_META_INFO](180_META_INFO.md) | [180_META_STATUS](180_META_STATUS.md) | Parcial — análise e build gerado disponíveis |
+| **181** | Alcançar paridade PS4 com PPSA21703 | [181_META_INFO](181_META_INFO.md) | [181_META_STATUS](181_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

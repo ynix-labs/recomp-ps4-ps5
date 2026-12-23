@@ -13,7 +13,9 @@ Comando: `ps4recomp --pkg-info <arquivo.pkg> --passcode 000000000000000000000000
 - **Entradas CNT**: `60` entradas lidas (`param.sfo`, `playgo-manifest.xml`, `snd0.at9`, troféus, etc.).
 - **Superblock PFS (`0x1600000`)**: `mode = 0x0d`, `block_size = 0x10000`, `ndinode = 4`, `superroot = 0`.
 - **Meta 90**: o parser valida explicitamente as chaves candidatas pela estrutura da raiz do PFS. O diagnóstico atual é `PFS Files: 0` e `PFS Status: Encrypted (passcode/EKPFS mismatch; provide --passcode <32_chars> or decrypted dump)`.
-- A passcode de 32 zeros não descriptografa este PKG. A leitura de `eboot.bin` continua bloqueada até ser fornecida a passcode correta, o `image_key` (EKPFS) apropriado ou um dump descriptografado. Sem uma dessas entradas, não há cobertura PS4 real a reportar.
+- A passcode de 32 zeros não descriptografa o PFS no fluxo nativo atual. Uma ferramenta de referência local extraiu 243 arquivos e um script de referência descriptografou o SELF. Esse processo ainda não está integrado ao projeto.
+- ELF descriptografado: 62 funções, 699 instruções, 657 decodificadas (93,9914%), 42 desconhecidas; 117/830 NIDs resolvidos e contexto parseado para 830/830 imports.
+- A correção do loader para offsets de `PT_SCE_DYNLIBDATA` e da emissão de nomes C++ inválidos permitiu gerar e compilar `RecompiledPs4App.exe`.
 
 ## 3. Resultados — PS5 (`PPSA21703`)
 Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage <dir>/eboot.bin`
@@ -39,7 +41,7 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
    - Validar o offset/layout de `dinodeS32` e `XTS` para destravar `eboot.bin` direto de `.pkg` de PS4.
 4. **Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)** *(Meta 84)*.
 
-## 5. Estado atual após as Metas 87–144
-- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 144, `17.880` funções, `375.827` instruções, `357.461` decodificadas (`95,1132%`), `18.366` desconhecidas, `106/664` NIDs resolvidos e contexto library/module parseado em `664/664` imports. As Metas 100, 102, 103, 105, 106 e 107 elevaram cobertura de 91,8885% para 95,1132%; as Metas 108, 109, 111–118, 120, 121, 123–136, 138, 140–144 adicionaram HLEs locais e elevaram NIDs resolvidos de 14 para 106. As Metas 137 e 139 implementaram auxiliares matemáticos/atômicos sem impacto na contagem por não serem NIDs ativos do ELF.
-- Os bytes líderes desconhecidos são `0xFF` (`2.067`), `0x84` (`1.181`), `0xC0` (`1.025`), `0x80` (`754`) e `0x0F` (`716`). Com cobertura acima de 95%, a prioridade continua nos NIDs; `106/664` imports estão resolvidos. O contexto dos 664 imports está disponível para continuar ampliando HLE.
-- **PS4 (`CUSA47783`)**: a inspeção do cabeçalho PKG funciona, mas a análise do ELF aguarda uma chave de PFS válida. A tentativa com passcode zero foi rejeitada pelo diagnóstico da Meta 90.
+## 5. Estado atual após as Metas 172–180
+- **PS5 (`PPSA21703/eboot.bin`)**: 95,4509% de cobertura de instruções e 132/664 NIDs resolvidos (baseline mais recente medido nas Metas 172/178).
+- **PS4 (`CUSA47783`)**: o ELF agora é analisável após extração/descriptografia por ferramentas de referência locais. A cobertura atual é 93,9914% e 117/830 NIDs. O build gerado compila; PS4 ainda não atingiu o patamar PS5.
+- **Prioridade**: elevar ambos os indicadores PS4 até pelo menos os valores PS5 antes de retomar desenvolvimento em paralelo. Meta 181 acompanha esse trabalho.

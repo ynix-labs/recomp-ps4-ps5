@@ -31,6 +31,24 @@ std::string hex_fn_name(uint64_t addr) {
     return ss.str();
 }
 
+std::string cpp_fn_name(const std::string& raw, uint64_t addr) {
+    const bool valid = !raw.empty() &&
+        ((raw[0] >= 'a' && raw[0] <= 'z') || (raw[0] >= 'A' && raw[0] <= 'Z') || raw[0] == '_') &&
+        std::all_of(raw.begin() + 1, raw.end(), [](unsigned char ch) {
+            return (ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                   (ch >= '0' && ch <= '9') || ch == '_';
+        });
+    if (valid) return raw;
+    std::string name = "fn_";
+    name.reserve(raw.size() + 24);
+    for (const unsigned char ch : raw) {
+        name.push_back((ch >= 'a' && ch <= 'z') || (ch >= 'A' && ch <= 'Z') ||
+                       (ch >= '0' && ch <= '9') || ch == '_' ? static_cast<char>(ch) : '_');
+    }
+    name += "_" + hex_fn_name(addr);
+    return name;
+}
+
 struct MemOperand {
     uint8_t base = 0;
     uint8_t index = 4;
@@ -2215,6 +2233,9 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
             name = it->second;
         } else {
             name = hex_fn_name(addr);
+        }
+        if (addr != bin.entry_point) {
+            name = cpp_fn_name(name, addr);
         }
 
         const size_t function_limit = branch_seeds.count(addr) ? 32 : 4096;
