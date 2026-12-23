@@ -25,6 +25,7 @@ target_include_directories(pkg_archive PUBLIC
 add_library(vfs_pak STATIC
     src/vfs/pak_crypto.cpp
     src/vfs/pak_archive.cpp
+    src/vfs/pak_writer.cpp
 )
 target_include_directories(vfs_pak PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
@@ -37,6 +38,7 @@ add_library(orbis_runtime STATIC
     src/runtime/cpu_context.cpp
     src/runtime/gcn_shader.cpp
     src/runtime/spirv_emitter.cpp
+    src/runtime/pm4_parser.cpp
     src/runtime/gpu_backend.cpp
     src/runtime/logger.cpp
     src/runtime/sync_manager.cpp

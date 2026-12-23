@@ -5,6 +5,7 @@
 #include "pkg/pkg_archive.hpp"
 #include "pkg/sfo_parser.hpp"
 #include "vfs/pak_archive.hpp"
+#include "vfs/pak_writer.hpp"
 
 #include <cstdlib>
 #include <filesystem>

@@ -24,14 +24,6 @@ struct PakFileHeader {
 };
 #pragma pack(pop)
 
-void append_u32(std::vector<uint8_t>& buf, uint32_t v) {
-    for (int i = 0; i < 4; ++i) buf.push_back(static_cast<uint8_t>((v >> (i * 8)) & 0xFF));
-}
-
-void append_u64(std::vector<uint8_t>& buf, uint64_t v) {
-    for (int i = 0; i < 8; ++i) buf.push_back(static_cast<uint8_t>((v >> (i * 8)) & 0xFF));
-}
-
 uint32_t read_u32(const uint8_t* p) {
     uint32_t v = 0;
     for (int i = 0; i < 4; ++i) v |= static_cast<uint32_t>(p[i]) << (i * 8);
@@ -53,115 +45,24 @@ std::string normalize_vpath(const std::string& p) {
 
 } // namespace
 
-void PakWriter::pack_entries(const std::vector<std::pair<std::string, std::vector<uint8_t>>>& files,
-                             const std::string& output_pak,
-                             const Key256& key) {
-    std::ofstream out(output_pak, std::ios::binary);
-    if (!out) {
-        throw std::runtime_error("Failed to create .pak file: " + output_pak);
-    }
-
-    PakFileHeader hdr{};
-    hdr.magic = PAK_MAGIC;
-    hdr.version = PAK_VERSION;
-    hdr.entry_count = static_cast<uint32_t>(files.size());
-    out.write(reinterpret_cast<const char*>(&hdr), sizeof(hdr));
-
-    std::vector<PakEntryMeta> metas;
-    metas.reserve(files.size());
-
-    for (const auto& [vpath, raw_bytes] : files) {
-        PakEntryMeta m;
-        m.virtual_path = normalize_vpath(vpath);
-        m.uncompressed_size = raw_bytes.size();
-        m.nonce = random_nonce();
-
-        const auto compressed = compress_block(raw_bytes);
-        const auto encrypted = aead_encrypt(key, m.nonce, compressed, m.tag);
-        m.compressed_size = encrypted.size();
-        m.offset = static_cast<uint64_t>(out.tellp());
-
-        if (!encrypted.empty()) {
-            out.write(reinterpret_cast<const char*>(encrypted.data()),
-                      static_cast<std::streamsize>(encrypted.size()));
-        }
-        metas.push_back(std::move(m));
-    }
-
-    // Serialize and encrypt the index table
-    std::vector<uint8_t> index_plain;
-    for (const auto& m : metas) {
-        append_u32(index_plain, static_cast<uint32_t>(m.virtual_path.size()));
-        index_plain.insert(index_plain.end(), m.virtual_path.begin(), m.virtual_path.end());
-        append_u64(index_plain, m.offset);
-        append_u64(index_plain, m.compressed_size);
-        append_u64(index_plain, m.uncompressed_size);
-        index_plain.insert(index_plain.end(), m.nonce.begin(), m.nonce.end());
-        index_plain.insert(index_plain.end(), m.tag.begin(), m.tag.end());
-    }
-
-    const Nonce96 idx_nonce = random_nonce();
-    Tag128 idx_tag{};
-    const auto index_ct = aead_encrypt(key, idx_nonce, index_plain, idx_tag);
-
-    hdr.index_offset = static_cast<uint64_t>(out.tellp());
-    hdr.index_size = index_ct.size();
-    std::memcpy(hdr.index_nonce, idx_nonce.data(), 12);
-    std::memcpy(hdr.index_tag, idx_tag.data(), 16);
-
-    if (!index_ct.empty()) {
-        out.write(reinterpret_cast<const char*>(index_ct.data()),
-                  static_cast<std::streamsize>(index_ct.size()));
-    }
-
-    out.seekp(0, std::ios::beg);
-    out.write(reinterpret_cast<const char*>(&hdr), sizeof(hdr));
-}
-
-void PakWriter::pack_directory(const std::string& input_dir,
-                               const std::string& output_pak,
-                               const Key256& key,
-                               const std::string& virtual_prefix) {
-    const fs::path base(input_dir);
-    if (!fs::exists(base) || !fs::is_directory(base)) {
-        throw std::runtime_error("Input directory does not exist: " + input_dir);
-    }
-
-    std::vector<std::pair<std::string, std::vector<uint8_t>>> files;
-    for (const auto& entry : fs::recursive_directory_iterator(base)) {
-        if (!entry.is_regular_file()) continue;
-        const std::string rel = fs::relative(entry.path(), base).generic_string();
-        std::ifstream ifs(entry.path(), std::ios::binary | std::ios::ate);
-        const auto sz = static_cast<size_t>(ifs.tellg());
-        ifs.seekg(0, std::ios::beg);
-        std::vector<uint8_t> data(sz);
-        if (sz > 0) {
-            ifs.read(reinterpret_cast<char*>(data.data()), static_cast<std::streamsize>(sz));
-        }
-        files.emplace_back(normalize_vpath(virtual_prefix + "/" + rel), std::move(data));
-    }
-
-    pack_entries(files, output_pak, key);
-}
-
 PakArchive PakArchive::open(const std::string& path, const Key256& key) {
     std::ifstream ifs(path, std::ios::binary | std::ios::ate);
     if (!ifs) {
-        throw std::runtime_error("Failed to open .pak file: " + path);
+        throw std::runtime_error("Falha ao abrir arquivo .pak: " + path);
     }
     const auto file_size = static_cast<uint64_t>(ifs.tellg());
     if (file_size < sizeof(PakFileHeader)) {
-        throw std::runtime_error("Truncated .pak header");
+        throw std::runtime_error("Cabeçalho .pak truncado");
     }
 
     ifs.seekg(0, std::ios::beg);
     PakFileHeader hdr{};
     ifs.read(reinterpret_cast<char*>(&hdr), sizeof(hdr));
     if (hdr.magic != PAK_MAGIC || hdr.version != PAK_VERSION) {
-        throw std::runtime_error("Invalid .pak magic or version");
+        throw std::runtime_error("Magic ou versão inválida de .pak");
     }
     if (hdr.index_offset + hdr.index_size > file_size) {
-        throw std::runtime_error("Corrupt .pak index bounds");
+        throw std::runtime_error("Limites do índice .pak corrompidos");
     }
 
     std::vector<uint8_t> idx_ct(static_cast<size_t>(hdr.index_size));
@@ -182,11 +83,11 @@ PakArchive PakArchive::open(const std::string& path, const Key256& key) {
 
     size_t pos = 0;
     for (uint32_t i = 0; i < hdr.entry_count; ++i) {
-        if (pos + 4 > idx_plain.size()) throw std::runtime_error("Corrupt .pak index entry");
+        if (pos + 4 > idx_plain.size()) throw std::runtime_error("Entrada de índice .pak corrompida");
         const uint32_t name_len = read_u32(idx_plain.data() + pos);
         pos += 4;
         if (pos + name_len + 24 + 12 + 16 > idx_plain.size()) {
-            throw std::runtime_error("Corrupt .pak index entry bounds");
+            throw std::runtime_error("Limites da entrada de índice .pak corrompidos");
         }
         PakEntryMeta m;
         m.virtual_path.assign(reinterpret_cast<const char*>(idx_plain.data() + pos), name_len);
@@ -215,11 +116,11 @@ const PakEntryMeta* PakArchive::find_entry(const std::string& virtual_path) cons
 std::vector<uint8_t> PakArchive::read_entry_ram(const PakEntryMeta& entry, const Key256& key) const {
     std::ifstream ifs(path_, std::ios::binary | std::ios::ate);
     if (!ifs) {
-        throw std::runtime_error("Failed to reopen .pak file: " + path_);
+        throw std::runtime_error("Falha ao reabrir arquivo .pak: " + path_);
     }
     const auto file_size = static_cast<uint64_t>(ifs.tellg());
     if (entry.offset + entry.compressed_size > file_size) {
-        throw std::runtime_error("Corrupt .pak entry bounds");
+        throw std::runtime_error("Limites da entrada .pak corrompidos");
     }
 
     std::vector<uint8_t> ct(static_cast<size_t>(entry.compressed_size));
@@ -248,7 +149,7 @@ size_t PakArchive::unpack_all(const std::string& output_dir, const Key256& key) 
         const auto plain = read_entry_ram(e, key);
         std::ofstream out(out_path, std::ios::binary);
         if (!out) {
-            throw std::runtime_error("Failed to write unpacked file: " + out_path.string());
+            throw std::runtime_error("Falha ao gravar arquivo extraído: " + out_path.string());
         }
         if (!plain.empty()) {
             out.write(reinterpret_cast<const char*>(plain.data()), static_cast<std::streamsize>(plain.size()));

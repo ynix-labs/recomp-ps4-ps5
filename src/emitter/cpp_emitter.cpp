@@ -354,6 +354,7 @@ void CppEmitter::emit_project(
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/cpu_context.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gcn_shader.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/spirv_emitter.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/pm4_parser.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gpu_backend.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/logger.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/sync_manager.cpp\"\n";
@@ -361,6 +362,7 @@ void CppEmitter::emit_project(
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/orbis_hle.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/vfs/pak_crypto.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/vfs/pak_archive.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/vfs/pak_writer.cpp\"\n";
     cm << ")\n";
     cm << "target_include_directories(" << opts.project_name << " PRIVATE \"${PS4RECOMP_ROOT}/include\")\n";
 }

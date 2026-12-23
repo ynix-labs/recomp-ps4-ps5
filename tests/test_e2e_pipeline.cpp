@@ -5,6 +5,7 @@
 #include "loader/nid_resolver.hpp"
 #include "vfs/pak_archive.hpp"
 #include "vfs/pak_crypto.hpp"
+#include "vfs/pak_writer.hpp"
 
 #include <cassert>
 #include <cstdlib>

@@ -1,28 +1,14 @@
 #pragma once
 
 #include "runtime/cpu_context.hpp"
+#include "runtime/pm4_parser.hpp"
 #include "runtime/types/gnm_frame_stats.hpp"
 #include "runtime/types/gpu_context_state.hpp"
-#include "runtime/types/pm4_packet.hpp"
 #include <cstdint>
-#include <vector>
 
 namespace ps4::runtime::gpu {
 
-// PM4 Type-3 opcodes (AMD GCN / PS4 GNM)
-constexpr uint8_t PM4_IT_NOP              = 0x10;
-constexpr uint8_t PM4_IT_DRAW_INDEX_2     = 0x27;
-constexpr uint8_t PM4_IT_DRAW_INDEX_AUTO  = 0x2D;
-constexpr uint8_t PM4_IT_EVENT_WRITE_EOP  = 0x47;
-constexpr uint8_t PM4_IT_SET_CONTEXT_REG  = 0x69;
-
-class Pm4Parser {
-public:
-    static std::vector<Pm4Packet> parse_command_buffer(const MemorySpace& mem,
-                                                         uint64_t cmd_vaddr,
-                                                         uint32_t size_bytes);
-};
-
+/// Dispositivo de saída de vídeo e submissão de comandos GNM do runtime Orbis OS.
 class VideoOutDevice {
 public:
     static VideoOutDevice& instance();

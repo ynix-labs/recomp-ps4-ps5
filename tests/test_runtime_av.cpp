@@ -121,23 +121,33 @@ int main() {
         assert(hdr.is_pssl_sb);
         assert(hdr.code_size_bytes == 4);
 
-        // VOP1 v_mov_b32 v0, v1 (0x7E000280), VOP2 v_add_f32 v2, v0, v1 (0x06040280), s_endpgm (0xBF810000)
+        // VOP1 v_mov_b32 v0, v1 (0x7E000280), VOP2 v_add_f32 v2, v0, v1 (0x06040280), VOP2 v_mul_f32 v3, v2, v1 (0x10060280), s_endpgm (0xBF810000)
         const std::vector<uint32_t> gcn_code = {
             0x7E000280u, // VOP1: op=1 (v_mov_b32), dst=0
             0x06040280u, // VOP2: op=3 (v_add_f32), dst=2
+            0x10060280u, // VOP2: op=8 (v_mul_f32), dst=3
             0xBF810000u  // s_endpgm
         };
         const auto insns = ps4::runtime::gpu::GcnShaderDecoder::decode_program(gcn_code);
-        assert(insns.size() == 3);
+        assert(insns.size() == 4);
         assert(insns[0].kind == ps4::runtime::gpu::GcnOpKind::V_MovB32);
         assert(insns[1].kind == ps4::runtime::gpu::GcnOpKind::V_AddF32);
-        assert(insns[2].kind == ps4::runtime::gpu::GcnOpKind::S_EndPgm);
+        assert(insns[2].kind == ps4::runtime::gpu::GcnOpKind::V_MulF32);
+        assert(insns[3].kind == ps4::runtime::gpu::GcnOpKind::S_EndPgm);
 
         const auto spv = ps4::runtime::gpu::SpirvEmitter::emit_minimal_module(
             ps4::runtime::gpu::ShaderStage::Pixel, insns);
-        assert(spv.size() >= 10);
+        assert(spv.size() >= 15);
         assert(spv[0] == ps4::runtime::gpu::SPIRV_MAGIC);
         assert(spv[1] == ps4::runtime::gpu::SPIRV_VERSION);
+
+        // Verifica emissão real de OpFAdd (opcode 129, 5 words) e OpFMul (opcode 133, 5 words)
+        bool has_fadd = false, has_fmul = false;
+        for (uint32_t w : spv) {
+            if (w == ((5u << 16) | 129u)) has_fadd = true;
+            if (w == ((5u << 16) | 133u)) has_fmul = true;
+        }
+        assert(has_fadd && has_fmul);
     }
 
     // 7. Testes de Mutex e Semáforo do Orbis OS (Meta 13)
