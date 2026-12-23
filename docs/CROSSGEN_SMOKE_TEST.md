@@ -39,7 +39,7 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
    - Validar o offset/layout de `dinodeS32` e `XTS` para destravar `eboot.bin` direto de `.pkg` de PS4.
 4. **Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)** *(Meta 84)*.
 
-## 5. Estado atual após as Metas 87–110
-- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 110, `17.880` funções, `375.827` instruções, `357.461` decodificadas (`95,1132%`), `18.366` desconhecidas, `59/664` NIDs resolvidos e contexto library/module parseado em `664/664` imports. A Meta 100 cobriu `Jcc rel32`; a Meta 102 implementou `MOVSXD` (−2.708 desconhecidas); a Meta 103 implementou `CMP r/m64, r64` (−4.176); a Meta 105 cobriu CMP RIP-relative imediato (−1.142); a Meta 106 implementou OR byte (−2.854); a Meta 107 cobriu CMP acumulador/imediato (−2.163); as Metas 108–109 ampliaram resolução com HLEs locais.
-- Os bytes líderes desconhecidos são `0xFF` (`2.067`), `0x84` (`1.181`), `0xC0` (`1.025`), `0x80` (`754`) e `0x0F` (`716`). Com cobertura acima de 95%, a prioridade continua nos NIDs; `59/664` imports estão resolvidos. O contexto dos 664 imports agora está disponível para revisar os próximos candidatos.
+## 5. Estado atual após as Metas 87–111
+- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 111, `17.880` funções, `375.827` instruções, `357.461` decodificadas (`95,1132%`), `18.366` desconhecidas, `61/664` NIDs resolvidos e contexto library/module parseado em `664/664` imports. As Metas 100, 102, 103, 105, 106 e 107 elevaram cobertura de 91,8885% para 95,1132%; as Metas 108, 109 e 111 adicionaram HLEs locais e elevaram NIDs resolvidos de 14 para 61.
+- Os bytes líderes desconhecidos são `0xFF` (`2.067`), `0x84` (`1.181`), `0xC0` (`1.025`), `0x80` (`754`) e `0x0F` (`716`). Com cobertura acima de 95%, a prioridade continua nos NIDs; `61/664` imports estão resolvidos. O contexto dos 664 imports está disponível; entre os candidatos sem HLE estão `sprintf`/`snprintf`.
 - **PS4 (`CUSA47783`)**: a inspeção do cabeçalho PKG funciona, mas a análise do ELF aguarda uma chave de PFS válida. A tentativa com passcode zero foi rejeitada pelo diagnóstico da Meta 90.

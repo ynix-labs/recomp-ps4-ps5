@@ -1,9 +1,10 @@
 # Status — Meta 111
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar HLE float/double para `atan2`.
-- [ ] Mapear os dois NIDs no resolver.
-- [ ] Testar valores e resolução de NIDs.
-- [ ] Rodar `ctest` e medir `PPSA21703/eboot.bin`.
+- [x] Implementar HLE float/double para `atan2` com argumentos/resultados XMM.
+- [x] Mapear os dois NIDs no resolver.
+- [x] Testar valores de quadrantes distintos e resolução de NIDs.
+- [x] Rodar `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 59/664 para 61/664.

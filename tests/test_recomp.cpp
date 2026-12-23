@@ -1991,6 +1991,8 @@ int main() {
         assert(resolver.resolve_nid("6UgtwV+0zb4")->symbol_name == "scePthreadCreate");
         assert(resolver.resolve_nid("Ujf3KzMvRmI")->symbol_name == "memalign");
         assert(resolver.resolve_nid("OGybVuPAhAY")->symbol_name == "reallocalign");
+        assert(resolver.resolve_nid("EH-x713A99c")->hle_stub_name == "ps4::runtime::orbis::scec_atan2f");
+        assert(resolver.resolve_nid("HUbZmOnT-Dg")->hle_stub_name == "ps4::runtime::orbis::scec_atan2");
 
         ps4::loader::LoadedSymbol imported;
         imported.name = "XKRegsFpEpk#j#j";

@@ -12,6 +12,7 @@
 #include "runtime/vfs_device.hpp"
 
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
@@ -431,6 +432,19 @@ int main() {
         ps4::runtime::orbis::scec_memalign(ctx, aligned_mem);
         assert(ctx.rax() == 0);
         heap.reset_for_tests();
+    }
+
+    // Meta 111: atan2f/atan2 usam os argumentos e resultado XMM do ABI.
+    {
+        ps4::runtime::MemorySpace math_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ctx.xmm[0].f32[0] = 1.0f; ctx.xmm[1].f32[0] = 1.0f;
+        ps4::runtime::orbis::scec_atan2f(ctx, math_mem);
+        assert(std::fabs(ctx.xmm[0].f32[0] - 0.78539816f) < 0.00001f);
+
+        ctx.xmm[0].f64[0] = 1.0; ctx.xmm[1].f64[0] = -1.0;
+        ps4::runtime::orbis::scec_atan2(ctx, math_mem);
+        assert(std::fabs(ctx.xmm[0].f64[0] - 2.356194490192345) < 0.000000000001);
     }
 
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)

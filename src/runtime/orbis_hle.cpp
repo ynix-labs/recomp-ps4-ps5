@@ -10,6 +10,7 @@
 
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <condition_variable>
 #include <cstring>
 #include <iostream>
@@ -643,6 +644,14 @@ void scec_reallocalign(CpuContext& ctx, MemorySpace& mem) {
     const size_t size = static_cast<size_t>(ctx.rsi());
     const size_t align = static_cast<size_t>(ctx.rdx());
     ctx.rax() = HeapAllocator::instance().realloc_aligned(mem, old_ptr, size, align);
+}
+
+void scec_atan2f(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.xmm[0].f32[0] = std::atan2(ctx.xmm[0].f32[0], ctx.xmm[1].f32[0]);
+}
+
+void scec_atan2(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.xmm[0].f64[0] = std::atan2(ctx.xmm[0].f64[0], ctx.xmm[1].f64[0]);
 }
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
