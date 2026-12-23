@@ -308,6 +308,11 @@ NidResolver::NidResolver() {
     // libc
     register_fn("libc_puts",    "libc", "puts",    "ps4::runtime::orbis::scec_puts");
     register_fn("libc_strlen",  "libc", "strlen",  "ps4::runtime::orbis::scec_strlen");
+    register_fn("YaHc3GS7y7g", "libc", "_Mtx_init", "ps4::runtime::orbis::libc_mtx_init");
+    register_fn("iS4aWbUonl0", "libc", "_Mtx_lock", "ps4::runtime::orbis::libc_mtx_lock");
+    register_fn("gTuXQwP9rrs", "libc", "_Mtx_unlock", "ps4::runtime::orbis::libc_mtx_unlock");
+    register_fn("5Lf51jvohTQ", "libc", "_Mtx_destroy", "ps4::runtime::orbis::libc_mtx_destroy");
+    register_fn("k6pGNMwJB08", "libc", "_Mtx_trylock", "ps4::runtime::orbis::libc_mtx_trylock");
     register_fn("libc_malloc",  "libc", "malloc",  "ps4::runtime::orbis::scec_malloc");
     register_fn("libc_free",    "libc", "free",    "ps4::runtime::orbis::scec_free");
     register_fn("libc_calloc",  "libc", "calloc",  "ps4::runtime::orbis::scec_calloc");

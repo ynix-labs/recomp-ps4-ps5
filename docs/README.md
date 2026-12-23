@@ -253,6 +253,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 230** — [Info](../metas/230_META_INFO.md) | [Status](../metas/230_META_STATUS.md) *(Atributos de mutex e VMOVLHPS — Concluída)*
   * **Meta 231** — [Info](../metas/231_META_INFO.md) | [Status](../metas/231_META_STATUS.md) *(Protocolo de mutex e VSQRTPS — Concluída)*
   * **Meta 232** — [Info](../metas/232_META_INFO.md) | [Status](../metas/232_META_STATUS.md) *(Semáforos pthread e VANDPS — Concluída)*
+  * **Meta 233** — [Info](../metas/233_META_INFO.md) | [Status](../metas/233_META_STATUS.md) *(Canário PS4 e mutex PS5 — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

@@ -11,6 +11,7 @@ struct RelocationEntry {
     uint32_t sym_index = 0;
     int64_t  addend = 0;
     std::string symbol_name;
+    bool sce_dynamic = false;
 };
 
 } // namespace ps4::loader

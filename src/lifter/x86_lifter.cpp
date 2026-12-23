@@ -2753,7 +2753,9 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
         }
     }
     for (const auto& r : bin.relocations) {
-        if (r.type == loader::R_X86_64_RELATIVE && r.addend > 0) {
+        // SCE relative entries also point to data and interior code addresses.
+        // Keep them for memory relocation without treating every value as a function.
+        if (!r.sce_dynamic && r.type == loader::R_X86_64_RELATIVE && r.addend > 0) {
             push_seed(static_cast<uint64_t>(r.addend));
         }
     }

@@ -1,5 +1,6 @@
 #include "emitter/cpp_emitter.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -2059,9 +2060,29 @@ void CppEmitter::emit_project(
 
     cpp << "static void apply_relocations(ps4::runtime::MemorySpace& mem) {\n";
     cpp << "    (void)mem;\n";
+    const auto is_stack_guard = [](const auto& rel) {
+        return rel.symbol_name == "__stack_chk_guard" || rel.symbol_name.rfind("f7uOxY9mM1U#", 0) == 0;
+    };
+    if (std::any_of(bin.relocations.begin(), bin.relocations.end(), [&](const auto& rel) {
+            return rel.type == loader::R_X86_64_64 && is_stack_guard(rel);
+        })) {
+        cpp << "    mem.write64(" << hex64(image_end + 0x100) << "ULL, 0x9e3779b97f4a7c00ULL);\n";
+    }
+    cpp << "    { static constexpr uint64_t relative[][2] = {\n";
+    bool has_relative = false;
     for (const auto& rel : bin.relocations) {
-        if (rel.type == loader::R_X86_64_RELATIVE) {
-            cpp << "    mem.write64(" << hex64(rel.offset) << "ULL, static_cast<uint64_t>(" << rel.addend << "LL));\n";
+        if (rel.type != loader::R_X86_64_RELATIVE) continue;
+        has_relative = true;
+        cpp << "        {" << hex64(rel.offset) << "ULL, " << hex64(static_cast<uint64_t>(rel.addend)) << "ULL},\n";
+    }
+    if (!has_relative) cpp << "        {0, 0},\n";
+    cpp << "    }; ";
+    if (has_relative) cpp << "for (const auto& r : relative) mem.write64(r[0], r[1]); ";
+    cpp << "}\n";
+    for (const auto& rel : bin.relocations) {
+        if (rel.type == loader::R_X86_64_64 && is_stack_guard(rel)) {
+            cpp << "    mem.write64(" << hex64(rel.offset) << "ULL, "
+                << hex64(image_end + 0x100 + rel.addend) << "ULL);\n";
         } else if (rel.type == loader::R_X86_64_JUMP_SLOT || rel.type == loader::R_X86_64_GLOB_DAT) {
             cpp << "    // dynamic slot " << hex64(rel.offset) << " -> " << rel.symbol_name << "\n";
         }

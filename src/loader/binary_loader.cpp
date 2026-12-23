@@ -191,6 +191,7 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         uint64_t pltrelsz = 0;
         uint64_t rela_vaddr = 0;
         uint64_t relasz = 0;
+        bool sce_rela = false;
         std::vector<uint64_t> needed_offsets;
         std::vector<uint64_t> import_lib_values;
         uint64_t soname_off = 0;
@@ -207,8 +208,11 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
             if (dyn.d_tag == DT_SCE_SYMTAB_SZ) symtab_sz = dyn.d_val;
             if (dyn.d_tag == DT_JMPREL || dyn.d_tag == DT_SCE_JMPREL) jmprel_vaddr = dyn.d_val;
             if (dyn.d_tag == DT_PLTRELSZ || dyn.d_tag == DT_SCE_PLTRELSZ) pltrelsz = dyn.d_val;
-            if (dyn.d_tag == DT_RELA) rela_vaddr = dyn.d_val;
-            if (dyn.d_tag == DT_RELASZ) relasz = dyn.d_val;
+            if (dyn.d_tag == DT_RELA || dyn.d_tag == DT_SCE_RELA) {
+                rela_vaddr = dyn.d_val;
+                sce_rela = dyn.d_tag == DT_SCE_RELA;
+            }
+            if (dyn.d_tag == DT_RELASZ || dyn.d_tag == DT_SCE_RELASZ) relasz = dyn.d_val;
             if (dyn.d_tag == DT_NEEDED) needed_offsets.push_back(dyn.d_val);
             if (dyn.d_tag == DT_SCE_IMPORT_LIB || dyn.d_tag == DT_SCE_IMPORT_LIB_PS5) {
                 import_lib_values.push_back(dyn.d_val);
@@ -293,13 +297,14 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
                 }
             }
 
-            auto append_dyn_rela = [&](uint64_t table_vaddr, uint64_t table_sz) {
+            auto append_dyn_rela = [&](uint64_t table_vaddr, uint64_t table_sz, bool sce_dynamic = false) {
                 if (table_vaddr == 0 || table_sz == 0) return;
                 const size_t count = static_cast<size_t>(table_sz / sizeof(Elf64_Rela));
                 for (size_t r = 0; r < count; ++r) {
                     Elf64_Rela rela{};
                     if (!read_dyn_bytes(table_vaddr + r * sizeof(Elf64_Rela), &rela, sizeof(Elf64_Rela))) break;
                     RelocationEntry re;
+                    re.sce_dynamic = sce_dynamic;
                     re.offset = rela.r_offset;
                     re.type = static_cast<uint32_t>(rela.r_info & 0xFFFFFFFFu);
                     re.sym_index = static_cast<uint32_t>(rela.r_info >> 32);
@@ -311,7 +316,7 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
                 }
             };
             append_dyn_rela(jmprel_vaddr, pltrelsz);
-            append_dyn_rela(rela_vaddr, relasz);
+            append_dyn_rela(rela_vaddr, relasz, sce_rela);
         }
     }
 

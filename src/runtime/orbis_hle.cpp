@@ -576,6 +576,33 @@ void scePthreadMutexattrGetprotocol(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void libc_mtx_init(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 4; return; }
+    mem.write64(ctx.rdi(), SyncManager::instance().create_mutex());
+    ctx.rax() = 0;
+}
+
+void libc_mtx_lock(CpuContext& ctx, MemorySpace& mem) {
+    const auto handle = ctx.rdi() ? mem.read64(ctx.rdi()) : 0;
+    ctx.rax() = SyncManager::instance().lock_mutex(handle) == 0 ? 0 : 4;
+}
+
+void libc_mtx_unlock(CpuContext& ctx, MemorySpace& mem) {
+    const auto handle = ctx.rdi() ? mem.read64(ctx.rdi()) : 0;
+    ctx.rax() = SyncManager::instance().unlock_mutex(handle) == 0 ? 0 : 4;
+}
+
+void libc_mtx_trylock(CpuContext& ctx, MemorySpace& mem) {
+    const auto handle = ctx.rdi() ? mem.read64(ctx.rdi()) : 0;
+    const auto result = SyncManager::instance().try_lock_mutex(handle);
+    ctx.rax() = result == 0 ? 0 : result == 16 ? 3 : 4;
+}
+
+void libc_mtx_destroy(CpuContext& ctx, MemorySpace& mem) {
+    const auto handle = ctx.rdi() ? mem.read64(ctx.rdi()) : 0;
+    if (SyncManager::instance().destroy_mutex(handle) == 0) mem.write64(ctx.rdi(), 0);
+}
+
 void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem) {
     // rdi = ScePthreadMutex*
     const uint64_t handle = SyncManager::instance().create_mutex();

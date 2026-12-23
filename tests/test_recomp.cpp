@@ -2854,7 +2854,7 @@ int main() {
         ph_dyn.p_type = ps4::loader::PT_DYNAMIC;
         ph_dyn.p_offset = 0x2000;
         ph_dyn.p_vaddr = 0x2000;
-        ph_dyn.p_filesz = 6 * sizeof(ps4::loader::Elf64_Dyn);
+        ph_dyn.p_filesz = 8 * sizeof(ps4::loader::Elf64_Dyn);
         ph_dyn.p_memsz = ph_dyn.p_filesz;
         std::memcpy(dyn_elf.data() + 0x40 + sizeof(ps4::loader::Elf64_Phdr), &ph_dyn, sizeof(ph_dyn));
 
@@ -2872,7 +2872,14 @@ int main() {
         rela.r_info = (1ULL << 32) | ps4::loader::R_X86_64_JUMP_SLOT;
         std::memcpy(dyn_elf.data() + 0x1100, &rela, sizeof(rela));
 
-        ps4::loader::Elf64_Dyn dyns[6] = {
+        rela.r_offset = 0x1810;
+        rela.r_info = ps4::loader::R_X86_64_RELATIVE;
+        rela.r_addend = 0x1234;
+        std::memcpy(dyn_elf.data() + 0x1140, &rela, sizeof(rela));
+
+        ps4::loader::Elf64_Dyn dyns[8] = {
+            {ps4::loader::DT_SCE_RELA, 0x1140},
+            {ps4::loader::DT_SCE_RELASZ, sizeof(ps4::loader::Elf64_Rela)},
             {ps4::loader::DT_STRTAB, 0x1000},
             {ps4::loader::DT_SYMTAB, 0x1040},
             {ps4::loader::DT_SCE_SYMTAB_SZ, 2 * sizeof(ps4::loader::Elf64_Sym)},
@@ -2885,9 +2892,33 @@ int main() {
         const auto loaded = ps4::loader::BinaryLoader::load_from_bytes(dyn_elf, "test_dyn.bin");
         assert(loaded.symbols.size() == 1);
         assert(loaded.symbols[0].name == "sceKernelOpen#libkernel#libkernel");
-        assert(loaded.relocations.size() == 1);
+        assert(loaded.relocations.size() == 2);
         assert(loaded.relocations[0].symbol_name == "sceKernelOpen#libkernel#libkernel");
         assert(loaded.relocations[0].type == ps4::loader::R_X86_64_JUMP_SLOT);
+        assert(loaded.relocations[1].type == ps4::loader::R_X86_64_RELATIVE);
+        assert(loaded.relocations[1].offset == 0x1810 && loaded.relocations[1].addend == 0x1234);
+    }
+
+    // Meta 233: ciclo de vida dos mutexes da libc.
+    {
+        ps4::loader::NidResolver resolver;
+        assert(resolver.resolve_nid("YaHc3GS7y7g")->hle_stub_name == "ps4::runtime::orbis::libc_mtx_init");
+        ps4::runtime::MemorySpace mem(0x1000, 0x400000);
+        ps4::runtime::CpuContext ctx{};
+        ctx.rdi() = 0x400100;
+        ps4::runtime::orbis::libc_mtx_init(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(ctx.rdi()) != 0);
+        ps4::runtime::orbis::libc_mtx_lock(ctx, mem);
+        assert(ctx.rax() == 0);
+        ps4::runtime::orbis::libc_mtx_trylock(ctx, mem);
+        assert(ctx.rax() == 3);
+        ps4::runtime::orbis::libc_mtx_unlock(ctx, mem);
+        assert(ctx.rax() == 0);
+        ps4::runtime::orbis::libc_mtx_destroy(ctx, mem);
+        assert(mem.read64(ctx.rdi()) == 0);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::libc_mtx_init(ctx, mem);
+        assert(ctx.rax() == 4);
     }
 
     // 56. Teste da Meta 86: NIDs reais PS4/PS5 e descoberta de funções por símbolos/relocações

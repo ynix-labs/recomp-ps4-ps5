@@ -69,6 +69,8 @@ constexpr int64_t DT_SYMENT   = 11;
 constexpr int64_t DT_SONAME   = 14;
 constexpr int64_t DT_JMPREL   = 23;
 
+constexpr int64_t DT_SCE_RELA    = 0x6100002F;
+constexpr int64_t DT_SCE_RELASZ  = 0x61000031;
 constexpr int64_t DT_SCE_JMPREL    = 0x61000029;
 constexpr int64_t DT_SCE_IMPORT_LIB = 0x61000015;
 constexpr int64_t DT_SCE_IMPORT_LIB_PS5 = 0x61000049;
