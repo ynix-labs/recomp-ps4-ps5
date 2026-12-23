@@ -14,6 +14,8 @@ struct CpuContext {
     bool zf = false;
     bool sf = false;
     bool cf = false;
+    bool of = false;
+    bool pf = false;
 
     uint64_t& rax() { return regs[0]; }
     uint64_t& rcx() { return regs[1]; }

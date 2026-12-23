@@ -19,6 +19,7 @@ struct CoverageReport {
     std::vector<std::pair<uint8_t, size_t>> unknown_opcode_counts;
     std::vector<std::pair<uint8_t, size_t>> unknown_ff_extensions;
     std::vector<std::pair<uint8_t, size_t>> unknown_66_next_bytes;
+    std::vector<std::pair<uint8_t, size_t>> unknown_0f_next_bytes;
 
     double insn_coverage_percent() const {
         if (total_insns == 0) return 0.0;

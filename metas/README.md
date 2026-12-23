@@ -102,7 +102,9 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **96** | ADD `r/m32/64, r32/64` em memória no lifter | [96_META_INFO](96_META_INFO.md) | [96_META_STATUS](96_META_STATUS.md) | Concluída (100%) |
 | **97** | Histograma do opcode após prefixo `0x66` nos desconhecidos | [97_META_INFO](97_META_INFO.md) | [97_META_STATUS](97_META_STATUS.md) | Concluída (100%) |
 | **98** | Prefixos de segmento ignorados em modo 64-bit | [98_META_INFO](98_META_INFO.md) | [98_META_STATUS](98_META_STATUS.md) | Concluída (100%) |
-| **99** | Distribuição do segundo byte nos desconhecidos `0x0F` | [99_META_INFO](99_META_INFO.md) | [99_META_STATUS](99_META_STATUS.md) | Em Andamento |
+| **99** | Distribuição do segundo byte nos desconhecidos `0x0F` | [99_META_INFO](99_META_INFO.md) | [99_META_STATUS](99_META_STATUS.md) | Concluída (100%) |
+| **100** | Saltos condicionais próximos `0F 80`–`0F 8F` no lifter | [100_META_INFO](100_META_INFO.md) | [100_META_STATUS](100_META_STATUS.md) | Concluída (100%) |
+| **101** | Distribuição do segundo byte em desconhecidos com prefixo REX.W `0x48` | [101_META_INFO](101_META_INFO.md) | [101_META_STATUS](101_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

@@ -29,11 +29,13 @@ bool is_branch(lifter::OpKind kind) {
     return kind == OpKind::JmpRel || kind == OpKind::JeRel || kind == OpKind::JneRel ||
            kind == OpKind::JlRel  || kind == OpKind::JgeRel || kind == OpKind::JleRel ||
            kind == OpKind::JgRel  || kind == OpKind::JbRel  || kind == OpKind::JaeRel ||
-           kind == OpKind::JbeRel || kind == OpKind::JaRel;
+           kind == OpKind::JbeRel || kind == OpKind::JaRel || kind == OpKind::JccRel;
 }
 
 const char* cond_expr(int64_t cc) {
     switch (cc & 0x0F) {
+        case 0x0: return "ctx.of";
+        case 0x1: return "!ctx.of";
         case 0x2: return "ctx.cf";
         case 0x3: return "!ctx.cf";
         case 0x4: return "ctx.zf";
@@ -42,10 +44,12 @@ const char* cond_expr(int64_t cc) {
         case 0x7: return "(!ctx.cf && !ctx.zf)";
         case 0x8: return "ctx.sf";
         case 0x9: return "!ctx.sf";
-        case 0xC: return "ctx.sf";
-        case 0xD: return "!ctx.sf";
-        case 0xE: return "(ctx.zf || ctx.sf)";
-        case 0xF: return "(!ctx.zf && !ctx.sf)";
+        case 0xA: return "ctx.pf";
+        case 0xB: return "!ctx.pf";
+        case 0xC: return "(ctx.sf != ctx.of)";
+        case 0xD: return "(ctx.sf == ctx.of)";
+        case 0xE: return "(ctx.zf || (ctx.sf != ctx.of))";
+        case 0xF: return "(!ctx.zf && (ctx.sf == ctx.of))";
         default:  return "false";
     }
 }
@@ -798,6 +802,11 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             case OpKind::JaRel:
                 if (local_labels.count(insn.target_addr)) out << "    if (!ctx.cf && !ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JccRel:
+                if (local_labels.count(insn.target_addr)) {
+                    out << "    if (" << cond_expr(insn.imm) << ") goto " << label_for(insn.target_addr) << ";\n";
+                }
                 break;
             case OpKind::XchgRegReg: {
                 const int d = static_cast<int>(insn.dst_reg);

@@ -520,6 +520,50 @@ int main() {
         assert(sse.insns[0].length == 5);
     }
 
+    // Meta 99: segundo byte das instruções desconhecidas 0x0F.
+    {
+        ps4::loader::Ps4Binary cbin;
+        cbin.entry_point = 0x520000;
+        ps4::loader::LoadedSegment seg;
+        seg.type = ps4::loader::PT_LOAD;
+        seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        seg.vaddr = 0x520000;
+        seg.memsz = 4;
+        seg.data = {0x0F, 0x3A, 0xC0, 0xC3};
+        cbin.segments.push_back(std::move(seg));
+        const auto rep = ps4::lifter::X86Lifter::analyze_coverage(cbin, resolver);
+        assert(!rep.unknown_0f_next_bytes.empty());
+        assert((rep.unknown_0f_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x3A, 1)));
+    }
+
+    // Meta 100: família completa de Jcc rel32 (0F 80–8F).
+    {
+        for (uint8_t op2 = 0x80; op2 <= 0x8F; ++op2) {
+            const uint8_t bytes[] = {0x0F, op2, 0x01, 0x00, 0x00, 0x00};
+            const auto insn = ps4::lifter::X86Lifter::decode_one(bytes, sizeof(bytes), 0x400000);
+            assert(insn.kind == ps4::lifter::OpKind::JccRel);
+            assert(insn.length == 6 && insn.imm == (op2 & 0x0F));
+            assert(insn.target_addr == 0x400007);
+        }
+
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "jcc_overflow";
+        ps4::lifter::DecodedInsn branch;
+        branch.address = 0x400000;
+        branch.length = 6;
+        branch.kind = ps4::lifter::OpKind::JccRel;
+        branch.imm = 0;
+        branch.target_addr = 0x400007;
+        fn.insns.push_back(branch);
+        ps4::lifter::DecodedInsn ret;
+        ret.address = 0x400007;
+        ret.kind = ps4::lifter::OpKind::Ret;
+        ret.raw_mnemonic = "ret";
+        fn.insns.push_back(ret);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("if (ctx.of) goto loc_400007;") != std::string::npos);
+    }
+
     // Meta 96: ADD com destino em memória e endereço SIB.
     {
         const uint8_t add_mem_reg[] = {0x01, 0x4C, 0x88, 0x08, 0xC3};
@@ -800,7 +844,7 @@ int main() {
         assert(emitted.find("if (ctx.zf) ctx.regs[0] = ctx.regs[3];") != std::string::npos);
         assert(emitted.find("if (!ctx.zf) ctx.regs[1] = static_cast<uint32_t>(ctx.regs[2]);") != std::string::npos);
         assert(emitted.find("ctx.regs[0] = (ctx.regs[0] & ~0xFFULL) | (ctx.zf ? 1ULL : 0ULL);") != std::string::npos);
-        assert(emitted.find("ctx.regs[2] = (ctx.regs[2] & ~0xFFULL) | (ctx.sf ? 1ULL : 0ULL);") != std::string::npos);
+        assert(emitted.find("ctx.regs[2] = (ctx.regs[2] & ~0xFFULL) | ((ctx.sf != ctx.of) ? 1ULL : 0ULL);") != std::string::npos);
     }
 
     // 17. Teste da Meta 36: endereçamento SIB [base + index*scale + disp]

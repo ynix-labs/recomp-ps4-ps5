@@ -1145,20 +1145,16 @@ after_lea:
                 return insn;
             }
         }
-        if ((op2 == 0x84 || op2 == 0x85 || op2 == 0x8C || op2 == 0x8D || op2 == 0x8E || op2 == 0x8F) &&
-            pos + 4 <= max_len) {
+        if (op2 >= 0x80 && op2 <= 0x8F && pos + 4 <= max_len) {
             const int32_t rel = read_i32(code + pos);
             pos += 4;
+            insn.kind = OpKind::JccRel;
+            insn.imm = op2 & 0x0F;
             insn.length = static_cast<uint8_t>(pos);
             insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + rel);
-            switch (op2) {
-                case 0x84: insn.kind = OpKind::JeRel;  insn.raw_mnemonic = "je";  break;
-                case 0x85: insn.kind = OpKind::JneRel; insn.raw_mnemonic = "jne"; break;
-                case 0x8C: insn.kind = OpKind::JlRel;  insn.raw_mnemonic = "jl";  break;
-                case 0x8D: insn.kind = OpKind::JgeRel; insn.raw_mnemonic = "jge"; break;
-                case 0x8E: insn.kind = OpKind::JleRel; insn.raw_mnemonic = "jle"; break;
-                case 0x8F: insn.kind = OpKind::JgRel;  insn.raw_mnemonic = "jg";  break;
-            }
+            static const char* names[16] = {"jo", "jno", "jb", "jae", "je", "jne", "jbe", "ja",
+                                             "js", "jns", "jp", "jnp", "jl", "jge", "jle", "jg"};
+            insn.raw_mnemonic = names[op2 & 0x0F];
             return insn;
         }
 
@@ -1669,7 +1665,7 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
         return k == OpKind::JeRel || k == OpKind::JneRel || k == OpKind::JlRel ||
                k == OpKind::JgeRel || k == OpKind::JleRel || k == OpKind::JgRel ||
                k == OpKind::JbRel || k == OpKind::JaeRel || k == OpKind::JbeRel ||
-               k == OpKind::JaRel;
+               k == OpKind::JaRel || k == OpKind::JccRel;
     };
 
     while (!worklist.empty() && total_insns < max_insns) {
@@ -1799,6 +1795,7 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
     std::array<size_t, 256> opcode_counts{};
     std::array<size_t, 8> ff_extensions{};
     std::array<size_t, 256> opcode_after_66{};
+    std::array<size_t, 256> opcode_after_0f{};
 
     for (const auto& fn : functions) {
         for (const auto& insn : fn.insns) {
@@ -1816,6 +1813,9 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
                         }
                         if (opcode == 0x66 && offset + 1 < seg->data.size()) {
                             ++opcode_after_66[seg->data[static_cast<size_t>(offset + 1)]];
+                        }
+                        if (opcode == 0x0F && offset + 1 < seg->data.size()) {
+                            ++opcode_after_0f[seg->data[static_cast<size_t>(offset + 1)]];
                         }
                     }
                 }
@@ -1849,6 +1849,15 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
         }
     }
     std::sort(rep.unknown_66_next_bytes.begin(), rep.unknown_66_next_bytes.end(),
+              [](const auto& lhs, const auto& rhs) {
+                  return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
+              });
+    for (size_t opcode = 0; opcode < opcode_after_0f.size(); ++opcode) {
+        if (opcode_after_0f[opcode] != 0) {
+            rep.unknown_0f_next_bytes.emplace_back(static_cast<uint8_t>(opcode), opcode_after_0f[opcode]);
+        }
+    }
+    std::sort(rep.unknown_0f_next_bytes.begin(), rep.unknown_0f_next_bytes.end(),
               [](const auto& lhs, const auto& rhs) {
                   return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
               });

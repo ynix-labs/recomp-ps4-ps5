@@ -116,6 +116,7 @@ enum class OpKind {
     JaeRel,
     JbeRel,
     JaRel,
+    JccRel,
     CallRel32,
     CallRipRelMem,
     JmpReg,

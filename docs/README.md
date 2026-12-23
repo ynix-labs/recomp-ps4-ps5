@@ -116,7 +116,9 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 96** — [Info](../metas/96_META_INFO.md) | [Status](../metas/96_META_STATUS.md) *(ADD `r/m32/64, r32/64` em memória no lifter — Concluída)*
   * **Meta 97** — [Info](../metas/97_META_INFO.md) | [Status](../metas/97_META_STATUS.md) *(Histograma do opcode após prefixo `0x66` nos desconhecidos — Concluída)*
   * **Meta 98** — [Info](../metas/98_META_INFO.md) | [Status](../metas/98_META_STATUS.md) *(Prefixos de segmento ignorados em modo 64-bit — Concluída)*
-  * **Meta 99** — [Info](../metas/99_META_INFO.md) | [Status](../metas/99_META_STATUS.md) *(Distribuição do segundo byte nos desconhecidos `0x0F`)*
+  * **Meta 99** — [Info](../metas/99_META_INFO.md) | [Status](../metas/99_META_STATUS.md) *(Distribuição do segundo byte nos desconhecidos `0x0F` — Concluída)*
+  * **Meta 100** — [Info](../metas/100_META_INFO.md) | [Status](../metas/100_META_STATUS.md) *(Saltos condicionais próximos `0F 80`–`0F 8F` no lifter — Concluída)*
+  * **Meta 101** — [Info](../metas/101_META_INFO.md) | [Status](../metas/101_META_STATUS.md) *(Distribuição do segundo byte em desconhecidos com prefixo REX.W `0x48`)*
 
 ---
 Voltar ao [README principal](../README.md).
