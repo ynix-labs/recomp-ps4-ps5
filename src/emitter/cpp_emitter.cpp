@@ -1538,6 +1538,18 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] " << op_str << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[1];\n";
                 break;
             }
+            case OpKind::VexShufpsRegImm: {
+                const int d = insn.dst_reg, a = insn.index_reg, b = insn.src_reg;
+                const uint8_t mask = static_cast<uint8_t>(insn.imm);
+                out << "    {\n        const uint32_t tmp[4] = { ";
+                for (int i = 0; i < 4; ++i) {
+                    if (i) out << ", ";
+                    out << "ctx.xmm[" << (i < 2 ? a : b) << "].u32[" << ((mask >> (2 * i)) & 3) << "]";
+                }
+                out << " };\n        for (int i = 0; i < 4; ++i) ctx.xmm[" << d
+                    << "].u32[i] = tmp[i];\n    }\n";
+                break;
+            }
             case OpKind::ShufpsXmmImm:
             case OpKind::PshufdXmmImm: {
                 const int d = static_cast<int>(insn.dst_reg);

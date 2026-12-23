@@ -224,6 +224,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 203** — [Info](../metas/203_META_INFO.md) | [Status](../metas/203_META_STATUS.md) *(Chamadas diretas a thunks PLT — Concluída)*
   * **Meta 204** — [Info](../metas/204_META_INFO.md) | [Status](../metas/204_META_STATUS.md) *(Decodificação do inicializador — Concluída)*
   * **Meta 205** — [Info](../metas/205_META_INFO.md) | [Status](../metas/205_META_STATUS.md) *(VMOVLPS relativo a RIP — Concluída)*
+  * **Meta 206** — [Info](../metas/206_META_INFO.md) | [Status](../metas/206_META_STATUS.md) *(VSHUFPS entre registradores — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

@@ -1869,6 +1869,17 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 206: VSHUFPS uses both sources before writing the destination.
+    {
+        const uint8_t code[] = {0xC5, 0xF0, 0xC6, 0xD8, 0xC9, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vshufps", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 2 && fn.insns[0].kind == ps4::lifter::OpKind::VexShufpsRegImm);
+        assert(fn.insns[0].dst_reg == 3 && fn.insns[0].index_reg == 1 && fn.insns[0].src_reg == 0);
+        assert(fn.insns[0].imm == 0xC9 && fn.insns[0].length == 5);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.xmm[1].u32[1], ctx.xmm[1].u32[2], ctx.xmm[0].u32[0], ctx.xmm[0].u32[3]") != std::string::npos);
+    }
+
     // Meta 205: VMOVLPS stores the low 64 bits to RIP-relative memory.
     {
         const uint8_t code[] = {0xC5, 0xF8, 0x13, 0x0D, 0x10, 0, 0, 0, 0xC3};

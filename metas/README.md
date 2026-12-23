@@ -197,6 +197,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **203** | Chamadas diretas a thunks PLT | [203_META_INFO](203_META_INFO.md) | [203_META_STATUS](203_META_STATUS.md) | Concluída |
 | **204** | Decodificação do inicializador | [204_META_INFO](204_META_INFO.md) | [204_META_STATUS](204_META_STATUS.md) | Concluída |
 | **205** | VMOVLPS relativo a RIP | [205_META_INFO](205_META_INFO.md) | [205_META_STATUS](205_META_STATUS.md) | Concluída |
+| **206** | VSHUFPS entre registradores | [206_META_INFO](206_META_INFO.md) | [206_META_STATUS](206_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
