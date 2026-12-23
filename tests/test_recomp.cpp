@@ -1440,6 +1440,30 @@ int main() {
         assert(emitted.find("const uint32_t res = std::rotr(cur, sh);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..73 PS4 recomp tests passed!\n";
+    // 48. Teste da Meta 74: operações SSE2 escalares (ss/sd) com memória [base+disp]
+    {
+        const uint8_t m74_code[] = {
+            0xF3, 0x0F, 0x58, 0x47, 0x04, // addss xmm0, dword ptr [rdi + 4]
+            0xF3, 0x0F, 0x59, 0x4E, 0x08, // mulss xmm1, dword ptr [rsi + 8]
+            0xF2, 0x0F, 0x5C, 0x53, 0x10, // subsd xmm2, qword ptr [rbx + 16]
+            0xF2, 0x0F, 0x5E, 0x58, 0x18, // divsd xmm3, qword ptr [rax + 24]
+            0xC3                          // ret
+        };
+        const auto m74_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_scalar_mem", m74_code, sizeof(m74_code), 0x00400000);
+        assert(m74_fn.insns.size() == 5);
+        assert(m74_fn.insns[0].kind == ps4::lifter::OpKind::ScalarFloatMem && !m74_fn.insns[0].is_64bit && m74_fn.insns[0].scale == 0x58 && m74_fn.insns[0].imm == 4);
+        assert(m74_fn.insns[1].kind == ps4::lifter::OpKind::ScalarFloatMem && !m74_fn.insns[1].is_64bit && m74_fn.insns[1].scale == 0x59 && m74_fn.insns[1].imm == 8);
+        assert(m74_fn.insns[2].kind == ps4::lifter::OpKind::ScalarFloatMem && m74_fn.insns[2].is_64bit && m74_fn.insns[2].scale == 0x5C && m74_fn.insns[2].imm == 16);
+        assert(m74_fn.insns[3].kind == ps4::lifter::OpKind::ScalarFloatMem && m74_fn.insns[3].is_64bit && m74_fn.insns[3].scale == 0x5E && m74_fn.insns[3].imm == 24);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m74_fn, {});
+        assert(emitted.find("ctx.xmm[0].f32[0] += rhs;") != std::string::npos);
+        assert(emitted.find("ctx.xmm[1].f32[0] *= rhs;") != std::string::npos);
+        assert(emitted.find("ctx.xmm[2].f64[0] -= rhs;") != std::string::npos);
+        assert(emitted.find("ctx.xmm[3].f64[0] /= rhs;") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..74 PS4 recomp tests passed!\n";
     return 0;
 }

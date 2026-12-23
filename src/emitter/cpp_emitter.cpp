@@ -1013,6 +1013,21 @@ std::string CppEmitter::emit_function_cpp(
                     << static_cast<int>(insn.src_reg) << "]" << field << ", " << bytes << ");\n";
                 break;
             }
+            case OpKind::ScalarFloatMem: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* ftype = insn.is_64bit ? "double" : "float";
+                const char* field = insn.is_64bit ? ".f64[0]" : ".f32[0]";
+                const char* op_str = (insn.scale == 0x58) ? "+="
+                    : ((insn.scale == 0x59) ? "*="
+                    : ((insn.scale == 0x5C) ? "-=" : "/="));
+                out << "    {\n";
+                out << "        " << ftype << " rhs = 0;\n";
+                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &rhs, " << bytes << ");\n";
+                out << "        ctx.xmm[" << static_cast<int>(insn.dst_reg) << "]" << field << " " << op_str << " rhs;\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::MovXmm128Mem:
                 out << "    mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
                     << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["

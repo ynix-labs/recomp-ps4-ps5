@@ -90,7 +90,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 71** — [Info](../metas/71_META_INFO.md) | [Status](../metas/71_META_STATUS.md) *(`cmpxchg` `0x0F 0xB1` e `xchg` `0x87` em Memória — Concluída)*
   * **Meta 72** — [Info](../metas/72_META_INFO.md) | [Status](../metas/72_META_STATUS.md) *(`inc`/`dec` `0xFF /0 /1` e `not`/`neg` `0xF7 /2 /3` em Memória — Concluída)*
   * **Meta 73** — [Info](../metas/73_META_INFO.md) | [Status](../metas/73_META_STATUS.md) *(Deslocamentos e Rotações em Memória `[base+disp]` `0xC1`/`0xD1`/`0xD3` — Concluída)*
-  * **Meta 74** — [Info](../metas/74_META_INFO.md) | [Status](../metas/74_META_STATUS.md) *(Operações SSE2 Escalares `ss`/`sd` com Memória `[base+disp]`)*
+  * **Meta 74** — [Info](../metas/74_META_INFO.md) | [Status](../metas/74_META_STATUS.md) *(Operações SSE2 Escalares `ss`/`sd` com Memória `[base+disp]` — Concluída)*
+  * **Meta 75** — [Info](../metas/75_META_INFO.md) | [Status](../metas/75_META_STATUS.md) *(`ucomiss`/`ucomisd`, `cvtsi2ss`/`sd` e `sqrtss`/`sd` com Memória)*
 
 ---
 Voltar ao [README principal](../README.md).

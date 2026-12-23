@@ -148,6 +148,7 @@ enum class OpKind {
     MovssMemXmm,
     MovsdXmmMem,
     MovsdMemXmm,
+    ScalarFloatMem,
     MovXmm128Mem,
     MovMemXmm128,
     AddpsRegReg,

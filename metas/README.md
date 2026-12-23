@@ -77,7 +77,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **71** | `cmpxchg` (`0x0F 0xB1`) e `xchg` (`0x87`) em Memória | [71_META_INFO](71_META_INFO.md) | [71_META_STATUS](71_META_STATUS.md) | Concluída (100%) |
 | **72** | `inc`/`dec` (`0xFF /0 /1`) e `not`/`neg` (`0xF7 /2 /3`) em Memória | [72_META_INFO](72_META_INFO.md) | [72_META_STATUS](72_META_STATUS.md) | Concluída (100%) |
 | **73** | Deslocamentos e Rotações em Memória `[base+disp]` (`0xC1`/`0xD1`/`0xD3`) | [73_META_INFO](73_META_INFO.md) | [73_META_STATUS](73_META_STATUS.md) | Concluída (100%) |
-| **74** | Operações SSE2 Escalares (`ss`/`sd`) com Memória `[base+disp]` | [74_META_INFO](74_META_INFO.md) | [74_META_STATUS](74_META_STATUS.md) | Pendente |
+| **74** | Operações SSE2 Escalares (`ss`/`sd`) com Memória `[base+disp]` | [74_META_INFO](74_META_INFO.md) | [74_META_STATUS](74_META_STATUS.md) | Concluída (100%) |
+| **75** | `ucomiss`/`ucomisd`, `cvtsi2ss`/`sd` e `sqrtss`/`sd` com Memória | [75_META_INFO](75_META_INFO.md) | [75_META_STATUS](75_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

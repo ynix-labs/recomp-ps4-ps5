@@ -1070,11 +1070,13 @@ after_lea:
             const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
 
             const bool is_scalar_mem = (op2 == 0x10 || op2 == 0x11) && (pfx_f3 || pfx_f2);
+            const bool is_scalar_alu_mem =
+                (op2 == 0x58 || op2 == 0x59 || op2 == 0x5C || op2 == 0x5E) && (pfx_f3 || pfx_f2);
             const bool is_vec128_mem =
                 ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29) && !pfx_f3 && !pfx_f2 && !pfx_66) ||
                 ((op2 == 0x6F || op2 == 0x7F) && (pfx_66 || pfx_f3));
 
-            if (mod != 3 && (is_scalar_mem || is_vec128_mem)) {
+            if (mod != 3 && (is_scalar_mem || is_scalar_alu_mem || is_vec128_mem)) {
                 if (mod == 0 && (rm & 7) == 5) {
                     return insn;
                 }
@@ -1092,6 +1094,18 @@ after_lea:
                     if (pos + 4 > max_len) return insn;
                     disp = read_i32(code + pos);
                     pos += 4;
+                }
+                if (is_scalar_alu_mem) {
+                    insn.kind = OpKind::ScalarFloatMem;
+                    insn.dst_reg = reg;
+                    insn.src_reg = base_reg;
+                    insn.scale = op2;
+                    insn.is_64bit = pfx_f2;
+                    insn.imm = disp;
+                    insn.length = static_cast<uint8_t>(pos);
+                    const char* base_m = (op2 == 0x58) ? "add" : ((op2 == 0x59) ? "mul" : ((op2 == 0x5C) ? "sub" : "div"));
+                    insn.raw_mnemonic = std::string(base_m) + (pfx_f2 ? "sd" : "ss");
+                    return insn;
                 }
                 const bool is_load = (op2 == 0x10 || op2 == 0x28 || op2 == 0x6F);
                 if (is_scalar_mem) {
