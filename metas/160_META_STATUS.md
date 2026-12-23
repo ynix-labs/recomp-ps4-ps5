@@ -1,8 +1,9 @@
 # Status — Meta 160
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar contagem `wcslen` de code units guest de 32 bits.
-- [ ] Testar string vazia e não vazia.
-- [ ] Build completo, `ctest` e medição NIDs PS5.
+- [x] Registrar `wcslen` e contar unidades wide guest de 32 bits até NUL, com limite de 1 Mi code units.
+- [x] Testar string vazia/nula e string com dois code units.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 121/664 para 122/664; cobertura de instruções permaneceu em 95,1132%.

@@ -1205,6 +1205,19 @@ void scec_strtod(CpuContext& ctx, MemorySpace& mem) {
     ctx.xmm[0].f64[0] = value;
 }
 
+void scec_wcslen(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t input = ctx.rdi();
+    uint64_t length = 0;
+    if (input != 0) {
+        for (; length < (1u << 20); ++length) {
+            uint32_t code_unit = 0;
+            mem.read_bytes(input + length * sizeof(code_unit), &code_unit, sizeof(code_unit));
+            if (code_unit == 0) break;
+        }
+    }
+    ctx.rax() = length;
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }

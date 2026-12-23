@@ -1145,6 +1145,20 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 160: wcslen conta code units wide guest de 32 bits.
+    {
+        ps4::runtime::MemorySpace wide_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        const uint32_t value[] = {L'A', 0x03A9, 0};
+        wide_mem.write_bytes(0x00401000, value, sizeof(value));
+        ctx.rdi() = 0x00401000;
+        ps4::runtime::orbis::scec_wcslen(ctx, wide_mem);
+        assert(ctx.rax() == 2);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_wcslen(ctx, wide_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 159: strtod retorna double em XMM0 e grava endptr guest.
     {
         ps4::runtime::MemorySpace strtod_mem(0x10000, 0x00400000);
