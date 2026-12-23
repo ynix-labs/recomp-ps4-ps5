@@ -11,9 +11,21 @@
 
 namespace ps4::lifter {
 
+enum class PreflightStatus { Decoded, UnknownInstruction, Incomplete };
+
+struct FunctionPreflight {
+    PreflightStatus status = PreflightStatus::Incomplete;
+    size_t instruction_count = 0;
+    uint64_t address = 0;
+};
+
 class X86Lifter {
 public:
     static std::string reg_name(uint8_t reg_idx);
+
+    /// Verifica a decodificação dos blocos alcançáveis sem emitir C++.
+    static FunctionPreflight preflight_function(const uint8_t* code, size_t size,
+                                               uint64_t start, size_t limit = 4096);
 
     static DecodedInsn decode_one(const uint8_t* code, size_t max_len, uint64_t rip);
 

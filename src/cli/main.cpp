@@ -9,6 +9,7 @@
 #include "vfs/pak_writer.hpp"
 
 #include <algorithm>
+#include <charconv>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -32,6 +33,7 @@ void print_usage() {
               << "  ps4recomp --pak-unpack <in.pak> <output_dir> --key <passphrase>\n"
               << "  ps4recomp --inspect <input.elf|eboot.bin|game_dir>\n"
               << "  ps4recomp --coverage <input.elf|eboot.bin|game_dir>\n"
+              << "  ps4recomp --preflight <input.elf|eboot.bin> <hex-address>\n"
               << "  ps4recomp <input.elf|eboot.bin|game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n";
 }
 
@@ -351,6 +353,35 @@ int main(int argc, char* argv[]) {
         if (first == "-h" || first == "--help") {
             print_usage();
             return 0;
+        }
+        if (first == "--preflight") {
+            if (argc != 4) { print_usage(); return 1; }
+            std::string address = argv[3];
+            if (address.starts_with("0x") || address.starts_with("0X")) address.erase(0, 2);
+            uint64_t va = 0;
+            const auto parsed = std::from_chars(address.data(), address.data() + address.size(), va, 16);
+            if (address.empty() || parsed.ec != std::errc{} || parsed.ptr != address.data() + address.size())
+                throw std::runtime_error("Invalid hexadecimal address");
+            const auto bin = ps4::loader::BinaryLoader::load_from_file(argv[2]);
+            const auto* seg = bin.find_segment_for_vaddr(va);
+            if (!seg || !seg->is_executable() || va - seg->vaddr >= seg->data.size())
+                throw std::runtime_error("Address is outside file-backed executable code");
+            const size_t offset = static_cast<size_t>(va - seg->vaddr);
+            const auto result = ps4::lifter::X86Lifter::preflight_function(
+                seg->data.data() + offset, seg->data.size() - offset, va);
+            using Status = ps4::lifter::PreflightStatus;
+            std::cout << "[Preflight] " << (result.status == Status::Decoded ? "decoded" :
+                result.status == Status::UnknownInstruction ? "unknown" : "incomplete")
+                << " instructions=" << result.instruction_count << " address=0x"
+                << std::hex << result.address << std::dec << "\n";
+            if (result.status == Status::UnknownInstruction) {
+                const size_t pos = static_cast<size_t>(result.address - seg->vaddr);
+                std::cout << "[Bytes]";
+                for (size_t i = pos; i < seg->data.size() && i - pos < 8; ++i)
+                    std::cout << " " << std::hex << static_cast<unsigned>(seg->data[i]);
+                std::cout << std::dec << "\n";
+            }
+            return result.status == Status::Decoded ? 0 : result.status == Status::UnknownInstruction ? 2 : 3;
         }
         std::string passcode(32, '0');
         for (int i = 1; i + 1 < argc; ++i) {

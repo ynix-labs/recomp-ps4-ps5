@@ -2073,6 +2073,53 @@ after_lea:
     return insn;
 }
 
+FunctionPreflight X86Lifter::preflight_function(const uint8_t* code, size_t size,
+                                                  uint64_t start, size_t limit) {
+    FunctionPreflight result;
+    result.address = start;
+    if (!code || !size || !limit) return result;
+    std::queue<size_t> pending;
+    std::unordered_set<size_t> visited;
+    pending.push(0);
+    bool incomplete = false;
+    auto enqueue = [&](uint64_t target) {
+        if (target < start || target - start >= size) { incomplete = true; return; }
+        pending.push(static_cast<size_t>(target - start));
+    };
+    while (!pending.empty()) {
+        size_t offset = pending.front();
+        pending.pop();
+        while (offset < size && !visited.count(offset)) {
+            result.address = start + offset;
+            if (result.instruction_count >= limit) return result;
+            const auto insn = decode_one(code + offset, size - offset, start + offset);
+            if (insn.kind == OpKind::Unknown || !insn.length || insn.length > size - offset) {
+                result.status = PreflightStatus::UnknownInstruction;
+                return result;
+            }
+            visited.insert(offset);
+            ++result.instruction_count;
+            offset += insn.length;
+            if (insn.kind == OpKind::Ret) break;
+            if (insn.kind == OpKind::JmpReg || insn.kind == OpKind::JmpRipRelMem ||
+                insn.kind == OpKind::JmpMemDisp) { incomplete = true; break; }
+            if (insn.kind == OpKind::JmpRel) { enqueue(insn.target_addr); break; }
+            const auto k = insn.kind;
+            if (k == OpKind::JeRel || k == OpKind::JneRel || k == OpKind::JlRel ||
+                k == OpKind::JgeRel || k == OpKind::JleRel || k == OpKind::JgRel ||
+                k == OpKind::JbRel || k == OpKind::JaeRel || k == OpKind::JbeRel ||
+                k == OpKind::JaRel || k == OpKind::JccRel) {
+                enqueue(insn.target_addr);
+                if (offset < size) pending.push(offset); else incomplete = true;
+                break;
+            }
+            if (offset == size) incomplete = true;
+        }
+    }
+    result.status = incomplete ? PreflightStatus::Incomplete : PreflightStatus::Decoded;
+    return result;
+}
+
 std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
                                                         size_t max_len,
                                                         uint64_t start_addr,

@@ -1869,6 +1869,20 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 210: preflight percorre os caminhos e informa instruções desconhecidas.
+    {
+        using L = ps4::lifter::X86Lifter;
+        using S = ps4::lifter::PreflightStatus;
+        const uint8_t good[] = {0x90, 0xC3};
+        auto r = L::preflight_function(good, sizeof(good), 0x1000);
+        assert(r.status == S::Decoded && r.instruction_count == 2);
+        const uint8_t bad[] = {0x74, 0x01, 0xC3, 0x0F};
+        r = L::preflight_function(bad, sizeof(bad), 0x1000);
+        assert(r.status == S::UnknownInstruction && r.address == 0x1003);
+        r = L::preflight_function(good, sizeof(good), 0x1000, 1);
+        assert(r.status == S::Incomplete);
+    }
+
     // Meta 209: aritmética VEX empacotada com três operandos.
     {
         const uint8_t code[] = {0xC5, 0xD0, 0x59, 0x0D, 0x10, 0, 0, 0,
