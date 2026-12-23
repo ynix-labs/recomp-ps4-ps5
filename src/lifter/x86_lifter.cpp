@@ -120,12 +120,13 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     bool pfx_66 = false;
     bool pfx_f2 = false;
     bool pfx_f3 = false;
+    bool pfx_lock = false;
 
     while (pos < max_len) {
         const uint8_t b = code[pos];
         if (b == 0x66) { pfx_66 = true; pos++; }
         else if (b == 0x26 || b == 0x2E || b == 0x36 || b == 0x3E) { pos++; } // Segmentos ignorados em modo 64-bit.
-        else if (b == 0xF0) { pos++; } // Prefixo LOCK
+        else if (b == 0xF0) { pfx_lock = true; pos++; }
         else if (b == 0xF2) { pfx_f2 = true; pos++; }
         else if (b == 0xF3) { pfx_f3 = true; pos++; }
         else break;
@@ -1684,6 +1685,26 @@ after_lea:
             insn.raw_mnemonic = "cmp";
             return insn;
         }
+        // RIP-relative ALU operands use the address after the immediate as base.
+        if (mod == 0 && (modrm & 7) == 5 &&
+            (subop == 0 || subop == 1 || subop == 4 || subop == 5 || subop == 6)) {
+            const size_t immediate_size = op == 0x81 ? 4 : 1;
+            if (pos + 4 + immediate_size > max_len) return insn;
+            const int64_t disp = read_i32(code + pos);
+            pos += 4;
+            insn.imm = immediate_size == 4 ? read_i32(code + pos)
+                                           : static_cast<int8_t>(code[pos]);
+            pos += immediate_size;
+            insn.kind = is_8bit ? OpKind::AluRipImm8 : OpKind::AluRipImm;
+            insn.locked = pfx_lock;
+            insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            insn.scale = subop;
+            insn.is_64bit = !is_8bit && rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = subop == 0 ? "add" : subop == 1 ? "or" :
+                                subop == 4 ? "and" : subop == 5 ? "sub" : "xor";
+            return insn;
+        }
         if (mod != 3 && !(mod == 0 && (rm & 7) == 5) &&
             (subop == 0 || subop == 1 || subop == 4 || subop == 5 || subop == 6 || subop == 7)) {
             const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
@@ -1703,6 +1724,7 @@ after_lea:
             insn.mem_disp = mem.disp;
             insn.imm = imm;
             insn.is_64bit = !is_8bit && rex_w;
+            insn.locked = pfx_lock;
             insn.length = static_cast<uint8_t>(pos);
             if (subop == 7) {
                 insn.kind = is_8bit ? OpKind::CmpMemImm8 : OpKind::CmpMemImm;
@@ -2040,6 +2062,19 @@ after_lea:
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
             const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            if (mod == 0 && (modrm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::CmpxchgRipReg;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                insn.src_reg = reg;
+                insn.is_64bit = rex_w;
+                insn.locked = pfx_lock;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "cmpxchg";
+                return insn;
+            }
             if (mod == 3) {
                 insn.kind = OpKind::CmpxchgRegReg;
                 insn.dst_reg = rm;
@@ -2789,6 +2824,17 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
         }
     };
 
+    const std::unordered_set<uint64_t> startups(bin.startup_functions.begin(), bin.startup_functions.end());
+    std::unordered_map<uint64_t, uint64_t> startup_pointers;
+    if (!startups.empty()) {
+        for (const auto& rel : bin.relocations) {
+            if (rel.type != loader::R_X86_64_RELATIVE || rel.addend <= 0) continue;
+            const auto* target = bin.find_segment_for_vaddr(static_cast<uint64_t>(rel.addend));
+            if (target && target->is_executable())
+                startup_pointers.emplace(rel.offset, static_cast<uint64_t>(rel.addend));
+        }
+    }
+
     std::unordered_set<uint64_t> once_slots;
     for (const auto& rel : bin.relocations) {
         if (rel.symbol_name == "DiGVep5yB5w" || rel.symbol_name.rfind("DiGVep5yB5w#", 0) == 0 ||
@@ -2807,6 +2853,7 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
         return once_slots.count(addr + 6 + static_cast<int64_t>(disp)) != 0;
     };
     push_seed(bin.entry_point);
+    for (const auto addr : bin.startup_functions) push_seed(addr);
     for (const auto addr : bin.additional_entry_points) push_seed(addr);
     size_t symbol_index = 0;
     size_t relocation_index = 0;
@@ -2860,6 +2907,17 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
         LiftedFunction fn = lift_function(name, seg->data.data() + off, seg->data.size() - off, addr, function_limit);
         for (size_t i = 0; i < fn.insns.size(); ++i) {
             const auto& insn = fn.insns[i];
+            // Legacy PRX startup walks a contiguous constructor table backwards.
+            if (startups.count(addr) && insn.kind == OpKind::LeaRegRipRel) {
+                uint64_t slot = insn.target_addr;
+                for (size_t count = 0; count < 4096; ++count) {
+                    const auto it = startup_pointers.find(slot);
+                    if (it == startup_pointers.end()) break;
+                    push_seed(it->second);
+                    if (slot < 8) break;
+                    slot -= 8;
+                }
+            }
             if (addr == bin.entry_point && insn.kind == OpKind::LeaRegRipRel &&
                 (insn.dst_reg == 7 || insn.dst_reg == 6 || insn.dst_reg == 2 ||
                  insn.dst_reg == 1 || insn.dst_reg == 8 || insn.dst_reg == 9) &&

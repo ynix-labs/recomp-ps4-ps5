@@ -13,6 +13,8 @@
 #include "runtime/vfs_device.hpp"
 
 #include <cassert>
+#include <atomic>
+#include <thread>
 #include <cmath>
 #include <cstdint>
 #include <cstring>
@@ -50,6 +52,50 @@ uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
 } // namespace
 
 int main() {
+    {
+        using namespace ps4::runtime;
+        MemorySpace mem(4096, 0);
+        CpuContext ctx{};
+        ctx.rdi() = 64;
+        orbis::libc_cnd_init(ctx, mem);
+        assert(ctx.rax() == 0);
+        const auto condition = mem.read64(64);
+        auto& sync = SyncManager::instance();
+        const auto mutex = sync.create_mutex();
+        std::atomic<bool> ready{false};
+        std::thread waiter([&] {
+            assert(sync.lock_mutex(mutex) == 0);
+            ready.store(true);
+            const std::chrono::nanoseconds timeout = std::chrono::seconds(5);
+            assert(sync.wait_condition(condition, mutex, &timeout) == 0);
+            assert(sync.unlock_mutex(mutex) == 0);
+        });
+        while (!ready.load()) std::this_thread::yield();
+        assert(sync.lock_mutex(mutex) == 0);
+        assert(sync.notify_condition(condition, true) == 0);
+        assert(sync.unlock_mutex(mutex) == 0);
+        waiter.join();
+        assert(sync.destroy_mutex(mutex) == 0);
+        ctx.rdi() = 64;
+        orbis::libc_cnd_destroy(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(64) == 0);
+        ctx.rdi() = 72;
+        orbis::pthread_cond_init(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(72) != 0);
+        orbis::pthread_cond_signal(ctx, mem);
+        assert(ctx.rax() == 0);
+        orbis::pthread_cond_destroy(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(72) == 0);
+    }
+    {
+        ps4::runtime::MemorySpace mem(4096, 0);
+        mem.write64(64, 7);
+        assert(mem.atomic_alu(64, 5, 8, 0) == 7 && mem.read64(64) == 12);
+        assert(mem.atomic_alu(64, 3, 8, 5) == 12 && mem.read64(64) == 9);
+        assert(mem.atomic_alu(64, 0xff, 1, 6) == 9 && mem.read64(64) == 246);
+        assert(mem.atomic_compare_exchange(64, 246, 42, 4) == 246 && mem.read64(64) == 42);
+        assert(mem.atomic_compare_exchange(64, 7, 99, 4) == 42 && mem.read64(64) == 42);
+    }
     {
         ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);
         ps4::runtime::HeapAllocator::instance().reset_for_tests();

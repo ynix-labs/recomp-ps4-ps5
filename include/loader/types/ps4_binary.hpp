@@ -20,6 +20,7 @@ struct Ps4Binary {
     std::vector<RelocationEntry> relocations;
     DynamicModuleInfo dynamic_info;
     std::vector<uint64_t> additional_entry_points;
+    std::vector<uint64_t> startup_functions;
 
     const LoadedSegment* find_segment_for_vaddr(uint64_t vaddr) const;
     std::vector<uint8_t> read_vaddr(uint64_t vaddr, size_t size) const;

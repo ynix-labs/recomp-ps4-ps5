@@ -72,8 +72,63 @@ int32_t SyncManager::unlock_mutex(uint64_t handle) {
 
 int32_t SyncManager::destroy_mutex(uint64_t handle) {
     std::lock_guard<std::mutex> lk(table_mtx_);
-    if (mutex_owners_.find(handle) != mutex_owners_.end()) return -1;
+    if (mutex_owners_.find(handle) != mutex_owners_.end() || mutex_waiters_.count(handle)) return -1;
     return mutexes_.erase(handle) > 0 ? 0 : -1;
+}
+
+uint64_t SyncManager::create_condition() {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    const uint64_t id = next_handle_++;
+    conditions_[id] = std::make_shared<std::condition_variable>();
+    return id;
+}
+
+int32_t SyncManager::destroy_condition(uint64_t handle) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    if (condition_waiters_.count(handle)) return -1;
+    return conditions_.erase(handle) ? 0 : -1;
+}
+
+int32_t SyncManager::notify_condition(uint64_t handle, bool all) {
+    std::shared_ptr<std::condition_variable> condition;
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        const auto it = conditions_.find(handle);
+        if (it == conditions_.end()) return -1;
+        condition = it->second;
+    }
+    if (all) condition->notify_all(); else condition->notify_one();
+    return 0;
+}
+
+int32_t SyncManager::wait_condition(uint64_t condition, uint64_t mutex,
+                                     const std::chrono::nanoseconds* timeout) {
+    std::shared_ptr<std::condition_variable> cv;
+    std::mutex* target;
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        const auto c = conditions_.find(condition);
+        const auto m = mutexes_.find(mutex);
+        const auto owner = mutex_owners_.find(mutex);
+        if (c == conditions_.end() || m == mutexes_.end() || owner == mutex_owners_.end()
+            || owner->second != std::this_thread::get_id()) return -1;
+        cv = c->second;
+        target = m->second.get();
+        mutex_owners_.erase(owner);
+        ++condition_waiters_[condition];
+        ++mutex_waiters_[mutex];
+    }
+    std::unique_lock<std::mutex> lock(*target, std::adopt_lock);
+    const bool expired = timeout && cv->wait_for(lock, *timeout) == std::cv_status::timeout;
+    if (!timeout) cv->wait(lock);
+    lock.release();
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        mutex_owners_[mutex] = std::this_thread::get_id();
+        if (--condition_waiters_[condition] == 0) condition_waiters_.erase(condition);
+        if (--mutex_waiters_[mutex] == 0) mutex_waiters_.erase(mutex);
+    }
+    return expired ? 1 : 0;
 }
 
 uint64_t SyncManager::create_sema(int32_t init_count, int32_t max_count) {
@@ -244,6 +299,10 @@ void SyncManager::reset_for_tests() {
     {
         std::lock_guard<std::mutex> lk(table_mtx_);
         mutexes_.clear();
+        mutex_owners_.clear();
+        conditions_.clear();
+        condition_waiters_.clear();
+        mutex_waiters_.clear();
         semas_.clear();
         functions_.clear();
         leftover.swap(threads_);

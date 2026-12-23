@@ -2,6 +2,7 @@
 
 #include "runtime/cpu_context.hpp"
 #include <condition_variable>
+#include <chrono>
 #include <cstdint>
 #include <functional>
 #include <memory>
@@ -22,6 +23,11 @@ public:
     int32_t try_lock_mutex(uint64_t handle);
     int32_t unlock_mutex(uint64_t handle);
     int32_t destroy_mutex(uint64_t handle);
+    uint64_t create_condition();
+    int32_t destroy_condition(uint64_t handle);
+    int32_t notify_condition(uint64_t handle, bool all);
+    int32_t wait_condition(uint64_t condition, uint64_t mutex,
+                           const std::chrono::nanoseconds* timeout = nullptr);
 
     /// Cria um semáforo com contagem inicial e máxima.
     uint64_t create_sema(int32_t init_count, int32_t max_count);
@@ -66,6 +72,8 @@ private:
     std::unordered_map<uint64_t, RecompFn> functions_;
     std::unordered_map<uint64_t, std::unique_ptr<std::mutex>> mutexes_;
     std::unordered_map<uint64_t, std::thread::id> mutex_owners_;
+    std::unordered_map<uint64_t, std::shared_ptr<std::condition_variable>> conditions_;
+    std::unordered_map<uint64_t, size_t> condition_waiters_, mutex_waiters_;
     std::unordered_map<uint64_t, std::shared_ptr<SemaphoreState>> semas_;
     std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> threads_;
     std::unordered_map<uint64_t, uint64_t> thread_affinities_;

@@ -1726,7 +1726,7 @@ int main() {
         assert(emitted.find("const uint64_t tmp = ctx.regs[0];") != std::string::npos);
         assert(emitted.find("const uint32_t tmp = static_cast<uint32_t>(ctx.regs[2]);") != std::string::npos);
         assert(emitted.find("if (acc == dst)") != std::string::npos);
-        assert(emitted.find("ctx.zf = true;") != std::string::npos);
+        assert(emitted.find("ctx.zf = acc == dst;") != std::string::npos);
     }
 
     // 24. Teste da Meta 50: ucomiss, ucomisd, comiss, comisd
@@ -2609,7 +2609,7 @@ int main() {
         assert(m71_fn.insns[1].kind == ps4::lifter::OpKind::XchgMemReg && !m71_fn.insns[1].is_64bit && m71_fn.insns[1].mem_disp == 4);
 
         const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m71_fn, {});
-        assert(emitted.find("mem.write_bytes(ctx.regs[7] + static_cast<int64_t>(8LL), &src_val, 8);") != std::string::npos);
+        assert(emitted.find("mem.atomic_compare_exchange(ctx.regs[7] + static_cast<int64_t>(8LL), acc, ctx.regs[2], 8)") != std::string::npos);
         assert(emitted.find("mem.write_bytes(ctx.regs[6] + static_cast<int64_t>(4LL), &new_val, 4);") != std::string::npos);
     }
 
@@ -3223,6 +3223,7 @@ int main() {
         assert(app.relocations[0].type == R_X86_64_RELATIVE && app.relocations[0].addend == 0x8100);
         assert(app.relocations[1].offset == 0x8800 && app.relocations[1].addend == 0x8100);
         assert(app.additional_entry_points.size() == 1 && app.additional_entry_points[0] == 0x8100);
+        assert(app.startup_functions.size() == 1 && app.startup_functions[0] == 0x8000);
     }
 
     {
@@ -3365,6 +3366,30 @@ int main() {
         assert(emitted.find("ctx.regs[7] + ctx.regs[6] * 4ULL + static_cast<int64_t>(8LL)") != std::string::npos);
         assert(emitted.find("ctx.regs[3] + ctx.regs[1] * 8ULL + static_cast<int64_t>(0LL)") != std::string::npos);
         assert(emitted.find("ctx.regs[0] + ctx.regs[2] * 4ULL + static_cast<int64_t>(16LL)") != std::string::npos);
+    }
+
+    {
+        const uint8_t code[] = {
+            0xf0, 0x48, 0x81, 0x05, 0x10, 0, 0, 0, 0x88, 0x19, 0, 0,
+            0x83, 0x2d, 0xf0, 0xff, 0xff, 0xff, 0x01, 0xc3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function("rip_alu", code, sizeof(code), 0x400000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::AluRipImm && fn.insns[0].locked);
+        assert(fn.insns[0].length == 12 && fn.insns[0].target_addr == 0x40001c && fn.insns[0].imm == 0x1988);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::AluRipImm && fn.insns[1].scale == 5);
+        assert(!fn.insns[1].locked && fn.insns[1].target_addr == 0x400003);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.atomic_alu(0x40001CULL") != std::string::npos);
+    }
+    {
+        const uint8_t code[] = {0xf0, 0x0f, 0xb1, 0x15, 0x10, 0, 0, 0, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("rip_cmpxchg", code, sizeof(code), 0x400000);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::CmpxchgRipReg && fn.insns[0].locked);
+        assert(fn.insns[0].target_addr == 0x400018 && fn.insns[0].src_reg == 2);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.atomic_compare_exchange(0x400018ULL") != std::string::npos);
     }
 
     std::cout << "All Meta 03..89 PS4/PS5 recomp tests passed!\n";

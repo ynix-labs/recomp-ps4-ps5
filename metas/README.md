@@ -242,3 +242,4 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **239** | Ligação estática de módulo e import PS5 | [239_META_INFO](239_META_INFO.md) | [239_META_STATUS](239_META_STATUS.md) | Concluída |
 
 | **240** | Alocação C++ e memória PS5 | [240_META_INFO](240_META_INFO.md) | [240_META_STATUS](240_META_STATUS.md) | Concluída (100%) |
+| **241** | Origem dos ponteiros inválidos | [241_META_INFO](241_META_INFO.md) | [241_META_STATUS](241_META_STATUS.md) | Concluída (100%) |

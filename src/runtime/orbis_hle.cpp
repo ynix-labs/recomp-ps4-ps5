@@ -663,6 +663,73 @@ void libc_mtx_destroy(CpuContext& ctx, MemorySpace& mem) {
     if (SyncManager::instance().destroy_mutex(handle) == 0) mem.write64(ctx.rdi(), 0);
 }
 
+void libc_cnd_init(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 4; return; }
+    mem.write64(ctx.rdi(), SyncManager::instance().create_condition());
+    ctx.rax() = 0;
+}
+
+void libc_cnd_destroy(CpuContext& ctx, MemorySpace& mem) {
+    const auto handle = ctx.rdi() ? mem.read64(ctx.rdi()) : 0;
+    const bool ok = SyncManager::instance().destroy_condition(handle) == 0;
+    if (ok) mem.write64(ctx.rdi(), 0);
+    ctx.rax() = ok ? 0 : 4;
+}
+
+void libc_cnd_signal(CpuContext& ctx, MemorySpace& mem) {
+    const auto handle = ctx.rdi() ? mem.read64(ctx.rdi()) : 0;
+    ctx.rax() = SyncManager::instance().notify_condition(handle, false) == 0 ? 0 : 4;
+}
+
+void libc_cnd_broadcast(CpuContext& ctx, MemorySpace& mem) {
+    const auto handle = ctx.rdi() ? mem.read64(ctx.rdi()) : 0;
+    ctx.rax() = SyncManager::instance().notify_condition(handle, true) == 0 ? 0 : 4;
+}
+
+void libc_cnd_wait(CpuContext& ctx, MemorySpace& mem) {
+    const auto c = ctx.rdi() ? mem.read64(ctx.rdi()) : 0;
+    const auto m = ctx.rsi() ? mem.read64(ctx.rsi()) : 0;
+    ctx.rax() = SyncManager::instance().wait_condition(c, m) == 0 ? 0 : 4;
+}
+
+void libc_cnd_timedwait(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdx()) { ctx.rax() = 4; return; }
+    const auto c = ctx.rdi() ? mem.read64(ctx.rdi()) : 0;
+    const auto m = ctx.rsi() ? mem.read64(ctx.rsi()) : 0;
+    const int64_t sec = static_cast<int64_t>(mem.read64(ctx.rdx()));
+    const int64_t ns = static_cast<int64_t>(mem.read64(ctx.rdx() + 8));
+    if (sec < 0 || sec > 9000000000LL || ns < 0 || ns >= 1000000000) { ctx.rax() = 4; return; }
+    const auto deadline = std::chrono::system_clock::time_point(std::chrono::seconds(sec) + std::chrono::nanoseconds(ns));
+    const auto remaining = std::chrono::duration_cast<std::chrono::nanoseconds>(deadline - std::chrono::system_clock::now());
+    const auto result = SyncManager::instance().wait_condition(c, m, &remaining);
+    ctx.rax() = result == 0 ? 0 : result == 1 ? 2 : 4;
+}
+
+void pthread_cond_init(CpuContext& ctx, MemorySpace& mem) {
+    libc_cnd_init(ctx, mem);
+    if (ctx.rax() != 0) ctx.rax() = 22;
+}
+void pthread_cond_destroy(CpuContext& ctx, MemorySpace& mem) {
+    libc_cnd_destroy(ctx, mem);
+    if (ctx.rax() != 0) ctx.rax() = 22;
+}
+void pthread_cond_signal(CpuContext& ctx, MemorySpace& mem) {
+    libc_cnd_signal(ctx, mem);
+    if (ctx.rax() != 0) ctx.rax() = 22;
+}
+void pthread_cond_broadcast(CpuContext& ctx, MemorySpace& mem) {
+    libc_cnd_broadcast(ctx, mem);
+    if (ctx.rax() != 0) ctx.rax() = 22;
+}
+void pthread_cond_wait(CpuContext& ctx, MemorySpace& mem) {
+    libc_cnd_wait(ctx, mem);
+    if (ctx.rax() != 0) ctx.rax() = 22;
+}
+void pthread_cond_timedwait(CpuContext& ctx, MemorySpace& mem) {
+    libc_cnd_timedwait(ctx, mem);
+    ctx.rax() = ctx.rax() == 0 ? 0 : ctx.rax() == 2 ? 110 : 22;
+}
+
 void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem) {
     // rdi = ScePthreadMutex*
     const uint64_t handle = SyncManager::instance().create_mutex();

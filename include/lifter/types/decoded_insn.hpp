@@ -22,6 +22,7 @@ struct DecodedInsn {
     bool     is_64bit = true;
     bool     dst_byte_high = false;
     bool     src_byte_high = false;
+    bool     locked = false;
     std::string raw_mnemonic;
 };
 

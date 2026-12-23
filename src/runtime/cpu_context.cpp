@@ -66,6 +66,34 @@ void MemorySpace::read_bytes(uint64_t vaddr, void* dst, size_t len) const {
     std::memcpy(dst, mem_.data() + off, len);
 }
 
+uint64_t MemorySpace::atomic_alu(uint64_t vaddr, uint64_t value, size_t width, unsigned operation) {
+    if (width != 1 && width != 4 && width != 8) throw std::invalid_argument("Invalid atomic width");
+    std::lock_guard<std::mutex> lock(atomic_mutex_);
+    uint64_t old = 0;
+    read_bytes(vaddr, &old, width);
+    uint64_t result;
+    switch (operation) {
+        case 0: result = old + value; break;
+        case 1: result = old | value; break;
+        case 4: result = old & value; break;
+        case 5: result = old - value; break;
+        case 6: result = old ^ value; break;
+        default: throw std::invalid_argument("Invalid atomic operation");
+    }
+    write_bytes(vaddr, &result, width);
+    return old;
+}
+
+uint64_t MemorySpace::atomic_compare_exchange(uint64_t vaddr, uint64_t expected, uint64_t desired, size_t width) {
+    if (width != 4 && width != 8) throw std::invalid_argument("Invalid compare-exchange width");
+    std::lock_guard<std::mutex> lock(atomic_mutex_);
+    uint64_t old = 0;
+    read_bytes(vaddr, &old, width);
+    if (width == 4) expected = static_cast<uint32_t>(expected);
+    if (old == expected) write_bytes(vaddr, &desired, width);
+    return old;
+}
+
 void MemorySpace::push64(CpuContext& ctx, uint64_t value) {
     ctx.rsp() -= 8;
     write_bytes(ctx.rsp(), &value, sizeof(value));

@@ -26,6 +26,8 @@ public:
     uint64_t map_dynamic(uint64_t size, uint64_t alignment, uint32_t protection, uint64_t physical);
     void write_bytes(uint64_t vaddr, const void* src, size_t len);
     void read_bytes(uint64_t vaddr, void* dst, size_t len) const;
+    uint64_t atomic_alu(uint64_t vaddr, uint64_t value, size_t width, unsigned operation);
+    uint64_t atomic_compare_exchange(uint64_t vaddr, uint64_t expected, uint64_t desired, size_t width);
 
     uint64_t read64(uint64_t vaddr) const {
         uint64_t v = 0;
@@ -56,6 +58,7 @@ private:
     uint64_t base_vaddr_;
     std::vector<uint8_t> mem_;
     mutable std::mutex regions_mutex_;
+    std::mutex atomic_mutex_;
     std::vector<Region> regions_;
     uint64_t dynamic_cursor_ = 0, dynamic_end_ = 0;
 };
