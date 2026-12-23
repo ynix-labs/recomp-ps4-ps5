@@ -1563,6 +1563,19 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] " << op_str << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[1];\n";
                 break;
             }
+            case OpKind::VexInsertpsRegImm: {
+                const unsigned mask = static_cast<unsigned>(insn.imm) & 255;
+                const unsigned source = (mask >> 6) & 3, dest = (mask >> 4) & 3;
+                out << "    {\n        uint32_t lanes[4]; std::memcpy(lanes, &ctx.xmm["
+                    << static_cast<int>(insn.index_reg) << "], 16);\n";
+                out << "        lanes[" << dest << "] = ctx.xmm[" << static_cast<int>(insn.src_reg)
+                    << "].u32[" << source << "];\n";
+                for (unsigned i = 0; i < 4; ++i)
+                    if (mask & (1u << i)) out << "        lanes[" << i << "] = 0;\n";
+                out << "        std::memcpy(&ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "], lanes, 16);\n    }\n";
+                break;
+            }
             case OpKind::VexDppsRegImm: {
                 const int d = insn.dst_reg, a = insn.index_reg, b = insn.src_reg;
                 const uint8_t mask = static_cast<uint8_t>(insn.imm);

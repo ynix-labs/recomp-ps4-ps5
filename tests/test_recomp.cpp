@@ -1869,6 +1869,18 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 211: VINSERTPS seleciona uma pista e aplica a máscara de zero.
+    {
+        const uint8_t code[] = {0xC4, 0xE3, 0x71, 0x21, 0xC8, 0x32, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vinsertps", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 2 && fn.insns[0].kind == ps4::lifter::OpKind::VexInsertpsRegImm);
+        assert(fn.insns[0].dst_reg == 1 && fn.insns[0].index_reg == 1 && fn.insns[0].src_reg == 0);
+        assert(fn.insns[0].imm == 0x32 && fn.insns[0].length == 6);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("lanes[3] = ctx.xmm[0].u32[0]") != std::string::npos);
+        assert(emitted.find("lanes[1] = 0") != std::string::npos);
+    }
+
     // Meta 210: preflight percorre os caminhos e informa instruções desconhecidas.
     {
         using L = ps4::lifter::X86Lifter;
