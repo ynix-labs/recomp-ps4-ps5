@@ -1003,6 +1003,18 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 148: rethrow suportado apenas como diagnóstico controlado no runtime atual.
+    {
+        ps4::runtime::MemorySpace exception_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_rethrow_primary_exception(ctx, exception_mem);
+        assert(ctx.rax() == 0);
+        ctx.rdi() = 0x00401000;
+        ps4::runtime::orbis::scec_rethrow_primary_exception(ctx, exception_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.
     {
         ps4::runtime::MemorySpace scan_mem(0x10000, 0x00400000);

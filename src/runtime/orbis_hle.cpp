@@ -991,6 +991,15 @@ void scec_pure_virtual(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = static_cast<uint64_t>(-1ll);
 }
 
+void scec_rethrow_primary_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
+    if (ctx.rdi() != 0) {
+        RuntimeLogger::instance().record_hle_call("__cxa_rethrow_primary_exception");
+        RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                      "Rethrow de exceção primária não suportado pelo runtime guest");
+    }
+    ctx.rax() = 0;
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }
