@@ -1059,6 +1059,20 @@ void scec_atomic_exchange4(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = old_value;
 }
 
+void scec_atomic_compare_exchange4(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t address = ctx.rdi();
+    const uint64_t expected_address = ctx.rsi();
+    const uint32_t desired = static_cast<uint32_t>(ctx.rdx());
+    std::lock_guard<std::mutex> lock(g_atomic_memory_mutex);
+    uint32_t actual = 0, expected = 0;
+    mem.read_bytes(address, &actual, sizeof(actual));
+    mem.read_bytes(expected_address, &expected, sizeof(expected));
+    const bool exchanged = actual == expected;
+    if (exchanged) mem.write_bytes(address, &desired, sizeof(desired));
+    else mem.write_bytes(expected_address, &actual, sizeof(actual));
+    ctx.rax() = exchanged ? 1 : 0;
+}
+
 void scec_strncpy(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint64_t src = ctx.rsi();

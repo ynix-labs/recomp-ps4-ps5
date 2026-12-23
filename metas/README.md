@@ -138,7 +138,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **132** | HLE `modf` com saída guest | [132_META_INFO](132_META_INFO.md) | [132_META_STATUS](132_META_STATUS.md) | Concluída (100%) |
 | **133** | HLE seguro `sprintf_s` | [133_META_INFO](133_META_INFO.md) | [133_META_STATUS](133_META_STATUS.md) | Concluída (100%) |
 | **134** | HLE libc `time` | [134_META_INFO](134_META_INFO.md) | [134_META_STATUS](134_META_STATUS.md) | Concluída (100%) |
-| **135** | HLEs atômicos compare-exchange de 32 bits | [135_META_INFO](135_META_INFO.md) | [135_META_STATUS](135_META_STATUS.md) | Em Andamento |
+| **135** | HLEs atômicos compare-exchange de 32 bits | [135_META_INFO](135_META_INFO.md) | [135_META_STATUS](135_META_STATUS.md) | Concluída (100%) |
+| **136** | HLE C++ `uncaught_exception` | [136_META_INFO](136_META_INFO.md) | [136_META_STATUS](136_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

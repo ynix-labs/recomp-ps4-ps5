@@ -917,6 +917,24 @@ int main() {
         assert(static_cast<int64_t>(ctx.rax()) > 1'700'000'000);
     }
 
+    // Meta 135: compare-exchange atualiza valor ou expected atomicamente.
+    {
+        ps4::runtime::MemorySpace atomic_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        uint32_t value = 5;
+        atomic_mem.write_bytes(0x00401000, &value, sizeof(value));
+        atomic_mem.write_bytes(0x00401004, &value, sizeof(value));
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00401004; ctx.rdx() = 9;
+        ps4::runtime::orbis::scec_atomic_compare_exchange4(ctx, atomic_mem);
+        atomic_mem.read_bytes(0x00401000, &value, sizeof(value));
+        assert(ctx.rax() == 1 && value == 9);
+        value = 3;
+        atomic_mem.write_bytes(0x00401004, &value, sizeof(value));
+        ps4::runtime::orbis::scec_atomic_compare_exchange4(ctx, atomic_mem);
+        atomic_mem.read_bytes(0x00401004, &value, sizeof(value));
+        assert(ctx.rax() == 0 && value == 9);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

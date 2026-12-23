@@ -141,6 +141,8 @@ NidResolver::NidResolver() {
     register_fn("cjZEuzHkgng", "libc", "_Atomic_load_4", "ps4::runtime::orbis::scec_atomic_load4");
     register_fn("HMRMLOwOFIQ", "libc", "_Atomic_store_4", "ps4::runtime::orbis::scec_atomic_store4");
     register_fn("-EgDt569OVo", "libc", "_Atomic_exchange_4", "ps4::runtime::orbis::scec_atomic_exchange4");
+    register_fn("s+LfDF7LKxM", "libc", "_Atomic_compare_exchange_strong_4", "ps4::runtime::orbis::scec_atomic_compare_exchange4");
+    register_fn("0AgCOypbQ90", "libc", "_Atomic_compare_exchange_weak_4", "ps4::runtime::orbis::scec_atomic_compare_exchange4");
     register_fn("6sJWiWSRuqk", "libc", "strncpy", "ps4::runtime::orbis::scec_strncpy");
     register_fn("5jNubw4vlAA", "libc", "strnlen", "ps4::runtime::orbis::scec_strnlen");
     register_fn("ob5xAW4ln-0", "libc", "strchr", "ps4::runtime::orbis::scec_strchr");

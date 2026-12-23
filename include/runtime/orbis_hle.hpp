@@ -114,6 +114,7 @@ void scec_atomic_fetch_sub4(CpuContext& ctx, MemorySpace& mem);
 void scec_atomic_load4(CpuContext& ctx, MemorySpace& mem);
 void scec_atomic_store4(CpuContext& ctx, MemorySpace& mem);
 void scec_atomic_exchange4(CpuContext& ctx, MemorySpace& mem);
+void scec_atomic_compare_exchange4(CpuContext& ctx, MemorySpace& mem);
 void scec_strncpy(CpuContext& ctx, MemorySpace& mem);
 void scec_strnlen(CpuContext& ctx, MemorySpace& mem);
 void scec_strchr(CpuContext& ctx, MemorySpace& mem);
