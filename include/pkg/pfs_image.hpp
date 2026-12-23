@@ -7,7 +7,7 @@
 
 namespace ps4::pkg {
 
-constexpr uint64_t PFS_MAGIC = 0x20130315ULL;
+constexpr uint64_t PFS_MAGIC = 20130315ULL; // 0x01332A0B (data do formato PFS: 2013-03-15)
 
 class PfsImage {
 public:

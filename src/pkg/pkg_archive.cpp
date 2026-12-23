@@ -122,6 +122,15 @@ PkgArchive PkgArchive::open(const std::string& path) {
     h.drm_type        = read_be32(hdr_buf.data() + 0x68);
     h.content_type    = read_be32(hdr_buf.data() + 0x6C);
 
+    if (file_size >= 0x420) {
+        uint8_t pfs_hdr[16] = {0};
+        file.seekg(0x410, std::ios::beg);
+        if (file.read(reinterpret_cast<char*>(pfs_hdr), sizeof(pfs_hdr))) {
+            h.pfs_image_offset = read_be64(pfs_hdr);
+            h.pfs_image_size   = read_be64(pfs_hdr + 8);
+        }
+    }
+
     constexpr uint64_t kEntrySize = 32;
     if (h.entry_count > 0) {
         const uint64_t table_bytes = static_cast<uint64_t>(h.entry_count) * kEntrySize;
@@ -241,7 +250,7 @@ std::optional<uint64_t> PkgArchive::find_pfs_offset() const {
     if (!ifs) return std::nullopt;
     const auto file_size = static_cast<uint64_t>(ifs.tellg());
 
-    const uint64_t candidates[2] = { header_.content_offset, header_.body_offset };
+    const uint64_t candidates[3] = { header_.pfs_image_offset, header_.content_offset, header_.body_offset };
     for (uint64_t off : candidates) {
         if (off == 0 || off + 16 > file_size) continue;
         uint8_t buf[8] = {0};

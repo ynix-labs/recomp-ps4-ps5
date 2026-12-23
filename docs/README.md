@@ -58,6 +58,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 39** — [Info](../metas/39_META_INFO.md) | [Status](../metas/39_META_STATUS.md) *(Divisão Inteira x86-64 `div` e `idiv` no Lifter)*
   * **Meta 40** — [Info](../metas/40_META_INFO.md) | [Status](../metas/40_META_STATUS.md) *(Conversões SSE2 `cvtsi2ss`/`cvtsi2sd`/`cvttss2si`/`cvttsd2si`)*
   * **Meta 41** — [Info](../metas/41_META_INFO.md) | [Status](../metas/41_META_STATUS.md) *(Extração e Análise Real do `Limbo.pkg` para `games/build/standalone`)*
+  * **Meta 42** — [Info](../metas/42_META_INFO.md) | [Status](../metas/42_META_STATUS.md) *(PFS Assinado/Criptografado `dinodeS32` + EKPFS/AES-XTS)*
 
 ---
 Voltar ao [README principal](../README.md).

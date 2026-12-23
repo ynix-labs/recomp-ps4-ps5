@@ -18,6 +18,8 @@ struct PkgHeader {
     uint64_t body_size = 0;
     uint64_t content_offset = 0;
     uint64_t content_size = 0;
+    uint64_t pfs_image_offset = 0;
+    uint64_t pfs_image_size = 0;
     std::string content_id;
     uint32_t drm_type = 0;
     uint32_t content_type = 0;

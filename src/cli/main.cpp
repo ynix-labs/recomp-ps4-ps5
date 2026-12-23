@@ -9,6 +9,7 @@
 
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -82,6 +83,29 @@ int handle_pkg_extract(const std::string& out_dir, const std::string& pkg_path) 
     const auto pkg = ps4::pkg::PkgArchive::open(pkg_path);
     const size_t extracted = pkg.extract_all(out_dir);
     std::cout << "[PKG] Extracted " << extracted << " entries to: " << out_dir << "\n";
+    if (pkg.find_pfs_offset().has_value()) {
+        const auto pfs = pkg.open_pfs();
+        size_t pfs_count = 0;
+        for (const auto& pe : pfs.entries()) {
+            std::string rel = pe.path;
+            while (!rel.empty() && rel.front() == '/') rel.erase(rel.begin());
+            if (rel.empty()) continue;
+            const fs::path dst = fs::path(out_dir) / rel;
+            if (pe.is_directory) {
+                fs::create_directories(dst);
+                continue;
+            }
+            if (dst.has_parent_path()) fs::create_directories(dst.parent_path());
+            const auto data = pfs.read_file(pe);
+            std::ofstream ofs(dst, std::ios::binary);
+            if (!ofs) throw std::runtime_error("Failed to write PFS file: " + dst.string());
+            if (!data.empty()) {
+                ofs.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
+            }
+            pfs_count++;
+        }
+        std::cout << "[PFS] Extracted " << pfs_count << " game files to: " << out_dir << "\n";
+    }
     return 0;
 }
 
