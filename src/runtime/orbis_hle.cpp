@@ -694,6 +694,18 @@ void scePthreadJoin(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(rc));
 }
 
+void scePthreadGetaffinity(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rsi()) { ctx.rax() = 22; return; }
+    uint64_t mask = 0;
+    const int32_t rc = SyncManager::instance().get_thread_affinity(ctx.rdi(), mask);
+    if (!rc) mem.write64(ctx.rsi(), mask);
+    ctx.rax() = rc;
+}
+
+void scePthreadSetaffinity(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = SyncManager::instance().set_thread_affinity(ctx.rdi(), ctx.rsi());
+}
+
 void scePthreadSelf(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = SyncManager::instance().current_thread_id();
 }
@@ -846,6 +858,22 @@ void scec_strlen(CpuContext& ctx, MemorySpace& mem) {
         if (ch == 0) break;
     }
     ctx.rax() = len;
+}
+
+void scec_malloc_stats_fast(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t out = ctx.rdi();
+    if (!out) { ctx.rax() = 0x80020016; return; }
+    const uint32_t header = mem.read32(out);
+    if ((header & 0xffff) < 0x28 || (header >> 16) != 1) {
+        ctx.rax() = 0x80020016;
+        return;
+    }
+    const auto stats = HeapAllocator::instance().stats();
+    mem.write64(out + 8, stats.system_bytes);
+    mem.write64(out + 16, stats.system_bytes);
+    mem.write64(out + 24, stats.peak_inuse);
+    mem.write64(out + 32, stats.inuse);
+    ctx.rax() = 0;
 }
 
 void scec_malloc(CpuContext& ctx, MemorySpace& mem) {

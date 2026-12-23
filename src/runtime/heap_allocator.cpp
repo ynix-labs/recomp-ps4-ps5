@@ -23,6 +23,8 @@ uint64_t HeapAllocator::alloc(MemorySpace& mem, size_t size, size_t align) {
             const size_t blk_sz = free_list_[i].size;
             free_list_.erase(free_list_.begin() + static_cast<std::ptrdiff_t>(i));
             allocated_[addr] = blk_sz;
+            inuse_ += blk_sz;
+            peak_inuse_ = std::max(peak_inuse_, inuse_);
             return addr;
         }
     }
@@ -35,6 +37,8 @@ uint64_t HeapAllocator::alloc(MemorySpace& mem, size_t size, size_t align) {
 
     bump_cursor_ = aligned + size;
     allocated_[aligned] = size;
+    inuse_ += size;
+    peak_inuse_ = std::max(peak_inuse_, inuse_);
     return aligned;
 }
 
@@ -112,6 +116,7 @@ void HeapAllocator::free(uint64_t vaddr) {
     std::lock_guard<std::mutex> lk(mtx_);
     auto it = allocated_.find(vaddr);
     if (it != allocated_.end()) {
+        inuse_ -= it->second;
         free_list_.push_back(Block{vaddr, it->second});
         allocated_.erase(it);
     }
@@ -122,9 +127,16 @@ bool HeapAllocator::owns(uint64_t vaddr) const {
     return allocated_.find(vaddr) != allocated_.end();
 }
 
+HeapAllocator::Stats HeapAllocator::stats() const {
+    std::lock_guard<std::mutex> lk(mtx_);
+    return {static_cast<size_t>(bump_cursor_ - kHeapBase), peak_inuse_, inuse_};
+}
+
 void HeapAllocator::reset_for_tests() {
     std::lock_guard<std::mutex> lk(mtx_);
     bump_cursor_ = kHeapBase;
+    inuse_ = 0;
+    peak_inuse_ = 0;
     allocated_.clear();
     free_list_.clear();
 }

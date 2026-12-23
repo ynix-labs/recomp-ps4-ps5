@@ -4,6 +4,11 @@
 
 namespace ps4::runtime {
 
+namespace {
+thread_local uint64_t guest_thread_id = 0;
+constexpr uint64_t default_affinity = 0x3f;
+}
+
 SyncManager& SyncManager::instance() {
     static SyncManager mgr;
     return mgr;
@@ -147,16 +152,21 @@ SyncManager::RecompFn SyncManager::find_function(uint64_t vaddr) const {
 }
 
 uint64_t SyncManager::create_thread(std::function<uint64_t()> entry) {
-    auto ts = std::make_unique<ThreadState>();
-    ThreadState* raw = ts.get();
-    ts->worker = std::thread([raw, fn = std::move(entry)]() {
-        if (fn) {
-            raw->return_value = fn();
-        }
-    });
-
+    const uint64_t parent = current_thread_id();
     std::lock_guard<std::mutex> lk(table_mtx_);
     const uint64_t id = next_handle_++;
+    auto ts = std::make_unique<ThreadState>();
+    ThreadState* raw = ts.get();
+    thread_affinities_[id] = thread_affinities_.at(parent);
+    try {
+        ts->worker = std::thread([raw, id, fn = std::move(entry)]() {
+            guest_thread_id = id;
+            if (fn) raw->return_value = fn();
+        });
+    } catch (...) {
+        thread_affinities_.erase(id);
+        throw;
+    }
     threads_[id] = std::move(ts);
     return id;
 }
@@ -176,11 +186,36 @@ int32_t SyncManager::join_thread(uint64_t handle, uint64_t* out_ret) {
     if (out_ret && ts) {
         *out_ret = ts->return_value;
     }
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        thread_affinities_.erase(handle);
+    }
     return 0;
 }
 
-uint64_t SyncManager::current_thread_id() const {
-    return static_cast<uint64_t>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
+uint64_t SyncManager::current_thread_id() {
+    if (guest_thread_id) return guest_thread_id;
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    guest_thread_id = next_handle_++;
+    thread_affinities_[guest_thread_id] = default_affinity;
+    return guest_thread_id;
+}
+
+int32_t SyncManager::get_thread_affinity(uint64_t handle, uint64_t& mask) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    const auto it = thread_affinities_.find(handle);
+    if (it == thread_affinities_.end()) return 3;
+    mask = it->second;
+    return 0;
+}
+
+int32_t SyncManager::set_thread_affinity(uint64_t handle, uint64_t mask) {
+    if (!mask) return 22;
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    const auto it = thread_affinities_.find(handle);
+    if (it == thread_affinities_.end()) return 3;
+    it->second = mask;
+    return 0;
 }
 
 void SyncManager::reset_for_tests() {
@@ -191,6 +226,8 @@ void SyncManager::reset_for_tests() {
         semas_.clear();
         functions_.clear();
         leftover.swap(threads_);
+        thread_affinities_.clear();
+        guest_thread_id = 0;
         next_handle_ = 1;
     }
     for (auto& [id, ts] : leftover) {

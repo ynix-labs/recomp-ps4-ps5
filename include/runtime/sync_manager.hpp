@@ -37,7 +37,9 @@ public:
 
     uint64_t create_thread(std::function<uint64_t()> entry);
     int32_t join_thread(uint64_t handle, uint64_t* out_ret = nullptr);
-    uint64_t current_thread_id() const;
+    uint64_t current_thread_id();
+    int32_t get_thread_affinity(uint64_t handle, uint64_t& mask);
+    int32_t set_thread_affinity(uint64_t handle, uint64_t mask);
 
     void reset_for_tests();
 
@@ -64,6 +66,7 @@ private:
     std::unordered_map<uint64_t, std::thread::id> mutex_owners_;
     std::unordered_map<uint64_t, std::shared_ptr<SemaphoreState>> semas_;
     std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> threads_;
+    std::unordered_map<uint64_t, uint64_t> thread_affinities_;
 };
 
 } // namespace ps4::runtime

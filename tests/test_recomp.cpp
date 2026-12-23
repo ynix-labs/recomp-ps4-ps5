@@ -2899,6 +2899,42 @@ int main() {
         assert(loaded.relocations[1].offset == 0x1810 && loaded.relocations[1].addend == 0x1234);
     }
 
+    // Meta 234: afinidade virtual e estatísticas do heap.
+    {
+        auto& sync = ps4::runtime::SyncManager::instance();
+        const auto self = sync.current_thread_id();
+        uint64_t mask = 0;
+        assert(sync.get_thread_affinity(self, mask) == 0);
+        assert(sync.set_thread_affinity(self, 3) == 0);
+        assert(sync.set_thread_affinity(self, 0) == 22);
+        assert(sync.get_thread_affinity(0, mask) == 3);
+        const auto child = sync.create_thread([&sync]() {
+            uint64_t inherited = 0;
+            assert(sync.get_thread_affinity(sync.current_thread_id(), inherited) == 0);
+            return inherited;
+        });
+        uint64_t result = 0;
+        assert(sync.join_thread(child, &result) == 0 && result == 3);
+        assert(sync.get_thread_affinity(child, mask) == 3);
+
+        ps4::runtime::MemorySpace mem(0x1000000, 0x400000);
+        ps4::runtime::CpuContext ctx{};
+        auto& heap = ps4::runtime::HeapAllocator::instance();
+        heap.reset_for_tests();
+        const auto block = heap.alloc(mem, 64);
+        ctx.rdi() = 0x400100;
+        mem.write32(ctx.rdi(), 0x00010028);
+        ps4::runtime::orbis::scec_malloc_stats_fast(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(ctx.rdi() + 32) == 64);
+        heap.free(block);
+        ps4::runtime::orbis::scec_malloc_stats_fast(ctx, mem);
+        assert(mem.read64(ctx.rdi() + 24) == 64 && mem.read64(ctx.rdi() + 32) == 0);
+        mem.write32(ctx.rdi(), 0);
+        ps4::runtime::orbis::scec_malloc_stats_fast(ctx, mem);
+        assert(ctx.rax() == 0x80020016);
+        heap.reset_for_tests();
+    }
+
     // Meta 233: ciclo de vida dos mutexes da libc.
     {
         ps4::loader::NidResolver resolver;

@@ -27,6 +27,12 @@ public:
     void free(uint64_t vaddr);
     bool owns(uint64_t vaddr) const;
 
+    struct Stats {
+        size_t system_bytes;
+        size_t peak_inuse;
+        size_t inuse;
+    };
+    Stats stats() const;
     void reset_for_tests();
 
 private:
@@ -41,6 +47,8 @@ private:
 
     mutable std::mutex mtx_;
     uint64_t bump_cursor_ = kHeapBase;
+    size_t inuse_ = 0;
+    size_t peak_inuse_ = 0;
     std::unordered_map<uint64_t, size_t> allocated_;
     std::vector<Block> free_list_;
 };
