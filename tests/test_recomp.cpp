@@ -401,6 +401,45 @@ int main() {
         assert(emitted.find("goto loc_400008;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03, Meta 07, Meta 09, Meta 10, Meta 17 & Meta 18 PS4 recomp tests passed!\n";
+    // 9. Teste da Meta 19: call [rip+disp32] (GOT/PLT) ligado a stub Orbis HLE
+    {
+        ps4::loader::Ps4Binary gbin;
+        gbin.source_path = "got_plt_test.elf";
+        gbin.entry_point = 0x00400000;
+
+        ps4::loader::LoadedSegment code_seg;
+        code_seg.type = ps4::loader::PT_LOAD;
+        code_seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        code_seg.vaddr = 0x00400000;
+        code_seg.memsz = 0x20;
+        // 0x400000: call qword ptr [rip + 0x0FFA] -> 0x400006 + 0x0FFA = 0x401000; ret
+        code_seg.data = {
+            0xFF, 0x15, 0xFA, 0x0F, 0x00, 0x00, // call [rip+0x0FFA] -> 0x401000
+            0xC3                                // ret
+        };
+        gbin.segments.push_back(std::move(code_seg));
+
+        ps4::loader::RelocationEntry rel;
+        rel.offset = 0x00401000;
+        rel.type = ps4::loader::R_X86_64_JUMP_SLOT;
+        rel.symbol_name = "hv1luiJ5668#libScePad#libScePad"; // scePadInit
+        gbin.relocations.push_back(rel);
+
+        const auto gfuncs = ps4::lifter::X86Lifter::lift_program(gbin);
+        assert(gfuncs.size() == 1);
+        assert(gfuncs[0].insns[0].kind == ps4::lifter::OpKind::CallRipRelMem);
+        assert(gfuncs[0].insns[0].target_addr == 0x00401000ULL);
+
+        const std::string got_out = (std::filesystem::temp_directory_path() / "ps4_got_test_out").string();
+        ps4::emitter::CppEmitter::emit_project(gbin, gfuncs, resolver, got_out);
+        std::ifstream g_ifs(std::filesystem::path(got_out) / "recompiled_main.cpp");
+        std::ostringstream g_ss;
+        g_ss << g_ifs.rdbuf();
+        g_ifs.close();
+        std::filesystem::remove_all(got_out);
+        assert(g_ss.str().find("ps4::runtime::orbis::scePadInit(ctx, mem);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03, Meta 07, Meta 09, Meta 10, Meta 17, Meta 18 & Meta 19 PS4 recomp tests passed!\n";
     return 0;
 }

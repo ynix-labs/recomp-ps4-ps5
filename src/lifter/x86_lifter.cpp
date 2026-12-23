@@ -199,9 +199,18 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
     }
 
-    // Group 5: 0xFF /2 (call r64), /4 (jmp r64)
+    // Group 5: 0xFF /2 (call r64 / call [rip+disp32]), /4 (jmp r64)
     if (op == 0xFF && pos < max_len) {
         const uint8_t modrm = code[pos++];
+        if (modrm == 0x15 && pos + 4 <= max_len) {
+            const int32_t disp = read_i32(code + pos);
+            pos += 4;
+            insn.kind = OpKind::CallRipRelMem;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            insn.raw_mnemonic = "call [rip+disp32]";
+            return insn;
+        }
         if ((modrm & 0xC0) == 0xC0) {
             const uint8_t subop = (modrm >> 3) & 7;
             const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));

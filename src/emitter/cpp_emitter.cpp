@@ -192,12 +192,13 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::JgRel:
                 if (local_labels.count(insn.target_addr)) out << "    if (!ctx.zf && !ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
                 break;
-            case OpKind::CallRel32: {
+            case OpKind::CallRel32:
+            case OpKind::CallRipRelMem: {
                 auto it = call_targets.find(insn.target_addr);
                 if (it != call_targets.end()) {
                     out << "    " << it->second << "(ctx, mem);\n";
                 } else {
-                    out << "    // unresolved call to " << hex64(insn.target_addr) << "\n";
+                    out << "    // chamada não resolvida para " << hex64(insn.target_addr) << "\n";
                 }
                 break;
             }
@@ -277,6 +278,14 @@ void CppEmitter::emit_project(
         if (sym.address != 0) {
             if (auto hle = resolver.resolve_symbol(sym.name)) {
                 call_targets[sym.address] = hle->hle_stub_name;
+            }
+        }
+    }
+    for (const auto& rel : bin.relocations) {
+        if ((rel.type == loader::R_X86_64_JUMP_SLOT || rel.type == loader::R_X86_64_GLOB_DAT) &&
+            !rel.symbol_name.empty()) {
+            if (auto hle = resolver.resolve_symbol(rel.symbol_name)) {
+                call_targets[rel.offset] = hle->hle_stub_name;
             }
         }
     }
