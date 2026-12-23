@@ -208,6 +208,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **214** | Movimentos YMM | [214_META_INFO](214_META_INFO.md) | [214_META_STATUS](214_META_STATUS.md) | Concluída |
 | **215** | Registro de saída da libc | [215_META_INFO](215_META_INFO.md) | [215_META_STATUS](215_META_STATUS.md) | Concluída |
 | **216** | Ferramentas de diagnóstico rápido | [216_META_INFO](216_META_INFO.md) | [216_META_STATUS](216_META_STATUS.md) | Concluída |
+| **217** | Encerramento da libc guest | [217_META_INFO](217_META_INFO.md) | [217_META_STATUS](217_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

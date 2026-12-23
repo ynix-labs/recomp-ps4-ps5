@@ -122,6 +122,8 @@ void scec_strtok(CpuContext& ctx, MemorySpace& mem);
 void scec_getpctype(CpuContext& ctx, MemorySpace& mem);
 void scec_getptolower(CpuContext& ctx, MemorySpace& mem);
 void scec_getptoupper(CpuContext& ctx, MemorySpace& mem);
+struct GuestProcessExit { int code; };
+void libc_exit(CpuContext& ctx, MemorySpace& mem);
 void libc_init_env(CpuContext& ctx, MemorySpace& mem);
 void libc_atexit(CpuContext& ctx, MemorySpace& mem);
 void libc_cxa_atexit(CpuContext& ctx, MemorySpace& mem);

@@ -1953,7 +1953,8 @@ void CppEmitter::emit_project(
     cpp << "    mem.write_bytes(name, program, sizeof(program));\n";
     cpp << "    ctx.rdi() = args;\n";
     if (!entry_fn.empty()) {
-        cpp << "    " << entry_fn << "(ctx, mem);\n";
+        cpp << "    try { " << entry_fn << "(ctx, mem); }\n";
+        cpp << "    catch (const ps4::runtime::orbis::GuestProcessExit& e) { ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(e.code)); }\n";
     }
     cpp << "    std::cout << \"[Runtime] Process exited with RAX=\" << ctx.rax() << \"\\n\";\n";
     cpp << "    return static_cast<int>(ctx.rax());\n";

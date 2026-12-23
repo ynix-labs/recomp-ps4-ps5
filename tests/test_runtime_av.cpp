@@ -66,6 +66,14 @@ int main() {
         assert((g_exit_order == std::vector<uint64_t>{42, 0}));
         orbis::scec_catch_return_from_main(ctx, mem);
         assert(g_exit_order.size() == 2);
+        ctx.rdi() = 0xF001; orbis::libc_atexit(ctx, mem);
+        ctx.rdi() = 23;
+        try {
+            orbis::libc_exit(ctx, mem);
+            assert(false);
+        } catch (const orbis::GuestProcessExit& e) {
+            assert(e.code == 23 && g_exit_order.size() == 3);
+        }
     }
     ps4::runtime::gpu::VideoOutDevice::instance().reset_for_tests();
     ps4::runtime::CpuContext ctx{};

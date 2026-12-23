@@ -2220,6 +2220,12 @@ void scec_qsort_s(CpuContext& ctx, MemorySpace& mem) {
     mem.write_bytes(base, sorted.data(), sorted.size());
 }
 
+void libc_exit(CpuContext& ctx, MemorySpace& mem) {
+    const int code = static_cast<int32_t>(ctx.rdi());
+    scec_catch_return_from_main(ctx, mem);
+    throw GuestProcessExit{code};
+}
+
 void libc_init_env(CpuContext& /*ctx*/, MemorySpace& /*mem*/) {
     // Startup already supplies the guest argument and environment vectors.
 }
