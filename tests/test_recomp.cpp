@@ -1347,6 +1347,30 @@ int main() {
         assert(emitted.find("const uint8_t lhs = static_cast<uint8_t>(ctx.regs[1]);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..69 PS4 recomp tests passed!\n";
+    // 44. Teste da Meta 70: xadd (0x0F 0xC1) e movd 32-bit (0x66 0x0F 0x6E/0x7E)
+    {
+        const uint8_t m70_code[] = {
+            0x0F, 0xC1, 0xC8,             // xadd eax, ecx
+            0xF0, 0x48, 0x0F, 0xC1, 0x57, 0x08, // lock xadd qword ptr [rdi + 8], rdx
+            0x66, 0x0F, 0x6E, 0xC0,       // movd xmm0, eax
+            0x66, 0x0F, 0x7E, 0xC1,       // movd ecx, xmm0
+            0xC3                          // ret
+        };
+        const auto m70_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_xadd_movd", m70_code, sizeof(m70_code), 0x00400000);
+        assert(m70_fn.insns.size() == 5);
+        assert(m70_fn.insns[0].kind == ps4::lifter::OpKind::XaddRegReg && !m70_fn.insns[0].is_64bit);
+        assert(m70_fn.insns[1].kind == ps4::lifter::OpKind::XaddMemReg && m70_fn.insns[1].is_64bit && m70_fn.insns[1].mem_disp == 8);
+        assert(m70_fn.insns[2].kind == ps4::lifter::OpKind::MovqXmmReg && !m70_fn.insns[2].is_64bit);
+        assert(m70_fn.insns[3].kind == ps4::lifter::OpKind::MovqRegXmm && !m70_fn.insns[3].is_64bit);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m70_fn, {});
+        assert(emitted.find("const uint32_t sum = old_val + add_val;") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.regs[7] + static_cast<int64_t>(8LL), &sum, 8);") != std::string::npos);
+        assert(emitted.find("ctx.xmm[0].u64[0] = static_cast<uint32_t>(ctx.regs[0]);") != std::string::npos);
+        assert(emitted.find("ctx.regs[1] = ctx.xmm[0].u32[0];") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..70 PS4 recomp tests passed!\n";
     return 0;
 }

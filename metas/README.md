@@ -73,7 +73,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **67** | `cbw`/`cwde`/`cdqe` (`0x98`) e `adc`/`sbb` no Lifter | [67_META_INFO](67_META_INFO.md) | [67_META_STATUS](67_META_STATUS.md) | Concluída (100%) |
 | **68** | ALU/TEST em Memória `[base+disp], imm` (`0x81`/`0x83`, `0xF7 /0`) | [68_META_INFO](68_META_INFO.md) | [68_META_STATUS](68_META_STATUS.md) | Concluída (100%) |
 | **69** | Operações 8-bit em Registrador e Memória (`0xC6 /0`, `0xF6 /0`, `0x80`) | [69_META_INFO](69_META_INFO.md) | [69_META_STATUS](69_META_STATUS.md) | Concluída (100%) |
-| **70** | `xadd` (`0x0F 0xC1`) e `movd` 32-bit no Lifter | [70_META_INFO](70_META_INFO.md) | [70_META_STATUS](70_META_STATUS.md) | Pendente |
+| **70** | `xadd` (`0x0F 0xC1`) e `movd` 32-bit no Lifter | [70_META_INFO](70_META_INFO.md) | [70_META_STATUS](70_META_STATUS.md) | Concluída (100%) |
+| **71** | `cmpxchg` (`0x0F 0xB1`) e `xchg` (`0x87`) em Memória | [71_META_INFO](71_META_INFO.md) | [71_META_STATUS](71_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

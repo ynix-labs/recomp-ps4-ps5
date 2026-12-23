@@ -704,6 +704,35 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::XaddRegReg:
+            case OpKind::XaddMemReg: {
+                const bool is_mem = (insn.kind == OpKind::XaddMemReg);
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+                out << "    {\n";
+                if (is_mem) {
+                    out << "        uint64_t raw = 0;\n";
+                    out << "        mem.read_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                    out << "        const " << utype << " old_val = static_cast<" << utype << ">(raw);\n";
+                } else {
+                    out << "        const " << utype << " old_val = static_cast<" << utype << ">(ctx.regs[" << d << "]);\n";
+                }
+                out << "        const " << utype << " add_val = static_cast<" << utype << ">(ctx.regs[" << s << "]);\n";
+                out << "        const " << utype << " sum = old_val + add_val;\n";
+                if (is_mem) {
+                    out << "        mem.write_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &sum, " << bytes << ");\n";
+                } else {
+                    out << "        ctx.regs[" << d << "] = sum;\n";
+                }
+                out << "        ctx.regs[" << s << "] = old_val;\n";
+                out << "        ctx.zf = (sum == 0);\n";
+                out << "        ctx.sf = (static_cast<" << stype << ">(sum) < 0);\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::CmovccRegReg:
                 out << "    if (" << cond_expr(insn.imm) << ") ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
                     << (insn.is_64bit ? "" : "static_cast<uint32_t>(")

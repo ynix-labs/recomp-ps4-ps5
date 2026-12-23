@@ -13,6 +13,8 @@ enum class OpKind {
     PopMem,
     MovRegReg,
     XchgRegReg,
+    XaddRegReg,
+    XaddMemReg,
     CmpxchgRegReg,
     CmovccRegReg,
     SetccReg,
