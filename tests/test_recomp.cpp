@@ -1,4 +1,5 @@
 #include "loader/module_exports.hpp"
+#include "loader/module_linker.hpp"
 #include "emitter/cpp_emitter.hpp"
 #include "lifter/x86_lifter.hpp"
 #include "loader/binary_loader.hpp"
@@ -802,6 +803,7 @@ int main() {
         cbin.dynamic_info.needed_modules.resize(35);
         cbin.dynamic_info.needed_modules[34] = "libc.prx";
         cbin.dynamic_info.import_module_names[35] = "libc";
+        cbin.dynamic_info.import_library_names[35] = "libc.prx";
         ps4::loader::LoadedSegment seg;
         seg.type = ps4::loader::PT_LOAD;
         seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
@@ -3196,6 +3198,31 @@ int main() {
         module.symbols.push_back(exp);
         matches = ps4::loader::find_module_export_candidates(consumer, module);
         assert(matches.size() == 1 && matches[0].ambiguous);
+    }
+
+    {
+        using namespace ps4::loader;
+        Ps4Binary app, module;
+        LoadedSegment app_seg, mod_seg;
+        app_seg.vaddr = 0x1000; app_seg.memsz = 0x1000; app_seg.flags = PF_R | PF_X;
+        mod_seg.vaddr = 0; mod_seg.memsz = 0x1000; mod_seg.flags = PF_R | PF_X;
+        app.segments.push_back(app_seg); module.segments.push_back(mod_seg);
+        app.dynamic_info.import_module_names[1] = "Example";
+        LoadedSymbol imp, exp;
+        imp.name = "abc#A#B"; imp.is_imported = true; imp.parse_import_context();
+        app.symbols.push_back(imp);
+        exp.name = "abc#A#A"; exp.address = 0x100; module.symbols.push_back(exp);
+        module.source_path = "example.prx";
+        RelocationEntry slot, relative;
+        slot.offset = 0x1800; slot.type = R_X86_64_JUMP_SLOT; slot.symbol_name = imp.name;
+        app.relocations.push_back(slot);
+        relative.offset = 0x800; relative.type = R_X86_64_RELATIVE; relative.addend = 0x100;
+        module.relocations.push_back(relative);
+        assert(link_static_module(app, module) == 1);
+        assert(app.segments[1].vaddr == 0x8000);
+        assert(app.relocations[0].type == R_X86_64_RELATIVE && app.relocations[0].addend == 0x8100);
+        assert(app.relocations[1].offset == 0x8800 && app.relocations[1].addend == 0x8100);
+        assert(app.additional_entry_points.size() == 1 && app.additional_entry_points[0] == 0x8100);
     }
 
     // Direct calls must be discovered before speculative relocation seeds fill the budget.

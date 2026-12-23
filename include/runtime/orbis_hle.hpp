@@ -10,6 +10,7 @@ void sceFiosIsInitialized(CpuContext& ctx, MemorySpace& mem);
 void sceFiosTerminate(CpuContext& ctx, MemorySpace& mem);
 
 // libkernel
+void sceKernelGetOperationMode(CpuContext& ctx, MemorySpace& mem);
 void sceKernelUsleep(CpuContext& ctx, MemorySpace& mem);
 void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& mem);
 void sceKernelGetProcessTimeCounter(CpuContext& ctx, MemorySpace& mem);

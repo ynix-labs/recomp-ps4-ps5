@@ -267,3 +267,5 @@ Voltar ao [README principal](../README.md).
   * **Meta 237** — [Info](../metas/237_META_INFO.md) | [Status](../metas/237_META_STATUS.md) *(Metadados SELF e memória direta — Concluída)*
 
   * **Meta 238** — [Info](../metas/238_META_INFO.md) | [Status](../metas/238_META_STATUS.md) *(Chamadas internas e exports IL2CPP — Em andamento)*
+
+  * **Meta 239** — [Info](../metas/239_META_INFO.md) | [Status](../metas/239_META_STATUS.md) *(Ligação estática — Em andamento)*

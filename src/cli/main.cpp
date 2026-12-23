@@ -4,6 +4,7 @@
 #include "loader/binary_loader.hpp"
 #include "loader/nid_resolver.hpp"
 #include "loader/module_exports.hpp"
+#include "loader/module_linker.hpp"
 #include "pkg/param_json_parser.hpp"
 #include "pkg/pkg_archive.hpp"
 #include "pkg/sfo_parser.hpp"
@@ -34,6 +35,8 @@ void print_usage() {
               << "  ps4recomp --pak-pack <input_dir> <out.pak> --key <passphrase>\n"
               << "  ps4recomp --pak-unpack <in.pak> <output_dir> --key <passphrase>\n"
               << "  ps4recomp --inspect <input.elf|eboot.bin|game_dir>\n"
+              << "  ps4recomp --module-report <input> <module.prx>\n"
+              << "  ps4recomp <input> --module <module.prx> -o <output_dir>\n"
               << "  ps4recomp --coverage <input.elf|eboot.bin|game_dir>\n"
               << "  ps4recomp --preflight <input.elf|eboot.bin> <hex-address>\n"
               << "  ps4recomp --report-json <input.elf|eboot.bin>\n"
@@ -362,6 +365,8 @@ int main(int argc, char* argv[]) {
             const auto consumer = ps4::loader::BinaryLoader::load_from_file(argv[2]);
             const auto module = ps4::loader::BinaryLoader::load_from_file(argv[3]);
             const auto matches = ps4::loader::find_module_export_candidates(consumer, module);
+            for (const auto& [index, name] : consumer.dynamic_info.import_module_names)
+                std::cout << "[ImportModule] " << unsigned(index) << " " << name << "\n";
             size_t ambiguous = 0;
             for (const auto& match : matches) {
                 if (match.ambiguous) ++ambiguous;
@@ -456,6 +461,7 @@ int main(int argc, char* argv[]) {
         std::string output_dir = "recompiled_out";
         std::string project_name = "RecompiledPs4App";
         std::string pack_assets_dir;
+        std::string module_path;
 
         for (int i = 1; i < argc; ++i) {
             const std::string arg = argv[i];
@@ -467,6 +473,8 @@ int main(int argc, char* argv[]) {
                 inspect_only = true;
             } else if (arg == "--coverage") {
                 coverage_only = true;
+            } else if (arg == "--module" && i + 1 < argc) {
+                module_path = argv[++i];
             } else if (arg == "--build-exe") {
                 build_exe = true;
             } else if (arg == "-o" && i + 1 < argc) {
@@ -521,7 +529,11 @@ int main(int argc, char* argv[]) {
             return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
         }
 
-        const auto bin = ps4::loader::BinaryLoader::load_from_file(input_path);
+        auto bin = ps4::loader::BinaryLoader::load_from_file(input_path);
+        if (!module_path.empty()) {
+            auto module = ps4::loader::BinaryLoader::load_from_file(module_path);
+            std::cout << "[Module] Linked " << ps4::loader::link_static_module(bin, std::move(module)) << " imports\n";
+        }
         return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
     } catch (const std::exception& ex) {
         std::cerr << "[Error] " << ex.what() << "\n";

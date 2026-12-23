@@ -85,6 +85,8 @@ NidResolver::NidResolver() {
                 "ps4::runtime::orbis::sceGnmSubmitCommandBuffers", SdkProfile::OrbisPS4);
 
     // Perfil Prospero (PS5)
+    register_fn("NH6xARDOVv8", "libkernel", "sceKernelGetOperationMode",
+                "ps4::runtime::orbis::sceKernelGetOperationMode", SdkProfile::ProsperoPS5);
     register_fn("agcInit0001", "libSceAgc", "sceAgcInit",
                 "ps4::runtime::orbis::sceAgcInit", SdkProfile::ProsperoPS5);
     register_fn("agcSubm0002", "libSceAgcDriver", "sceAgcDriverSubmitCommandBuffers",

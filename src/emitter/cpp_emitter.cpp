@@ -1926,6 +1926,12 @@ void CppEmitter::emit_project(
             }
         }
     }
+    for (const auto& rel : bin.relocations) {
+        if (rel.type == loader::R_X86_64_RELATIVE) {
+            const auto target = call_targets.find(static_cast<uint64_t>(rel.addend));
+            if (target != call_targets.end()) call_targets[rel.offset] = target->second;
+        }
+    }
     std::vector<std::pair<std::string, std::string>> unresolved_imports;
     for (const auto& rel : bin.relocations) {
         if ((rel.type == loader::R_X86_64_JUMP_SLOT || rel.type == loader::R_X86_64_GLOB_DAT) &&

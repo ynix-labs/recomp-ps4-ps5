@@ -50,6 +50,17 @@ uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
 
 int main() {
     {
+        ps4::runtime::CpuContext ctx{};
+        ps4::runtime::MemorySpace mem(4096, 0);
+        ctx.rdi() = 128; ctx.rsi() = 132;
+        ps4::runtime::orbis::sceKernelGetOperationMode(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read32(128) == 2 && mem.read32(132) == 0);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::sceKernelGetOperationMode(ctx, mem);
+        assert(ctx.rax() != 0);
+    }
+
+    {
         using namespace ps4::runtime;
         CpuContext ctx{};
         MemorySpace mem(4096, 0);

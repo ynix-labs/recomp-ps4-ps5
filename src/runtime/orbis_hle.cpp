@@ -233,6 +233,18 @@ void sceKernelUsleep(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = 0;
 }
 
+void sceKernelGetOperationMode(CpuContext& ctx, MemorySpace& mem) {
+    RuntimeLogger::instance().record_hle_call("sceKernelGetOperationMode");
+    // Base PS5 mode with the low-energy flag cleared.
+    if (!ctx.rdi() || !ctx.rsi()) {
+        ctx.rax() = static_cast<uint64_t>(-1);
+        return;
+    }
+    mem.write32(ctx.rdi(), 2);
+    mem.write32(ctx.rsi(), 0);
+    ctx.rax() = 0;
+}
+
 void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& /*mem*/) {
     const auto now = std::chrono::steady_clock::now().time_since_epoch();
     ctx.rax() = static_cast<uint64_t>(

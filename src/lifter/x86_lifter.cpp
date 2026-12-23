@@ -2696,11 +2696,8 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
                 module != bin.dynamic_info.import_module_names.end()) {
                 context.module_name = module->second;
             }
-            // NID library IDs in this format are one-based while DT_NEEDED is zero-based.
-            if (sym.import_library_index > 0 &&
-                static_cast<size_t>(sym.import_library_index - 1) < bin.dynamic_info.needed_modules.size()) {
-                context.library_name = bin.dynamic_info.needed_modules[sym.import_library_index - 1];
-            }
+            if (auto library = bin.dynamic_info.import_library_names.find(sym.import_library_index);
+                library != bin.dynamic_info.import_library_names.end()) context.library_name = library->second;
             ++context.imports;
             if (resolved) ++context.resolved;
             else ++context.unresolved;
@@ -2749,6 +2746,7 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
     };
 
     push_seed(bin.entry_point);
+    for (const auto addr : bin.additional_entry_points) push_seed(addr);
     size_t symbol_index = 0;
     size_t relocation_index = 0;
     while (!worklist.empty() || (visited.size() < 20480 && (!pending_branches.empty() ||

@@ -62,3 +62,14 @@ O script não executa automaticamente o C++ gerado.
 ## Testes
 
     python -m unittest discover -s tools/tests -v
+
+## Ligacao de modulos
+
+Para inspecionar candidatos e ligar um PRX fornecido explicitamente,
+
+    ps4recomp --module-report <eboot.elf> <modulo.prx>
+    ps4recomp <eboot.elf> --module <modulo.prx> -o <build> --name <App>
+
+O PRX e carregado na imagem gerada. Imports de outros modulos continuam
+dependendo do HLE. A ligacao estatica ainda nao substitui o ciclo dinamico
+de carregamento e descarregamento de modulos.
