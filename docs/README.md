@@ -50,6 +50,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 31** — [Info](../metas/31_META_INFO.md) | [Status](../metas/31_META_STATUS.md) *(Sistema de Arquivos Orbis OS `sceKernelOpen`/`Read`/`Lseek`/`Close`/`Stat`)*
   * **Meta 32** — [Info](../metas/32_META_INFO.md) | [Status](../metas/32_META_STATUS.md) *(Carregamento de Módulos PRX / SPRX `sceKernelLoadStartModule`/`Dlsym`)*
   * **Meta 33** — [Info](../metas/33_META_INFO.md) | [Status](../metas/33_META_STATUS.md) *(Salto Indireto `jmp [rip + disp32]` e Thunks PLT/GOT no Lifter)*
+  * **Meta 34** — [Info](../metas/34_META_INFO.md) | [Status](../metas/34_META_STATUS.md) *(Cobertura do Lifter & Smoke Test E2E Multi-Função)*
 
 ---
 Voltar ao [README principal](../README.md).

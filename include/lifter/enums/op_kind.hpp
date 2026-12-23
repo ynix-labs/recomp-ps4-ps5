@@ -49,6 +49,7 @@ enum class OpKind {
     CallRel32,
     CallRipRelMem,
     JmpReg,
+    JmpRipRelMem,
     CallReg,
     MovapsRegReg,
     XorpsRegReg,

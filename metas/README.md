@@ -36,7 +36,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **30** | Operações de String x86-64 (`rep movsb`/`rep stosb`) no Lifter | [30_META_INFO](30_META_INFO.md) | [30_META_STATUS](30_META_STATUS.md) | Concluída (100%) |
 | **31** | Sistema de Arquivos Orbis OS (`sceKernelOpen`/`Read`/`Lseek`/`Close`/`Stat`) | [31_META_INFO](31_META_INFO.md) | [31_META_STATUS](31_META_STATUS.md) | Concluída (100%) |
 | **32** | Carregamento de Módulos PRX / SPRX (`sceKernelLoadStartModule`/`Dlsym`) | [32_META_INFO](32_META_INFO.md) | [32_META_STATUS](32_META_STATUS.md) | Concluída (100%) |
-| **33** | Salto Indireto `jmp [rip + disp32]` (Thunks PLT/GOT) no Lifter | [33_META_INFO](33_META_INFO.md) | [33_META_STATUS](33_META_STATUS.md) | Pendente |
+| **33** | Salto Indireto `jmp [rip + disp32]` (Thunks PLT/GOT) no Lifter | [33_META_INFO](33_META_INFO.md) | [33_META_STATUS](33_META_STATUS.md) | Concluída (100%) |
+| **34** | Cobertura do Lifter & Smoke Test E2E Multi-Função | [34_META_INFO](34_META_INFO.md) | [34_META_STATUS](34_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

@@ -257,16 +257,17 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
     }
 
-    // Group 5: 0xFF /2 (call r64 / call [rip+disp32]), /4 (jmp r64)
+    // Group 5: 0xFF /2 (call r64 / call [rip+disp32]), /4 (jmp r64 / jmp [rip+disp32])
     if (op == 0xFF && pos < max_len) {
         const uint8_t modrm = code[pos++];
-        if (modrm == 0x15 && pos + 4 <= max_len) {
+        if ((modrm == 0x15 || modrm == 0x25) && pos + 4 <= max_len) {
+            const bool is_call = (modrm == 0x15);
             const int32_t disp = read_i32(code + pos);
             pos += 4;
-            insn.kind = OpKind::CallRipRelMem;
+            insn.kind = is_call ? OpKind::CallRipRelMem : OpKind::JmpRipRelMem;
             insn.length = static_cast<uint8_t>(pos);
             insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
-            insn.raw_mnemonic = "call [rip+disp32]";
+            insn.raw_mnemonic = is_call ? "call [rip+disp32]" : "jmp [rip+disp32]";
             return insn;
         }
         if ((modrm & 0xC0) == 0xC0) {
@@ -562,7 +563,7 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
             offset += insn.length;
             total_insns++;
 
-            if (insn.kind == OpKind::Ret || insn.kind == OpKind::JmpReg) {
+            if (insn.kind == OpKind::Ret || insn.kind == OpKind::JmpReg || insn.kind == OpKind::JmpRipRelMem) {
                 break;
             }
             if (insn.kind == OpKind::JmpRel) {

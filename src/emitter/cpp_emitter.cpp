@@ -247,6 +247,21 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::JmpRipRelMem: {
+                auto it = call_targets.find(insn.target_addr);
+                if (it != call_targets.end()) {
+                    out << "    " << it->second << "(ctx, mem);\n";
+                } else {
+                    out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(mem.read64("
+                        << hex64(insn.target_addr) << "ULL))) {\n";
+                    out << "        fn_ptr(ctx, mem);\n";
+                    out << "    } else {\n";
+                    out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"JmpRipRelMem\", \"Thunk indireto não resolvido\");\n";
+                    out << "    }\n";
+                }
+                out << "    return;\n";
+                break;
+            }
             case OpKind::JmpReg:
                 if (auto jt_it = jt_by_addr.find(insn.address); jt_it != jt_by_addr.end() && !jt_it->second->targets.empty()) {
                     out << "    switch (ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) {\n";

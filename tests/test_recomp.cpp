@@ -637,6 +637,28 @@ int main() {
         assert(emitted.find("ctx.rcx() = 0;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..30 PS4 recomp tests passed!\n";
+    // 15. Teste da Meta 33: jmp qword ptr [rip + disp32] (0xFF 0x25)
+    {
+        const uint8_t jmp_got_code[] = {
+            0xFF, 0x25, 0x10, 0x00, 0x00, 0x00 // jmp qword ptr [rip + 0x10] -> 0x00400016
+        };
+        const auto thunk_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_jmp_got", jmp_got_code, sizeof(jmp_got_code), 0x00400000);
+        assert(thunk_fn.insns.size() == 1);
+        assert(thunk_fn.insns[0].kind == ps4::lifter::OpKind::JmpRipRelMem);
+        assert(thunk_fn.insns[0].target_addr == 0x00400016ULL);
+
+        std::unordered_map<uint64_t, std::string> targets;
+        targets[0x00400016ULL] = "ps4::runtime::orbis::scec_malloc";
+        const std::string emitted_resolved = ps4::emitter::CppEmitter::emit_function_cpp(thunk_fn, targets);
+        assert(emitted_resolved.find("ps4::runtime::orbis::scec_malloc(ctx, mem);") != std::string::npos);
+        assert(emitted_resolved.find("return;") != std::string::npos);
+
+        const std::string emitted_dynamic = ps4::emitter::CppEmitter::emit_function_cpp(thunk_fn, {});
+        assert(emitted_dynamic.find("SyncManager::instance().find_function(mem.read64(") != std::string::npos);
+        assert(emitted_dynamic.find("return;") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..33 PS4 recomp tests passed!\n";
     return 0;
 }
