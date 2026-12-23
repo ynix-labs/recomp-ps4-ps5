@@ -285,12 +285,13 @@ after_lea:
             }
             const bool is_load = (op == 0x8A || op == 0x8B);
             const bool is_byte = (op == 0x88 || op == 0x8A);
+            const bool is_32bit_mem = (!is_byte && !pfx_66 && !rex_w);
             insn.index_reg = index_reg;
-            insn.scale = is_byte ? 1 : (pfx_66 ? 2 : scale);
+            insn.scale = is_byte ? 1 : (pfx_66 ? 2 : (is_32bit_mem ? 4 : scale));
             insn.imm = disp;
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "mov";
-            if ((is_byte || pfx_66) && !has_index) {
+            if ((is_byte || pfx_66 || is_32bit_mem) && !has_index) {
                 insn.kind = is_load ? OpKind::MovSizedRegMem : OpKind::MovSizedMemReg;
                 insn.dst_reg = is_load ? reg : base_reg;
                 insn.src_reg = is_load ? base_reg : reg;
