@@ -20,6 +20,7 @@ Construir um **recompilador estático (Static Recompiler)** modular em **C++20**
    - Marque todos os itens em `metas/XX_META_STATUS.md` como `[x]` e atualize o estado para `Concluída (100%)`.
    - Atualize a tabela em [metas/README.md](metas/README.md).
    - Atualize a documentação técnica em `docs/` caso novos comandos, módulos ou APIs tenham sido adicionados.
+   - **Sincronização GitHub Obrigatória:** A cada alteração relevante ou meta concluída, faça `git add`, `git commit` descritivo e `git push origin main` para manter o repositório (`ynix-labs/ynix-recomp-ps4`) sempre atualizado.
 5. **Atualização e Criação de Novas Metas:**
    - Metas existentes podem ser **atualizadas** a qualquer momento com novos requisitos em `metas/XX_META_INFO.md` e `metas/XX_META_STATUS.md`. Caso uma meta já concluída receba novos itens pendentes, seu estado deve voltar para `Em Andamento` até que tudo seja implementado, compilado e testado.
    - Novas metas (`05`, `06`, etc.) podem ser adicionadas seguindo o mesmo padrão `XX_META_INFO.md` e `XX_META_STATUS.md`, devendo ser registradas em [metas/README.md](metas/README.md) e [docs/README.md](docs/README.md).
