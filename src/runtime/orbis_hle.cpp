@@ -52,6 +52,8 @@ std::mutex g_once_registry_mutex;
 std::unordered_map<const MemorySpace*, std::unordered_map<uint64_t, std::shared_ptr<GuestOnceState>>> g_once_states;
 std::mutex g_strtok_mutex;
 std::unordered_map<const MemorySpace*, uint64_t> g_strtok_next;
+std::mutex g_pctype_mutex;
+std::unordered_map<const MemorySpace*, uint64_t> g_pctype_tables;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -1278,6 +1280,37 @@ void scec_strtok(CpuContext& ctx, MemorySpace& mem) {
         ++cursor;
     }
     ctx.rax() = token;
+}
+
+void scec_getpctype(CpuContext& ctx, MemorySpace& mem) {
+    constexpr size_t kTableBytes = 257 * sizeof(uint16_t);
+    if (mem.size() < 0x2000) { ctx.rax() = 0; return; }
+    std::lock_guard<std::mutex> lock(g_pctype_mutex);
+    auto it = g_pctype_tables.find(&mem);
+    if (it == g_pctype_tables.end()) {
+        const uint64_t table_storage = mem.base() + mem.size() - 0x1000;
+        uint16_t table[257]{};
+        for (unsigned int c = 0; c < 256; ++c) {
+            uint16_t flags = 0;
+            const bool upper = c >= 'A' && c <= 'Z';
+            const bool lower = c >= 'a' && c <= 'z';
+            const bool digit = c >= '0' && c <= '9';
+            const bool space = c == ' ' || (c >= '\t' && c <= '\r');
+            if (upper) flags |= 0x0001;
+            if (lower) flags |= 0x0002;
+            if (digit) flags |= 0x0004;
+            if (space) flags |= 0x0008;
+            if ((c < 0x20) || c == 0x7f) flags |= 0x0020;
+            if (c == ' ' || c == '\t') flags |= 0x0040;
+            if (digit || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f')) flags |= 0x0080;
+            if (upper || lower) flags |= 0x0100;
+            if (c >= 0x21 && c <= 0x7e && !upper && !lower && !digit) flags |= 0x0010;
+            table[c + 1] = flags;
+        }
+        mem.write_bytes(table_storage, table, kTableBytes);
+        it = g_pctype_tables.emplace(&mem, table_storage + sizeof(uint16_t)).first;
+    }
+    ctx.rax() = it->second;
 }
 
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {

@@ -182,6 +182,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 162** — [Info](../metas/162_META_INFO.md) | [Status](../metas/162_META_STATUS.md) *(HLE guest `strspn`)*
   * **Meta 163** — [Info](../metas/163_META_INFO.md) | [Status](../metas/163_META_STATUS.md) *(HLE guest `strtok`)*
   * **Meta 164** — [Info](../metas/164_META_INFO.md) | [Status](../metas/164_META_STATUS.md) *(Tabela guest `_Getpctype`)*
+  * **Meta 165** — [Info](../metas/165_META_INFO.md) | [Status](../metas/165_META_STATUS.md) *(Tabela guest `_Getptolower`)*
 
 ---
 Voltar ao [README principal](../README.md).

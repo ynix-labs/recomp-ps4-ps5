@@ -1145,6 +1145,26 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 164: _Getpctype retorna tabela guest CRT com slot EOF e flags ASCII.
+    {
+        ps4::runtime::MemorySpace ctype_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::orbis::scec_getpctype(ctx, ctype_mem);
+        const uint64_t table = ctx.rax();
+        assert(table != 0);
+        uint16_t eof = 1, upper = 0, digit = 0, space = 0;
+        ctype_mem.read_bytes(table - 2, &eof, sizeof(eof));
+        ctype_mem.read_bytes(table + 'A' * 2, &upper, sizeof(upper));
+        ctype_mem.read_bytes(table + '7' * 2, &digit, sizeof(digit));
+        ctype_mem.read_bytes(table + ' ' * 2, &space, sizeof(space));
+        assert(eof == 0);
+        assert((upper & 0x0101) == 0x0101);
+        assert((digit & 0x0084) == 0x0084);
+        assert((space & 0x0048) == 0x0048);
+        ps4::runtime::orbis::scec_getpctype(ctx, ctype_mem);
+        assert(ctx.rax() == table);
+    }
+
     // Meta 163: strtok separa tokens guest e continua com ponteiro nulo.
     {
         ps4::runtime::MemorySpace tok_mem(0x10000, 0x00400000);
