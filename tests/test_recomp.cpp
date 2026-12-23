@@ -1869,6 +1869,21 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 209: aritmética VEX empacotada com três operandos.
+    {
+        const uint8_t code[] = {0xC5, 0xD0, 0x59, 0x0D, 0x10, 0, 0, 0,
+                                0xC5, 0xD0, 0x59, 0xC2, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vmulps", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexPackedFloatRipRel);
+        assert(fn.insns[0].dst_reg == 1 && fn.insns[0].index_reg == 5 && fn.insns[0].target_addr == 0x1018);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexPackedFloat3Op);
+        assert(fn.insns[1].dst_reg == 0 && fn.insns[1].index_reg == 5 && fn.insns[1].src_reg == 2);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes(0x1018ULL, rhs, 16)") != std::string::npos);
+        assert(emitted.find("ctx.xmm[5].f32[i] * ctx.xmm[2].f32[i]") != std::string::npos);
+    }
+
     // Meta 208: VUCOMISS/VUCOMISD com memória relativa a RIP.
     {
         const uint8_t code[] = {0xC5, 0xF8, 0x2E, 0x1D, 0x10, 0, 0, 0,

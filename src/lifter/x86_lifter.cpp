@@ -390,6 +390,13 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 insn.src_reg = rm;
                 insn.is_64bit = vex_w;
                 insn.length = static_cast<uint8_t>(pos);
+                if ((vop == 0x58 || vop == 0x59 || vop == 0x5C || vop == 0x5E) &&
+                    vex_pp == 0 && (code[pos - 3] & 4) == 0) {
+                    insn.kind = OpKind::VexPackedFloat3Op;
+                    insn.scale = vop;
+                    insn.raw_mnemonic = "vpacked_float";
+                    return insn;
+                }
                 if ((vop == 0x10 || vop == 0x28 || vop == 0x6F) && !is_scalar_ss_sd) {
                     insn.kind = OpKind::MovapsRegReg;
                     insn.raw_mnemonic = "vmovaps";
@@ -457,6 +464,17 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     insn.target_addr = taddr;
                     insn.length = static_cast<uint8_t>(pos);
                     insn.raw_mnemonic = vop == 0x12 ? "vmovddup" : "vunpcklpd";
+                    return insn;
+                }
+                if ((vop == 0x58 || vop == 0x59 || vop == 0x5C || vop == 0x5E) &&
+                    vex_pp == 0 && (code[pos - 7] & 4) == 0) {
+                    insn.kind = OpKind::VexPackedFloatRipRel;
+                    insn.dst_reg = reg;
+                    insn.index_reg = vex_vvvv;
+                    insn.scale = vop;
+                    insn.target_addr = taddr;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = "vpacked_float";
                     return insn;
                 }
                 if ((vop == 0x2E || vop == 0x2F) && vex_pp <= 1) {

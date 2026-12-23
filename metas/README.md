@@ -200,6 +200,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **206** | VSHUFPS entre registradores | [206_META_INFO](206_META_INFO.md) | [206_META_STATUS](206_META_STATUS.md) | Concluída |
 | **207** | VDPPS entre registradores | [207_META_INFO](207_META_INFO.md) | [207_META_STATUS](207_META_STATUS.md) | Concluída |
 | **208** | Comparação flutuante relativa a RIP | [208_META_INFO](208_META_INFO.md) | [208_META_STATUS](208_META_STATUS.md) | Concluída |
+| **209** | Aritmética VEX empacotada | [209_META_INFO](209_META_INFO.md) | [209_META_STATUS](209_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

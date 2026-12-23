@@ -227,6 +227,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 206** — [Info](../metas/206_META_INFO.md) | [Status](../metas/206_META_STATUS.md) *(VSHUFPS entre registradores — Concluída)*
   * **Meta 207** — [Info](../metas/207_META_INFO.md) | [Status](../metas/207_META_STATUS.md) *(VDPPS entre registradores — Concluída)*
   * **Meta 208** — [Info](../metas/208_META_INFO.md) | [Status](../metas/208_META_STATUS.md) *(Comparação flutuante relativa a RIP — Concluída)*
+  * **Meta 209** — [Info](../metas/209_META_INFO.md) | [Status](../metas/209_META_STATUS.md) *(Aritmética VEX empacotada — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

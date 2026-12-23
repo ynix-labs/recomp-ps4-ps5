@@ -1443,6 +1443,19 @@ std::string CppEmitter::emit_function_cpp(
                     << "].u64[i] " << op_str << " ctx.xmm[" << s << "].u64[i];\n";
                 break;
             }
+            case OpKind::VexPackedFloat3Op:
+            case OpKind::VexPackedFloatRipRel: {
+                const bool rip = insn.kind == OpKind::VexPackedFloatRipRel;
+                const char* op = insn.scale == 0x58 ? "+" : insn.scale == 0x59 ? "*" : insn.scale == 0x5C ? "-" : "/";
+                out << "    {\n";
+                if (rip) out << "        float rhs[4]{}; mem.read_bytes(" << hex64(insn.target_addr) << "ULL, rhs, 16);\n";
+                out << "        for (int i = 0; i < 4; ++i) ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "].f32[i] = ctx.xmm[" << static_cast<int>(insn.index_reg) << "].f32[i] " << op << " ";
+                if (rip) out << "rhs[i]";
+                else out << "ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[i]";
+                out << ";\n    }\n";
+                break;
+            }
             case OpKind::VexScalarFloat3Op:
             case OpKind::VexScalarFloat3OpMem: {
                 const bool is_mem = (insn.kind == OpKind::VexScalarFloat3OpMem);
