@@ -1,5 +1,6 @@
 #pragma once
 
+#include "pkg/models/sfo_entry.hpp"
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -9,13 +10,6 @@
 namespace ps4::pkg {
 
 constexpr uint32_t SFO_MAGIC = 0x46535000; // "\x00PSF" (little-endian)
-
-struct SfoEntry {
-    std::string key;
-    uint16_t format = 0; // 0x0004 = utf8-S, 0x0204 = utf8, 0x0404 = int32
-    std::string str_value;
-    uint32_t int_value = 0;
-};
 
 class SfoDocument {
 public:

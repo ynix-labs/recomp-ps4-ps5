@@ -1,5 +1,7 @@
 #pragma once
 
+#include "pkg/models/pkg_entry.hpp"
+#include "pkg/models/pkg_header.hpp"
 #include "pkg/pfs_image.hpp"
 #include <cstdint>
 #include <optional>
@@ -16,36 +18,6 @@ enum class ContentType : uint32_t {
     AddOn = 0x1B,
     Patch = 0x1C,
     App = 0x1D
-};
-
-struct PkgHeader {
-    uint32_t magic = 0;
-    uint32_t type = 0;
-    uint32_t file_count = 0;
-    uint32_t entry_count = 0;
-    uint16_t sc_entry_count = 0;
-    uint16_t entry_count_2 = 0;
-    uint32_t table_offset = 0;
-    uint32_t entry_data_size = 0;
-    uint64_t body_offset = 0;
-    uint64_t body_size = 0;
-    uint64_t content_offset = 0;
-    uint64_t content_size = 0;
-    std::string content_id;
-    uint32_t drm_type = 0;
-    uint32_t content_type = 0;
-};
-
-struct PkgEntry {
-    uint32_t id = 0;
-    uint32_t filename_offset = 0;
-    uint32_t flags1 = 0;
-    uint32_t flags2 = 0;
-    uint32_t offset = 0;
-    uint32_t size = 0;
-    std::string resolved_name;
-
-    bool is_encrypted() const { return (flags1 & 0x80000000u) != 0; }
 };
 
 class PkgArchive {

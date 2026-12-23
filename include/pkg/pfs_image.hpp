@@ -1,5 +1,6 @@
 #pragma once
 
+#include "pkg/models/pfs_file_entry.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -7,14 +8,6 @@
 namespace ps4::pkg {
 
 constexpr uint64_t PFS_MAGIC = 0x20130315ULL;
-
-struct PfsFileEntry {
-    uint32_t inode = 0;
-    uint64_t size = 0;
-    bool is_directory = false;
-    std::string path; // e.g. "/eboot.bin", "/sce_module/libc.prx"
-    std::vector<uint32_t> direct_blocks;
-};
 
 class PfsImage {
 public:
