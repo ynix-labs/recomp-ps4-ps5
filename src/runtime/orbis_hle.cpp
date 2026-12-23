@@ -962,6 +962,11 @@ void scec_malloc_stats_fast(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void scec_operator_new(CpuContext& ctx, MemorySpace& mem) {
+    ctx.rax() = HeapAllocator::instance().alloc(mem, static_cast<size_t>(ctx.rdi()));
+    if (!ctx.rax()) throw std::bad_alloc();
+}
+
 void scec_malloc(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = HeapAllocator::instance().alloc(mem, static_cast<size_t>(ctx.rdi()));
 }
@@ -1461,10 +1466,8 @@ void scec_execute_once(CpuContext& ctx, MemorySpace& mem) {
         const uint64_t saved_rsp = ctx.rsp();
         try {
             mem.push64(ctx, 0);
-            CpuContext callback_ctx{};
-            callback_ctx.rdi() = once_flag;
-            callback_ctx.rsi() = argument;
-            callback_ctx.rdx() = ctx.rsp();
+            CpuContext callback_ctx = ctx;
+            callback_ctx.rdi() = argument;
             callback(callback_ctx, mem);
             succeeded = callback_ctx.rax() != 0;
             ctx.rsp() = saved_rsp;

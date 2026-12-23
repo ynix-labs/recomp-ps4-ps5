@@ -269,3 +269,5 @@ Voltar ao [README principal](../README.md).
   * **Meta 238** — [Info](../metas/238_META_INFO.md) | [Status](../metas/238_META_STATUS.md) *(Chamadas internas e exports IL2CPP — Concluída)*
 
   * **Meta 239** — [Info](../metas/239_META_INFO.md) | [Status](../metas/239_META_STATUS.md) *(Ligação estática — Concluída)*
+
+  * **Meta 240** — [Info](../metas/240_META_INFO.md) | [Status](../metas/240_META_STATUS.md) *(Alocação C++ e memória PS5 — Concluída (100%))*

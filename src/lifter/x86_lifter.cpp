@@ -355,6 +355,36 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
         const uint8_t vop = code[pos++];
         const bool vex_wide = (code[pos - 2] & 4) != 0;
+        // AVX2 integer operations used by initialization code.
+        const int int_op = vex_mmmmm == 2 && vex_pp == 1 && vop == 0x22 ? 1 :
+                           vex_mmmmm == 2 && vex_pp == 1 && vop == 0x59 ? 2 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0x76 ? 3 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0xD4 ? 4 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0xFB ? 5 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0xEF ? 6 : 0;
+        if (vex_wide && int_op && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.src_reg = rm; insn.scale = vex_vvvv; insn.imm = int_op;
+            if (mod == 3) insn.index_reg = 0xFE;
+            else if (mod == 0 && (modrm & 7) == 5) {
+                if (pos + 4 > max_len) return DecodedInsn{};
+                const int32_t disp = read_i32(code + pos); pos += 4;
+                insn.index_reg = 0xFF;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const auto mem = parse_mem_operand(code, max_len, pos, mod, rm, vex_b, vex_x);
+                if (!mem.ok) return DecodedInsn{};
+                insn.index_reg = mem.base; insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale; insn.mem_disp = mem.disp;
+            }
+            insn.kind = OpKind::VexInt256;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "avx2_integer";
+            return insn;
+        }
         // VEXTRACTPS r32/m32, xmm, imm8.
         if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x17 && vex_vvvv == 0 &&
             (code[pos - 2] & 4) == 0 && pos + 2 <= max_len) {
@@ -880,6 +910,20 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         return insn;
     }
 
+    if (op == 0x34 && pos < max_len) {
+        insn.kind = OpKind::XorByteRegImm;
+        insn.dst_reg = 0; insn.imm = code[pos++];
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "xor";
+        return insn;
+    }
+    if (op == 0x24 && pos < max_len) {
+        insn.kind = OpKind::AndByteRegImm;
+        insn.dst_reg = 0; insn.imm = code[pos++];
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "and";
+        return insn;
+    }
     if (op == 0x90) {
         insn.kind = OpKind::Nop;
         insn.length = static_cast<uint8_t>(pos);
@@ -2745,6 +2789,23 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
         }
     };
 
+    std::unordered_set<uint64_t> once_slots;
+    for (const auto& rel : bin.relocations) {
+        if (rel.symbol_name == "DiGVep5yB5w" || rel.symbol_name.rfind("DiGVep5yB5w#", 0) == 0 ||
+            rel.symbol_name.rfind("_ZSt13_Execute_once", 0) == 0)
+            once_slots.insert(rel.offset);
+    }
+    auto is_once_thunk = [&](uint64_t addr) {
+        const auto* seg = bin.find_segment_for_vaddr(addr);
+        if (!seg || !seg->is_executable()) return false;
+        const auto off = static_cast<size_t>(addr - seg->vaddr);
+        if (off > seg->data.size() || seg->data.size() - off < 6) return false;
+        const auto* code = seg->data.data() + off;
+        if (code[0] != 0xFF || code[1] != 0x25) return false;
+        int32_t disp = 0;
+        std::memcpy(&disp, code + 2, sizeof(disp));
+        return once_slots.count(addr + 6 + static_cast<int64_t>(disp)) != 0;
+    };
     push_seed(bin.entry_point);
     for (const auto addr : bin.additional_entry_points) push_seed(addr);
     size_t symbol_index = 0;
@@ -2799,15 +2860,27 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
         LiftedFunction fn = lift_function(name, seg->data.data() + off, seg->data.size() - off, addr, function_limit);
         for (size_t i = 0; i < fn.insns.size(); ++i) {
             const auto& insn = fn.insns[i];
-            // A code address passed in an argument immediately before a call can be a callback.
-            if (addr == bin.entry_point && insn.kind == OpKind::LeaRegRipRel && i + 1 < fn.insns.size() &&
+            if (addr == bin.entry_point && insn.kind == OpKind::LeaRegRipRel &&
                 (insn.dst_reg == 7 || insn.dst_reg == 6 || insn.dst_reg == 2 ||
-                 insn.dst_reg == 1 || insn.dst_reg == 8 || insn.dst_reg == 9)) {
+                 insn.dst_reg == 1 || insn.dst_reg == 8 || insn.dst_reg == 9) &&
+                i + 1 < fn.insns.size()) {
                 const auto& next = fn.insns[i + 1];
                 if (next.address == insn.address + insn.length &&
                     (next.kind == OpKind::CallRel32 || next.kind == OpKind::CallReg ||
                      next.kind == OpKind::CallMemDisp || next.kind == OpKind::CallRipRelMem))
                     push_seed(insn.target_addr);
+            }
+            // Discover callbacks passed to _Execute_once without seeding arbitrary
+            // addresses that may point into executable data or instructions.
+            if (insn.kind == OpKind::LeaRegRipRel && insn.dst_reg == 6) {
+                for (size_t j = i + 1; j < fn.insns.size() && j <= i + 8; ++j) {
+                    const auto& next = fn.insns[j];
+                    if (next.kind == OpKind::CallRel32) {
+                        if (is_once_thunk(next.target_addr)) push_seed(insn.target_addr);
+                        break;
+                    }
+                    if (next.kind >= OpKind::JmpRel && next.kind <= OpKind::JccRel) break;
+                }
             }
             const bool branch_target = insn.kind >= OpKind::JmpRel && insn.kind <= OpKind::JccRel;
             if (branch_target && !visited.count(insn.target_addr) && queued_branches.insert(insn.target_addr).second) {

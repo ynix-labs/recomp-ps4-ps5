@@ -242,7 +242,10 @@ enum class OpKind {
     VexYmmStore,
     MovsxSizedRegMem,
     MovsxSizedRipMem,
-    CmpByteRegReg
+    CmpByteRegReg,
+    VexInt256,
+    AndByteRegImm,
+    XorByteRegImm
 };
 
 } // namespace ps4::lifter

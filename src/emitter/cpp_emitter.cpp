@@ -476,6 +476,22 @@ std::string CppEmitter::emit_function_cpp(
                     << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
                 break;
             }
+            case OpKind::XorByteRegImm: {
+                out << "    { uint8_t v = static_cast<uint8_t>(ctx.regs[" << int(insn.dst_reg) << "]) ^ "
+                    << int(static_cast<uint8_t>(insn.imm)) << "; ctx.regs[" << int(insn.dst_reg)
+                    << "] = (ctx.regs[" << int(insn.dst_reg) << "] & ~0xffULL) | v; "
+                    << "ctx.zf = v == 0; ctx.sf = (v & 0x80) != 0; ctx.cf = false; ctx.of = false; "
+                    << "ctx.pf = ((0x9669U >> (v & 15)) & 1U) != 0; }\n";
+                break;
+            }
+            case OpKind::AndByteRegImm: {
+                const int reg = insn.dst_reg, imm = static_cast<uint8_t>(insn.imm);
+                out << "    { uint8_t v = static_cast<uint8_t>(ctx.regs[" << reg << "]) & " << imm << "; "
+                    << "ctx.regs[" << reg << "] = (ctx.regs[" << reg << "] & ~0xffULL) | v; "
+                    << "ctx.zf = v == 0; ctx.sf = (v & 0x80) != 0; ctx.cf = false; ctx.of = false; "
+                    << "ctx.pf = ((0x9669U >> (v & 15)) & 1U) != 0; }\n";
+                break;
+            }
             case OpKind::CmpByteRegReg: {
                 out << "    {\n        const uint8_t lhs = static_cast<uint8_t>(ctx.regs["
                     << int(insn.dst_reg) << "]" << (insn.dst_byte_high ? " >> 8" : "") << ");\n";
@@ -1675,6 +1691,40 @@ std::string CppEmitter::emit_function_cpp(
                 } else {
                     out << "    mem.write_bytes(" << addr << ", &ctx.xmm[" << reg << "], 16);\n";
                 }
+                break;
+            }
+            case OpKind::VexInt256: {
+                const int d = insn.dst_reg, a = insn.scale, b = insn.src_reg;
+                const std::string addr = insn.index_reg == 0xFF ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.index_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    { uint64_t lhs[4]{}, rhs[4]{}, result[4]{};\n";
+                if (insn.imm == 1) {
+                    out << "      uint8_t bytes[4]{}; ";
+                    if (insn.index_reg == 0xFE)
+                        out << "for (int i=0;i<4;++i) bytes[i] = ctx.xmm[" << b << "].u8[i];\n";
+                    else out << "mem.read_bytes(" << addr << ", bytes, 4);\n";
+                    out << "      for (int i=0;i<4;++i) result[i] = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int8_t>(bytes[i])));\n";
+                } else if (insn.imm == 2) {
+                    if (insn.index_reg == 0xFE) out << "      rhs[0] = ctx.xmm[" << b << "].u64[0];\n";
+                    else out << "      rhs[0] = mem.read64(" << addr << ");\n";
+                    out << "      for (int i=0;i<4;++i) result[i] = rhs[0];\n";
+                } else {
+                    out << "      lhs[0]=ctx.xmm[" << a << "].u64[0]; lhs[1]=ctx.xmm[" << a << "].u64[1]; "
+                        << "lhs[2]=ctx.ymm_hi[" << a << "].u64[0]; lhs[3]=ctx.ymm_hi[" << a << "].u64[1];\n";
+                    if (insn.index_reg == 0xFE)
+                        out << "      rhs[0]=ctx.xmm[" << b << "].u64[0]; rhs[1]=ctx.xmm[" << b << "].u64[1]; "
+                            << "rhs[2]=ctx.ymm_hi[" << b << "].u64[0]; rhs[3]=ctx.ymm_hi[" << b << "].u64[1];\n";
+                    else out << "      mem.read_bytes(" << addr << ", rhs, 32);\n";
+                    if (insn.imm == 3)
+                        out << "      for(int i=0;i<4;++i) { uint64_t lo=static_cast<uint32_t>(lhs[i])==static_cast<uint32_t>(rhs[i]) ? 0xffffffffULL : 0; "
+                            << "uint64_t hi=(lhs[i]>>32)==(rhs[i]>>32) ? 0xffffffff00000000ULL : 0; result[i]=lo|hi; }\n";
+                    else {
+                        const char* op = insn.imm == 4 ? "+" : insn.imm == 5 ? "-" : "^";
+                        out << "      for(int i=0;i<4;++i) result[i]=lhs[i]" << op << "rhs[i];\n";
+                    }
+                }
+                out << "      ctx.xmm[" << d << "].u64[0]=result[0]; ctx.xmm[" << d << "].u64[1]=result[1]; "
+                    << "ctx.ymm_hi[" << d << "].u64[0]=result[2]; ctx.ymm_hi[" << d << "].u64[1]=result[3]; }\n";
                 break;
             }
             case OpKind::VexYmmMove:

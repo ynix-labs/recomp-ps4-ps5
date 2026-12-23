@@ -37,7 +37,8 @@ void guest_exception_destructor(ps4::runtime::CpuContext& ctx, ps4::runtime::Mem
 }
 void guest_once_callback(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem) {
     ++g_once_callback_calls;
-    mem.write64(ctx.rdx(), ctx.rsi());
+    assert(ctx.rsp() == 0x0040EFF8);
+    mem.write64(ctx.rdi(), 42);
     ctx.rax() = 1;
 }
 
@@ -49,6 +50,17 @@ uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
 } // namespace
 
 int main() {
+    {
+        ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);
+        ps4::runtime::HeapAllocator::instance().reset_for_tests();
+        ps4::runtime::CpuContext ctx{};
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_operator_new(ctx, mem);
+        assert(ctx.rax() != 0 && (ctx.rax() % 16) == 0);
+        ps4::runtime::orbis::scec_free(ctx, mem);
+        ps4::runtime::HeapAllocator::instance().reset_for_tests();
+    }
+
     {
         ps4::runtime::CpuContext ctx{};
         ps4::runtime::MemorySpace mem(4096, 0);
@@ -1384,7 +1396,7 @@ int main() {
         ps4::runtime::orbis::scec_execute_once(ctx, once_mem);
         assert(ctx.rax() == 1 && g_once_callback_calls == 1);
         assert(once_mem.read64(0x00401000) == 2);
-        assert(once_mem.read64(0x0040EFF8) == 0x00402000);
+        assert(once_mem.read64(0x00402000) == 42);
         ps4::runtime::orbis::scec_execute_once(ctx, once_mem);
         assert(ctx.rax() == 1 && g_once_callback_calls == 1);
         sync.reset_for_tests();

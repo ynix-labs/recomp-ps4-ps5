@@ -106,6 +106,7 @@ void sceAudioOutClose(CpuContext& ctx, MemorySpace& mem);
 // libc
 void scec_puts(CpuContext& ctx, MemorySpace& mem);
 void scec_strlen(CpuContext& ctx, MemorySpace& mem);
+void scec_operator_new(CpuContext& ctx, MemorySpace& mem);
 void scec_malloc(CpuContext& ctx, MemorySpace& mem);
 void scec_free(CpuContext& ctx, MemorySpace& mem);
 void scec_calloc(CpuContext& ctx, MemorySpace& mem);

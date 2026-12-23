@@ -3225,6 +3225,50 @@ int main() {
         assert(app.additional_entry_points.size() == 1 && app.additional_entry_points[0] == 0x8100);
     }
 
+    {
+        ps4::loader::Ps4Binary bin;
+        bin.entry_point = 0x1000;
+        ps4::loader::LoadedSegment seg;
+        seg.vaddr = 0x1000; seg.memsz = 0x100;
+        seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        seg.data.assign(0x100, 0xC3);
+        // lea rsi,[rip+0x79]; nop; call 0x1020; ret
+        const uint8_t code[] = {0x48,0x8D,0x35,0x79,0,0,0,0x90,0xE8,0x13,0,0,0,0xC3};
+        std::memcpy(seg.data.data(), code, sizeof(code));
+        const uint8_t thunk[] = {0xFF,0x25,0x62,0,0,0}; // slot at 0x1088
+        std::memcpy(seg.data.data() + 0x20, thunk, sizeof(thunk));
+        bin.segments.push_back(std::move(seg));
+        ps4::loader::RelocationEntry once;
+        once.offset = 0x1088; once.type = ps4::loader::R_X86_64_JUMP_SLOT;
+        once.symbol_name = "DiGVep5yB5w#A#B";
+        bin.relocations.push_back(once);
+        const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
+        bool callback_found = false;
+        for (const auto& fn : functions) if (fn.start_addr == 0x1080) callback_found = true;
+        assert(callback_found);
+    }
+
+    {
+        const uint8_t code[] = {
+            0xC4,0xE2,0x7D,0x22,0x05,0,0,0,0, // vpmovsxbq ymm0, [rip]
+            0xC4,0xE2,0x7D,0x59,0x35,0,0,0,0, // vpbroadcastq ymm6, [rip]
+            0xC5,0xFD,0xFB,0xD1,             // vpsubq ymm2, ymm0, ymm1
+            0xC5,0xFD,0xD4,0xDE,             // vpaddq ymm3, ymm0, ymm6
+            0xC5,0xF5,0x76,0xC9,             // vpcmpeqd ymm1, ymm1, ymm1
+            0x24,0xC0,0x34,0x01,0x3C,0x40,0xC3 // and/xor/cmp al, ret
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function("avx2_init", code, sizeof(code), 0x400000);
+        assert(fn.insns.size() == 9);
+        for (size_t i = 0; i < 5; ++i) assert(fn.insns[i].kind == ps4::lifter::OpKind::VexInt256);
+        assert(fn.insns[0].target_addr == 0x400009 && fn.insns[1].target_addr == 0x400012);
+        assert(fn.insns[5].kind == ps4::lifter::OpKind::AndByteRegImm);
+        assert(fn.insns[6].kind == ps4::lifter::OpKind::XorByteRegImm);
+        assert(fn.insns[7].kind == ps4::lifter::OpKind::CmpRegImm8);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("static_cast<int8_t>(bytes[i])") != std::string::npos);
+        assert(cpp.find("result[i]=lhs[i]-rhs[i]") != std::string::npos);
+    }
+
     // Direct calls must be discovered before speculative relocation seeds fill the budget.
     {
         ps4::loader::Ps4Binary bin;
