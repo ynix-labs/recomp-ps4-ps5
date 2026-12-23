@@ -1,0 +1,70 @@
+#pragma once
+
+#include <cstdint>
+
+namespace ps4::loader {
+
+using Elf64_Addr   = uint64_t;
+using Elf64_Off    = uint64_t;
+using Elf64_Half   = uint16_t;
+using Elf64_Word   = uint32_t;
+using Elf64_Sword  = int32_t;
+using Elf64_Xword  = uint64_t;
+using Elf64_Sxword = int64_t;
+
+constexpr uint32_t ELF_MAGIC      = 0x464C457F; // "\x7FELF"
+constexpr uint32_t PS4_SELF_MAGIC = 0x1D3D154F; // PS4 Signed ELF magic
+
+constexpr uint8_t  ELFCLASS64 = 2;
+constexpr uint16_t EM_X86_64  = 62;
+
+constexpr uint16_t ET_EXEC        = 2;
+constexpr uint16_t ET_DYN         = 3;
+constexpr uint16_t ET_SCE_EXEC    = 0xFE00;
+constexpr uint16_t ET_SCE_REPLAY  = 0xFE01;
+constexpr uint16_t ET_SCE_RELA    = 0xFE04;
+constexpr uint16_t ET_SCE_DYNEXEC = 0xFE10;
+constexpr uint16_t ET_SCE_DYNAMIC = 0xFE18;
+
+constexpr uint32_t PT_LOAD             = 1;
+constexpr uint32_t PT_DYNAMIC          = 2;
+constexpr uint32_t PT_INTERP           = 3;
+constexpr uint32_t PT_TLS              = 7;
+constexpr uint32_t PT_SCE_RELA         = 0x60000000;
+constexpr uint32_t PT_SCE_DYNLIBDATA   = 0x61000000;
+constexpr uint32_t PT_SCE_PROCPARAM    = 0x61000001;
+constexpr uint32_t PT_SCE_MODULE_PARAM = 0x61000002;
+constexpr uint32_t PT_SCE_RELRO        = 0x61000010;
+constexpr uint32_t PT_SCE_COMMENT      = 0x6FFFFF00;
+constexpr uint32_t PT_SCE_VERSION      = 0x6FFFFF01;
+
+constexpr uint32_t PF_X = 0x1;
+constexpr uint32_t PF_W = 0x2;
+constexpr uint32_t PF_R = 0x4;
+
+constexpr uint32_t SHT_NULL     = 0;
+constexpr uint32_t SHT_PROGBITS = 1;
+constexpr uint32_t SHT_SYMTAB   = 2;
+constexpr uint32_t SHT_STRTAB   = 3;
+constexpr uint32_t SHT_RELA     = 4;
+constexpr uint32_t SHT_DYNSYM   = 11;
+
+constexpr uint32_t R_X86_64_NONE      = 0;
+constexpr uint32_t R_X86_64_64        = 1;
+constexpr uint32_t R_X86_64_GLOB_DAT  = 6;
+constexpr uint32_t R_X86_64_JUMP_SLOT = 7;
+constexpr uint32_t R_X86_64_RELATIVE  = 8;
+
+constexpr int64_t DT_NULL     = 0;
+constexpr int64_t DT_NEEDED   = 1;
+constexpr int64_t DT_PLTRELSZ = 2;
+constexpr int64_t DT_PLTGOT   = 3;
+constexpr int64_t DT_STRTAB   = 5;
+constexpr int64_t DT_SYMTAB   = 6;
+constexpr int64_t DT_RELA     = 7;
+constexpr int64_t DT_RELASZ   = 8;
+constexpr int64_t DT_RELAENT  = 9;
+constexpr int64_t DT_SONAME   = 14;
+constexpr int64_t DT_JMPREL   = 23;
+
+} // namespace ps4::loader
