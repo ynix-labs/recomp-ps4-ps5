@@ -197,4 +197,6 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
 
 ---
 Voltar ao [README principal](../README.md).
-  * **Meta 177** — [Info](../metas/177_META_INFO.md) | [Status](../metas/177_META_STATUS.md) *(diagnosticar libc NID `N2f485TmJms`)*
+  * **Meta 177** — [Info](../metas/177_META_INFO.md) | [Status](../metas/177_META_STATUS.md) *(diagnóstico libc `_Doraise` (`tyHd3P7oDrU` — Concluída))*
+
+  * **Meta 178** — [Info](../metas/178_META_INFO.md) | [Status](../metas/178_META_STATUS.md) *(investigar destrutor guest `std::ios_base::failure`)*

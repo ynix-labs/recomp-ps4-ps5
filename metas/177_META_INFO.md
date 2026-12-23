@@ -1,14 +1,15 @@
-# Meta 177 — Diagnosticar libc NID `N2f485TmJms`
+# Meta 177 — Diagnóstico explícito de `_Doraise`
 
 ## Objetivo
-Identificar o primeiro NID libc pendente após a Meta 176, `N2f485TmJms`, e adicionar uma resolução explícita que exponha limitações de destruição de `std::ios_base::failure` sem presumir layout ou semântica guest.
+Resolver o NID libc pendente `tyHd3P7oDrU` (`std::exception::_Doraise() const`) pelo mesmo caminho de diagnóstico de exceções guest de `_Raise`, evitando stubs que silenciem propagação não implementada.
 
 ## Medição inicial
-- PPSA21703: 130/664 NIDs resolvidos e 534 pendentes.
-- Primeiro item pendente listado: `N2f485TmJms#j#j`.
-- O catálogo `zecoxao/sce_symbols` associa `N2f485TmJms` a `_ZNSt8ios_base7failureD1Ev` (`std::ios_base::failure::~failure()`).
+- PPSA21703 após Meta 176: 130/664 NIDs resolvidos; 534 pendentes.
+- O NID `tyHd3P7oDrU#j#j` aparece entre os imports pendentes.
+- O catálogo público `zecoxao/sce_symbols` associa-o a `_ZNKSt9exception8_DoraiseEv`.
+- A análise de `N2f485TmJms` mostrou que o destrutor de `std::ios_base::failure` requer layout de objeto guest e representação de `system_error`/string que o runtime não modela. Um no-op não satisfaria a semântica e fica fora desta meta.
 
 ## Escopo
-1. Confirmar o símbolo e analisar o ABI esperado pelo runtime.
-2. Registrar um stub diagnóstico seguro se a destruição guest não puder ser reproduzida fielmente.
-3. Cobrir a resolução em teste e medir PPSA21703.
+1. Registrar `_Doraise` na tabela NID e encaminhá-lo ao diagnóstico explícito de raise já usado por `_Raise`.
+2. Testar ambas as resoluções.
+3. Rodar build, `ctest`, cobertura PPSA21703 e build do C++ gerado.

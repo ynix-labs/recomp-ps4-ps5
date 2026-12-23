@@ -100,6 +100,9 @@ int main() {
     const auto exception_raise = resolver.resolve_nid("DuW5ZqZv-70");
     assert(exception_raise.has_value() && exception_raise->symbol_name == "_ZNKSt9exception6_RaiseEv");
     assert(exception_raise->hle_stub_name == "ps4::runtime::orbis::scec_exception_raise");
+    const auto exception_doraise = resolver.resolve_nid("tyHd3P7oDrU");
+    assert(exception_doraise.has_value() && exception_doraise->symbol_name == "_ZNKSt9exception8_DoraiseEv");
+    assert(exception_doraise->hle_stub_name == "ps4::runtime::orbis::scec_exception_raise");
 
     const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
     assert(functions.size() >= 2);
