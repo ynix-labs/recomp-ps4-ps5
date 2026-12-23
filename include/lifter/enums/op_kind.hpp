@@ -60,6 +60,8 @@ enum class OpKind {
     DivssRegReg,
     MovsdRegReg,
     AddsdRegReg,
+    RepMovs,
+    RepStos,
     Syscall,
     Int3
 };

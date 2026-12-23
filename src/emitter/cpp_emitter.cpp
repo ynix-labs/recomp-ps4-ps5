@@ -297,6 +297,34 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::AddsdRegReg:
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] += ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0];\n";
                 break;
+            case OpKind::RepMovs: {
+                const int64_t step = insn.imm > 0 ? insn.imm : 1;
+                out << "    {\n"
+                    << "        const uint64_t count = ctx.rcx();\n"
+                    << "        for (uint64_t i = 0; i < count; ++i) {\n"
+                    << "            uint8_t buf[8]{};\n"
+                    << "            mem.read_bytes(ctx.rsi(), buf, " << step << ");\n"
+                    << "            mem.write_bytes(ctx.rdi(), buf, " << step << ");\n"
+                    << "            ctx.rsi() += " << step << ";\n"
+                    << "            ctx.rdi() += " << step << ";\n"
+                    << "        }\n"
+                    << "        ctx.rcx() = 0;\n"
+                    << "    }\n";
+                break;
+            }
+            case OpKind::RepStos: {
+                const int64_t step = insn.imm > 0 ? insn.imm : 1;
+                out << "    {\n"
+                    << "        const uint64_t count = ctx.rcx();\n"
+                    << "        const uint64_t val = ctx.rax();\n"
+                    << "        for (uint64_t i = 0; i < count; ++i) {\n"
+                    << "            mem.write_bytes(ctx.rdi(), &val, " << step << ");\n"
+                    << "            ctx.rdi() += " << step << ";\n"
+                    << "        }\n"
+                    << "        ctx.rcx() = 0;\n"
+                    << "    }\n";
+                break;
+            }
             case OpKind::Syscall:
                 out << "    ps4::runtime::orbis::orbis_syscall(ctx, mem);\n";
                 break;

@@ -608,6 +608,35 @@ int main() {
         assert(emitted.find("RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..24 PS4 recomp tests passed!\n";
+    // 14. Teste da Meta 30: rep movsb / rep stosb / rep movsq / rep stosq
+    {
+        const uint8_t rep_code[] = {
+            0xF3, 0xA4,             // rep movsb
+            0xF3, 0xAA,             // rep stosb
+            0xF3, 0x48, 0xA5,       // rep movsq
+            0xF3, 0x48, 0xAB,       // rep stosq
+            0xC3                    // ret
+        };
+        const auto rep_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_rep_string_ops", rep_code, sizeof(rep_code), 0x00400000);
+        assert(rep_fn.insns.size() == 5);
+        assert(rep_fn.insns[0].kind == ps4::lifter::OpKind::RepMovs && rep_fn.insns[0].imm == 1);
+        assert(rep_fn.insns[0].raw_mnemonic == "rep movsb");
+        assert(rep_fn.insns[1].kind == ps4::lifter::OpKind::RepStos && rep_fn.insns[1].imm == 1);
+        assert(rep_fn.insns[1].raw_mnemonic == "rep stosb");
+        assert(rep_fn.insns[2].kind == ps4::lifter::OpKind::RepMovs && rep_fn.insns[2].imm == 8);
+        assert(rep_fn.insns[2].raw_mnemonic == "rep movsq");
+        assert(rep_fn.insns[3].kind == ps4::lifter::OpKind::RepStos && rep_fn.insns[3].imm == 8);
+        assert(rep_fn.insns[3].raw_mnemonic == "rep stosq");
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(rep_fn, {});
+        assert(emitted.find("mem.read_bytes(ctx.rsi(), buf, 1);") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.rdi(), &val, 1);") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(ctx.rsi(), buf, 8);") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.rdi(), &val, 8);") != std::string::npos);
+        assert(emitted.find("ctx.rcx() = 0;") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..30 PS4 recomp tests passed!\n";
     return 0;
 }

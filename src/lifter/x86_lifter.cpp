@@ -96,6 +96,18 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         insn.raw_mnemonic = "int3";
         return insn;
     }
+    if (pfx_f3 && (op == 0xA4 || op == 0xA5 || op == 0xAA || op == 0xAB)) {
+        const bool is_movs = (op == 0xA4 || op == 0xA5);
+        const bool is_byte = (op == 0xA4 || op == 0xAA);
+        const uint8_t step = is_byte ? 1 : (rex_w ? 8 : (pfx_66 ? 2 : 4));
+        const char* suffix = (step == 1) ? "b" : (step == 2 ? "w" : (step == 4 ? "d" : "q"));
+        insn.kind = is_movs ? OpKind::RepMovs : OpKind::RepStos;
+        insn.imm = step;
+        insn.is_64bit = (step == 8);
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = std::string(is_movs ? "rep movs" : "rep stos") + suffix;
+        return insn;
+    }
     if (op >= 0x50 && op <= 0x57) {
         insn.kind = OpKind::PushReg;
         insn.dst_reg = static_cast<uint8_t>((op - 0x50) | (rex_b ? 8 : 0));

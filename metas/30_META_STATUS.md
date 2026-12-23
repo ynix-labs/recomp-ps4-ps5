@@ -1,9 +1,9 @@
 # Status — Meta 30
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Decodificar prefixo `0xF3` + `0xA4` (`rep movsb`) e `0xAA` (`rep stosb`) no `X86Decoder`.
-- [ ] Emitir código C++ equivalente no `CppEmitter` operando sobre `CpuContext` e `MemorySpace`.
-- [ ] Adicionar testes unitários no `test_recomp.cpp` e validar via `ctest`.
-- [ ] Atualizar documentação técnica em `docs/`.
+- [x] Decodificar prefixo `0xF3` + `0xA4`/`0xA5` (`rep movsb`/`w`/`d`/`q`) e `0xAA`/`0xAB` (`rep stosb`/`w`/`d`/`q`) no `X86Lifter`.
+- [x] Emitir código C++ equivalente no `CppEmitter` operando sobre `CpuContext` e `MemorySpace`.
+- [x] Adicionar testes unitários no `test_recomp.cpp` e validar via `ctest` (`5/5` suítes aprovadas).
+- [x] Atualizar documentação técnica em `docs/` e `metas/`.
