@@ -171,6 +171,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 151** — [Info](../metas/151_META_INFO.md) | [Status](../metas/151_META_STATUS.md) *(Diagnóstico de `_Xlength_error`)*
   * **Meta 152** — [Info](../metas/152_META_INFO.md) | [Status](../metas/152_META_STATUS.md) *(Incremento de refcount de exceção C++ — Concluída)*
   * **Meta 153** — [Info](../metas/153_META_INFO.md) | [Status](../metas/153_META_STATUS.md) *(Decremento de refcount de exceção C++)*
+  * **Meta 154** — [Info](../metas/154_META_INFO.md) | [Status](../metas/154_META_STATUS.md) *(Diagnóstico de `_Xout_of_range`)*
 
 ---
 Voltar ao [README principal](../README.md).

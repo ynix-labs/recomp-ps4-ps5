@@ -117,6 +117,11 @@ void HeapAllocator::free(uint64_t vaddr) {
     }
 }
 
+bool HeapAllocator::owns(uint64_t vaddr) const {
+    std::lock_guard<std::mutex> lk(mtx_);
+    return allocated_.find(vaddr) != allocated_.end();
+}
+
 void HeapAllocator::reset_for_tests() {
     std::lock_guard<std::mutex> lk(mtx_);
     bump_cursor_ = kHeapBase;

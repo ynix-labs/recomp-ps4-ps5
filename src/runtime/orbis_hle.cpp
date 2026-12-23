@@ -40,6 +40,7 @@ std::condition_variable g_cxa_guard_cv;
 std::unordered_map<uint64_t, uint8_t> g_cxa_guard_states;
 std::array<std::recursive_mutex, 128> g_c_runtime_locks;
 std::mutex g_atomic_memory_mutex;
+std::mutex g_cxa_refcount_mutex;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -1037,10 +1038,49 @@ void scec_increment_exception_refcount(CpuContext& ctx, MemorySpace& mem) {
             ctx.rax() = static_cast<uint64_t>(-1ll);
             return;
         }
-        static std::mutex refcount_mutex;
-        std::lock_guard<std::mutex> lock(refcount_mutex);
+        std::lock_guard<std::mutex> lock(g_cxa_refcount_mutex);
         const uint64_t field = thrown_object - kCxaExceptionHeaderSize + kReferenceCountOffset;
         mem.write64(field, mem.read64(field) + 1);
+    }
+    ctx.rax() = 0;
+}
+
+void scec_decrement_exception_refcount(CpuContext& ctx, MemorySpace& mem) {
+    constexpr uint64_t kCxaExceptionHeaderSize = 128;
+    constexpr uint64_t kReferenceCountOffset = 8;
+    constexpr uint64_t kDestructorOffset = 24;
+    const uint64_t thrown_object = ctx.rdi();
+    if (thrown_object == 0) { ctx.rax() = 0; return; }
+    if (thrown_object < mem.base() + kCxaExceptionHeaderSize) {
+        ctx.rax() = static_cast<uint64_t>(-1ll);
+        return;
+    }
+    const uint64_t header = thrown_object - kCxaExceptionHeaderSize;
+    uint64_t destructor_address = 0;
+    bool destroy = false;
+    {
+        std::lock_guard<std::mutex> lock(g_cxa_refcount_mutex);
+        const uint64_t field = header + kReferenceCountOffset;
+        const uint64_t count = mem.read64(field);
+        if (count == 0) { ctx.rax() = static_cast<uint64_t>(-1ll); return; }
+        mem.write64(field, count - 1);
+        destroy = count == 1;
+        if (destroy) destructor_address = mem.read64(header + kDestructorOffset);
+    }
+    if (destroy) {
+        if (destructor_address != 0) {
+            const auto destructor = SyncManager::instance().find_function(destructor_address);
+            if (destructor == nullptr) {
+                RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                              "Destrutor guest de exceção não registrado");
+                ctx.rax() = static_cast<uint64_t>(-1ll);
+                return;
+            }
+            CpuContext destructor_ctx{};
+            destructor_ctx.rdi() = thrown_object;
+            destructor(destructor_ctx, mem);
+        }
+        if (HeapAllocator::instance().owns(header)) HeapAllocator::instance().free(header);
     }
     ctx.rax() = 0;
 }

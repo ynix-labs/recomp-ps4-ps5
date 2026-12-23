@@ -23,6 +23,11 @@
 
 namespace {
 
+uint64_t g_exception_destructor_arg = 0;
+void guest_exception_destructor(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace&) {
+    g_exception_destructor_arg = ctx.rdi();
+}
+
 uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
     return (3u << 30) | (static_cast<uint32_t>(payload_dwords - 1) << 16) |
            (static_cast<uint32_t>(opcode) << 8);
@@ -1059,6 +1064,34 @@ int main() {
         ps4::runtime::orbis::scec_increment_exception_refcount(ctx, exception_mem);
         assert(ctx.rax() == 0);
         assert(exception_mem.read64(reference_count) == 4);
+    }
+
+    // Meta 153: decrementa, evita underflow e despacha destrutor guest no zero.
+    {
+        auto& heap = ps4::runtime::HeapAllocator::instance();
+        heap.reset_for_tests();
+        ps4::runtime::MemorySpace exception_mem(16 * 1024 * 1024, 0x00400000);
+        const uint64_t header = heap.alloc(exception_mem, 128, 16);
+        const uint64_t thrown_object = header + 128;
+        exception_mem.write64(header + 8, 2);
+        exception_mem.write64(header + 24, 0x00ABCDEF);
+        auto& sync = ps4::runtime::SyncManager::instance();
+        sync.register_function(0x00ABCDEF, guest_exception_destructor);
+        ps4::runtime::CpuContext ctx;
+        ctx.rdi() = thrown_object;
+        ps4::runtime::orbis::scec_decrement_exception_refcount(ctx, exception_mem);
+        assert(ctx.rax() == 0 && exception_mem.read64(header + 8) == 1);
+        ps4::runtime::orbis::scec_decrement_exception_refcount(ctx, exception_mem);
+        assert(ctx.rax() == 0 && exception_mem.read64(header + 8) == 0);
+        assert(g_exception_destructor_arg == thrown_object);
+        assert(!heap.owns(header));
+        ps4::runtime::orbis::scec_decrement_exception_refcount(ctx, exception_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_decrement_exception_refcount(ctx, exception_mem);
+        assert(ctx.rax() == 0);
+        sync.reset_for_tests();
+        heap.reset_for_tests();
     }
 
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.

@@ -25,6 +25,7 @@ public:
 
     /// Libera um bloco previamente alocado para reutilização futura.
     void free(uint64_t vaddr);
+    bool owns(uint64_t vaddr) const;
 
     void reset_for_tests();
 
@@ -38,7 +39,7 @@ private:
 
     static constexpr uint64_t kHeapBase = 0x00800000ULL;
 
-    std::mutex mtx_;
+    mutable std::mutex mtx_;
     uint64_t bump_cursor_ = kHeapBase;
     std::unordered_map<uint64_t, size_t> allocated_;
     std::vector<Block> free_list_;
