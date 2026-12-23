@@ -1,8 +1,9 @@
 # Status — Meta 166
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar tabela guest `_Getptoupper` estável por MemorySpace.
-- [ ] Testar conversão ASCII, identidade e EOF.
-- [ ] Build completo, `ctest` e medição NIDs PS5.
+- [x] Registrar `_Getptoupper` e criar tabela guest de 257 `uint16_t` com slot EOF.
+- [x] Mapear ASCII lowercase para uppercase e preservar outros bytes; testar a, dígito e EOF.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 127/664 para 128/664; cobertura de instruções permaneceu em 95,1132%.

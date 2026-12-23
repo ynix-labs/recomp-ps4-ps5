@@ -1145,6 +1145,20 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 166: _Getptoupper retorna mapa de bytes guest com slot EOF.
+    {
+        ps4::runtime::MemorySpace upper_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::orbis::scec_getptoupper(ctx, upper_mem);
+        const uint64_t table = ctx.rax();
+        assert(table != 0);
+        uint16_t eof = 0, lower = 0, digit = 0;
+        upper_mem.read_bytes(table - 2, &eof, sizeof(eof));
+        upper_mem.read_bytes(table + 'a' * 2, &lower, sizeof(lower));
+        upper_mem.read_bytes(table + '7' * 2, &digit, sizeof(digit));
+        assert(eof == 0xFFFF && lower == 'A' && digit == '7');
+    }
+
     // Meta 165: _Getptolower retorna mapa de bytes guest com slot EOF.
     {
         ps4::runtime::MemorySpace lower_mem(0x10000, 0x00400000);

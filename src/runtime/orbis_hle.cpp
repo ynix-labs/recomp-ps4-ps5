@@ -56,6 +56,8 @@ std::mutex g_pctype_mutex;
 std::unordered_map<const MemorySpace*, uint64_t> g_pctype_tables;
 std::mutex g_ptolower_mutex;
 std::unordered_map<const MemorySpace*, uint64_t> g_ptolower_tables;
+std::mutex g_ptoupper_mutex;
+std::unordered_map<const MemorySpace*, uint64_t> g_ptoupper_tables;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -1329,6 +1331,24 @@ void scec_getptolower(CpuContext& ctx, MemorySpace& mem) {
         }
         mem.write_bytes(table_storage, table, kTableBytes);
         it = g_ptolower_tables.emplace(&mem, table_storage + sizeof(uint16_t)).first;
+    }
+    ctx.rax() = it->second;
+}
+
+void scec_getptoupper(CpuContext& ctx, MemorySpace& mem) {
+    constexpr size_t kTableBytes = 257 * sizeof(uint16_t);
+    if (mem.size() < 0x2000) { ctx.rax() = 0; return; }
+    std::lock_guard<std::mutex> lock(g_ptoupper_mutex);
+    auto it = g_ptoupper_tables.find(&mem);
+    if (it == g_ptoupper_tables.end()) {
+        const uint64_t table_storage = mem.base() + mem.size() - 0x1400;
+        uint16_t table[257]{};
+        table[0] = 0xFFFF;
+        for (unsigned int c = 0; c < 256; ++c) {
+            table[c + 1] = static_cast<uint16_t>(c >= 'a' && c <= 'z' ? c - ('a' - 'A') : c);
+        }
+        mem.write_bytes(table_storage, table, kTableBytes);
+        it = g_ptoupper_tables.emplace(&mem, table_storage + sizeof(uint16_t)).first;
     }
     ctx.rax() = it->second;
 }

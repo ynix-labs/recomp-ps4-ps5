@@ -169,7 +169,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **163** | HLE guest `strtok` | [163_META_INFO](163_META_INFO.md) | [163_META_STATUS](163_META_STATUS.md) | Concluída (100%) |
 | **164** | Tabela guest `_Getpctype` | [164_META_INFO](164_META_INFO.md) | [164_META_STATUS](164_META_STATUS.md) | Concluída (100%) |
 | **165** | Tabela guest `_Getptolower` | [165_META_INFO](165_META_INFO.md) | [165_META_STATUS](165_META_STATUS.md) | Concluída (100%) |
-| **166** | Tabela guest `_Getptoupper` | [166_META_INFO](166_META_INFO.md) | [166_META_STATUS](166_META_STATUS.md) | Em Andamento |
+| **166** | Tabela guest `_Getptoupper` | [166_META_INFO](166_META_INFO.md) | [166_META_STATUS](166_META_STATUS.md) | Concluída (100%) |
+| **167** | HLE PS5 `sceNetCtlGetInfo` | [167_META_INFO](167_META_INFO.md) | [167_META_STATUS](167_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
