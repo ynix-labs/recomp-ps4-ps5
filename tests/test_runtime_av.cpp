@@ -995,6 +995,14 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
+    // Meta 147: chamada virtual pura retorna erro controlado após diagnóstico explícito.
+    {
+        ps4::runtime::MemorySpace pure_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::orbis::scec_pure_virtual(ctx, pure_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+    }
+
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.
     {
         ps4::runtime::MemorySpace scan_mem(0x10000, 0x00400000);

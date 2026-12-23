@@ -150,7 +150,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **144** | HLE stdio `vfprintf` com `va_list` guest | [144_META_INFO](144_META_INFO.md) | [144_META_STATUS](144_META_STATUS.md) | Concluída (100%) |
 | **145** | HLE UTC `gmtime` | [145_META_INFO](145_META_INFO.md) | [145_META_STATUS](145_META_STATUS.md) | Concluída (100%) |
 | **146** | HLE C++ `operator delete` alinhado | [146_META_INFO](146_META_INFO.md) | [146_META_STATUS](146_META_STATUS.md) | Concluída (100%) |
-| **147** | Diagnóstico de `__cxa_pure_virtual` | [147_META_INFO](147_META_INFO.md) | [147_META_STATUS](147_META_STATUS.md) | Em Andamento |
+| **147** | Diagnóstico de `__cxa_pure_virtual` | [147_META_INFO](147_META_INFO.md) | [147_META_STATUS](147_META_STATUS.md) | Concluída (100%) |
+| **148** | Diagnóstico de `__cxa_rethrow_primary_exception` | [148_META_INFO](148_META_INFO.md) | [148_META_STATUS](148_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

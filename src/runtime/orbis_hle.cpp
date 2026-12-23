@@ -984,6 +984,13 @@ void scec_gmtime(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = it->second;
 }
 
+void scec_pure_virtual(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("__cxa_pure_virtual");
+    RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                  "Chamada virtual pura detectada (__cxa_pure_virtual)");
+    ctx.rax() = static_cast<uint64_t>(-1ll);
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }
