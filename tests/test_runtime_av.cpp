@@ -1145,6 +1145,21 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 159: strtod retorna double em XMM0 e grava endptr guest.
+    {
+        ps4::runtime::MemorySpace strtod_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        strtod_mem.write_bytes(0x00401000, " -1.25e2tail", 13);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00402000;
+        ps4::runtime::orbis::scec_strtod(ctx, strtod_mem);
+        assert(std::abs(ctx.xmm[0].f64[0] + 125.0) < 1e-12);
+        assert(strtod_mem.read64(0x00402000) == 0x00401008);
+        strtod_mem.write_bytes(0x00401000, "text", 5);
+        ps4::runtime::orbis::scec_strtod(ctx, strtod_mem);
+        assert(ctx.xmm[0].f64[0] == 0.0);
+        assert(strtod_mem.read64(0x00402000) == 0x00401000);
+    }
+
     // Meta 158: _Execute_once despacha callback uma vez e mantém o contexto guest.
     {
         ps4::runtime::MemorySpace once_mem(0x10000, 0x00400000);

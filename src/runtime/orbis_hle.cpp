@@ -1186,6 +1186,25 @@ void scec_execute_once(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = succeeded ? 1 : 0;
 }
 
+void scec_strtod(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t input = ctx.rdi();
+    const uint64_t endptr = ctx.rsi();
+    if (input == 0) {
+        if (endptr != 0) mem.write64(endptr, 0);
+        ctx.xmm[0].f64[0] = 0.0;
+        return;
+    }
+    const std::string text = read_guest_string(mem, input, 1u << 20);
+    char* parsed_end = nullptr;
+    const double value = std::strtod(text.c_str(), &parsed_end);
+    const uint64_t consumed = static_cast<uint64_t>(parsed_end - text.c_str());
+    if (endptr != 0) {
+        const uint64_t final_address = input + consumed;
+        mem.write_bytes(endptr, &final_address, sizeof(final_address));
+    }
+    ctx.xmm[0].f64[0] = value;
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }
