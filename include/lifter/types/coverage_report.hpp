@@ -21,6 +21,7 @@ struct CoverageReport {
     std::vector<std::pair<uint8_t, size_t>> unknown_ff_extensions;
     std::vector<std::pair<uint8_t, size_t>> unknown_66_next_bytes;
     std::vector<std::pair<uint8_t, size_t>> unknown_0f_next_bytes;
+    std::vector<std::pair<uint8_t, size_t>> unknown_0f38_next_bytes;
     std::vector<std::pair<uint8_t, size_t>> unknown_48_next_bytes;
     std::vector<std::pair<uint8_t, size_t>> unknown_48_83_extensions;
 

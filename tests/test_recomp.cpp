@@ -559,6 +559,19 @@ int main() {
         const auto rep = ps4::lifter::X86Lifter::analyze_coverage(cbin, resolver);
         assert(!rep.unknown_0f_next_bytes.empty());
         assert((rep.unknown_0f_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x3A, 1)));
+
+        ps4::loader::Ps4Binary three_byte_bin;
+        three_byte_bin.entry_point = 0x530000;
+        ps4::loader::LoadedSegment three_byte_seg;
+        three_byte_seg.type = ps4::loader::PT_LOAD;
+        three_byte_seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        three_byte_seg.vaddr = 0x530000;
+        three_byte_seg.memsz = 4;
+        three_byte_seg.data = {0x0F, 0x38, 0x04, 0xC3};
+        three_byte_bin.segments.push_back(std::move(three_byte_seg));
+        const auto three_byte_rep = ps4::lifter::X86Lifter::analyze_coverage(three_byte_bin, resolver);
+        assert(!three_byte_rep.unknown_0f38_next_bytes.empty());
+        assert((three_byte_rep.unknown_0f38_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x04, 1)));
     }
 
     // Meta 100: família completa de Jcc rel32 (0F 80–8F).

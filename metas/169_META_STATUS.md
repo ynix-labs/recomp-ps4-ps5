@@ -1,9 +1,9 @@
 # Status — Meta 169
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Registrar frequências de terceiro byte após `0F 38` na análise de coverage.
-- [ ] Testar a ordenação/contagem do relatório.
-- [ ] Build e `ctest` 5/5.
-- [ ] Medir PPSA21703 e escolher a próxima lacuna real por frequência.
+- [x] Registrar frequências de terceiro byte após `0F 38` na análise de coverage.
+- [x] Testar a contagem/ordenação do relatório com fixture `0F 38 04`.
+- [x] Build e `ctest`: 5/5 suítes passaram.
+- [x] PPSA21703: 1.347 ocorrências desconhecidas de `0F 38 F0`; `F0` anterior ao opcode aparece como `66` em 1.139 sequências brutas, indicando priorização de MOVBE.

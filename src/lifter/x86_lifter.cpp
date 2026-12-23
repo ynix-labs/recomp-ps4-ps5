@@ -1934,6 +1934,7 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
     std::array<size_t, 8> ff_extensions{};
     std::array<size_t, 256> opcode_after_66{};
     std::array<size_t, 256> opcode_after_0f{};
+    std::array<size_t, 256> opcode_after_0f38{};
     std::array<size_t, 256> opcode_after_48{};
     std::array<size_t, 8> extensions_after_48_83{};
 
@@ -1955,7 +1956,11 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
                             ++opcode_after_66[seg->data[static_cast<size_t>(offset + 1)]];
                         }
                         if (opcode == 0x0F && offset + 1 < seg->data.size()) {
-                            ++opcode_after_0f[seg->data[static_cast<size_t>(offset + 1)]];
+                            const uint8_t next = seg->data[static_cast<size_t>(offset + 1)];
+                            ++opcode_after_0f[next];
+                            if (next == 0x38 && offset + 2 < seg->data.size()) {
+                                ++opcode_after_0f38[seg->data[static_cast<size_t>(offset + 2)]];
+                            }
                         }
                         if (opcode == 0x48 && offset + 1 < seg->data.size()) {
                             const uint8_t next = seg->data[static_cast<size_t>(offset + 1)];
@@ -2005,6 +2010,15 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
         }
     }
     std::sort(rep.unknown_0f_next_bytes.begin(), rep.unknown_0f_next_bytes.end(),
+              [](const auto& lhs, const auto& rhs) {
+                  return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
+              });
+    for (size_t opcode = 0; opcode < opcode_after_0f38.size(); ++opcode) {
+        if (opcode_after_0f38[opcode] != 0) {
+            rep.unknown_0f38_next_bytes.emplace_back(static_cast<uint8_t>(opcode), opcode_after_0f38[opcode]);
+        }
+    }
+    std::sort(rep.unknown_0f38_next_bytes.begin(), rep.unknown_0f38_next_bytes.end(),
               [](const auto& lhs, const auto& rhs) {
                   return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
               });
