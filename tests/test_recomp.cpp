@@ -440,6 +440,37 @@ int main() {
         assert(g_ss.str().find("ps4::runtime::orbis::scePadInit(ctx, mem);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03, Meta 07, Meta 09, Meta 10, Meta 17, Meta 18 & Meta 19 PS4 recomp tests passed!\n";
+    // 10. Teste da Meta 20: relatório de cobertura de instruções e NIDs
+    {
+        ps4::loader::Ps4Binary cbin;
+        cbin.entry_point = 0x00400000;
+        ps4::loader::LoadedSegment seg;
+        seg.type = ps4::loader::PT_LOAD;
+        seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        seg.vaddr = 0x00400000;
+        seg.memsz = 16;
+        // 3 instruções válidas (nop, mov eax 1, ret) + 1 desconhecida (0xF4 hlt)
+        seg.data = { 0x90, 0xF4, 0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3 };
+        cbin.segments.push_back(std::move(seg));
+
+        ps4::loader::LoadedSymbol s1;
+        s1.name = "scePadInit"; s1.is_imported = true;
+        ps4::loader::LoadedSymbol s2;
+        s2.name = "unknownNid123"; s2.is_imported = true;
+        cbin.symbols.push_back(s1);
+        cbin.symbols.push_back(s2);
+
+        const auto rep = ps4::lifter::X86Lifter::analyze_coverage(cbin, resolver);
+        assert(rep.function_count == 1);
+        assert(rep.total_insns == 4);
+        assert(rep.decoded_insns == 3);
+        assert(rep.unknown_insns == 1);
+        assert(rep.insn_coverage_percent() == 75.0);
+        assert(rep.imported_symbols == 2);
+        assert(rep.resolved_nids == 1);
+        assert(rep.missing_nids.size() == 1 && rep.missing_nids[0] == "unknownNid123");
+    }
+
+    std::cout << "All Meta 03, Meta 07, Meta 09, Meta 10, Meta 17, Meta 18, Meta 19 & Meta 20 PS4 recomp tests passed!\n";
     return 0;
 }

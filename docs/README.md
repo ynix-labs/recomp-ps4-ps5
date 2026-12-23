@@ -37,6 +37,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 18** — [Info](../metas/18_META_INFO.md) | [Status](../metas/18_META_STATUS.md) *(Resolução de Jump Tables & Dados `.rodata` no Lifter)*
   * **Meta 19** — [Info](../metas/19_META_INFO.md) | [Status](../metas/19_META_STATUS.md) *(Chamadas `call [rip+disp32]` GOT/PLT & Stubs Orbis OS)*
   * **Meta 20** — [Info](../metas/20_META_INFO.md) | [Status](../metas/20_META_STATUS.md) *(Diagnóstico de Cobertura na CLI `--coverage`)*
+  * **Meta 21** — [Info](../metas/21_META_INFO.md) | [Status](../metas/21_META_STATUS.md) *(Descompactação Deflate/Zlib Nativa para Segmentos SELF)*
 
 ---
 Voltar ao [README principal](../README.md).

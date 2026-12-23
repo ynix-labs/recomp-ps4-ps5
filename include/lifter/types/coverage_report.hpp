@@ -1,0 +1,25 @@
+#pragma once
+
+#include <cstdint>
+#include <string>
+#include <vector>
+
+namespace ps4::lifter {
+
+/// Relatório de cobertura de instruções x86-64 e NIDs do Orbis OS.
+struct CoverageReport {
+    size_t function_count = 0;
+    size_t total_insns = 0;
+    size_t decoded_insns = 0;
+    size_t unknown_insns = 0;
+    size_t imported_symbols = 0;
+    size_t resolved_nids = 0;
+    std::vector<std::string> missing_nids;
+
+    double insn_coverage_percent() const {
+        if (total_insns == 0) return 0.0;
+        return (static_cast<double>(decoded_insns) * 100.0) / static_cast<double>(total_insns);
+    }
+};
+
+} // namespace ps4::lifter

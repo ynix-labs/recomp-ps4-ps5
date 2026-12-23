@@ -1,8 +1,10 @@
 #pragma once
 
 #include "lifter/types/basic_block.hpp"
+#include "lifter/types/coverage_report.hpp"
 #include "lifter/types/lifted_function.hpp"
 #include "loader/binary_loader.hpp"
+#include "loader/nid_resolver.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -35,6 +37,10 @@ public:
 
     /// Descobre e levanta o entry_point e funções internas alcançáveis via CallRel32.
     static std::vector<LiftedFunction> lift_program(const loader::Ps4Binary& bin);
+
+    /// Calcula a cobertura de instruções x86-64 e NIDs importados de um binário PS4.
+    static CoverageReport analyze_coverage(const loader::Ps4Binary& bin,
+                                           const loader::NidResolver& resolver);
 };
 
 } // namespace ps4::lifter

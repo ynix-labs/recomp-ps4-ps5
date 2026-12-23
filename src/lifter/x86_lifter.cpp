@@ -567,6 +567,36 @@ JumpTableInfo X86Lifter::resolve_jump_table(const loader::Ps4Binary& bin,
     return info;
 }
 
+CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
+                                           const loader::NidResolver& resolver) {
+    CoverageReport rep;
+    const auto functions = lift_program(bin);
+    rep.function_count = functions.size();
+
+    for (const auto& fn : functions) {
+        for (const auto& insn : fn.insns) {
+            rep.total_insns++;
+            if (insn.kind == OpKind::Unknown) {
+                rep.unknown_insns++;
+            } else {
+                rep.decoded_insns++;
+            }
+        }
+    }
+
+    for (const auto& sym : bin.symbols) {
+        if (!sym.is_imported || sym.name.empty()) continue;
+        rep.imported_symbols++;
+        if (resolver.resolve_symbol(sym.name).has_value()) {
+            rep.resolved_nids++;
+        } else {
+            rep.missing_nids.push_back(sym.name);
+        }
+    }
+
+    return rep;
+}
+
 std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin) {
     std::unordered_map<uint64_t, std::string> sym_names;
     for (const auto& s : bin.symbols) {

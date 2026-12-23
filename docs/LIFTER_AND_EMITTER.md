@@ -9,6 +9,7 @@ Como o PS4 utiliza arquitetura **x86-64** com a convenção **System V AMD64 ABI
 * **Recuperação de Blocos Básicos (`recover_basic_blocks`)**: Realiza busca em largura (*BFS*) intra-função a partir de `start_addr`, seguindo desvios condicionais e incondicionais sem interromper a função em retornos (`ret`) antecipados.
 * **Resolução de *Jump Tables* (`resolve_jump_table`)**: Lê tabelas de saltos em `.rodata` e gera despacho `switch/goto` em C++20 no `CppEmitter`.
 * **Chamadas Indiretas GOT/PLT (`0xFF 0x15 disp32`)**: Decodifica `call [rip+disp32]` e vincula entradas `R_X86_64_JUMP_SLOT` / `R_X86_64_GLOB_DAT` diretamente aos stubs do `NidResolver`.
+* **Análise de Cobertura (`analyze_coverage` / `--coverage`)**: Calcula o percentual de instruções x86-64 decodificadas e lista NIDs resolvidos ou pendentes no binário.
 * **Descoberta Multi-Função (`lift_program`)**: Executa busca em largura (*BFS*) a partir do `entry_point`, seguindo chamadas `call rel32` que apontam para segmentos executáveis e nomeando automaticamente via tabela de símbolos ELF ou `sub_<endereço>`.
 
 ## Emissor C++20 (`ps4::emitter::CppEmitter`)

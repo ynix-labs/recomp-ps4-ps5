@@ -26,6 +26,7 @@ void print_usage() {
               << "  ps4recomp --pak-pack <input_dir> <out.pak> --key <passphrase>\n"
               << "  ps4recomp --pak-unpack <in.pak> <output_dir> --key <passphrase>\n"
               << "  ps4recomp --inspect <input.elf|eboot.bin>\n"
+              << "  ps4recomp --coverage <input.elf|eboot.bin>\n"
               << "  ps4recomp <input.elf|eboot.bin> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n";
 }
 
@@ -89,7 +90,8 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
                      const std::string& project_name,
                      const std::string& pack_assets_dir,
                      bool build_exe,
-                     bool inspect_only) {
+                     bool inspect_only,
+                     bool coverage_only) {
     const ps4::loader::NidResolver resolver;
 
     std::cout << "[Loader] File       : " << bin.source_path << "\n"
@@ -118,6 +120,20 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
             std::cout << "    [Orbis NID] " << sym.name << " -> "
                       << resolved->module_name << "::" << resolved->symbol_name << "\n";
         }
+    }
+
+    if (coverage_only) {
+        const auto cov = ps4::lifter::X86Lifter::analyze_coverage(bin, resolver);
+        std::cout << "[Coverage] Functions     : " << cov.function_count << "\n"
+                  << "  Total Insns   : " << cov.total_insns << "\n"
+                  << "  Decoded Insns : " << cov.decoded_insns
+                  << " (" << cov.insn_coverage_percent() << "%)\n"
+                  << "  Unknown Insns : " << cov.unknown_insns << "\n"
+                  << "  Imported NIDs : " << cov.resolved_nids << "/" << cov.imported_symbols << " resolved\n";
+        for (const auto& miss : cov.missing_nids) {
+            std::cout << "    [Missing NID] " << miss << "\n";
+        }
+        return 0;
     }
 
     if (inspect_only) {
@@ -203,6 +219,7 @@ int main(int argc, char* argv[]) {
 
         bool pkg_recomp = false;
         bool inspect_only = false;
+        bool coverage_only = false;
         bool build_exe = false;
         std::string input_path;
         std::string output_dir = "recompiled_out";
@@ -215,6 +232,8 @@ int main(int argc, char* argv[]) {
                 pkg_recomp = true;
             } else if (arg == "--inspect") {
                 inspect_only = true;
+            } else if (arg == "--coverage") {
+                coverage_only = true;
             } else if (arg == "--build-exe") {
                 build_exe = true;
             } else if (arg == "-o" && i + 1 < argc) {
@@ -253,11 +272,11 @@ int main(int argc, char* argv[]) {
             }
             const auto bin = ps4::loader::BinaryLoader::load_from_bytes(
                 eboot_bytes, pkg.path() + "::eboot.bin");
-            return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only);
+            return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
         }
 
         const auto bin = ps4::loader::BinaryLoader::load_from_file(input_path);
-        return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only);
+        return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
     } catch (const std::exception& ex) {
         std::cerr << "[Error] " << ex.what() << "\n";
         return 1;
