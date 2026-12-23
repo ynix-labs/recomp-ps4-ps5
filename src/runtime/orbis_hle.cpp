@@ -1,6 +1,7 @@
 #include "runtime/orbis_hle.hpp"
 #include "runtime/audio_backend.hpp"
 #include "runtime/gpu_backend.hpp"
+#include "runtime/pad_backend.hpp"
 #include "runtime/heap_allocator.hpp"
 #include "runtime/logger.hpp"
 #include "runtime/module_manager.hpp"
@@ -18,23 +19,6 @@ namespace ps4::runtime::orbis {
 
 namespace {
 
-#pragma pack(push, 1)
-struct ScePadData {
-    uint32_t buttons;
-    uint8_t  left_stick_x;
-    uint8_t  left_stick_y;
-    uint8_t  right_stick_x;
-    uint8_t  right_stick_y;
-    uint8_t  l2_analog;
-    uint8_t  r2_analog;
-    uint8_t  padding[2];
-    uint64_t timestamp;
-    uint8_t  connected;
-    uint8_t  reserved[7];
-};
-#pragma pack(pop)
-
-int32_t g_next_pad_handle = 1;
 uint64_t g_next_direct_phys = 0x10000000ULL;
 uint64_t g_next_direct_vaddr = 0x00800000ULL;
 
@@ -428,28 +412,22 @@ void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
 }
 
 void scePadInit(CpuContext& ctx, MemorySpace& /*mem*/) {
-    ctx.rax() = 0;
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(pad::PadDevice::instance().init()));
 }
 
 void scePadOpen(CpuContext& ctx, MemorySpace& /*mem*/) {
-    ctx.rax() = static_cast<uint64_t>(g_next_pad_handle++);
+    const int32_t h = pad::PadDevice::instance().open(
+        static_cast<int32_t>(ctx.rdi()),
+        static_cast<int32_t>(ctx.rsi()),
+        static_cast<int32_t>(ctx.rdx()));
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(h));
 }
 
 void scePadReadState(CpuContext& ctx, MemorySpace& mem) {
     const int32_t handle = static_cast<int32_t>(ctx.rdi());
     const uint64_t data_ptr = ctx.rsi();
-    if (handle <= 0 || data_ptr == 0) {
-        ctx.rax() = static_cast<uint64_t>(-1);
-        return;
-    }
-    ScePadData pad{};
-    pad.left_stick_x = 128;
-    pad.left_stick_y = 128;
-    pad.right_stick_x = 128;
-    pad.right_stick_y = 128;
-    pad.connected = 1;
-    mem.write_bytes(data_ptr, &pad, sizeof(pad));
-    ctx.rax() = 0;
+    const int32_t res = pad::PadDevice::instance().read_state(handle, mem, data_ptr);
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(res));
 }
 
 void sceAudioOutOpen(CpuContext& ctx, MemorySpace& /*mem*/) {

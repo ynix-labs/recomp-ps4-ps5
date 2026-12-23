@@ -16,8 +16,9 @@ O módulo `runtime` (`ps4::runtime`) fornece o ambiente de execução nativo par
   * `libSceUserService`: `sceUserServiceInitialize`, `sceUserServiceGetInitialUser`
   * `libSceSaveData`: `sceSaveDataInitialize`, `sceSaveDataMount`, `sceSaveDataUmount`, `sceSaveDataDelete` (ponto de montagem `/savedata0`)
   * `libSceNet`: `sceNetInit`
-  * `libSceVideoOut`: `sceVideoOutOpen`
-  * `libScePad`: `scePadInit`
+  * `libSceVideoOut`: `sceVideoOutOpen`, `sceVideoOutRegisterBuffers`, `sceVideoOutSubmitFlip` (via `VideoOutDevice` com janela Win32 opcional)
+  * `libScePad`: `scePadInit`, `scePadOpen`, `scePadReadState` (via `PadDevice` com teclado Win32 opcional)
+  * `libSceAudioOut`: `sceAudioOutOpen`, `sceAudioOutOutput`, `sceAudioOutClose` (via `AudioOutDevice`)
   * `libSceGnmDriver`: `sceGnmSubmitCommandBuffers`
   * `libc`: `puts`, `strlen`, `malloc`, `free`, `calloc`, `realloc`, `memcpy`, `memset`, `memcmp`, `strcmp` (via `HeapAllocator` e `MemorySpace`)
 

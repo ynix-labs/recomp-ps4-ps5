@@ -7,6 +7,7 @@
 #include "runtime/logger.hpp"
 #include "runtime/module_manager.hpp"
 #include "runtime/orbis_hle.hpp"
+#include "runtime/pad_backend.hpp"
 #include "runtime/sync_manager.hpp"
 #include "runtime/vfs_device.hpp"
 
@@ -628,6 +629,40 @@ int main() {
         audio.reset_for_tests();
     }
 
-    std::cout << "All Meta 04..45 Runtime tests passed!\n";
+    // Meta 46: PadDevice (scePadInit/Open/ReadState + estado virtual)
+    {
+        auto& pad = ps4::runtime::pad::PadDevice::instance();
+        pad.reset_for_tests();
+
+        ps4::runtime::MemorySpace pad_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+
+        ps4::runtime::orbis::scePadInit(ctx, pad_mem);
+        assert(ctx.rax() == 0);
+        assert(pad.is_initialized());
+
+        ctx.rdi() = 0;
+        ctx.rsi() = 0;
+        ctx.rdx() = 0;
+        ps4::runtime::orbis::scePadOpen(ctx, pad_mem);
+        const int32_t ph = static_cast<int32_t>(ctx.rax());
+        assert(ph >= 1);
+
+        pad.set_virtual_state(0x4000u, 200, 50, 128, 128); // Cross + analógico esquerdo
+        ctx.rdi() = static_cast<uint64_t>(ph);
+        ctx.rsi() = 0x00402000;
+        ps4::runtime::orbis::scePadReadState(ctx, pad_mem);
+        assert(ctx.rax() == 0);
+
+        ps4::runtime::pad::ScePadData out_pad{};
+        pad_mem.read_bytes(0x00402000, &out_pad, sizeof(out_pad));
+        assert(out_pad.buttons == 0x4000u);
+        assert(out_pad.left_stick_x == 200 && out_pad.left_stick_y == 50);
+        assert(out_pad.connected == 1 && out_pad.timestamp > 0);
+
+        pad.reset_for_tests();
+    }
+
+    std::cout << "All Meta 04..46 Runtime tests passed!\n";
     return 0;
 }

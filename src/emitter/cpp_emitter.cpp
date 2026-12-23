@@ -622,6 +622,7 @@ void CppEmitter::emit_project(
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/pm4_parser.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gpu_backend.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/audio_backend.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/pad_backend.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/heap_allocator.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/logger.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/sync_manager.cpp\"\n";

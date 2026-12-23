@@ -42,6 +42,7 @@ add_library(orbis_runtime STATIC
     src/runtime/pm4_parser.cpp
     src/runtime/gpu_backend.cpp
     src/runtime/audio_backend.cpp
+    src/runtime/pad_backend.cpp
     src/runtime/heap_allocator.cpp
     src/runtime/logger.cpp
     src/runtime/sync_manager.cpp
