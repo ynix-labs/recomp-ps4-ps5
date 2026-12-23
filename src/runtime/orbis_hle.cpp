@@ -872,6 +872,45 @@ void scec_strnlen(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = length;
 }
 
+void scec_strchr(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t src = ctx.rdi();
+    const uint8_t target = static_cast<uint8_t>(ctx.rsi());
+    uint64_t result = 0;
+    for (size_t i = 0; i < (1u << 20); ++i) {
+        uint8_t ch = 0;
+        mem.read_bytes(src + i, &ch, 1);
+        if (ch == target) { result = src + i; break; }
+        if (ch == 0) break;
+    }
+    ctx.rax() = result;
+}
+
+void scec_strrchr(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t src = ctx.rdi();
+    const uint8_t target = static_cast<uint8_t>(ctx.rsi());
+    uint64_t result = 0;
+    for (size_t i = 0; i < (1u << 20); ++i) {
+        uint8_t ch = 0;
+        mem.read_bytes(src + i, &ch, 1);
+        if (ch == target) result = src + i;
+        if (ch == 0) break;
+    }
+    ctx.rax() = result;
+}
+
+void scec_memchr(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t src = ctx.rdi();
+    const uint8_t target = static_cast<uint8_t>(ctx.rsi());
+    const size_t count = static_cast<size_t>(ctx.rdx());
+    uint64_t result = 0;
+    for (size_t i = 0; i < count; ++i) {
+        uint8_t ch = 0;
+        mem.read_bytes(src + i, &ch, 1);
+        if (ch == target) { result = src + i; break; }
+    }
+    ctx.rax() = result;
+}
+
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {

@@ -1,9 +1,10 @@
 # Status — Meta 116
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar HLE `strchr`, `strrchr` e `memchr`.
-- [ ] Mapear os NIDs no resolver.
-- [ ] Testar busca encontrada, ausente e limitada.
-- [ ] Fazer build completo, rodar `ctest` e medir NIDs PS5.
+- [x] Implementar HLE `strchr`, `strrchr` e `memchr`.
+- [x] Mapear os NIDs no resolver.
+- [x] Testar busca encontrada, NUL e limite explícito.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 70/664 para 73/664; cobertura de instruções permaneceu em 95,1132%.

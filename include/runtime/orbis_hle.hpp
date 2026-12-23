@@ -96,5 +96,8 @@ void scec_atomic_fetch_add4(CpuContext& ctx, MemorySpace& mem);
 void scec_atomic_fetch_sub4(CpuContext& ctx, MemorySpace& mem);
 void scec_strncpy(CpuContext& ctx, MemorySpace& mem);
 void scec_strnlen(CpuContext& ctx, MemorySpace& mem);
+void scec_strchr(CpuContext& ctx, MemorySpace& mem);
+void scec_strrchr(CpuContext& ctx, MemorySpace& mem);
+void scec_memchr(CpuContext& ctx, MemorySpace& mem);
 
 } // namespace ps4::runtime::orbis

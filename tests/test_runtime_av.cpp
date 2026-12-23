@@ -537,6 +537,27 @@ int main() {
         assert(ctx.rax() == 6);
     }
 
+    // Meta 116: buscas de byte incluem semântica de NUL e limite de memória.
+    {
+        ps4::runtime::MemorySpace string_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        string_mem.write_bytes(0x00401000, "banana", 7);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 'n';
+        ps4::runtime::orbis::scec_strchr(ctx, string_mem);
+        assert(ctx.rax() == 0x00401002);
+        ps4::runtime::orbis::scec_strrchr(ctx, string_mem);
+        assert(ctx.rax() == 0x00401004);
+        ctx.rsi() = 0;
+        ps4::runtime::orbis::scec_strchr(ctx, string_mem);
+        assert(ctx.rax() == 0x00401006);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 'a'; ctx.rdx() = 2;
+        ps4::runtime::orbis::scec_memchr(ctx, string_mem);
+        assert(ctx.rax() == 0x00401001);
+        ctx.rdx() = 1;
+        ps4::runtime::orbis::scec_memchr(ctx, string_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;
