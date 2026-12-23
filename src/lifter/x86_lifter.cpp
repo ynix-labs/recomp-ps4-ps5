@@ -1046,6 +1046,18 @@ after_lea:
         const uint8_t mod = (modrm >> 6) & 3;
         const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
         const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if (op == 0x3B && mod == 0 && (modrm & 7) == 5) {
+            if (pos + 4 > max_len) return insn;
+            const int64_t disp = read_i32(code + pos);
+            pos += 4;
+            insn.kind = OpKind::CmpRegRipRel;
+            insn.dst_reg = reg;
+            insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "cmp";
+            return insn;
+        }
         if (mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
             const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
             if (!mem.ok) return insn;

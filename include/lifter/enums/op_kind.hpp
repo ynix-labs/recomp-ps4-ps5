@@ -207,7 +207,8 @@ enum class OpKind {
     RepMovs,
     RepStos,
     Syscall,
-    Int3
+    Int3,
+    CmpRegRipRel
 };
 
 } // namespace ps4::lifter

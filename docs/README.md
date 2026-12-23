@@ -214,6 +214,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 193** — [Info](../metas/193_META_INFO.md) | [Status](../metas/193_META_STATUS.md) *(HLE `std::locale::facet::_Register` PS4/PS5 — Concluída)*
   * **Meta 194** — [Info](../metas/194_META_INFO.md) | [Status](../metas/194_META_STATUS.md) *(`std::locale` global PS4/PS5 — Concluída)*
   * **Meta 195** — [Info](../metas/195_META_INFO.md) | [Status](../metas/195_META_STATUS.md) *(Mapeamento da imagem gerada PS4/PS5 — Concluída)*
+  * **Meta 196** — [Info](../metas/196_META_INFO.md) | [Status](../metas/196_META_STATUS.md) *(CMP relativo a RIP — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

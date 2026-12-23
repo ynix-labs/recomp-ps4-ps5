@@ -1852,6 +1852,23 @@ int main() {
         assert(emitted.find("mem.read_bytes(ctx.regs[7] + static_cast<int64_t>(0LL), &raw, 4);") != std::string::npos);
     }
 
+    // Meta 196: comparação RIP relativa de 32 e 64 bits.
+    {
+        const uint8_t code[] = {
+            0x48, 0x3B, 0x1D, 0xF9, 0xFF, 0xFF, 0xFF,
+            0x3B, 0x05, 0x10, 0x00, 0x00, 0x00, 0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_cmp_rip", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::CmpRegRipRel && fn.insns[0].is_64bit);
+        assert(fn.insns[0].target_addr == 0x1000 && fn.insns[0].dst_reg == 3 && fn.insns[0].length == 7);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::CmpRegRipRel && !fn.insns[1].is_64bit);
+        assert(fn.insns[1].target_addr == 0x101D && fn.insns[1].length == 6);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes(0x1000ULL, &rhs, 8)") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
+    }
+
     // 35. Teste da Meta 61: mov [base+disp], imm32 (0xC7 /0)
     {
         const uint8_t mimm_code[] = {

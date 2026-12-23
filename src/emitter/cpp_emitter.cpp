@@ -338,13 +338,17 @@ std::string CppEmitter::emit_function_cpp(
             }
             case OpKind::AddRegMem:
             case OpKind::SubRegMem:
-            case OpKind::CmpRegMem: {
+            case OpKind::CmpRegMem:
+            case OpKind::CmpRegRipRel: {
                 const int bytes = insn.is_64bit ? 8 : 4;
                 const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
                 const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
                 out << "    {\n";
                 out << "        uint64_t rhs = 0;\n";
-                out << "        mem.read_bytes(" << mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.imm) << ", &rhs, " << bytes << ");\n";
+                const std::string address = insn.kind == OpKind::CmpRegRipRel
+                    ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.imm);
+                out << "        mem.read_bytes(" << address << ", &rhs, " << bytes << ");\n";
                 if (insn.kind == OpKind::AddRegMem) {
                     out << "        const " << utype << " res = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) + static_cast<" << utype << ">(rhs);\n";
                     out << "        ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n";
@@ -358,9 +362,13 @@ std::string CppEmitter::emit_function_cpp(
                 } else {
                     out << "        const " << utype << " lhs = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
                     out << "        const " << utype << " rval = static_cast<" << utype << ">(rhs);\n";
-                    out << "        ctx.zf = (lhs == rval);\n";
-                    out << "        ctx.sf = (static_cast<" << stype << ">(lhs) < static_cast<" << stype << ">(rval));\n";
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(lhs - rval);\n";
+                    out << "        ctx.zf = (res == 0);\n";
+                    out << "        ctx.sf = (static_cast<" << stype << ">(res) < 0);\n";
                     out << "        ctx.cf = (lhs < rval);\n";
+                    out << "        const " << utype << " sign = " << (insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000U") << ";\n";
+                    out << "        ctx.of = (((lhs ^ rval) & (lhs ^ res) & sign) != 0);\n";
+                    out << "        ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";
                 }
                 out << "    }\n";
                 break;
