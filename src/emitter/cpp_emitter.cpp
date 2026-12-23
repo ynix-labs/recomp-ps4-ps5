@@ -612,6 +612,16 @@ std::string CppEmitter::emit_function_cpp(
                     << static_cast<int>(insn.src_reg) << "]" << field << ", " << bytes << ");\n";
                 break;
             }
+            case OpKind::MovXmm128Mem:
+                out << "    mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["
+                    << static_cast<int>(insn.dst_reg) << "], 16);\n";
+                break;
+            case OpKind::MovMemXmm128:
+                out << "    mem.write_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["
+                    << static_cast<int>(insn.src_reg) << "], 16);\n";
+                break;
             case OpKind::RepMovs: {
                 const int64_t step = insn.imm > 0 ? insn.imm : 1;
                 out << "    {\n"

@@ -630,17 +630,22 @@ after_lea:
             }
         }
 
-        // SSE/SSE2 register-to-register and memory scalar load/store instructions
-        if ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x2A || op2 == 0x2C ||
+        // SSE/SSE2 register-to-register and memory scalar/vector load/store instructions
+        if ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29 || op2 == 0x2A || op2 == 0x2C ||
              op2 == 0x2E || op2 == 0x2F || op2 == 0x51 ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5A || op2 == 0x5C ||
-             op2 == 0x5E || op2 == 0x6E || op2 == 0x7E || op2 == 0xEF) && pos < max_len) {
+             op2 == 0x5E || op2 == 0x6E || op2 == 0x6F || op2 == 0x7E || op2 == 0x7F || op2 == 0xEF) && pos < max_len) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
             const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
 
-            if (mod != 3 && (op2 == 0x10 || op2 == 0x11) && (pfx_f3 || pfx_f2)) {
+            const bool is_scalar_mem = (op2 == 0x10 || op2 == 0x11) && (pfx_f3 || pfx_f2);
+            const bool is_vec128_mem =
+                ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29) && !pfx_f3 && !pfx_f2 && !pfx_66) ||
+                ((op2 == 0x6F || op2 == 0x7F) && (pfx_66 || pfx_f3));
+
+            if (mod != 3 && (is_scalar_mem || is_vec128_mem)) {
                 if (mod == 0 && (rm & 7) == 5) {
                     return insn;
                 }
@@ -659,15 +664,22 @@ after_lea:
                     disp = read_i32(code + pos);
                     pos += 4;
                 }
-                const bool is_load = (op2 == 0x10);
-                insn.kind = pfx_f3
-                    ? (is_load ? OpKind::MovssXmmMem : OpKind::MovssMemXmm)
-                    : (is_load ? OpKind::MovsdXmmMem : OpKind::MovsdMemXmm);
+                const bool is_load = (op2 == 0x10 || op2 == 0x28 || op2 == 0x6F);
+                if (is_scalar_mem) {
+                    insn.kind = pfx_f3
+                        ? (is_load ? OpKind::MovssXmmMem : OpKind::MovssMemXmm)
+                        : (is_load ? OpKind::MovsdXmmMem : OpKind::MovsdMemXmm);
+                    insn.raw_mnemonic = pfx_f3 ? "movss" : "movsd";
+                } else {
+                    insn.kind = is_load ? OpKind::MovXmm128Mem : OpKind::MovMemXmm128;
+                    if (op2 == 0x28 || op2 == 0x29)      insn.raw_mnemonic = "movaps";
+                    else if (op2 == 0x10 || op2 == 0x11) insn.raw_mnemonic = "movups";
+                    else                                 insn.raw_mnemonic = pfx_66 ? "movdqa" : "movdqu";
+                }
                 insn.dst_reg = is_load ? reg : base_reg;
                 insn.src_reg = is_load ? base_reg : reg;
                 insn.imm = disp;
                 insn.length = static_cast<uint8_t>(pos);
-                insn.raw_mnemonic = pfx_f3 ? "movss" : "movsd";
                 return insn;
             }
             if (mod == 3) {

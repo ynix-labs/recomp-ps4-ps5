@@ -960,6 +960,30 @@ int main() {
         assert(emitted.find("mem.write_bytes(ctx.regs[0] + static_cast<int64_t>(0LL), &ctx.xmm[3].u64[0], 8);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..53 PS4 recomp tests passed!\n";
+    // 28. Teste da Meta 54: movaps, movups, movdqa, movdqu (128-bit)
+    {
+        const uint8_t vec_code[] = {
+            0x0F, 0x28, 0x47, 0x10,             // movaps xmm0, [rdi + 0x10]
+            0x0F, 0x11, 0x4C, 0x24, 0x20,       // movups [rsp + 0x20], xmm1
+            0x66, 0x0F, 0x6F, 0x10,             // movdqa xmm2, [rax]
+            0xF3, 0x0F, 0x7F, 0x5D, 0xF0,       // movdqu [rbp - 0x10], xmm3
+            0xC3                                // ret
+        };
+        const auto v_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_vec128_mem", vec_code, sizeof(vec_code), 0x00400000);
+        assert(v_fn.insns.size() == 5);
+        assert(v_fn.insns[0].kind == ps4::lifter::OpKind::MovXmm128Mem && v_fn.insns[0].raw_mnemonic == "movaps");
+        assert(v_fn.insns[1].kind == ps4::lifter::OpKind::MovMemXmm128 && v_fn.insns[1].raw_mnemonic == "movups");
+        assert(v_fn.insns[2].kind == ps4::lifter::OpKind::MovXmm128Mem && v_fn.insns[2].raw_mnemonic == "movdqa");
+        assert(v_fn.insns[3].kind == ps4::lifter::OpKind::MovMemXmm128 && v_fn.insns[3].raw_mnemonic == "movdqu");
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(v_fn, {});
+        assert(emitted.find("mem.read_bytes(ctx.regs[7] + static_cast<int64_t>(16LL), &ctx.xmm[0], 16);") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.regs[4] + static_cast<int64_t>(32LL), &ctx.xmm[1], 16);") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(ctx.regs[0] + static_cast<int64_t>(0LL), &ctx.xmm[2], 16);") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.regs[5] + static_cast<int64_t>(-16LL), &ctx.xmm[3], 16);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..54 PS4 recomp tests passed!\n";
     return 0;
 }

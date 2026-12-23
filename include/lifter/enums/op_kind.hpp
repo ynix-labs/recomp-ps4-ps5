@@ -101,6 +101,8 @@ enum class OpKind {
     MovssMemXmm,
     MovsdXmmMem,
     MovsdMemXmm,
+    MovXmm128Mem,
+    MovMemXmm128,
     RepMovs,
     RepStos,
     Syscall,
