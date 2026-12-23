@@ -1094,6 +1094,19 @@ int main() {
         heap.reset_for_tests();
     }
 
+    // Meta 154: _Xout_of_range reporta mensagem guest limitada e aceita ponteiro nulo.
+    {
+        ps4::runtime::MemorySpace range_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        range_mem.write_bytes(0x00401000, "index out of range", 19);
+        ctx.rdi() = 0x00401000;
+        ps4::runtime::orbis::scec_out_of_range(ctx, range_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_out_of_range(ctx, range_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+    }
+
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.
     {
         ps4::runtime::MemorySpace scan_mem(0x10000, 0x00400000);

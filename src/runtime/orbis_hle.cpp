@@ -1085,6 +1085,18 @@ void scec_decrement_exception_refcount(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void scec_out_of_range(CpuContext& ctx, MemorySpace& mem) {
+    std::string detail;
+    if (ctx.rdi() != 0) {
+        try { detail = read_guest_string(mem, ctx.rdi(), 512); }
+        catch (const std::exception&) { detail = "mensagem guest inválida"; }
+    }
+    RuntimeLogger::instance().record_hle_call("std::_Xout_of_range");
+    RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                  "Acesso fora do intervalo guest (_Xout_of_range): " + detail);
+    ctx.rax() = static_cast<uint64_t>(-1ll);
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }
