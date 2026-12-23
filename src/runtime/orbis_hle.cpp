@@ -1119,6 +1119,13 @@ void scec_abort(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = static_cast<uint64_t>(-1ll);
 }
 
+void scec_bad_function_call(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("std::_Xbad_function_call");
+    RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                  "Invocação de std::function vazia no código guest");
+    ctx.rax() = static_cast<uint64_t>(-1ll);
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }

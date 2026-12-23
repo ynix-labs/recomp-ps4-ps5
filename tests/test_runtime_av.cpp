@@ -1123,6 +1123,14 @@ int main() {
         assert(stoul_mem.read64(0x00402000) == 0x00401005);
     }
 
+    // Meta 157: bad_function_call registra erro sem lançar no host.
+    {
+        ps4::runtime::MemorySpace bad_function_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::orbis::scec_bad_function_call(ctx, bad_function_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+    }
+
     // Meta 156: abort guest deixa erro explícito sem encerrar o processo host.
     {
         ps4::runtime::MemorySpace abort_mem(0x10000, 0x00400000);

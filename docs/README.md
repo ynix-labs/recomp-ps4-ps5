@@ -175,6 +175,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 155** — [Info](../metas/155_META_INFO.md) | [Status](../metas/155_META_STATUS.md) *(Conversão C++ unsigned `_Stoul`)*
   * **Meta 156** — [Info](../metas/156_META_INFO.md) | [Status](../metas/156_META_STATUS.md) *(Diagnóstico guest `abort`)*
   * **Meta 157** — [Info](../metas/157_META_INFO.md) | [Status](../metas/157_META_STATUS.md) *(Diagnóstico `std::bad_function_call`)*
+  * **Meta 158** — [Info](../metas/158_META_INFO.md) | [Status](../metas/158_META_STATUS.md) *(HLE guest `std::_Execute_once`)*
 
 ---
 Voltar ao [README principal](../README.md).
