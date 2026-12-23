@@ -825,6 +825,13 @@ void scec_sprintf_s(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = result.size();
 }
 
+void scec_time(CpuContext& ctx, MemorySpace& mem) {
+    const auto now = std::chrono::system_clock::to_time_t(std::chrono::system_clock::now());
+    const int64_t seconds = static_cast<int64_t>(now);
+    if (ctx.rdi() != 0) mem.write_bytes(ctx.rdi(), &seconds, sizeof(seconds));
+    ctx.rax() = static_cast<uint64_t>(seconds);
+}
+
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);
