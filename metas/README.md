@@ -185,6 +185,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **191** | HLE `__udivti3` PS4/PS5 | [191_META_INFO](191_META_INFO.md) | [191_META_STATUS](191_META_STATUS.md) | Concluída — PS4 e PS5 |
 | **192** | HLE `strtoull` PS4/PS5 | [192_META_INFO](192_META_INFO.md) | [192_META_STATUS](192_META_STATUS.md) | Concluída — PS4 e PS5 |
 | **193** | HLE `std::locale::facet::_Register` PS4/PS5 | [193_META_INFO](193_META_INFO.md) | [193_META_STATUS](193_META_STATUS.md) | Concluída — PS4 e PS5 |
+| **194** | `std::locale` global PS4/PS5 | [194_META_INFO](194_META_INFO.md) | [194_META_STATUS](194_META_STATUS.md) | Concluída — PS4 e PS5 |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

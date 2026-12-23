@@ -68,6 +68,7 @@ std::mutex g_iostream_category_mutex;
 std::unordered_map<const MemorySpace*, std::shared_ptr<IostreamCategoryState>> g_iostream_categories;
 std::mutex g_locale_facets_mutex;
 std::unordered_map<const MemorySpace*, std::unordered_set<uint64_t>> g_locale_facets;
+std::unordered_map<const MemorySpace*, uint64_t> g_global_locales;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -1968,6 +1969,16 @@ void scec_locale_facet_register(CpuContext& ctx, MemorySpace& mem) {
         g_locale_facets[&mem].insert(facet);
     }
     RuntimeLogger::instance().record_hle_call("std::locale::facet::_Register");
+}
+
+void scec_locale_get_global(CpuContext& ctx, MemorySpace& mem) {
+    std::lock_guard<std::mutex> lock(g_locale_facets_mutex);
+    ctx.rax() = g_global_locales[&mem];
+}
+
+void scec_locale_set_global(CpuContext& ctx, MemorySpace& mem) {
+    std::lock_guard<std::mutex> lock(g_locale_facets_mutex);
+    g_global_locales[&mem] = ctx.rdi();
 }
 
 void scec_qsort(CpuContext& ctx, MemorySpace& mem) {

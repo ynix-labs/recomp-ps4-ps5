@@ -190,6 +190,10 @@ int main() {
     assert(facet_register_nid->hle_stub_name == "ps4::runtime::orbis::scec_locale_facet_register");
     assert(resolver.resolve_nid("QW2jL1J5rwY", ps4::loader::SdkProfile::OrbisPS4).has_value());
     assert(resolver.resolve_nid("QW2jL1J5rwY", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+    for (const auto nid : {"hEQ2Yi4PJXA", "1TaQLyPDJEY"}) {
+        assert(resolver.resolve_nid(nid, ps4::loader::SdkProfile::OrbisPS4).has_value());
+        assert(resolver.resolve_nid(nid, ps4::loader::SdkProfile::ProsperoPS5).has_value());
+    }
     const auto mutex_trylock = resolver.resolve_nid("K-jXhbt2gn4", ps4::loader::SdkProfile::OrbisPS4);
     assert(mutex_trylock.has_value() && mutex_trylock->symbol_name == "pthread_mutex_trylock");
     assert(mutex_trylock->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexTrylock");
@@ -357,6 +361,12 @@ int main() {
     const auto facet_calls_before = ps4::runtime::RuntimeLogger::instance().telemetry_snapshot().hle_calls;
     ctx.rdi() = 0x00400500;
     ps4::runtime::orbis::scec_locale_facet_register(ctx, mem);
+    ctx.rdi() = 0x00400500;
+    ps4::runtime::orbis::scec_locale_set_global(ctx, mem);
+    ps4::runtime::orbis::scec_locale_get_global(ctx, mem);
+    assert(ctx.rax() == 0x00400500);
+    ctx.rdi() = 0;
+    ps4::runtime::orbis::scec_locale_set_global(ctx, mem);
     assert(ps4::runtime::RuntimeLogger::instance().telemetry_snapshot().hle_calls == facet_calls_before + 1);
     char bounded[15]{};
     mem.read_bytes(0x00400390, bounded, sizeof(bounded));

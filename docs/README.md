@@ -212,6 +212,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 191** — [Info](../metas/191_META_INFO.md) | [Status](../metas/191_META_STATUS.md) *(HLE `__udivti3` PS4/PS5 — Concluída)*
   * **Meta 192** — [Info](../metas/192_META_INFO.md) | [Status](../metas/192_META_STATUS.md) *(HLE `strtoull` PS4/PS5 — Concluída)*
   * **Meta 193** — [Info](../metas/193_META_INFO.md) | [Status](../metas/193_META_STATUS.md) *(HLE `std::locale::facet::_Register` PS4/PS5 — Concluída)*
+  * **Meta 194** — [Info](../metas/194_META_INFO.md) | [Status](../metas/194_META_STATUS.md) *(`std::locale` global PS4/PS5 — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).
