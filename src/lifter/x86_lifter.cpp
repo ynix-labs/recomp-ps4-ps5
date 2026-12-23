@@ -728,20 +728,8 @@ after_lea:
         }
         if (mod != 3 && !(mod == 0 && (rm & 7) == 5) &&
             ((op == 0xFF && (subop == 0 || subop == 1 || subop == 2 || subop == 4 || subop == 6)) || (op == 0x8F && subop == 0))) {
-            uint8_t base_reg = rm;
-            if ((rm & 7) == 4) {
-                if (pos >= max_len) return insn;
-                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
-            }
-            int64_t disp = 0;
-            if (mod == 1) {
-                if (pos + 1 > max_len) return insn;
-                disp = static_cast<int8_t>(code[pos++]);
-            } else if (mod == 2) {
-                if (pos + 4 > max_len) return insn;
-                disp = read_i32(code + pos);
-                pos += 4;
-            }
+            const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+            if (!mem.ok) return insn;
             if (op == 0x8F) {
                 insn.kind = OpKind::PopMem;
                 insn.raw_mnemonic = "pop";
@@ -761,8 +749,10 @@ after_lea:
                 insn.kind = OpKind::JmpMemDisp;
                 insn.raw_mnemonic = "jmp";
             }
-            insn.dst_reg = base_reg;
-            insn.mem_disp = disp;
+            insn.dst_reg = mem.base;
+            insn.mem_index = mem.index;
+            insn.mem_scale = mem.scale;
+            insn.mem_disp = mem.disp;
             insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
             return insn;
@@ -788,6 +778,14 @@ after_lea:
                 insn.dst_reg = rm;
                 insn.length = static_cast<uint8_t>(pos);
                 insn.raw_mnemonic = "jmp " + reg_name(rm);
+                return insn;
+            }
+            if (subop == 6) {
+                insn.kind = OpKind::PushReg;
+                insn.dst_reg = rm;
+                insn.is_64bit = true;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "push " + reg_name(rm);
                 return insn;
             }
         }

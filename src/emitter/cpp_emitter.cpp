@@ -112,12 +112,11 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.pop64(ctx);\n";
                 break;
             case OpKind::PushMem:
-                out << "    mem.push64(ctx, mem.read64(ctx.regs[" << static_cast<int>(insn.dst_reg)
-                    << "] + static_cast<int64_t>(" << insn.mem_disp << "LL)));\n";
+                out << "    mem.push64(ctx, mem.read64(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << "));\n";
                 break;
             case OpKind::PopMem:
-                out << "    mem.write64(ctx.regs[" << static_cast<int>(insn.dst_reg)
-                    << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), mem.pop64(ctx));\n";
+                out << "    mem.write64(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
+                    << ", mem.pop64(ctx));\n";
                 break;
             case OpKind::MovRegReg:
                 if (insn.is_64bit) {
@@ -435,13 +434,13 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::ShiftMemCl: {
                 const bool use_cl = (insn.kind == OpKind::ShiftMemCl);
                 const int bytes = insn.is_64bit ? 8 : 4;
-                const int d = static_cast<int>(insn.dst_reg);
                 const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
                 const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
                 const unsigned mask = insn.is_64bit ? 63u : 31u;
                 out << "    {\n";
                 out << "        uint64_t raw = 0;\n";
-                out << "        mem.read_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                out << "        mem.read_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
+                    << ", &raw, " << bytes << ");\n";
                 out << "        const " << utype << " cur = static_cast<" << utype << ">(raw);\n";
                 if (use_cl) {
                     out << "        const int sh = static_cast<int>(ctx.rcx() & " << mask << "u);\n";
@@ -461,7 +460,8 @@ std::string CppEmitter::emit_function_cpp(
                     const char* fn = (insn.scale == 0) ? "std::rotl" : "std::rotr";
                     out << "        const " << utype << " res = " << fn << "(cur, sh);\n";
                 }
-                out << "        mem.write_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &res, " << bytes << ");\n";
+                out << "        mem.write_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
+                    << ", &res, " << bytes << ");\n";
                 out << "    }\n";
                 break;
             }
@@ -508,12 +508,12 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::NotMem:
             case OpKind::NegMem: {
                 const int bytes = insn.is_64bit ? 8 : 4;
-                const int d = static_cast<int>(insn.dst_reg);
                 const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
                 const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
                 out << "    {\n";
                 out << "        uint64_t raw = 0;\n";
-                out << "        mem.read_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                out << "        mem.read_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
+                    << ", &raw, " << bytes << ");\n";
                 out << "        const " << utype << " cur = static_cast<" << utype << ">(raw);\n";
                 if (insn.kind == OpKind::IncMem || insn.kind == OpKind::DecMem) {
                     const char* op_str = (insn.kind == OpKind::IncMem) ? "+ 1" : "- 1";
@@ -528,7 +528,8 @@ std::string CppEmitter::emit_function_cpp(
                     out << "        ctx.zf = (res == 0);\n";
                     out << "        ctx.sf = (static_cast<" << stype << ">(res) < 0);\n";
                 }
-                out << "        mem.write_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &res, " << bytes << ");\n";
+                out << "        mem.write_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
+                    << ", &res, " << bytes << ");\n";
                 out << "    }\n";
                 break;
             }
@@ -933,8 +934,8 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::CallMemDisp:
             case OpKind::JmpMemDisp: {
                 const bool is_jmp = (insn.kind == OpKind::JmpMemDisp);
-                out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(mem.read64(ctx.regs["
-                    << static_cast<int>(insn.dst_reg) << "] + static_cast<int64_t>(" << insn.mem_disp << "LL)))) {\n";
+                out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(mem.read64("
+                    << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << "))) {\n";
                 out << "        fn_ptr(ctx, mem);\n";
                 out << "    } else {\n";
                 out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"Vtable\", \"Alvo de vtable não registrado\");\n";

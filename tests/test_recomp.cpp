@@ -516,6 +516,21 @@ int main() {
         assert(np.insns[0].length == 7);
     }
 
+    // Meta 94: FF /6 PUSH em registrador e memória com SIB.
+    {
+        const uint8_t push_reg[] = {0xFF, 0xF0, 0xC3}; // push rax; ret
+        const auto pr = ps4::lifter::X86Lifter::lift_function("push_ff_reg", push_reg, sizeof(push_reg), 0x400000);
+        assert(pr.insns.size() == 2 && pr.insns[0].kind == ps4::lifter::OpKind::PushReg);
+        assert(pr.insns[0].dst_reg == 0);
+
+        const uint8_t push_sib[] = {0xFF, 0x74, 0x88, 0x08, 0xC3}; // push [rax+rcx*4+8]; ret
+        const auto pm = ps4::lifter::X86Lifter::lift_function("push_ff_sib", push_sib, sizeof(push_sib), 0x400000);
+        assert(pm.insns.size() == 2 && pm.insns[0].kind == ps4::lifter::OpKind::PushMem);
+        assert(pm.insns[0].mem_index == 1 && pm.insns[0].mem_scale == 4 && pm.insns[0].mem_disp == 8);
+        const auto push_cpp = ps4::emitter::CppEmitter::emit_function_cpp(pm, {});
+        assert(push_cpp.find("mem.read64(ctx.regs[0] + ctx.regs[1] * 4ULL + static_cast<int64_t>(8LL))") != std::string::npos);
+    }
+
     // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)
     {
         const uint8_t zext_code[] = {
