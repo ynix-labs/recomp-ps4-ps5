@@ -24,8 +24,14 @@
 namespace {
 
 uint64_t g_exception_destructor_arg = 0;
+uint32_t g_once_callback_calls = 0;
 void guest_exception_destructor(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace&) {
     g_exception_destructor_arg = ctx.rdi();
+}
+void guest_once_callback(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem) {
+    ++g_once_callback_calls;
+    mem.write64(ctx.rdx(), ctx.rsi());
+    ctx.rax() = 1;
 }
 
 uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
@@ -1137,6 +1143,25 @@ int main() {
         ps4::runtime::CpuContext ctx;
         ps4::runtime::orbis::scec_abort(ctx, abort_mem);
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+    }
+
+    // Meta 158: _Execute_once despacha callback uma vez e mantém o contexto guest.
+    {
+        ps4::runtime::MemorySpace once_mem(0x10000, 0x00400000);
+        auto& sync = ps4::runtime::SyncManager::instance();
+        sync.register_function(0x00FEDCBA, guest_once_callback);
+        g_once_callback_calls = 0;
+        ps4::runtime::CpuContext ctx;
+        ctx.rsp() = 0x0040F000;
+        once_mem.write64(0x00401000, 0);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00FEDCBA; ctx.rdx() = 0x00402000;
+        ps4::runtime::orbis::scec_execute_once(ctx, once_mem);
+        assert(ctx.rax() == 1 && g_once_callback_calls == 1);
+        assert(once_mem.read64(0x00401000) == 2);
+        assert(once_mem.read64(0x0040EFF8) == 0x00402000);
+        ps4::runtime::orbis::scec_execute_once(ctx, once_mem);
+        assert(ctx.rax() == 1 && g_once_callback_calls == 1);
+        sync.reset_for_tests();
     }
 
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.

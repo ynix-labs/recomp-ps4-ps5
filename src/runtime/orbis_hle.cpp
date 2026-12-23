@@ -23,6 +23,7 @@
 #include <iostream>
 #include <initializer_list>
 #include <limits>
+#include <memory>
 #include <mutex>
 #include <string>
 #include <string_view>
@@ -41,6 +42,14 @@ std::unordered_map<uint64_t, uint8_t> g_cxa_guard_states;
 std::array<std::recursive_mutex, 128> g_c_runtime_locks;
 std::mutex g_atomic_memory_mutex;
 std::mutex g_cxa_refcount_mutex;
+struct GuestOnceState {
+    std::mutex mutex;
+    std::condition_variable cv;
+    bool running = false;
+    bool complete = false;
+};
+std::mutex g_once_registry_mutex;
+std::unordered_map<const MemorySpace*, std::unordered_map<uint64_t, std::shared_ptr<GuestOnceState>>> g_once_states;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -1124,6 +1133,57 @@ void scec_bad_function_call(CpuContext& ctx, MemorySpace& /*mem*/) {
     RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
                                   "Invocação de std::function vazia no código guest");
     ctx.rax() = static_cast<uint64_t>(-1ll);
+}
+
+void scec_execute_once(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t once_flag = ctx.rdi();
+    const uint64_t callback_address = ctx.rsi();
+    const uint64_t argument = ctx.rdx();
+    if (once_flag == 0 || callback_address == 0) { ctx.rax() = 0; return; }
+
+    std::shared_ptr<GuestOnceState> state;
+    {
+        std::lock_guard<std::mutex> lock(g_once_registry_mutex);
+        auto& entry = g_once_states[&mem][once_flag];
+        if (!entry) entry = std::make_shared<GuestOnceState>();
+        state = entry;
+    }
+    {
+        std::unique_lock<std::mutex> lock(state->mutex);
+        if (mem.read64(once_flag) == 2) state->complete = true;
+        state->cv.wait(lock, [&] { return !state->running; });
+        if (state->complete) { ctx.rax() = 1; return; }
+        state->running = true;
+    }
+
+    const auto callback = SyncManager::instance().find_function(callback_address);
+    bool succeeded = false;
+    if (callback != nullptr) {
+        const uint64_t saved_rsp = ctx.rsp();
+        try {
+            mem.push64(ctx, 0);
+            CpuContext callback_ctx{};
+            callback_ctx.rdi() = once_flag;
+            callback_ctx.rsi() = argument;
+            callback_ctx.rdx() = ctx.rsp();
+            callback(callback_ctx, mem);
+            succeeded = callback_ctx.rax() != 0;
+            ctx.rsp() = saved_rsp;
+        } catch (const std::exception&) {
+            ctx.rsp() = saved_rsp;
+            succeeded = false;
+        }
+    }
+    {
+        std::lock_guard<std::mutex> lock(state->mutex);
+        state->running = false;
+        if (succeeded) {
+            state->complete = true;
+            mem.write64(once_flag, 2);
+        }
+    }
+    state->cv.notify_all();
+    ctx.rax() = succeeded ? 1 : 0;
 }
 
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {

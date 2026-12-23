@@ -109,6 +109,7 @@ void scec_out_of_range(CpuContext& ctx, MemorySpace& mem);
 void scec_stoul(CpuContext& ctx, MemorySpace& mem);
 void scec_abort(CpuContext& ctx, MemorySpace& mem);
 void scec_bad_function_call(CpuContext& ctx, MemorySpace& mem);
+void scec_execute_once(CpuContext& ctx, MemorySpace& mem);
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& mem);
 void scec_sscanf(CpuContext& ctx, MemorySpace& mem);
 void scec_fabs(CpuContext& ctx, MemorySpace& mem);
