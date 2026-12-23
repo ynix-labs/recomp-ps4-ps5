@@ -546,6 +546,22 @@ int main() {
         assert(emitted.find("ctx.regs[0] = ctx.regs[5] + static_cast<int64_t>(-16LL);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..22 PS4 recomp tests passed!\n";
+    // 13. Teste da Meta 24: despacho dinâmico em call reg via SyncManager
+    {
+        const uint8_t callreg_code[] = {
+            0xFF, 0xD0, // call rax
+            0xC3        // ret
+        };
+        const auto cr_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_call_reg", callreg_code, sizeof(callreg_code), 0x00400000);
+        assert(cr_fn.insns.size() == 2);
+        assert(cr_fn.insns[0].kind == ps4::lifter::OpKind::CallReg);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(cr_fn, {});
+        assert(emitted.find("SyncManager::instance().find_function(ctx.regs[0])") != std::string::npos);
+        assert(emitted.find("RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..24 PS4 recomp tests passed!\n";
     return 0;
 }

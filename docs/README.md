@@ -41,6 +41,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 22** — [Info](../metas/22_META_INFO.md) | [Status](../metas/22_META_STATUS.md) *(Endereçamento de Pilha `lea [rsp/rbp+disp]` & Lifter)*
   * **Meta 23** — [Info](../metas/23_META_INFO.md) | [Status](../metas/23_META_STATUS.md) *(Despacho de Funções em `scePthreadCreate`)*
   * **Meta 24** — [Info](../metas/24_META_INFO.md) | [Status](../metas/24_META_STATUS.md) *(Despacho Dinâmico em `call reg` via Tabela de Funções)*
+  * **Meta 25** — [Info](../metas/25_META_INFO.md) | [Status](../metas/25_META_STATUS.md) *(Semântica de 32 bits & Flags `CF`)*
 
 ---
 Voltar ao [README principal](../README.md).
