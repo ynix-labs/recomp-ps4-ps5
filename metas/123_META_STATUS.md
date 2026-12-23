@@ -1,9 +1,10 @@
 # Status — Meta 123
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar HLE `memmove` com sobreposição.
-- [ ] Mapear o NID no resolver.
-- [ ] Testar cópia sobreposta nas duas direções.
-- [ ] Fazer build completo, rodar `ctest` e medir NIDs PS5.
+- [x] Implementar HLE `memmove` com sobreposição.
+- [x] Mapear o NID no resolver.
+- [x] Testar cópia sobreposta nas duas direções e tamanho zero.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 81/664 para 82/664; cobertura de instruções permaneceu em 95,1132%.

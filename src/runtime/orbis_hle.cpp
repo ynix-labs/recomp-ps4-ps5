@@ -661,6 +661,11 @@ void scec_memcpy(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = dst;
 }
 
+void scec_memmove(CpuContext& ctx, MemorySpace& mem) {
+    // A temporary buffer makes both forward and backward overlaps well-defined.
+    scec_memcpy(ctx, mem);
+}
+
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);

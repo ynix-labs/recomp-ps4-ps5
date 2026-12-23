@@ -681,6 +681,25 @@ int main() {
         ps4::runtime::SyncManager::instance().reset_for_tests();
     }
 
+    // Meta 123: memmove preserva origem em sobreposição nas duas direções.
+    {
+        ps4::runtime::MemorySpace move_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        move_mem.write_bytes(0x00401000, "abcdef", 6);
+        ctx.rdi() = 0x00401002; ctx.rsi() = 0x00401000; ctx.rdx() = 4;
+        ps4::runtime::orbis::scec_memmove(ctx, move_mem);
+        char actual[6]{};
+        move_mem.read_bytes(0x00401000, actual, sizeof(actual));
+        assert(std::memcmp(actual, "ababcd", 6) == 0);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00401002; ctx.rdx() = 4;
+        ps4::runtime::orbis::scec_memmove(ctx, move_mem);
+        move_mem.read_bytes(0x00401000, actual, sizeof(actual));
+        assert(std::memcmp(actual, "abcdcd", 6) == 0);
+        ctx.rdx() = 0;
+        ps4::runtime::orbis::scec_memmove(ctx, move_mem);
+        assert(ctx.rax() == 0x00401000);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

@@ -76,6 +76,7 @@ void scec_free(CpuContext& ctx, MemorySpace& mem);
 void scec_calloc(CpuContext& ctx, MemorySpace& mem);
 void scec_realloc(CpuContext& ctx, MemorySpace& mem);
 void scec_memcpy(CpuContext& ctx, MemorySpace& mem);
+void scec_memmove(CpuContext& ctx, MemorySpace& mem);
 void scec_memset(CpuContext& ctx, MemorySpace& mem);
 void scec_memcmp(CpuContext& ctx, MemorySpace& mem);
 void scec_strcmp(CpuContext& ctx, MemorySpace& mem);
