@@ -1032,6 +1032,33 @@ int main() {
         assert(emitted.find("ctx.xmm[3].u32[0], ctx.xmm[3].u32[0], ctx.xmm[3].u32[0], ctx.xmm[3].u32[0]") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..56 PS4 recomp tests passed!\n";
+    // 31. Teste da Meta 57: minss, maxss, minsd, maxsd, minps, maxps
+    {
+        const uint8_t mm_code[] = {
+            0xF3, 0x0F, 0x5D, 0xC1, // minss xmm0, xmm1
+            0xF3, 0x0F, 0x5F, 0xD3, // maxss xmm2, xmm3
+            0xF2, 0x0F, 0x5D, 0xC1, // minsd xmm0, xmm1
+            0xF2, 0x0F, 0x5F, 0xD3, // maxsd xmm2, xmm3
+            0x0F, 0x5D, 0xC1,       // minps xmm0, xmm1
+            0x0F, 0x5F, 0xD3,       // maxps xmm2, xmm3
+            0xC3                    // ret
+        };
+        const auto mm_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_minmax", mm_code, sizeof(mm_code), 0x00400000);
+        assert(mm_fn.insns.size() == 7);
+        assert(mm_fn.insns[0].kind == ps4::lifter::OpKind::MinssXmmXmm);
+        assert(mm_fn.insns[1].kind == ps4::lifter::OpKind::MaxssXmmXmm);
+        assert(mm_fn.insns[2].kind == ps4::lifter::OpKind::MinsdXmmXmm);
+        assert(mm_fn.insns[3].kind == ps4::lifter::OpKind::MaxsdXmmXmm);
+        assert(mm_fn.insns[4].kind == ps4::lifter::OpKind::MinpsXmmXmm);
+        assert(mm_fn.insns[5].kind == ps4::lifter::OpKind::MaxpsXmmXmm);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(mm_fn, {});
+        assert(emitted.find("ctx.xmm[0].f32[0] = (ctx.xmm[0].f32[0] < ctx.xmm[1].f32[0])") != std::string::npos);
+        assert(emitted.find("ctx.xmm[2].f64[0] = (ctx.xmm[2].f64[0] > ctx.xmm[3].f64[0])") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[0].f32[i] = (ctx.xmm[0].f32[i] < ctx.xmm[1].f32[i])") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..57 PS4 recomp tests passed!\n";
     return 0;
 }

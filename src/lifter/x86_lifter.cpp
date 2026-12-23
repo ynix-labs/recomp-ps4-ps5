@@ -634,8 +634,8 @@ after_lea:
         if ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29 || op2 == 0x2A || op2 == 0x2C ||
              op2 == 0x2E || op2 == 0x2F || op2 == 0x51 || op2 == 0x54 || op2 == 0x56 ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5A || op2 == 0x5C ||
-             op2 == 0x5E || op2 == 0x6E || op2 == 0x6F || op2 == 0x70 || op2 == 0x7E || op2 == 0x7F ||
-             op2 == 0xC6 || op2 == 0xEF) && pos < max_len) {
+             op2 == 0x5D || op2 == 0x5E || op2 == 0x5F || op2 == 0x6E || op2 == 0x6F ||
+             op2 == 0x70 || op2 == 0x7E || op2 == 0x7F || op2 == 0xC6 || op2 == 0xEF) && pos < max_len) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
@@ -706,7 +706,9 @@ after_lea:
                     if (op2 == 0x58) { insn.kind = OpKind::AddpsRegReg; insn.raw_mnemonic = "addps"; return insn; }
                     if (op2 == 0x59) { insn.kind = OpKind::MulpsRegReg; insn.raw_mnemonic = "mulps"; return insn; }
                     if (op2 == 0x5C) { insn.kind = OpKind::SubpsRegReg; insn.raw_mnemonic = "subps"; return insn; }
+                    if (op2 == 0x5D) { insn.kind = OpKind::MinpsXmmXmm; insn.raw_mnemonic = "minps"; return insn; }
                     if (op2 == 0x5E) { insn.kind = OpKind::DivpsRegReg; insn.raw_mnemonic = "divps"; return insn; }
+                    if (op2 == 0x5F) { insn.kind = OpKind::MaxpsXmmXmm; insn.raw_mnemonic = "maxps"; return insn; }
                 }
                 if (op2 == 0xEF && pfx_66) {
                     insn.kind = OpKind::PxorRegReg; insn.raw_mnemonic = "pxor"; return insn;
@@ -739,8 +741,10 @@ after_lea:
                     if (op2 == 0x58) { insn.kind = OpKind::AddssRegReg;    insn.raw_mnemonic = "addss";    return insn; }
                     if (op2 == 0x5A) { insn.kind = OpKind::Cvtss2sdXmmXmm; insn.raw_mnemonic = "cvtss2sd"; return insn; }
                     if (op2 == 0x5C) { insn.kind = OpKind::SubssRegReg;    insn.raw_mnemonic = "subss";    return insn; }
+                    if (op2 == 0x5D) { insn.kind = OpKind::MinssXmmXmm;    insn.raw_mnemonic = "minss";    return insn; }
                     if (op2 == 0x59) { insn.kind = OpKind::MulssRegReg;    insn.raw_mnemonic = "mulss";    return insn; }
                     if (op2 == 0x5E) { insn.kind = OpKind::DivssRegReg;    insn.raw_mnemonic = "divss";    return insn; }
+                    if (op2 == 0x5F) { insn.kind = OpKind::MaxssXmmXmm;    insn.raw_mnemonic = "maxss";    return insn; }
                 }
                 if (pfx_f2) {
                     if (op2 == 0x10) { insn.kind = OpKind::MovsdRegReg;    insn.raw_mnemonic = "movsd";    return insn; }
@@ -750,8 +754,10 @@ after_lea:
                     if (op2 == 0x58) { insn.kind = OpKind::AddsdRegReg;    insn.raw_mnemonic = "addsd";    return insn; }
                     if (op2 == 0x5A) { insn.kind = OpKind::Cvtsd2ssXmmXmm; insn.raw_mnemonic = "cvtsd2ss"; return insn; }
                     if (op2 == 0x5C) { insn.kind = OpKind::SubsdRegReg;    insn.raw_mnemonic = "subsd";    return insn; }
+                    if (op2 == 0x5D) { insn.kind = OpKind::MinsdXmmXmm;    insn.raw_mnemonic = "minsd";    return insn; }
                     if (op2 == 0x59) { insn.kind = OpKind::MulsdRegReg;    insn.raw_mnemonic = "mulsd";    return insn; }
                     if (op2 == 0x5E) { insn.kind = OpKind::DivsdRegReg;    insn.raw_mnemonic = "divsd";    return insn; }
+                    if (op2 == 0x5F) { insn.kind = OpKind::MaxsdXmmXmm;    insn.raw_mnemonic = "maxsd";    return insn; }
                 }
             }
         }

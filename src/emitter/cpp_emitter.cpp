@@ -661,6 +661,31 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::MinssXmmXmm:
+            case OpKind::MaxssXmmXmm:
+            case OpKind::MinsdXmmXmm:
+            case OpKind::MaxsdXmmXmm: {
+                const bool is_dbl = (insn.kind == OpKind::MinsdXmmXmm || insn.kind == OpKind::MaxsdXmmXmm);
+                const bool is_min = (insn.kind == OpKind::MinssXmmXmm || insn.kind == OpKind::MinsdXmmXmm);
+                const char* field = is_dbl ? ".f64[0]" : ".f32[0]";
+                const char* cmp = is_min ? "<" : ">";
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                out << "    ctx.xmm[" << d << "]" << field << " = (ctx.xmm[" << d << "]" << field
+                    << " " << cmp << " ctx.xmm[" << s << "]" << field << ") ? ctx.xmm[" << d << "]" << field
+                    << " : ctx.xmm[" << s << "]" << field << ";\n";
+                break;
+            }
+            case OpKind::MinpsXmmXmm:
+            case OpKind::MaxpsXmmXmm: {
+                const char* cmp = (insn.kind == OpKind::MinpsXmmXmm) ? "<" : ">";
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                out << "    for (int i = 0; i < 4; ++i) ctx.xmm[" << d << "].f32[i] = (ctx.xmm[" << d
+                    << "].f32[i] " << cmp << " ctx.xmm[" << s << "].f32[i]) ? ctx.xmm[" << d
+                    << "].f32[i] : ctx.xmm[" << s << "].f32[i];\n";
+                break;
+            }
             case OpKind::RepMovs: {
                 const int64_t step = insn.imm > 0 ? insn.imm : 1;
                 out << "    {\n"
