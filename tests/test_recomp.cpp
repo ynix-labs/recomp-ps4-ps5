@@ -2060,6 +2060,7 @@ int main() {
         assert(resolver.resolve_nid("-kU6bB4M-+k")->hle_stub_name == "ps4::runtime::orbis::scec_strspn");
         assert(resolver.resolve_nid("oVkZ8W8-Q8A")->hle_stub_name == "ps4::runtime::orbis::scec_strtok");
         assert(resolver.resolve_nid("sUP1hBaouOw")->hle_stub_name == "ps4::runtime::orbis::scec_getpctype");
+        assert(resolver.resolve_nid("1uJgoVq3bQU")->hle_stub_name == "ps4::runtime::orbis::scec_getptolower");
         assert(resolver.resolve_nid("s+LfDF7LKxM")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("0AgCOypbQ90")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("lku-VgKK0RE")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
