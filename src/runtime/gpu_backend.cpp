@@ -97,8 +97,14 @@ void VideoOutDevice::submit_gnm_commands(const MemorySpace& mem,
         const auto packets = Pm4Parser::parse_command_buffer(mem, cmd_addr, cmd_size);
         stats_.parsed_packets += packets.size();
         for (const auto& pkt : packets) {
-            if (pkt.type == 3 && (pkt.opcode == PM4_IT_DRAW_INDEX_2 || pkt.opcode == PM4_IT_DRAW_INDEX_AUTO)) {
+            if (pkt.type != 3) continue;
+            if (pkt.opcode == PM4_IT_DRAW_INDEX_2 || pkt.opcode == PM4_IT_DRAW_INDEX_AUTO) {
                 stats_.draw_calls++;
+            } else if (pkt.opcode == PM4_IT_SET_CONTEXT_REG && pkt.payload.size() >= 2) {
+                const uint32_t reg_offset = pkt.payload[0] & 0xFFFFu;
+                for (size_t r = 1; r < pkt.payload.size(); ++r) {
+                    gpu_state_.set_context_reg(reg_offset + static_cast<uint32_t>(r - 1), pkt.payload[r]);
+                }
             }
         }
     }
@@ -108,6 +114,7 @@ void VideoOutDevice::reset_for_tests() {
     next_handle_ = 1;
     registered_buffers_ = 0;
     stats_ = GnmFrameStats{};
+    gpu_state_ = GpuContextState{};
 }
 
 } // namespace ps4::runtime::gpu

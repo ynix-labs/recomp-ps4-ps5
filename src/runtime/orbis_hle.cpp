@@ -30,6 +30,8 @@ struct ScePadData {
 
 int32_t g_next_pad_handle = 1;
 int32_t g_next_audio_handle = 1;
+uint64_t g_next_direct_phys = 0x10000000ULL;
+uint64_t g_next_direct_vaddr = 0x00800000ULL;
 
 } // namespace
 
@@ -83,6 +85,38 @@ void sceKernelLseek(CpuContext& ctx, MemorySpace& /*mem*/) {
 void sceKernelClose(CpuContext& ctx, MemorySpace& /*mem*/) {
     const int32_t fd = static_cast<int32_t>(ctx.rdi());
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(VfsDevice::instance().close(fd)));
+}
+
+void sceKernelAllocateDirectMemory(CpuContext& ctx, MemorySpace& mem) {
+    // System V AMD64 ABI: rdi=searchStart, rsi=searchEnd, rdx=len, rcx=alignment, r8=memoryType, r9=physAddrOut
+    const uint64_t len = ctx.rdx();
+    const uint64_t align = (ctx.rcx() > 0) ? ctx.rcx() : 0x4000ULL;
+    const uint64_t phys_out_ptr = ctx.regs[9];
+
+    g_next_direct_phys = (g_next_direct_phys + align - 1) & ~(align - 1);
+    const uint64_t allocated_phys = g_next_direct_phys;
+    g_next_direct_phys += len;
+
+    if (phys_out_ptr != 0) {
+        mem.write64(phys_out_ptr, allocated_phys);
+    }
+    ctx.rax() = 0; // SCE_OK
+}
+
+void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem) {
+    // System V AMD64 ABI: rdi=addrInOut*, rsi=len, rdx=prot, rcx=flags, r8=directMemoryStart, r9=alignment
+    const uint64_t addr_inout_ptr = ctx.rdi();
+    const uint64_t len = ctx.rsi();
+    const uint64_t align = (ctx.regs[9] > 0) ? ctx.regs[9] : 0x4000ULL;
+
+    g_next_direct_vaddr = (g_next_direct_vaddr + align - 1) & ~(align - 1);
+    const uint64_t mapped_vaddr = g_next_direct_vaddr;
+    g_next_direct_vaddr += len;
+
+    if (addr_inout_ptr != 0) {
+        mem.write64(addr_inout_ptr, mapped_vaddr);
+    }
+    ctx.rax() = 0; // SCE_OK
 }
 
 void sceSysmoduleLoadModule(CpuContext& ctx, MemorySpace& /*mem*/) {

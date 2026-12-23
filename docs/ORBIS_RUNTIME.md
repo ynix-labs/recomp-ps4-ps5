@@ -8,7 +8,7 @@ O módulo `runtime` (`ps4::runtime`) fornece o ambiente de execução nativo par
 * **`CpuContext`**: Mantém os 16 registradores de propósito geral x86-64 (`rax`..`r15`), os 16 registradores SIMD de 128 bits (`xmm[0..15]`), `rip` e flags (`zf`, `sf`, `cf`), seguindo os índices padrão da System V AMD64 ABI (`RDI`, `RSI`, `RDX`, `RCX`, `R8`, `R9` para argumentos e `RAX` para retorno).
 * **`MemorySpace`**: Espaço de endereçamento virtual mapeado com operações seguras `read_bytes`, `write_bytes`, `read64`, `write64`, `push64` e `pop64`.
 * **Stubs Orbis OS (`ps4::runtime::orbis`)**:
-  * `libkernel`: `sceKernelUsleep`, `sceKernelGetProcessTime`, `orbis_syscall`
+  * `libkernel`: `sceKernelUsleep`, `sceKernelGetProcessTime`, `sceKernelOpen`, `sceKernelRead`, `sceKernelLseek`, `sceKernelClose`, `sceKernelAllocateDirectMemory`, `sceKernelMapDirectMemory`, `orbis_syscall`
   * `libSceSysmodule`: `sceSysmoduleLoadModule`
   * `libSceUserService`: `sceUserServiceInitialize`, `sceUserServiceGetInitialUser`
   * `libSceNet`: `sceNetInit`

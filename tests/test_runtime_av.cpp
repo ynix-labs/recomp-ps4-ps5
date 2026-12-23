@@ -34,9 +34,9 @@ int main() {
     assert(ctx.rax() == 0);
 
     // 2. Build a PM4 Type-3 command buffer in MemorySpace:
-    //    IT_SET_CONTEXT_REG (1 dword) + IT_DRAW_INDEX_AUTO (1 dword) + IT_EVENT_WRITE_EOP (1 dword)
+    //    IT_SET_CONTEXT_REG (2 dwords: reg_offset=0x0010, val=0xDEADCAFE) + IT_DRAW_INDEX_AUTO (1 dword) + IT_EVENT_WRITE_EOP (1 dword)
     const std::vector<uint32_t> pm4_cmds = {
-        make_pm4_type3(ps4::runtime::gpu::PM4_IT_SET_CONTEXT_REG, 1), 0x00000010u,
+        make_pm4_type3(ps4::runtime::gpu::PM4_IT_SET_CONTEXT_REG, 2), 0x00000010u, 0xDEADCAFEu,
         make_pm4_type3(ps4::runtime::gpu::PM4_IT_DRAW_INDEX_AUTO, 1), 36u,
         make_pm4_type3(ps4::runtime::gpu::PM4_IT_EVENT_WRITE_EOP, 1), 0u
     };
@@ -65,6 +65,7 @@ int main() {
     assert(stats.parsed_packets == 3);
     assert(stats.draw_calls == 1);
     assert(stats.flips == 1);
+    assert(ps4::runtime::gpu::VideoOutDevice::instance().gpu_state().get_context_reg(0x0010) == 0xDEADCAFEu);
 
     // 3. Test Pad input
     ps4::runtime::orbis::scePadInit(ctx, mem);
@@ -89,6 +90,26 @@ int main() {
     ps4::runtime::orbis::sceAudioOutClose(ctx, mem);
     assert(ctx.rax() == 0);
 
-    std::cout << "All Meta 04 Runtime A/V (PM4, VideoOut, Pad, AudioOut) tests passed!\n";
+    // 5. Test DirectMemory allocation & mapping
+    ctx.rdx() = 0x10000;      // len = 64 KiB
+    ctx.rcx() = 0x4000;       // alignment = 16 KiB
+    ctx.regs[9] = 0x00440000; // physAddrOut*
+    ps4::runtime::orbis::sceKernelAllocateDirectMemory(ctx, mem);
+    assert(ctx.rax() == 0);
+    const uint64_t phys_addr = mem.read64(0x00440000);
+    assert(phys_addr >= 0x10000000ULL);
+    assert((phys_addr % 0x4000ULL) == 0);
+
+    ctx.rdi() = 0x00440008;   // addrInOut*
+    ctx.rsi() = 0x10000;      // len
+    ctx.regs[8] = phys_addr;
+    ctx.regs[9] = 0x4000;     // alignment
+    ps4::runtime::orbis::sceKernelMapDirectMemory(ctx, mem);
+    assert(ctx.rax() == 0);
+    const uint64_t mapped_vaddr = mem.read64(0x00440008);
+    assert(mapped_vaddr >= 0x00800000ULL);
+    assert((mapped_vaddr % 0x4000ULL) == 0);
+
+    std::cout << "All Meta 04 & Meta 11 Runtime A/V (PM4, GpuContextState, DirectMemory, VideoOut, Pad, AudioOut) tests passed!\n";
     return 0;
 }

@@ -2,6 +2,7 @@
 
 #include "runtime/cpu_context.hpp"
 #include "runtime/types/gnm_frame_stats.hpp"
+#include "runtime/types/gpu_context_state.hpp"
 #include "runtime/types/pm4_packet.hpp"
 #include <cstdint>
 #include <vector>
@@ -32,6 +33,7 @@ public:
     void submit_gnm_commands(const MemorySpace& mem, uint32_t count, uint64_t cmd_addrs_ptr, uint64_t cmd_sizes_ptr);
 
     const GnmFrameStats& stats() const { return stats_; }
+    const GpuContextState& gpu_state() const { return gpu_state_; }
     bool vulkan_available() const;
     void reset_for_tests();
 
@@ -40,6 +42,7 @@ private:
     int32_t next_handle_ = 1;
     uint32_t registered_buffers_ = 0;
     GnmFrameStats stats_{};
+    GpuContextState gpu_state_{};
 };
 
 } // namespace ps4::runtime::gpu

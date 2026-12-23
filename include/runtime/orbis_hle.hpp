@@ -11,6 +11,8 @@ void sceKernelOpen(CpuContext& ctx, MemorySpace& mem);
 void sceKernelRead(CpuContext& ctx, MemorySpace& mem);
 void sceKernelLseek(CpuContext& ctx, MemorySpace& mem);
 void sceKernelClose(CpuContext& ctx, MemorySpace& mem);
+void sceKernelAllocateDirectMemory(CpuContext& ctx, MemorySpace& mem);
+void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem);
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem);
 
 // libSceSysmodule
