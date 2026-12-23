@@ -49,6 +49,32 @@ void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& /*mem*/) {
         std::chrono::duration_cast<std::chrono::microseconds>(now).count());
 }
 
+void sceKernelClockGettime(CpuContext& ctx, MemorySpace& mem) {
+    // rdi = clock_id, rsi = SceKernelTimespec* { int64_t tv_sec; int64_t tv_nsec; }
+    RuntimeLogger::instance().record_hle_call("sceKernelClockGettime");
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    const auto secs = std::chrono::duration_cast<std::chrono::seconds>(now);
+    const auto nsecs = std::chrono::duration_cast<std::chrono::nanoseconds>(now - secs);
+    if (ctx.rsi() != 0) {
+        mem.write64(ctx.rsi(), static_cast<uint64_t>(secs.count()));
+        mem.write64(ctx.rsi() + 8, static_cast<uint64_t>(nsecs.count()));
+    }
+    ctx.rax() = 0;
+}
+
+void sceKernelGettimeofday(CpuContext& ctx, MemorySpace& mem) {
+    // rdi = SceKernelTimeval* { int64_t tv_sec; int64_t tv_usec; }
+    RuntimeLogger::instance().record_hle_call("sceKernelGettimeofday");
+    const auto now = std::chrono::system_clock::now().time_since_epoch();
+    const auto secs = std::chrono::duration_cast<std::chrono::seconds>(now);
+    const auto usecs = std::chrono::duration_cast<std::chrono::microseconds>(now - secs);
+    if (ctx.rdi() != 0) {
+        mem.write64(ctx.rdi(), static_cast<uint64_t>(secs.count()));
+        mem.write64(ctx.rdi() + 8, static_cast<uint64_t>(usecs.count()));
+    }
+    ctx.rax() = 0;
+}
+
 void sceKernelOpen(CpuContext& ctx, MemorySpace& mem) {
     std::string path;
     const uint64_t path_ptr = ctx.rdi();
@@ -323,9 +349,19 @@ void scec_strlen(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = len;
 }
 
-void orbis_syscall(CpuContext& ctx, MemorySpace& /*mem*/) {
-    RuntimeLogger::instance().record_unknown_syscall(ctx.rax());
-    ctx.rax() = 0;
+void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t num = ctx.rax();
+    switch (num) {
+        case 3:   sceKernelRead(ctx, mem); break;          // sys_read
+        case 5:   sceKernelOpen(ctx, mem); break;          // sys_open
+        case 6:   sceKernelClose(ctx, mem); break;         // sys_close
+        case 232: sceKernelClockGettime(ctx, mem); break;  // sys_clock_gettime
+        case 478: sceKernelLseek(ctx, mem); break;         // sys_lseek
+        default:
+            RuntimeLogger::instance().record_unknown_syscall(num);
+            ctx.rax() = 0;
+            break;
+    }
 }
 
 } // namespace ps4::runtime::orbis

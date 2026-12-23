@@ -254,6 +254,22 @@ int main() {
         assert(mem.read64(ret_ptr) == 42);
     }
 
-    std::cout << "All Meta 04, Meta 11, Meta 12, Meta 13, Meta 14 & Meta 15 Runtime tests passed!\n";
+    // 10. Testes de relógio e despacho de syscall Orbis OS (Meta 27)
+    {
+        const uint64_t ts_ptr = 0x00470000;
+        ctx.rax() = 232; // sys_clock_gettime
+        ctx.rdi() = 0;
+        ctx.rsi() = ts_ptr;
+        ps4::runtime::orbis::orbis_syscall(ctx, mem);
+        assert(ctx.rax() == 0);
+
+        const uint64_t tv_ptr = 0x00470020;
+        ctx.rdi() = tv_ptr;
+        ps4::runtime::orbis::sceKernelGettimeofday(ctx, mem);
+        assert(ctx.rax() == 0);
+        assert(mem.read64(tv_ptr) > 1000000000ULL);
+    }
+
+    std::cout << "All Meta 04, 11, 12, 13, 14, 15, 16, 23 & 27 Runtime tests passed!\n";
     return 0;
 }

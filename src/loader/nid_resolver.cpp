@@ -6,6 +6,8 @@ NidResolver::NidResolver() {
     // libkernel
     register_fn("1jfX35I-0fM", "libkernel", "sceKernelUsleep", "ps4::runtime::orbis::sceKernelUsleep");
     register_fn("4J2s-R455z8", "libkernel", "sceKernelGetProcessTime", "ps4::runtime::orbis::sceKernelGetProcessTime");
+    register_fn("Q-7V29K-1A2", "libkernel", "sceKernelClockGettime", "ps4::runtime::orbis::sceKernelClockGettime");
+    register_fn("M-9W41L-3B4", "libkernel", "sceKernelGettimeofday", "ps4::runtime::orbis::sceKernelGettimeofday");
     register_fn("wu1l5-5P3Y4", "libkernel", "sceKernelOpen", "ps4::runtime::orbis::sceKernelOpen");
     register_fn("uX2B81m-7K4", "libkernel", "sceKernelRead", "ps4::runtime::orbis::sceKernelRead");
     register_fn("1-2P7+X4f9A", "libkernel", "sceKernelLseek", "ps4::runtime::orbis::sceKernelLseek");

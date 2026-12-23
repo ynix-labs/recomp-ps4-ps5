@@ -44,6 +44,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 25** — [Info](../metas/25_META_INFO.md) | [Status](../metas/25_META_STATUS.md) *(Semântica de 32 bits & Flags `CF`)*
   * **Meta 26** — [Info](../metas/26_META_INFO.md) | [Status](../metas/26_META_STATUS.md) *(Suporte a `movzx` / `movsx` & Extensões de Sinal/Zero)*
   * **Meta 27** — [Info](../metas/27_META_INFO.md) | [Status](../metas/27_META_STATUS.md) *(Despacho de `syscall` Orbis OS & `sceKernelClockGettime`)*
+  * **Meta 28** — [Info](../metas/28_META_INFO.md) | [Status](../metas/28_META_STATUS.md) *(Alocador de Heap `malloc`/`free`/`calloc`/`realloc`)*
 
 ---
 Voltar ao [README principal](../README.md).
