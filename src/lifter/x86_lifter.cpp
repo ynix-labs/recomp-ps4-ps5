@@ -533,6 +533,31 @@ LiftedFunction X86Lifter::lift_function(const std::string& name,
     return fn;
 }
 
+JumpTableInfo X86Lifter::resolve_jump_table(const loader::Ps4Binary& bin,
+                                            uint64_t jmp_insn_addr,
+                                            uint64_t table_vaddr,
+                                            size_t max_entries) {
+    JumpTableInfo info;
+    info.jmp_insn_addr = jmp_insn_addr;
+    info.table_vaddr = table_vaddr;
+
+    for (size_t i = 0; i < max_entries; ++i) {
+        try {
+            const auto bytes = bin.read_vaddr(table_vaddr + i * sizeof(uint64_t), sizeof(uint64_t));
+            uint64_t target = 0;
+            std::memcpy(&target, bytes.data(), sizeof(target));
+            const auto* seg = bin.find_segment_for_vaddr(target);
+            if (!seg || !seg->is_executable()) {
+                break;
+            }
+            info.targets.push_back(target);
+        } catch (...) {
+            break;
+        }
+    }
+    return info;
+}
+
 std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin) {
     std::unordered_map<uint64_t, std::string> sym_names;
     for (const auto& s : bin.symbols) {

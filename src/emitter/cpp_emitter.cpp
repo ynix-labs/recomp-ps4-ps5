@@ -45,6 +45,13 @@ std::string CppEmitter::emit_function_cpp(
             local_labels.insert(insn.target_addr);
         }
     }
+    std::unordered_map<uint64_t, const lifter::JumpTableInfo*> jt_by_addr;
+    for (const auto& jt : fn.jump_tables) {
+        jt_by_addr[jt.jmp_insn_addr] = &jt;
+        for (uint64_t t : jt.targets) {
+            local_labels.insert(t);
+        }
+    }
 
     std::ostringstream out;
     out << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem) {\n";
@@ -195,8 +202,17 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             }
             case OpKind::JmpReg:
-                out << "    // indirect jmp via reg[" << static_cast<int>(insn.dst_reg) << "]\n";
-                out << "    return;\n";
+                if (auto jt_it = jt_by_addr.find(insn.address); jt_it != jt_by_addr.end() && !jt_it->second->targets.empty()) {
+                    out << "    switch (ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) {\n";
+                    for (uint64_t t : jt_it->second->targets) {
+                        out << "        case " << hex64(t) << "ULL: goto " << label_for(t) << ";\n";
+                    }
+                    out << "        default: return;\n";
+                    out << "    }\n";
+                } else {
+                    out << "    // salto indireto via reg[" << static_cast<int>(insn.dst_reg) << "]\n";
+                    out << "    return;\n";
+                }
                 break;
             case OpKind::CallReg:
                 out << "    // indirect call via reg[" << static_cast<int>(insn.dst_reg) << "]\n";

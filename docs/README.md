@@ -35,6 +35,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 16** — [Info](../metas/16_META_INFO.md) | [Status](../metas/16_META_STATUS.md) *(Tradução Real de Instruções GCN → SPIR-V)*
   * **Meta 17** — [Info](../metas/17_META_INFO.md) | [Status](../metas/17_META_STATUS.md) *(Tabela de Saltos & Blocos Básicos no Lifter)*
   * **Meta 18** — [Info](../metas/18_META_INFO.md) | [Status](../metas/18_META_STATUS.md) *(Resolução de Jump Tables & Dados `.rodata` no Lifter)*
+  * **Meta 19** — [Info](../metas/19_META_INFO.md) | [Status](../metas/19_META_STATUS.md) *(Chamadas `call [rip+disp32]` GOT/PLT & Stubs Orbis OS)*
 
 ---
 Voltar ao [README principal](../README.md).

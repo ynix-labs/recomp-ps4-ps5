@@ -27,7 +27,13 @@ public:
                                         uint64_t start_addr,
                                         size_t max_insns = 512);
 
-    /// Discovers and lifts entry_point plus all reachable internal CallRel32 functions.
+    /// Lê entradas de uma jump table (endereços de 64 bits) em .rodata apontando para código executável.
+    static JumpTableInfo resolve_jump_table(const loader::Ps4Binary& bin,
+                                            uint64_t jmp_insn_addr,
+                                            uint64_t table_vaddr,
+                                            size_t max_entries = 64);
+
+    /// Descobre e levanta o entry_point e funções internas alcançáveis via CallRel32.
     static std::vector<LiftedFunction> lift_program(const loader::Ps4Binary& bin);
 };
 

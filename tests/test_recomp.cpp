@@ -349,6 +349,58 @@ int main() {
         assert(emitted.find("99ULL;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03, Meta 07, Meta 09, Meta 10 & Meta 17 PS4 recomp tests passed!\n";
+    // 8. Teste da Meta 18: resolução de jump table em .rodata e emissão switch/goto
+    {
+        ps4::loader::Ps4Binary jbin;
+        jbin.entry_point = 0x00400000;
+
+        ps4::loader::LoadedSegment code_seg;
+        code_seg.type = ps4::loader::PT_LOAD;
+        code_seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        code_seg.vaddr = 0x00400000;
+        code_seg.memsz = 0x100;
+        // 0x400000: jmp rax (FF E0) | 0x400002: mov eax, 1; ret | 0x400008: mov eax, 2; ret
+        code_seg.data = {
+            0xFF, 0xE0,                         // 0x400000: jmp rax
+            0xB8, 0x01, 0x00, 0x00, 0x00, 0xC3, // 0x400002: mov eax, 1; ret
+            0xB8, 0x02, 0x00, 0x00, 0x00, 0xC3  // 0x400008: mov eax, 2; ret
+        };
+
+        ps4::loader::LoadedSegment ro_seg;
+        ro_seg.type = ps4::loader::PT_LOAD;
+        ro_seg.flags = ps4::loader::PF_R;
+        ro_seg.vaddr = 0x00401000;
+        ro_seg.memsz = 16;
+        ro_seg.data.resize(16, 0);
+        const uint64_t t0 = 0x00400002ULL;
+        const uint64_t t1 = 0x00400008ULL;
+        std::memcpy(ro_seg.data.data() + 0, &t0, sizeof(t0));
+        std::memcpy(ro_seg.data.data() + 8, &t1, sizeof(t1));
+
+        jbin.segments.push_back(std::move(code_seg));
+        jbin.segments.push_back(std::move(ro_seg));
+
+        const auto jt = ps4::lifter::X86Lifter::resolve_jump_table(jbin, 0x00400000, 0x00401000);
+        assert(jt.targets.size() == 2);
+        assert(jt.targets[0] == 0x00400002ULL);
+        assert(jt.targets[1] == 0x00400008ULL);
+
+        ps4::lifter::LiftedFunction jfn;
+        jfn.name = "test_switch";
+        jfn.start_addr = 0x00400000;
+        jfn.jump_tables.push_back(jt);
+        jfn.insns.push_back(ps4::lifter::X86Lifter::decode_one(jbin.segments[0].data.data(), 2, 0x00400000));
+        jfn.insns.push_back(ps4::lifter::X86Lifter::decode_one(jbin.segments[0].data.data() + 2, 5, 0x00400002));
+        jfn.insns.push_back(ps4::lifter::X86Lifter::decode_one(jbin.segments[0].data.data() + 7, 1, 0x00400007));
+        jfn.insns.push_back(ps4::lifter::X86Lifter::decode_one(jbin.segments[0].data.data() + 8, 5, 0x00400008));
+        jfn.insns.push_back(ps4::lifter::X86Lifter::decode_one(jbin.segments[0].data.data() + 13, 1, 0x0040000D));
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(jfn, {});
+        assert(emitted.find("switch (ctx.regs[0])") != std::string::npos);
+        assert(emitted.find("goto loc_400002;") != std::string::npos);
+        assert(emitted.find("goto loc_400008;") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03, Meta 07, Meta 09, Meta 10, Meta 17 & Meta 18 PS4 recomp tests passed!\n";
     return 0;
 }

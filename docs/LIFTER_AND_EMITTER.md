@@ -7,6 +7,7 @@ Como o PS4 utiliza arquitetura **x86-64** com a convenção **System V AMD64 ABI
 ## Lifter (`ps4::lifter::X86Lifter`)
 * **Decodificação**: Suporta prefixos `REX` (`REX.W`, `REX.R`, `REX.B`), prefixos legados (`0x66`, `0xF2`, `0xF3`), movimentação de registradores/imediatos, operações de pilha (`push`/`pop`), aritmética/lógica (`add`, `sub`, `imul`, `shl`, `shr`, `sar`, `and`, `or`, `xor`, `cmp`, `test`), endereçamento relativo a RIP (`lea r64, [rip+disp32]`), acesso a memória com deslocamento (`[rsp/rbp + disp]`), saltos condicionais/incondicionais, saltos/chamadas indiretas (`jmp/call reg`) e instruções SSE/SSE2 (`movaps`, `xorps`, `pxor`, `movss`, `addss`, `subss`, `mulss`, `divss`, `movsd`, `addsd`).
 * **Recuperação de Blocos Básicos (`recover_basic_blocks`)**: Realiza busca em largura (*BFS*) intra-função a partir de `start_addr`, seguindo desvios condicionais e incondicionais sem interromper a função em retornos (`ret`) antecipados.
+* **Resolução de *Jump Tables* (`resolve_jump_table`)**: Lê tabelas de saltos em `.rodata` e gera despacho `switch/goto` em C++20 no `CppEmitter`.
 * **Descoberta Multi-Função (`lift_program`)**: Executa busca em largura (*BFS*) a partir do `entry_point`, seguindo chamadas `call rel32` que apontam para segmentos executáveis e nomeando automaticamente via tabela de símbolos ELF ou `sub_<endereço>`.
 
 ## Emissor C++20 (`ps4::emitter::CppEmitter`)
