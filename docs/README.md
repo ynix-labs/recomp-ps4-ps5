@@ -218,6 +218,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 197** — [Info](../metas/197_META_INFO.md) | [Status](../metas/197_META_STATUS.md) *(MOV imediato de 16 bits relativo a RIP — Concluída)*
   * **Meta 198** — [Info](../metas/198_META_INFO.md) | [Status](../metas/198_META_STATUS.md) *(MOV relativo a RIP — Concluída)*
   * **Meta 199** — [Info](../metas/199_META_INFO.md) | [Status](../metas/199_META_STATUS.md) *(Pilha de chamadas convidadas — Concluída)*
+  * **Meta 200** — [Info](../metas/200_META_INFO.md) | [Status](../metas/200_META_STATUS.md) *(Argumentos de inicialização convidados — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

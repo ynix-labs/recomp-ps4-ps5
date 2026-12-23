@@ -1771,6 +1771,15 @@ void CppEmitter::emit_project(
     cpp << "    load_segments(mem);\n";
     cpp << "    apply_relocations(mem);\n";
     cpp << "    ctx.rsp() = " << (image_end + runtime_reserve - 4096) << "ULL;\n";
+    cpp << "    const uint64_t args = ctx.rsp() + 256;\n";
+    cpp << "    const uint64_t name = args + 32;\n";
+    cpp << "    mem.write64(args, 1);\n";
+    cpp << "    mem.write64(args + 8, name);\n";
+    cpp << "    mem.write64(args + 16, 0);\n";
+    cpp << "    mem.write64(args + 24, 0);\n";
+    cpp << "    static constexpr char program[] = \"game\";\n";
+    cpp << "    mem.write_bytes(name, program, sizeof(program));\n";
+    cpp << "    ctx.rdi() = args;\n";
     if (!entry_fn.empty()) {
         cpp << "    " << entry_fn << "(ctx, mem);\n";
     }

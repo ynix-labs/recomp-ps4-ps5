@@ -191,6 +191,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **197** | MOV imediato de 16 bits relativo a RIP | [197_META_INFO](197_META_INFO.md) | [197_META_STATUS](197_META_STATUS.md) | Concluída |
 | **198** | MOV relativo a RIP | [198_META_INFO](198_META_INFO.md) | [198_META_STATUS](198_META_STATUS.md) | Concluída |
 | **199** | Pilha de chamadas convidadas | [199_META_INFO](199_META_INFO.md) | [199_META_STATUS](199_META_STATUS.md) | Concluída |
+| **200** | Argumentos de inicialização convidados | [200_META_INFO](200_META_INFO.md) | [200_META_STATUS](200_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

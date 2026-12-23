@@ -11,6 +11,8 @@
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <iostream>
 #include <string>
 #include <vector>
@@ -105,6 +107,14 @@ int main() {
     opts.project_name = app_name;
     opts.recomp_root = PS4RECOMP_SOURCE_DIR;
     ps4::emitter::CppEmitter::emit_project(bin, functions, resolver, tmp_dir.string(), opts);
+    {
+        std::ifstream generated(tmp_dir / "recompiled_main.cpp");
+        const std::string source((std::istreambuf_iterator<char>(generated)), std::istreambuf_iterator<char>());
+        assert(source.find("mem.write64(args, 1)") != std::string::npos);
+        assert(source.find("mem.write64(args + 8, name)") != std::string::npos);
+        assert(source.find("mem.write64(args + 16, 0)") != std::string::npos);
+        assert(source.find("ctx.rdi() = args") != std::string::npos);
+    }
 
     // 2. Pack encrypted data.pak alongside emitted project
     const auto key = derive_exe_key(app_name);
