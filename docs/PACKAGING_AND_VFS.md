@@ -1,23 +1,28 @@
-# Empacotamento Compactado & VFS Nativo
+# Empacotamento Criptografado & VFS Nativo
 
 > Índice: [Documentação](README.md) | Anterior: [Runtime Orbis OS HLE](ORBIS_RUNTIME.md)
 
-Na recompilação nativa para PC, o objetivo **não** é gerar um executável gigante de 5 GB+ nem deixar milhares de arquivos soltos do PS4 em disco.
+Na recompilação nativa para PC, o objetivo **não** é gerar um executável gigante de 5 GB+ nem deixar milhares de arquivos soltos ou legíveis em disco.
 
 ## Estrutura da Pasta Final do Jogo
 ```text
 MeuJogo_PC/
-├── MeuJogo.exe        # Código C++20 recompilado + runtime Orbis HLE enxuto
-└── data.pak           # Container compactado e protegido (lido apenas pelo .exe)
+├── MeuJogo.exe        # Código C++20 recompilado + runtime Orbis HLE + chave vinculada
+└── data.pak           # Container compactado e criptografado (AEAD)
 ```
 
-## Como Funciona
-1. **Separação Código vs. Assets:**
-   - O `MeuJogo.exe` contém apenas o código nativo recompilado (alguns megabytes).
-   - Texturas, áudios, modelos e dados de fase extraídos do `.pkg` são empacotados e comprimidos em um ou mais containers `.pak` com cabeçalho próprio, índice comprimido e chave/ofuscação vinculada ao executável.
-2. **Sistema de Arquivos Virtual (VFS) no Runtime:**
-   - As chamadas de arquivo do Orbis OS (`sceKernelOpen`, `sceKernelRead`, `sceKernelLseek`, etc.) são interceptadas pelo `runtime`.
-   - Quando o jogo tenta abrir `/app0/data/texture.gnf`, o VFS lê e descomprime o trecho correspondente diretamente de `data.pak` sob demanda (*streaming*), sem precisar extrair gigabytes no disco do usuário.
+## Modelo de Proteção do `.pak`
+O container `.pak` só pode ser descriptografado **pelo autor (via CLI/chave mestre)** ou **pelo próprio `MeuJogo.exe`**:
+
+1. **Criptografia Autenticada (AEAD — ChaCha20-Poly1305 ou AES-256-GCM):**
+   - Tanto a tabela de índices (nomes e offsets dos arquivos) quanto os blocos de dados comprimidos são criptografados com chave de 256 bits e *nonce* único por bloco/entrada.
+   - A tag de autenticação (Poly1305 / GCM) garante que qualquer adulteração no `.pak` seja rejeitada imediatamente.
+2. **Chave Vinculada ao Executável (Sem Chave em Texto Claro):**
+   - Durante a geração do projeto C++20, o emissor gera uma chave única por build/jogo e a embute de forma protegida/derivada dentro do executável compilado (não em arquivos `.ini` ou `.json` externos).
+   - O autor mantém a chave/passphrase para inspecionar ou reempacotar o `.pak` pela CLI (`ps4recomp --pak-unpack` / `--pak-pack`).
+3. **Descriptografia Exclusiva em RAM (*Zero Disk Drop*):**
+   - As chamadas de arquivo do Orbis OS (`sceKernelOpen`, `sceKernelRead`, `sceKernelLseek`) passam pelo **VFS** do `orbis_runtime`.
+   - O VFS lê o bloco criptografado do `data.pak`, descriptografa e descomprime **somente em memória RAM** sob demanda (*streaming*), nunca gravando arquivos descriptografados no disco do usuário.
 
 ---
 Relacionado: [Meta 05 Info](../metas/05_META_INFO.md) • [Meta 05 Status](../metas/05_META_STATUS.md)
