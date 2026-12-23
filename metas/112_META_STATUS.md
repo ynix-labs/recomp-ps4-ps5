@@ -1,9 +1,10 @@
 # Status — Meta 112
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar formatação variádica dos formatos definidos.
-- [ ] Implementar `sprintf` e `snprintf` com semântica de limites.
-- [ ] Mapear NIDs e testar formatos/truncamento.
-- [ ] Rodar `ctest` e medir NIDs PS5.
+- [x] Implementar argumentos variádicos em registradores e stack e formatos inteiros, string, char, ponteiro e `%%`.
+- [x] Implementar `sprintf`/`snprintf` e truncamento com retorno do tamanho requerido; adicionar `printf`.
+- [x] Mapear NIDs e testar formatação, saída terminada e truncamento.
+- [x] Rodar `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 61/664 para 64/664.

@@ -447,6 +447,39 @@ int main() {
         assert(std::fabs(ctx.xmm[0].f64[0] - 2.356194490192345) < 0.000000000001);
     }
 
+    // Meta 112: sprintf/snprintf formatam argumentos e respeitam truncamento.
+    {
+        ps4::runtime::MemorySpace fmt_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        const char format[] = "%s:%d:%04x:%c%%";
+        fmt_mem.write_bytes(0x00401000, format, sizeof(format));
+        fmt_mem.write_bytes(0x00402000, "ynix", 5);
+        ctx.rdi() = 0x00403000;
+        ctx.rsi() = 0x00401000;
+        ctx.rdx() = 0x00402000;
+        ctx.rcx() = static_cast<uint64_t>(static_cast<int64_t>(-12));
+        ctx.regs[8] = 0x2A;
+        ctx.regs[9] = 'Z';
+        ps4::runtime::orbis::scec_sprintf(ctx, fmt_mem);
+        assert(ctx.rax() == 16);
+        char formatted[17]{};
+        fmt_mem.read_bytes(0x00403000, formatted, sizeof(formatted));
+        assert(std::strcmp(formatted, "ynix:-12:002a:Z%") == 0);
+
+        const char short_format[] = "%s:%d";
+        fmt_mem.write_bytes(0x00401100, short_format, sizeof(short_format));
+        ctx.rdi() = 0x00404000;
+        ctx.rsi() = 6;
+        ctx.rdx() = 0x00401100;
+        ctx.rcx() = 0x00402000;
+        ctx.regs[8] = static_cast<uint64_t>(static_cast<int64_t>(-12));
+        ps4::runtime::orbis::scec_snprintf(ctx, fmt_mem);
+        assert(ctx.rax() == 8);
+        char truncated[6]{};
+        fmt_mem.read_bytes(0x00404000, truncated, sizeof(truncated));
+        assert(std::strcmp(truncated, "ynix:") == 0);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

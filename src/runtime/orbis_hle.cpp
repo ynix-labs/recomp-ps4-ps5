@@ -9,13 +9,18 @@
 #include "runtime/vfs_device.hpp"
 
 #include <array>
+#include <algorithm>
+#include <charconv>
 #include <chrono>
 #include <cmath>
+#include <cctype>
 #include <condition_variable>
 #include <cstring>
 #include <iostream>
+#include <initializer_list>
 #include <mutex>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <unordered_map>
 
@@ -28,6 +33,127 @@ uint64_t g_next_direct_vaddr = 0x00800000ULL;
 std::mutex g_cxa_guard_mutex;
 std::condition_variable g_cxa_guard_cv;
 std::unordered_map<uint64_t, uint8_t> g_cxa_guard_states;
+
+std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
+    std::string value;
+    value.reserve(std::min<size_t>(limit, 256));
+    for (size_t i = 0; i < limit; ++i) {
+        uint8_t ch = 0;
+        mem.read_bytes(address + i, &ch, 1);
+        if (ch == 0) break;
+        value.push_back(static_cast<char>(ch));
+    }
+    return value;
+}
+
+class GuestVarArgs {
+public:
+    GuestVarArgs(CpuContext& ctx, MemorySpace& mem, std::initializer_list<uint64_t> regs)
+        : ctx_(ctx), mem_(mem), regs_(regs), stack_(ctx.rsp() + 8) {}
+    uint64_t next() {
+        if (index_ < regs_.size()) return regs_[index_++];
+        const uint64_t value = mem_.read64(stack_);
+        stack_ += 8;
+        return value;
+    }
+private:
+    CpuContext& ctx_;
+    MemorySpace& mem_;
+    std::vector<uint64_t> regs_;
+    size_t index_ = 0;
+    uint64_t stack_;
+};
+
+std::string format_guest_string(MemorySpace& mem, std::string_view format, GuestVarArgs& args) {
+    std::string output;
+    output.reserve(std::min<size_t>(format.size() + 64, 1 << 20));
+    auto append_padded = [&](std::string value, int width, bool left, char pad) {
+        if (width > (1 << 20)) width = 1 << 20;
+        const size_t count = width > 0 && static_cast<size_t>(width) > value.size()
+            ? static_cast<size_t>(width) - value.size() : 0;
+        if (!left) output.append(count, pad);
+        output += value;
+        if (left) output.append(count, ' ');
+    };
+    for (size_t i = 0; i < format.size() && output.size() < (1 << 20); ++i) {
+        if (format[i] != '%' || i + 1 >= format.size()) { output.push_back(format[i]); continue; }
+        ++i;
+        if (format[i] == '%') { output.push_back('%'); continue; }
+        bool left = false, zero = false, plus = false, space = false, alternate = false;
+        while (i < format.size()) {
+            if (format[i] == '-') left = true;
+            else if (format[i] == '0') zero = true;
+            else if (format[i] == '+') plus = true;
+            else if (format[i] == ' ') space = true;
+            else if (format[i] == '#') alternate = true;
+            else break;
+            ++i;
+        }
+        int width = 0;
+        if (i < format.size() && format[i] == '*') { width = static_cast<int32_t>(args.next()); ++i; if (width < 0) { left = true; width = -width; } }
+        else while (i < format.size() && std::isdigit(static_cast<unsigned char>(format[i]))) width = std::min(1 << 20, width * 10 + (format[i++] - '0'));
+        int precision = -1;
+        if (i < format.size() && format[i] == '.') {
+            ++i; precision = 0;
+            if (i < format.size() && format[i] == '*') { precision = static_cast<int32_t>(args.next()); ++i; if (precision < 0) precision = -1; }
+            else while (i < format.size() && std::isdigit(static_cast<unsigned char>(format[i]))) precision = std::min(1 << 20, precision * 10 + (format[i++] - '0'));
+        }
+        bool wide = false;
+        if (i < format.size() && (format[i] == 'l' || format[i] == 'z' || format[i] == 'j' || format[i] == 't')) {
+            wide = true; const char length = format[i++]; if (length == 'l' && i < format.size() && format[i] == 'l') ++i;
+        } else if (i < format.size() && format[i] == 'h') { ++i; if (i < format.size() && format[i] == 'h') ++i; }
+        if (i >= format.size()) break;
+        const char spec = format[i];
+        std::string value;
+        if (spec == 's') {
+            const uint64_t ptr = args.next();
+            value = ptr == 0 ? "(null)" : read_guest_string(mem, ptr, precision >= 0 ? static_cast<size_t>(precision) : 65536);
+            append_padded(std::move(value), width, left, ' ');
+            continue;
+        }
+        if (spec == 'c') value.push_back(static_cast<char>(args.next() & 0xFF));
+        else if (spec == 'p') {
+            char buffer[32];
+            const auto result = std::to_chars(buffer, buffer + sizeof(buffer), args.next(), 16);
+            value = "0x" + std::string(buffer, result.ptr);
+        } else if (spec == 'd' || spec == 'i' || spec == 'u' || spec == 'x' || spec == 'X' || spec == 'o') {
+            const uint64_t raw = args.next();
+            const bool signed_value = spec == 'd' || spec == 'i';
+            const int base = spec == 'o' ? 8 : ((spec == 'x' || spec == 'X') ? 16 : 10);
+            uint64_t number = wide ? raw : static_cast<uint32_t>(raw);
+            bool negative = false;
+            if (signed_value) {
+                const int64_t signed_num = wide ? static_cast<int64_t>(raw) : static_cast<int32_t>(raw);
+                if (signed_num < 0) { negative = true; number = static_cast<uint64_t>(-(signed_num + 1)) + 1; }
+                else number = static_cast<uint64_t>(signed_num);
+            }
+            char buffer[65];
+            const auto result = std::to_chars(buffer, buffer + sizeof(buffer), number, base);
+            value.assign(buffer, result.ptr);
+            if (spec == 'X') for (char& ch : value) ch = static_cast<char>(std::toupper(static_cast<unsigned char>(ch)));
+            if (precision == 0 && number == 0) value.clear();
+            if (precision > static_cast<int>(value.size())) value.insert(0, static_cast<size_t>(precision) - value.size(), '0');
+            std::string prefix;
+            if (negative) prefix = "-"; else if (signed_value && plus) prefix = "+"; else if (signed_value && space) prefix = " ";
+            if (alternate && number != 0 && (spec == 'x' || spec == 'X')) prefix += spec == 'X' ? "0X" : "0x";
+            if (alternate && spec == 'o' && (value.empty() || value[0] != '0')) prefix += "0";
+            value.insert(0, prefix);
+            const char pad = zero && !left && precision < 0 ? '0' : ' ';
+            if (pad == '0' && width > static_cast<int>(value.size()) && !prefix.empty()) {
+                const size_t zeros = static_cast<size_t>(width) - value.size();
+                value.insert(prefix.size(), zeros, '0');
+                append_padded(std::move(value), 0, left, ' ');
+            } else append_padded(std::move(value), width, left, pad);
+            continue;
+        } else {
+            output.push_back('%');
+            output.push_back(spec);
+            continue;
+        }
+        append_padded(std::move(value), width, left, zero && !left ? '0' : ' ');
+    }
+    return output;
+}
 
 } // namespace
 
@@ -652,6 +778,36 @@ void scec_atan2f(CpuContext& ctx, MemorySpace& /*mem*/) {
 
 void scec_atan2(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.xmm[0].f64[0] = std::atan2(ctx.xmm[0].f64[0], ctx.xmm[1].f64[0]);
+}
+
+void scec_sprintf(CpuContext& ctx, MemorySpace& mem) {
+    GuestVarArgs args(ctx, mem, {ctx.rdx(), ctx.rcx(), ctx.regs[8], ctx.regs[9]});
+    const std::string result = format_guest_string(mem, read_guest_string(mem, ctx.rsi()), args);
+    if (!result.empty()) mem.write_bytes(ctx.rdi(), result.data(), result.size());
+    const uint8_t nul = 0;
+    mem.write_bytes(ctx.rdi() + result.size(), &nul, 1);
+    ctx.rax() = result.size();
+}
+
+void scec_snprintf(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const size_t capacity = static_cast<size_t>(ctx.rsi());
+    GuestVarArgs args(ctx, mem, {ctx.rcx(), ctx.regs[8], ctx.regs[9]});
+    const std::string result = format_guest_string(mem, read_guest_string(mem, ctx.rdx()), args);
+    if (capacity > 0) {
+        const size_t written = std::min(result.size(), capacity - 1);
+        if (written != 0) mem.write_bytes(dst, result.data(), written);
+        const uint8_t nul = 0;
+        mem.write_bytes(dst + written, &nul, 1);
+    }
+    ctx.rax() = result.size();
+}
+
+void scec_printf(CpuContext& ctx, MemorySpace& mem) {
+    GuestVarArgs args(ctx, mem, {ctx.rsi(), ctx.rdx(), ctx.rcx(), ctx.regs[8], ctx.regs[9]});
+    const std::string result = format_guest_string(mem, read_guest_string(mem, ctx.rdi()), args);
+    std::cout << result;
+    ctx.rax() = result.size();
 }
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {

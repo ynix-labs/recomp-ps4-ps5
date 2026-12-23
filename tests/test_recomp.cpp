@@ -1993,6 +1993,9 @@ int main() {
         assert(resolver.resolve_nid("OGybVuPAhAY")->symbol_name == "reallocalign");
         assert(resolver.resolve_nid("EH-x713A99c")->hle_stub_name == "ps4::runtime::orbis::scec_atan2f");
         assert(resolver.resolve_nid("HUbZmOnT-Dg")->hle_stub_name == "ps4::runtime::orbis::scec_atan2");
+        assert(resolver.resolve_nid("tcVi5SivF7Q")->symbol_name == "sprintf");
+        assert(resolver.resolve_nid("eLdDw6l0-bU")->symbol_name == "snprintf");
+        assert(resolver.resolve_nid("hcuQgD53UxM")->symbol_name == "printf");
 
         ps4::loader::LoadedSymbol imported;
         imported.name = "XKRegsFpEpk#j#j";
