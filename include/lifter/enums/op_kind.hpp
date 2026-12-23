@@ -109,6 +109,8 @@ enum class OpKind {
     DivpsRegReg,
     AndpsRegReg,
     OrpsRegReg,
+    ShufpsXmmImm,
+    PshufdXmmImm,
     RepMovs,
     RepStos,
     Syscall,

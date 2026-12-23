@@ -640,6 +640,27 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] " << op_str << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[1];\n";
                 break;
             }
+            case OpKind::ShufpsXmmImm:
+            case OpKind::PshufdXmmImm: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                const uint8_t imm8 = static_cast<uint8_t>(insn.imm);
+                const int l0 = (imm8 >> 0) & 3;
+                const int l1 = (imm8 >> 2) & 3;
+                const int l2 = (imm8 >> 4) & 3;
+                const int l3 = (imm8 >> 6) & 3;
+                out << "    {\n";
+                if (insn.kind == OpKind::ShufpsXmmImm) {
+                    out << "        const uint32_t tmp[4] = { ctx.xmm[" << d << "].u32[" << l0 << "], ctx.xmm[" << d << "].u32[" << l1
+                        << "], ctx.xmm[" << s << "].u32[" << l2 << "], ctx.xmm[" << s << "].u32[" << l3 << "] };\n";
+                } else {
+                    out << "        const uint32_t tmp[4] = { ctx.xmm[" << s << "].u32[" << l0 << "], ctx.xmm[" << s << "].u32[" << l1
+                        << "], ctx.xmm[" << s << "].u32[" << l2 << "], ctx.xmm[" << s << "].u32[" << l3 << "] };\n";
+                }
+                out << "        for (int i = 0; i < 4; ++i) ctx.xmm[" << d << "].u32[i] = tmp[i];\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::RepMovs: {
                 const int64_t step = insn.imm > 0 ? insn.imm : 1;
                 out << "    {\n"

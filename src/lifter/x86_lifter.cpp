@@ -634,7 +634,8 @@ after_lea:
         if ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29 || op2 == 0x2A || op2 == 0x2C ||
              op2 == 0x2E || op2 == 0x2F || op2 == 0x51 || op2 == 0x54 || op2 == 0x56 ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5A || op2 == 0x5C ||
-             op2 == 0x5E || op2 == 0x6E || op2 == 0x6F || op2 == 0x7E || op2 == 0x7F || op2 == 0xEF) && pos < max_len) {
+             op2 == 0x5E || op2 == 0x6E || op2 == 0x6F || op2 == 0x70 || op2 == 0x7E || op2 == 0x7F ||
+             op2 == 0xC6 || op2 == 0xEF) && pos < max_len) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
@@ -720,6 +721,14 @@ after_lea:
                     insn.dst_reg = rm;
                     insn.src_reg = reg;
                     insn.raw_mnemonic = rex_w ? "movq" : "movd";
+                    return insn;
+                }
+                if (((op2 == 0xC6 && !pfx_66 && !pfx_f2 && !pfx_f3) ||
+                     (op2 == 0x70 && pfx_66)) && pos < max_len) {
+                    insn.imm = code[pos++];
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.kind = (op2 == 0xC6) ? OpKind::ShufpsXmmImm : OpKind::PshufdXmmImm;
+                    insn.raw_mnemonic = (op2 == 0xC6) ? "shufps" : "pshufd";
                     return insn;
                 }
                 if (pfx_f3) {

@@ -1014,6 +1014,24 @@ int main() {
         assert(emitted.find("ctx.xmm[2].u64[1] |= ctx.xmm[3].u64[1];") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..55 PS4 recomp tests passed!\n";
+    // 30. Teste da Meta 56: shufps e pshufd
+    {
+        const uint8_t shuf_code[] = {
+            0x0F, 0xC6, 0xC1, 0xE4,       // shufps xmm0, xmm1, 0xE4 (0,1,2,3)
+            0x66, 0x0F, 0x70, 0xD3, 0x00, // pshufd xmm2, xmm3, 0x00 (splat lane 0)
+            0xC3                          // ret
+        };
+        const auto sh_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_shuffle", shuf_code, sizeof(shuf_code), 0x00400000);
+        assert(sh_fn.insns.size() == 3);
+        assert(sh_fn.insns[0].kind == ps4::lifter::OpKind::ShufpsXmmImm && sh_fn.insns[0].imm == 0xE4);
+        assert(sh_fn.insns[1].kind == ps4::lifter::OpKind::PshufdXmmImm && sh_fn.insns[1].imm == 0x00);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(sh_fn, {});
+        assert(emitted.find("ctx.xmm[0].u32[0], ctx.xmm[0].u32[1], ctx.xmm[1].u32[2], ctx.xmm[1].u32[3]") != std::string::npos);
+        assert(emitted.find("ctx.xmm[3].u32[0], ctx.xmm[3].u32[0], ctx.xmm[3].u32[0], ctx.xmm[3].u32[0]") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..56 PS4 recomp tests passed!\n";
     return 0;
 }

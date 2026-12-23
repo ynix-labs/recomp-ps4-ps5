@@ -73,6 +73,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 54** — [Info](../metas/54_META_INFO.md) | [Status](../metas/54_META_STATUS.md) *(Carga/Armazenamento Vetorial 128-bit `movaps`/`movups`/`movdqa`/`movdqu`)*
   * **Meta 55** — [Info](../metas/55_META_INFO.md) | [Status](../metas/55_META_STATUS.md) *(Vetores SSE Empacotados `addps`/`subps`/`mulps`/`divps`/`andps`/`orps`)*
   * **Meta 56** — [Info](../metas/56_META_INFO.md) | [Status](../metas/56_META_STATUS.md) *(Embaralhamento Vetorial SSE/SSE2 `shufps` / `pshufd`)*
+  * **Meta 57** — [Info](../metas/57_META_INFO.md) | [Status](../metas/57_META_STATUS.md) *(Mínimo e Máximo SSE/SSE2 `minss`/`maxss`/`minsd`/`maxsd`/`minps`/`maxps`)*
 
 ---
 Voltar ao [README principal](../README.md).

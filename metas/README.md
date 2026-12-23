@@ -59,7 +59,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **53** | Carga/Armazenamento SSE2 em Memória (`movss`/`movsd [base+disp]`) | [53_META_INFO](53_META_INFO.md) | [53_META_STATUS](53_META_STATUS.md) | Concluída (100%) |
 | **54** | Carga/Armazenamento Vetorial 128-bit (`movaps`/`movups`/`movdqa`/`movdqu`) | [54_META_INFO](54_META_INFO.md) | [54_META_STATUS](54_META_STATUS.md) | Concluída (100%) |
 | **55** | Vetores SSE Empacotados (`addps`/`subps`/`mulps`/`divps`/`andps`/`orps`) | [55_META_INFO](55_META_INFO.md) | [55_META_STATUS](55_META_STATUS.md) | Concluída (100%) |
-| **56** | Embaralhamento Vetorial SSE/SSE2 (`shufps` / `pshufd`) | [56_META_INFO](56_META_INFO.md) | [56_META_STATUS](56_META_STATUS.md) | Pendente |
+| **56** | Embaralhamento Vetorial SSE/SSE2 (`shufps` / `pshufd`) | [56_META_INFO](56_META_INFO.md) | [56_META_STATUS](56_META_STATUS.md) | Concluída (100%) |
+| **57** | Mínimo e Máximo SSE/SSE2 (`minss`/`maxss`/`minsd`/`maxsd`/`minps`/`maxps`) | [57_META_INFO](57_META_INFO.md) | [57_META_STATUS](57_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
