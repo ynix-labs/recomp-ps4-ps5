@@ -90,11 +90,58 @@ int32_t SyncManager::delete_sema(uint64_t handle) {
     return semas_.erase(handle) > 0 ? 0 : -1;
 }
 
-void SyncManager::reset_for_tests() {
+uint64_t SyncManager::create_thread(std::function<uint64_t()> entry) {
+    auto ts = std::make_unique<ThreadState>();
+    ThreadState* raw = ts.get();
+    ts->worker = std::thread([raw, fn = std::move(entry)]() {
+        if (fn) {
+            raw->return_value = fn();
+        }
+    });
+
     std::lock_guard<std::mutex> lk(table_mtx_);
-    mutexes_.clear();
-    semas_.clear();
-    next_handle_ = 1;
+    const uint64_t id = next_handle_++;
+    threads_[id] = std::move(ts);
+    return id;
+}
+
+int32_t SyncManager::join_thread(uint64_t handle, uint64_t* out_ret) {
+    std::unique_ptr<ThreadState> ts;
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        auto it = threads_.find(handle);
+        if (it == threads_.end()) return -1;
+        ts = std::move(it->second);
+        threads_.erase(it);
+    }
+    if (ts && ts->worker.joinable()) {
+        ts->worker.join();
+    }
+    if (out_ret && ts) {
+        *out_ret = ts->return_value;
+    }
+    return 0;
+}
+
+uint64_t SyncManager::current_thread_id() const {
+    return static_cast<uint64_t>(std::hash<std::thread::id>{}(std::this_thread::get_id()));
+}
+
+void SyncManager::reset_for_tests() {
+    std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> leftover;
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        mutexes_.clear();
+        semas_.clear();
+        leftover.swap(threads_);
+        next_handle_ = 1;
+    }
+    for (auto& [id, ts] : leftover) {
+        (void)id;
+        if (ts && ts->worker.joinable()) {
+            ts->worker.join();
+        }
+    }
 }
 
 } // namespace ps4::runtime

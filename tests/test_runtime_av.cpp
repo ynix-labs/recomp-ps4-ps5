@@ -1,6 +1,7 @@
 #include "runtime/cpu_context.hpp"
 #include "runtime/gcn_shader.hpp"
 #include "runtime/gpu_backend.hpp"
+#include "runtime/spirv_emitter.hpp"
 #include "runtime/logger.hpp"
 #include "runtime/orbis_hle.hpp"
 #include "runtime/sync_manager.hpp"
@@ -203,6 +204,28 @@ int main() {
         assert(logger.telemetry_snapshot().hle_calls == 1);
     }
 
-    std::cout << "All Meta 04, Meta 11, Meta 12, Meta 13 & Meta 14 Runtime tests passed!\n";
+    // 9. Testes de Threads Reais do Orbis OS (Meta 15)
+    {
+        ps4::runtime::SyncManager::instance().reset_for_tests();
+        const uint64_t tid_ptr = 0x00460000;
+        const uint64_t ret_ptr = 0x00460008;
+        ctx.rdi() = tid_ptr;
+        ctx.rcx() = 0x1234ABCDULL;
+        ps4::runtime::orbis::scePthreadCreate(ctx, mem);
+        assert(ctx.rax() == 0);
+        const uint64_t tid = mem.read64(tid_ptr);
+        assert(tid > 0);
+
+        ctx.rdi() = tid;
+        ctx.rsi() = ret_ptr;
+        ps4::runtime::orbis::scePthreadJoin(ctx, mem);
+        assert(ctx.rax() == 0);
+        assert(mem.read64(ret_ptr) == 0x1234ABCDULL);
+
+        ps4::runtime::orbis::scePthreadSelf(ctx, mem);
+        assert(ctx.rax() != 0);
+    }
+
+    std::cout << "All Meta 04, Meta 11, Meta 12, Meta 13, Meta 14 & Meta 15 Runtime tests passed!\n";
     return 0;
 }

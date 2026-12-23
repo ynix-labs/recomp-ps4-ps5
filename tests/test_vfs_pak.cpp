@@ -99,7 +99,42 @@ int main() {
     assert(rejected_tamper);
 
     ps4::runtime::VfsDevice::instance().reset_for_tests();
+
+    // 5. Teste do modo dev sem criptografia (VfsDevice::mount_directory)
+    {
+        const fs::path dev_dir = tmp_dir / "dev_app0";
+        fs::create_directories(dev_dir);
+        {
+            std::ofstream dev_file(dev_dir / "dev_asset.txt", std::ios::binary);
+            dev_file << "DEV_MODE_LOOSE_OK";
+        }
+        ps4::runtime::VfsDevice::instance().mount_directory(dev_dir.string());
+        assert(ps4::runtime::VfsDevice::instance().is_mounted());
+
+        const std::string dev_vpath = "/app0/dev_asset.txt";
+        mem.write_bytes(0x00410000, dev_vpath.c_str(), dev_vpath.size() + 1);
+        ctx.rdi() = 0x00410000;
+        ps4::runtime::orbis::sceKernelOpen(ctx, mem);
+        const int64_t dev_fd = static_cast<int64_t>(ctx.rax());
+        assert(dev_fd >= 100);
+
+        ctx.rdi() = static_cast<uint64_t>(dev_fd);
+        ctx.rsi() = 0x00421000;
+        ctx.rdx() = 17;
+        ps4::runtime::orbis::sceKernelRead(ctx, mem);
+        assert(ctx.rax() == 17);
+
+        char dev_buf[18] = {0};
+        mem.read_bytes(0x00421000, dev_buf, 17);
+        assert(std::string(dev_buf) == "DEV_MODE_LOOSE_OK");
+
+        ctx.rdi() = static_cast<uint64_t>(dev_fd);
+        ps4::runtime::orbis::sceKernelClose(ctx, mem);
+        assert(ctx.rax() == 0);
+        ps4::runtime::VfsDevice::instance().reset_for_tests();
+    }
+
     fs::remove_all(tmp_dir);
-    std::cout << "All Meta 05 Encrypted PAK & RAM-only VFS tests passed!\n";
+    std::cout << "All Meta 05 & Meta 15 VFS (Encrypted PAK + Dev Directory) tests passed!\n";
     return 0;
 }

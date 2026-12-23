@@ -21,6 +21,9 @@ void sceKernelCreateSema(CpuContext& ctx, MemorySpace& mem);
 void sceKernelWaitSema(CpuContext& ctx, MemorySpace& mem);
 void sceKernelSignalSema(CpuContext& ctx, MemorySpace& mem);
 void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& mem);
+void scePthreadCreate(CpuContext& ctx, MemorySpace& mem);
+void scePthreadJoin(CpuContext& ctx, MemorySpace& mem);
+void scePthreadSelf(CpuContext& ctx, MemorySpace& mem);
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem);
 
 // libSceSysmodule

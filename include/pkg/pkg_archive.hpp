@@ -12,14 +12,6 @@ namespace ps4::pkg {
 
 constexpr uint32_t PKG_MAGIC = 0x7F434E54; // "\x7FCNT" (Big-Endian)
 
-enum class ContentType : uint32_t {
-    Unknown = 0,
-    GameData = 0x1A,
-    AddOn = 0x1B,
-    Patch = 0x1C,
-    App = 0x1D
-};
-
 class PkgArchive {
 public:
     static PkgArchive open(const std::string& path);

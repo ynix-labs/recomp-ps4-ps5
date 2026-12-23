@@ -1,8 +1,33 @@
 #include "runtime/vfs_device.hpp"
 
 #include <algorithm>
+#include <filesystem>
+#include <fstream>
+
+namespace fs = std::filesystem;
 
 namespace ps4::runtime {
+
+namespace {
+
+std::string strip_app0_prefix(const std::string& virtual_path) {
+    std::string p = virtual_path;
+    std::replace(p.begin(), p.end(), '\\', '/');
+    if (p.rfind("/app0/", 0) == 0) {
+        p = p.substr(6);
+    } else if (p.rfind("app0/", 0) == 0) {
+        p = p.substr(5);
+    }
+    while (!p.empty() && p.front() == '/') {
+        p.erase(p.begin());
+    }
+    if (p.find("..") != std::string::npos) {
+        return "";
+    }
+    return p;
+}
+
+} // namespace
 
 VfsDevice& VfsDevice::instance() {
     static VfsDevice dev;
@@ -15,18 +40,45 @@ void VfsDevice::mount_pak(const std::string& pak_path, const vfs::Key256& key) {
     mounted_ = true;
 }
 
+void VfsDevice::mount_directory(const std::string& local_dir) {
+    local_root_ = local_dir;
+    dir_mounted_ = fs::exists(local_dir) && fs::is_directory(local_dir);
+}
+
 int32_t VfsDevice::open(const std::string& virtual_path) {
-    if (!mounted_) return -1;
-    const auto* entry = pak_.find_entry(virtual_path);
-    if (!entry) return -1;
+    if (!is_mounted()) return -1;
 
     OpenHandle h;
-    h.decrypted_ram_data = pak_.read_entry_ram(*entry, key_);
-    h.cursor = 0;
+    if (mounted_) {
+        if (const auto* entry = pak_.find_entry(virtual_path)) {
+            h.decrypted_ram_data = pak_.read_entry_ram(*entry, key_);
+            const int32_t fd = next_fd_++;
+            handles_[fd] = std::move(h);
+            return fd;
+        }
+    }
 
-    const int32_t fd = next_fd_++;
-    handles_[fd] = std::move(h);
-    return fd;
+    if (dir_mounted_) {
+        const std::string rel = strip_app0_prefix(virtual_path);
+        if (rel.empty()) return -1;
+        const fs::path full_path = fs::path(local_root_) / rel;
+        if (!fs::exists(full_path) || !fs::is_regular_file(full_path)) {
+            return -1;
+        }
+        std::ifstream ifs(full_path, std::ios::binary | std::ios::ate);
+        if (!ifs) return -1;
+        const auto sz = static_cast<size_t>(ifs.tellg());
+        ifs.seekg(0, std::ios::beg);
+        h.decrypted_ram_data.resize(sz);
+        if (sz > 0) {
+            ifs.read(reinterpret_cast<char*>(h.decrypted_ram_data.data()), static_cast<std::streamsize>(sz));
+        }
+        const int32_t fd = next_fd_++;
+        handles_[fd] = std::move(h);
+        return fd;
+    }
+
+    return -1;
 }
 
 int64_t VfsDevice::read(int32_t fd, std::vector<uint8_t>& out_buf, size_t max_bytes) {
@@ -71,6 +123,8 @@ int32_t VfsDevice::close(int32_t fd) {
 void VfsDevice::reset_for_tests() {
     handles_.clear();
     mounted_ = false;
+    dir_mounted_ = false;
+    local_root_.clear();
     key_.fill(0);
     next_fd_ = 100;
 }

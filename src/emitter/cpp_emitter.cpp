@@ -353,6 +353,7 @@ void CppEmitter::emit_project(
     cm << "    recompiled_main.cpp\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/cpu_context.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gcn_shader.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/spirv_emitter.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gpu_backend.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/logger.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/sync_manager.cpp\"\n";

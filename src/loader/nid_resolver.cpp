@@ -20,6 +20,9 @@ NidResolver::NidResolver() {
     register_fn("3N6oS1-0X2Y", "libkernel", "sceKernelWaitSema", "ps4::runtime::orbis::sceKernelWaitSema");
     register_fn("6P8qT3-2Z4A", "libkernel", "sceKernelSignalSema", "ps4::runtime::orbis::sceKernelSignalSema");
     register_fn("8Q0rU5-4B6C", "libkernel", "sceKernelDeleteSema", "ps4::runtime::orbis::sceKernelDeleteSema");
+    register_fn("6U0sV7-6D8E", "libkernel", "scePthreadCreate", "ps4::runtime::orbis::scePthreadCreate");
+    register_fn("4V2tW9-8F0G", "libkernel", "scePthreadJoin", "ps4::runtime::orbis::scePthreadJoin");
+    register_fn("2W4uX1-0H2I", "libkernel", "scePthreadSelf", "ps4::runtime::orbis::scePthreadSelf");
     register_fn("k+AXQu2-oDM", "libkernel", "sceKernelMapNamedFlexibleMemory", "ps4::runtime::orbis::orbis_syscall");
 
     // libSceSysmodule

@@ -172,6 +172,33 @@ void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& /*mem*/) {
         SyncManager::instance().delete_sema(ctx.rdi())));
 }
 
+void scePthreadCreate(CpuContext& ctx, MemorySpace& mem) {
+    // rdi = ScePthread*, rcx = arg (ponteiro/valor passado para a thread)
+    RuntimeLogger::instance().record_hle_call("scePthreadCreate");
+    const uint64_t arg = ctx.rcx();
+    const uint64_t handle = SyncManager::instance().create_thread([arg]() -> uint64_t {
+        return arg;
+    });
+    if (ctx.rdi() != 0) {
+        mem.write64(ctx.rdi(), handle);
+    }
+    ctx.rax() = 0;
+}
+
+void scePthreadJoin(CpuContext& ctx, MemorySpace& mem) {
+    // rdi = ScePthread, rsi = void** value_ptr
+    uint64_t ret_val = 0;
+    const int32_t rc = SyncManager::instance().join_thread(ctx.rdi(), &ret_val);
+    if (rc == 0 && ctx.rsi() != 0) {
+        mem.write64(ctx.rsi(), ret_val);
+    }
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(rc));
+}
+
+void scePthreadSelf(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = SyncManager::instance().current_thread_id();
+}
+
 void sceSysmoduleLoadModule(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = 0;
 }

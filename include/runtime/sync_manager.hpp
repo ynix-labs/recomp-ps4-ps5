@@ -2,8 +2,10 @@
 
 #include <condition_variable>
 #include <cstdint>
+#include <functional>
 #include <memory>
 #include <mutex>
+#include <thread>
 #include <unordered_map>
 
 namespace ps4::runtime {
@@ -25,6 +27,11 @@ public:
     int32_t signal_sema(uint64_t handle, int32_t signal_count);
     int32_t delete_sema(uint64_t handle);
 
+    /// Cria uma thread real do sistema operacional e retorna seu handle (> 0).
+    uint64_t create_thread(std::function<uint64_t()> entry);
+    int32_t join_thread(uint64_t handle, uint64_t* out_ret = nullptr);
+    uint64_t current_thread_id() const;
+
     void reset_for_tests();
 
 private:
@@ -37,10 +44,16 @@ private:
         int32_t max_count = 1;
     };
 
+    struct ThreadState {
+        std::thread worker;
+        uint64_t return_value = 0;
+    };
+
     std::mutex table_mtx_;
     uint64_t next_handle_ = 1;
     std::unordered_map<uint64_t, std::unique_ptr<std::mutex>> mutexes_;
     std::unordered_map<uint64_t, std::unique_ptr<SemaphoreState>> semas_;
+    std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> threads_;
 };
 
 } // namespace ps4::runtime

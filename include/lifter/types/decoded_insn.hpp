@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lifter/types/op_kind.hpp"
+#include "lifter/enums/op_kind.hpp"
 #include <cstdint>
 #include <string>
 

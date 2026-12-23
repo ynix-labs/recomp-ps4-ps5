@@ -36,6 +36,7 @@ find_package(Vulkan QUIET)
 add_library(orbis_runtime STATIC
     src/runtime/cpu_context.cpp
     src/runtime/gcn_shader.cpp
+    src/runtime/spirv_emitter.cpp
     src/runtime/gpu_backend.cpp
     src/runtime/logger.cpp
     src/runtime/sync_manager.cpp

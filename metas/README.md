@@ -18,7 +18,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **12** | Decodificador de Shaders GCN/PSSL & Emissão SPIR-V | [12_META_INFO](12_META_INFO.md) | [12_META_STATUS](12_META_STATUS.md) | Concluída |
 | **13** | Primitivas de Threading & Sincronização Orbis OS | [13_META_INFO](13_META_INFO.md) | [13_META_STATUS](13_META_STATUS.md) | Concluída |
 | **14** | Sistema de Logs, Diagnóstico & Perfilamento do Runtime | [14_META_INFO](14_META_INFO.md) | [14_META_STATUS](14_META_STATUS.md) | Concluída |
-| **15** | Modo Dev no VFS (Sem Criptografia) & Threads Reais (`scePthreadCreate`) | [15_META_INFO](15_META_INFO.md) | [15_META_STATUS](15_META_STATUS.md) | Pendente |
+| **15** | Modo Dev no VFS (Sem Criptografia) & Threads Reais (`scePthreadCreate`) | [15_META_INFO](15_META_INFO.md) | [15_META_STATUS](15_META_STATUS.md) | Concluída |
+| **16** | Tradução Real de Instruções GCN → SPIR-V (Shader Pipeline) | [16_META_INFO](16_META_INFO.md) | [16_META_STATUS](16_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
