@@ -844,6 +844,13 @@ void scec_floorf(CpuContext& ctx, MemorySpace& /*mem*/) { ctx.xmm[0].f32[0] = st
 void scec_ceil(CpuContext& ctx, MemorySpace& /*mem*/) { ctx.xmm[0].f64[0] = std::ceil(ctx.xmm[0].f64[0]); }
 void scec_ceilf(CpuContext& ctx, MemorySpace& /*mem*/) { ctx.xmm[0].f32[0] = std::ceil(ctx.xmm[0].f32[0]); }
 
+void scec_modff(CpuContext& ctx, MemorySpace& mem) {
+    float integral = 0.0f;
+    const float fractional = std::modf(ctx.xmm[0].f32[0], &integral);
+    if (ctx.rdi() != 0) mem.write_bytes(ctx.rdi(), &integral, sizeof(integral));
+    ctx.xmm[0].f32[0] = fractional;
+}
+
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);

@@ -99,6 +99,7 @@ void scec_floor(CpuContext& ctx, MemorySpace& mem);
 void scec_floorf(CpuContext& ctx, MemorySpace& mem);
 void scec_ceil(CpuContext& ctx, MemorySpace& mem);
 void scec_ceilf(CpuContext& ctx, MemorySpace& mem);
+void scec_modff(CpuContext& ctx, MemorySpace& mem);
 void scec_vsnprintf(CpuContext& ctx, MemorySpace& mem);
 void scec_memset(CpuContext& ctx, MemorySpace& mem);
 void scec_memcmp(CpuContext& ctx, MemorySpace& mem);

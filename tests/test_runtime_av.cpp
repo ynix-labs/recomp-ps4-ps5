@@ -967,6 +967,19 @@ int main() {
         assert(ctx.xmm[0].f32[0] == 0.5f);
     }
 
+    // Meta 138: modff escreve integral de 32 bits e retorna fração float.
+    {
+        ps4::runtime::MemorySpace math_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ctx.rdi() = 0x00401000;
+        ctx.xmm[0].f32[0] = -4.75f;
+        ps4::runtime::orbis::scec_modff(ctx, math_mem);
+        float integral = 0;
+        math_mem.read_bytes(0x00401000, &integral, sizeof(integral));
+        assert(integral == -4.0f);
+        assert(std::abs(ctx.xmm[0].f32[0] + 0.75f) < 1e-6f);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;
