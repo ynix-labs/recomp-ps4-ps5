@@ -17,6 +17,7 @@ add_library(pkg_archive STATIC
     src/pkg/pfs_image.cpp
     src/pkg/pfs_crypto.cpp
     src/pkg/sfo_parser.cpp
+    src/pkg/param_json_parser.cpp
 )
 target_include_directories(pkg_archive PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include

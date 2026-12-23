@@ -2,6 +2,7 @@
 #include "lifter/x86_lifter.hpp"
 #include "loader/binary_loader.hpp"
 #include "loader/nid_resolver.hpp"
+#include "pkg/param_json_parser.hpp"
 #include "pkg/pkg_archive.hpp"
 #include "pkg/sfo_parser.hpp"
 #include "vfs/pak_archive.hpp"
@@ -19,16 +20,65 @@ namespace fs = std::filesystem;
 namespace {
 
 void print_usage() {
-    std::cout << "ps4recomp v0.4.0 - PS4 PKG, Encrypted PAK & ELF64 Static Recompiler\n"
+    std::cout << "ps4recomp v0.5.0 - PS4 & PS5 (PKG / Directory / ELF64) Static Recompiler\n"
               << "Usage:\n"
               << "  ps4recomp --pkg-info <file.pkg> [--passcode <32_chars>]\n"
               << "  ps4recomp --pkg-extract <output_dir> <file.pkg> [--passcode <32_chars>]\n"
               << "  ps4recomp --pkg-recomp <file.pkg> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n"
+              << "  ps4recomp --dir-info <game_dir>\n"
+              << "  ps4recomp --dir-recomp <game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n"
               << "  ps4recomp --pak-pack <input_dir> <out.pak> --key <passphrase>\n"
               << "  ps4recomp --pak-unpack <in.pak> <output_dir> --key <passphrase>\n"
-              << "  ps4recomp --inspect <input.elf|eboot.bin>\n"
-              << "  ps4recomp --coverage <input.elf|eboot.bin>\n"
-              << "  ps4recomp <input.elf|eboot.bin> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n";
+              << "  ps4recomp --inspect <input.elf|eboot.bin|game_dir>\n"
+              << "  ps4recomp --coverage <input.elf|eboot.bin|game_dir>\n"
+              << "  ps4recomp <input.elf|eboot.bin|game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n";
+}
+
+std::vector<uint8_t> read_file_bytes_raw(const fs::path& p) {
+    std::ifstream ifs(p, std::ios::binary | std::ios::ate);
+    if (!ifs) {
+        throw std::runtime_error("Failed to open file: " + p.string());
+    }
+    const auto sz = static_cast<size_t>(ifs.tellg());
+    std::vector<uint8_t> out(sz);
+    ifs.seekg(0, std::ios::beg);
+    if (sz > 0 && !ifs.read(reinterpret_cast<char*>(out.data()), static_cast<std::streamsize>(sz))) {
+        throw std::runtime_error("Failed to read file: " + p.string());
+    }
+    return out;
+}
+
+int handle_dir_info(const std::string& dir_path) {
+    const fs::path root(dir_path);
+    if (!fs::exists(root) || !fs::is_directory(root)) {
+        throw std::runtime_error("Game directory not found: " + dir_path);
+    }
+    const fs::path param_json = root / "sce_sys" / "param.json";
+    const fs::path param_sfo_sys = root / "sce_sys" / "param.sfo";
+    const fs::path param_sfo_root = root / "param.sfo";
+    const fs::path eboot = root / "eboot.bin";
+
+    std::cout << "[DIR] Root        : " << root.string() << "\n";
+    if (fs::exists(param_json)) {
+        const auto doc = ps4::pkg::ParamJsonDocument::parse(read_file_bytes_raw(param_json));
+        std::cout << "  Platform       : PS5 (Prospero OS)\n";
+        if (auto t = doc.title_name())      std::cout << "  Title          : " << *t << "\n";
+        if (auto tid = doc.title_id())      std::cout << "  Title ID       : " << *tid << "\n";
+        if (auto cid = doc.content_id())    std::cout << "  Content ID     : " << *cid << "\n";
+        if (auto ver = doc.content_version()) std::cout << "  Version        : " << *ver << "\n";
+    } else if (fs::exists(param_sfo_sys) || fs::exists(param_sfo_root)) {
+        const fs::path& sfo_path = fs::exists(param_sfo_sys) ? param_sfo_sys : param_sfo_root;
+        const auto sfo = ps4::pkg::SfoDocument::parse(read_file_bytes_raw(sfo_path));
+        std::cout << "  Platform       : PS4 (Orbis OS)\n";
+        if (auto t = sfo.get_string("TITLE"))    std::cout << "  Title          : " << *t << "\n";
+        if (auto tid = sfo.get_string("TITLE_ID")) std::cout << "  Title ID       : " << *tid << "\n";
+        if (auto ver = sfo.get_string("APP_VER"))  std::cout << "  App Version    : " << *ver << "\n";
+    } else {
+        std::cout << "  Platform       : Unknown (no param.json or param.sfo found)\n";
+    }
+    std::cout << "  eboot.bin      : "
+              << (fs::exists(eboot) ? (std::to_string(fs::file_size(eboot)) + " bytes") : "missing") << "\n";
+    return 0;
 }
 
 ps4::vfs::Key256 build_exe_pak_key(const std::string& project_name) {
@@ -230,6 +280,9 @@ int main(int argc, char* argv[]) {
         if (first == "--pkg-info" && argc >= 3) {
             return handle_pkg_info(argv[2], passcode);
         }
+        if (first == "--dir-info" && argc >= 3) {
+            return handle_dir_info(argv[2]);
+        }
         if (first == "--pkg-extract" && argc >= 4) {
             return handle_pkg_extract(argv[2], argv[3], passcode);
         }
@@ -248,6 +301,7 @@ int main(int argc, char* argv[]) {
         }
 
         bool pkg_recomp = false;
+        bool dir_recomp = false;
         bool inspect_only = false;
         bool coverage_only = false;
         bool build_exe = false;
@@ -260,6 +314,8 @@ int main(int argc, char* argv[]) {
             const std::string arg = argv[i];
             if (arg == "--pkg-recomp") {
                 pkg_recomp = true;
+            } else if (arg == "--dir-recomp") {
+                dir_recomp = true;
             } else if (arg == "--inspect") {
                 inspect_only = true;
             } else if (arg == "--coverage") {
@@ -302,6 +358,19 @@ int main(int argc, char* argv[]) {
             }
             const auto bin = ps4::loader::BinaryLoader::load_from_bytes(
                 eboot_bytes, pkg.path() + "::eboot.bin");
+            return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
+        }
+
+        if (dir_recomp || fs::is_directory(input_path)) {
+            const fs::path root(input_path);
+            const fs::path eboot = root / "eboot.bin";
+            if (!fs::exists(eboot)) {
+                throw std::runtime_error("eboot.bin not found in game directory: " + input_path);
+            }
+            if (pack_assets_dir.empty()) {
+                pack_assets_dir = root.string();
+            }
+            const auto bin = ps4::loader::BinaryLoader::load_from_file(eboot.string());
             return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
         }
 

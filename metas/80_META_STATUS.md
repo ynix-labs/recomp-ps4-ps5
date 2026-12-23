@@ -1,9 +1,9 @@
 # Status — Meta 80
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar `ParamJsonDocument` (`include/pkg/param_json_parser.hpp` e `src/pkg/param_json_parser.cpp`).
-- [ ] Adicionar suporte a montagem direta de diretório no VFS e detecção na CLI (`param.json` / `param.sfo`).
-- [ ] Adicionar testes e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Implementar `ParamJsonDocument` (`include/pkg/param_json_parser.hpp` e `src/pkg/param_json_parser.cpp`).
+- [x] Adicionar suporte a montagem direta de diretório no VFS e detecção na CLI (`--dir-info` / `--dir-recomp` com `param.json` / `param.sfo`).
+- [x] Adicionar testes no `test_pkg.cpp` e validar via `ctest` (5/5 suítes aprovadas).
+- [x] Atualizar documentação em `docs/`.

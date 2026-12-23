@@ -1,3 +1,4 @@
+#include "pkg/param_json_parser.hpp"
 #include "pkg/pfs_crypto.hpp"
 #include "pkg/pfs_image.hpp"
 #include "pkg/pkg_archive.hpp"
@@ -302,6 +303,31 @@ int main() {
         assert(inner_data.size() == 4 && inner_data[0] == 0x7F && inner_data[1] == 'E');
     }
 
-    std::cout << "All PKG, SFO & PFS tests passed!\n";
+    // 5. Teste da Meta 80: parser de param.json (PS5 Prospero OS)
+    {
+        const std::string json_sample = R"({
+            "titleId": "PPSA21703",
+            "contentId": "EP6900-PPSA21703_00-0000000000000001",
+            "contentVersion": "01.016.107",
+            "requiredSystemSoftwareVersion": "0x09000000",
+            "localizedParameters": {
+                "defaultLanguage": "en-US",
+                "en-US": {
+                    "titleName": "Vampire Survivors"
+                },
+                "pt-BR": {
+                    "titleName": "Vampire Survivors PT"
+                }
+            }
+        })";
+        const auto doc = ps4::pkg::ParamJsonDocument::parse_string(json_sample);
+        assert(doc.title_id().has_value() && *doc.title_id() == "PPSA21703");
+        assert(doc.content_id().has_value() && *doc.content_id() == "EP6900-PPSA21703_00-0000000000000001");
+        assert(doc.content_version().has_value() && *doc.content_version() == "01.016.107");
+        assert(doc.title_name().has_value() && *doc.title_name() == "Vampire Survivors");
+        assert(doc.get_string("localizedParameters.pt-BR.titleName").value_or("") == "Vampire Survivors PT");
+    }
+
+    std::cout << "All PKG, SFO, param.json & PFS tests passed!\n";
     return 0;
 }

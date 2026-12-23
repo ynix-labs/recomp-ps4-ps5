@@ -83,8 +83,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **77** | Operações SSE2 Vetoriais `pd` (`addpd`/`mulpd`/`movapd`) | [77_META_INFO](77_META_INFO.md) | [77_META_STATUS](77_META_STATUS.md) | Concluída (100%) |
 | **78** | Operações SSE2 Inteiras (`paddd`/`psubd`/`paddq`/`pand`/`por`) | [78_META_INFO](78_META_INFO.md) | [78_META_STATUS](78_META_STATUS.md) | Concluída (100%) |
 | **79** | Deslocamentos e Comparações SSE2 (`pslld`/`psllq`/`pcmpeqd`) | [79_META_INFO](79_META_INFO.md) | [79_META_STATUS](79_META_STATUS.md) | Concluída (100%) |
-| **80** | Entrada por Diretório no VFS + Parser `param.json` (PS5) | [80_META_INFO](80_META_INFO.md) | [80_META_STATUS](80_META_STATUS.md) | Pendente |
-| **81** | Abstração de Backend Gráfico (`GNM` vs. `AGC`) | — | — | Planejada |
+| **80** | Entrada por Diretório no VFS + Parser `param.json` (PS5) | [80_META_INFO](80_META_INFO.md) | [80_META_STATUS](80_META_STATUS.md) | Concluída (100%) |
+| **81** | Abstração de Backend Gráfico (`GNM` vs. `AGC`) | [81_META_INFO](81_META_INFO.md) | [81_META_STATUS](81_META_STATUS.md) | Pendente |
 | **82** | Tabela de Stubs / NIDs Separada por SDK (`Orbis` vs. `Prospero`) | — | — | Planejada |
 | **83** | Smoke Test Cross-Gen: *Vampire Survivors* (PS4 vs. PS5) | — | — | Planejada |
 | **84** | Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`) | — | — | Planejada |
