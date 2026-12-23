@@ -154,6 +154,17 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
 
     const uint8_t op = code[pos++];
 
+    // CMP AL, imm8.
+    if (op == 0x3C && pos < max_len) {
+        insn.kind = OpKind::CmpRegImm8;
+        insn.dst_reg = 0;
+        insn.imm = code[pos++];
+        insn.is_64bit = false;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "cmp";
+        return insn;
+    }
+
     // CMP accumulator, imm32 (0x3D); REX.W sign-extends the immediate to RAX.
     if (op == 0x3D && pos + 4 <= max_len) {
         insn.kind = OpKind::CmpRegImm32;

@@ -1869,6 +1869,17 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 219: CMP AL, imm8 calcula as flags de subtração.
+    {
+        const uint8_t code[] = {0x3C, 0x01, 0x74, 0x00, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_cmp_al", code, sizeof(code), 0x1000);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::CmpRegImm8);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].imm == 1 && fn.insns[0].length == 2);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.sf = (res & 0x80)") != std::string::npos);
+        assert(emitted.find("ctx.of = (((lhs ^ rhs) & (lhs ^ res) & 0x80)") != std::string::npos);
+    }
+
     // Meta 218: VMOVDQU YMM usa 32 bytes.
     {
         const uint8_t code[] = {0xC5, 0xFE, 0x6F, 0x05, 0x10, 0, 0, 0,
