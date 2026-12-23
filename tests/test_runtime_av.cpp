@@ -1,6 +1,7 @@
 #include "runtime/cpu_context.hpp"
 #include "runtime/gcn_shader.hpp"
 #include "runtime/gpu_backend.hpp"
+#include "runtime/logger.hpp"
 #include "runtime/orbis_hle.hpp"
 #include "runtime/sync_manager.hpp"
 
@@ -182,6 +183,26 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
-    std::cout << "All Meta 04, Meta 11, Meta 12 & Meta 13 Runtime tests passed!\n";
+    // 8. Testes de RuntimeLogger e Telemetria (Meta 14)
+    {
+        auto& logger = ps4::runtime::RuntimeLogger::instance();
+        logger.reset_for_tests();
+        logger.set_min_level(ps4::runtime::LogLevel::Warn);
+        logger.log(ps4::runtime::LogLevel::Info, "Teste", "Mensagem ignorada pelo filtro");
+        logger.log(ps4::runtime::LogLevel::Error, "Teste", "Erro simulado de diagnostico");
+
+        ctx.rax() = 599;
+        ps4::runtime::orbis::orbis_syscall(ctx, mem);
+
+        const auto snap = logger.telemetry_snapshot();
+        assert(snap.log_entries == 2);
+        assert(snap.unknown_syscalls == 1);
+        assert(snap.hle_calls == 0);
+
+        logger.record_hle_call("sceVideoOutOpen");
+        assert(logger.telemetry_snapshot().hle_calls == 1);
+    }
+
+    std::cout << "All Meta 04, Meta 11, Meta 12, Meta 13 & Meta 14 Runtime tests passed!\n";
     return 0;
 }

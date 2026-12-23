@@ -1,5 +1,6 @@
 #include "runtime/orbis_hle.hpp"
 #include "runtime/gpu_backend.hpp"
+#include "runtime/logger.hpp"
 #include "runtime/sync_manager.hpp"
 #include "runtime/vfs_device.hpp"
 
@@ -192,6 +193,7 @@ void sceNetInit(CpuContext& ctx, MemorySpace& /*mem*/) {
 }
 
 void sceVideoOutOpen(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceVideoOutOpen");
     ctx.rax() = static_cast<uint64_t>(
         gpu::VideoOutDevice::instance().open(static_cast<int32_t>(ctx.rdi())));
 }
@@ -212,6 +214,7 @@ void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& /*mem*/) {
 }
 
 void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
+    RuntimeLogger::instance().record_hle_call("sceGnmSubmitCommandBuffers");
     const uint32_t count = static_cast<uint32_t>(ctx.rdi());
     const uint64_t cmd_addrs_ptr = ctx.rsi();
     const uint64_t cmd_sizes_ptr = ctx.rdx();
@@ -283,6 +286,7 @@ void scec_strlen(CpuContext& ctx, MemorySpace& mem) {
 }
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_unknown_syscall(ctx.rax());
     ctx.rax() = 0;
 }
 

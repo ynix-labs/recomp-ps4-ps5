@@ -30,6 +30,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 12** — [Info](../metas/12_META_INFO.md) | [Status](../metas/12_META_STATUS.md) *(Decodificador de Shaders GCN/PSSL & Emissão SPIR-V)*
   * **Meta 13** — [Info](../metas/13_META_INFO.md) | [Status](../metas/13_META_STATUS.md) *(Primitivas de Threading & Sincronização Orbis OS)*
   * **Meta 14** — [Info](../metas/14_META_INFO.md) | [Status](../metas/14_META_STATUS.md) *(Sistema de Logs, Diagnóstico & Perfilamento do Runtime)*
+  * **Meta 15** — [Info](../metas/15_META_INFO.md) | [Status](../metas/15_META_STATUS.md) *(Modo Dev no VFS & Threads Reais `scePthreadCreate`)*
 
 ---
 Voltar ao [README principal](../README.md).
