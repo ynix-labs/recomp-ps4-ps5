@@ -112,6 +112,8 @@ enum class OpKind {
     AluMemImm,
     AluMemImm8,
     TestRegReg,
+    TestByteRegReg,
+    TestByteMemReg,
     TestRegImm,
     TestRegImm8,
     TestMemImm,

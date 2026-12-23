@@ -189,7 +189,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 169** — [Info](../metas/169_META_INFO.md) | [Status](../metas/169_META_STATUS.md) *(Diagnóstico de opcodes `0F 38` — Concluída)*
   * **Meta 170** — [Info](../metas/170_META_INFO.md) | [Status](../metas/170_META_STATUS.md) *(Lifter MOVBE `0F 38 F0/F1` — Concluída)*
   * **Meta 171** — [Info](../metas/171_META_INFO.md) | [Status](../metas/171_META_STATUS.md) *(Lifter `ADD EAX, imm32` — Concluída)*
-  * **Meta 172** — [Info](../metas/172_META_INFO.md) | [Status](../metas/172_META_STATUS.md) *(Lifter `TEST r/m8, r8`)*
+  * **Meta 172** — [Info](../metas/172_META_INFO.md) | [Status](../metas/172_META_STATUS.md) *(Lifter `TEST r/m8, r8` — Concluída)*
+  * **Meta 173** — [Info](../metas/173_META_INFO.md) | [Status](../metas/173_META_STATUS.md) *(Contexto de NIDs pendentes)*
 
 ---
 Voltar ao [README principal](../README.md).

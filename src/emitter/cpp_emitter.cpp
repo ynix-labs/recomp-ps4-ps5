@@ -861,6 +861,32 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        ctx.sf = (static_cast<int64_t>(res) < 0);\n";
                 out << "    }\n";
                 break;
+            case OpKind::TestByteRegReg:
+            case OpKind::TestByteMemReg: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                out << "    {\n        uint8_t lhs = 0;\n";
+                if (insn.kind == OpKind::TestByteRegReg) {
+                    out << "        lhs = static_cast<uint8_t>(";
+                    if (insn.dst_byte_high) out << "ctx.regs[" << d << "] >> 8";
+                    else out << "ctx.regs[" << d << "]";
+                    out << ");\n";
+                } else {
+                    const std::string addr = insn.mem_index == 0xFF
+                        ? hex64(insn.target_addr) + "ULL"
+                        : mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                    out << "        mem.read_bytes(" << addr << ", &lhs, 1);\n";
+                }
+                out << "        const uint8_t rhs = static_cast<uint8_t>(";
+                if (insn.src_byte_high) out << "ctx.regs[" << s << "] >> 8";
+                else out << "ctx.regs[" << s << "]";
+                out << ");\n";
+                out << "        const uint8_t res = lhs & rhs;\n";
+                out << "        ctx.cf = false; ctx.of = false; ctx.zf = (res == 0);\n";
+                out << "        ctx.sf = (res & 0x80) != 0;\n";
+                out << "        ctx.pf = ((0x9669U >> (res & 0x0FU)) & 1U) != 0;\n    }\n";
+                break;
+            }
             case OpKind::JmpRel:
                 if (local_labels.count(insn.target_addr)) out << "    goto " << label_for(insn.target_addr) << ";\n";
                 else {

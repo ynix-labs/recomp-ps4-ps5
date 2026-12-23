@@ -1409,6 +1409,22 @@ int main() {
         assert(emitted.find("ctx.of = ((~(lhs ^ rhs) & (lhs ^ res)") != std::string::npos);
     }
 
+    // Meta 172: TEST byte register/memory forms and AH high-byte selection.
+    {
+        const uint8_t reg_code[] = {0x84, 0xE0}; // test al, ah
+        const auto reg = ps4::lifter::X86Lifter::decode_one(reg_code, sizeof(reg_code), 0x6000);
+        assert(reg.kind == ps4::lifter::OpKind::TestByteRegReg);
+        assert(reg.dst_reg == 0 && !reg.dst_byte_high && reg.src_reg == 0 && reg.src_byte_high);
+        const uint8_t mem_code[] = {0x84, 0x48, 0x10}; // test byte ptr [rax+16], cl
+        const auto mem = ps4::lifter::X86Lifter::decode_one(mem_code, sizeof(mem_code), 0x6000);
+        assert(mem.kind == ps4::lifter::OpKind::TestByteMemReg);
+        assert(mem.dst_reg == 0 && mem.src_reg == 1 && mem.mem_disp == 16);
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_byte_test", mem_code, sizeof(mem_code), 0x6000);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("const uint8_t res = lhs & rhs") != std::string::npos);
+        assert(emitted.find("ctx.cf = false; ctx.of = false") != std::string::npos);
+    }
+
     // 31. Teste da Meta 57: minss, maxss, minsd, maxsd, minps, maxps
     {
         const uint8_t mm_code[] = {

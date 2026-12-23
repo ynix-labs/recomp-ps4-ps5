@@ -181,6 +181,46 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
     }
 
+    // TEST r/m8, r8 (0x84).
+    if (op == 0x84 && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t reg_code = (modrm >> 3) & 7;
+        const uint8_t reg = rex_present
+            ? static_cast<uint8_t>(reg_code | (rex_r ? 8 : 0))
+            : static_cast<uint8_t>(reg_code >= 4 ? reg_code - 4 : reg_code);
+        insn.src_reg = reg;
+        insn.src_byte_high = !rex_present && reg_code >= 4;
+        insn.raw_mnemonic = "test";
+        if (mod == 3) {
+            const uint8_t rm_code = modrm & 7;
+            insn.kind = OpKind::TestByteRegReg;
+            insn.dst_reg = rex_present
+                ? static_cast<uint8_t>(rm_code | (rex_b ? 8 : 0))
+                : static_cast<uint8_t>(rm_code >= 4 ? rm_code - 4 : rm_code);
+            insn.dst_byte_high = !rex_present && rm_code >= 4;
+        } else {
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            insn.kind = OpKind::TestByteMemReg;
+            if (mod == 0 && (rm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.mem_index = 0xFF;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok) return insn;
+                insn.dst_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+        }
+        insn.length = static_cast<uint8_t>(pos);
+        return insn;
+    }
+
     // OR r/m8, r8 (0x08) and OR r8, r/m8 (0x0A).
     if ((op == 0x08 || op == 0x0A) && pos < max_len) {
         const uint8_t modrm = code[pos++];
