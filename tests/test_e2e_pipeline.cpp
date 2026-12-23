@@ -108,6 +108,21 @@ int main() {
     opts.recomp_root = PS4RECOMP_SOURCE_DIR;
     ps4::emitter::CppEmitter::emit_project(bin, functions, resolver, tmp_dir.string(), opts);
     {
+        auto plt_bin = bin;
+        auto& segment = plt_bin.segments.at(0);
+        segment.data.resize(0x1040, 0);
+        const uint8_t thunk[] = {0xFF, 0x25, 0x0A, 0, 0, 0};
+        std::memcpy(segment.data.data() + 0x1020, thunk, sizeof(thunk));
+        plt_bin.relocations.push_back({0x1030, ps4::loader::R_X86_64_JUMP_SLOT, 0, 0, "3GPpjQdAMTw#j#j"});
+        const uint8_t call[] = {0xE8, 0x1B, 0, 0, 0, 0xC3};
+        const auto caller = ps4::lifter::X86Lifter::lift_function("test_plt", call, sizeof(call), 0x1000);
+        const auto fixture = tmp_dir / "plt_fixture";
+        ps4::emitter::CppEmitter::emit_project(plt_bin, {caller}, resolver, fixture.string(), opts);
+        std::ifstream generated(fixture / "recompiled_main.cpp");
+        const std::string source((std::istreambuf_iterator<char>(generated)), std::istreambuf_iterator<char>());
+        assert(source.find("ps4::runtime::orbis::scec_cxa_guard_acquire(ctx, mem)") != std::string::npos);
+    }
+    {
         std::ifstream generated(tmp_dir / "recompiled_main.cpp");
         const std::string source((std::istreambuf_iterator<char>(generated)), std::istreambuf_iterator<char>());
         assert(source.find("mem.write64(args, 1)") != std::string::npos);

@@ -1,7 +1,9 @@
 #include "emitter/cpp_emitter.hpp"
 
+#include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <sstream>
 #include <stdexcept>
 #include <unordered_set>
@@ -11,6 +13,18 @@ namespace fs = std::filesystem;
 namespace ps4::emitter {
 
 namespace {
+
+void write_generated_unit(const fs::path& path, const std::string& source) {
+    std::ifstream previous(path);
+    if (previous) {
+        const std::string contents((std::istreambuf_iterator<char>(previous)), std::istreambuf_iterator<char>());
+        if (contents == source) return;
+    }
+    previous.close();
+    std::ofstream output(path);
+    if (!output) throw std::runtime_error("Failed to create generated function unit");
+    output << source;
+}
 
 std::string hex64(uint64_t v) {
     std::ostringstream ss;
@@ -1670,6 +1684,28 @@ void CppEmitter::emit_project(
             }
         }
     }
+    // A direct CALL may target a PLT thunk that was not lifted. Resolve its
+    // RIP-relative slot using the same HLE mapping as an indirect call.
+    std::unordered_set<uint64_t> checked_thunks;
+    for (const auto& fn : functions) {
+        for (const auto& insn : fn.insns) {
+            if (insn.kind != lifter::OpKind::CallRel32 ||
+                call_targets.count(insn.target_addr) ||
+                !checked_thunks.insert(insn.target_addr).second) continue;
+            const auto* seg = bin.find_segment_for_vaddr(insn.target_addr);
+            if (!seg || !seg->is_executable()) continue;
+            const uint64_t offset = insn.target_addr - seg->vaddr;
+            if (offset > seg->data.size() || seg->data.size() - static_cast<size_t>(offset) < 6) continue;
+            const auto* code = seg->data.data() + static_cast<size_t>(offset);
+            if (code[0] != 0xFF || code[1] != 0x25) continue;
+            int32_t disp = 0;
+            std::memcpy(&disp, code + 2, sizeof(disp));
+            const uint64_t slot = static_cast<uint64_t>(static_cast<int64_t>(insn.target_addr + 6) + disp);
+            if (auto it = call_targets.find(slot); it != call_targets.end()) {
+                call_targets[insn.target_addr] = it->second;
+            }
+        }
+    }
 
     std::ofstream cpp(fs::path(output_dir) / "recompiled_main.cpp");
     if (!cpp) {
@@ -1702,8 +1738,8 @@ void CppEmitter::emit_project(
         declarations.close();
         cpp << "#include \"recompiled_functions.hpp\"\n\n";
         for (size_t i = 0; i < functions.size();) {
-            std::ofstream unit(fs::path(output_dir) / ("recompiled_part_" + std::to_string(part_count++) + ".cpp"));
-            if (!unit) throw std::runtime_error("Failed to create generated function unit");
+            const auto unit_path = fs::path(output_dir) / ("recompiled_part_" + std::to_string(part_count++) + ".cpp");
+            std::ostringstream unit;
             unit << "#include \"recompiled_functions.hpp\"\n"
                     "#include \"runtime/logger.hpp\"\n#include \"runtime/orbis_hle.hpp\"\n"
                     "#include \"runtime/sync_manager.hpp\"\n#include <bit>\n#include <cmath>\n#include <cstring>\n\n";
@@ -1715,6 +1751,7 @@ void CppEmitter::emit_project(
                 // Bound each translation unit to keep compiler memory use manageable.
                 if (unit.tellp() >= std::streampos(4 * 1024 * 1024)) break;
             }
+            write_generated_unit(unit_path, unit.str());
         }
     } else {
         for (const auto& fn : functions) {
