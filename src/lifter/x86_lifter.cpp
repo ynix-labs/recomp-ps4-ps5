@@ -154,6 +154,27 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
 
     const uint8_t op = code[pos++];
 
+    // CMP r/m8, r8 ou CMP r8, r/m8, com operandos em registradores.
+    if ((op == 0x38 || op == 0x3A) && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        if ((modrm >> 6) != 3) return insn;
+        const uint8_t reg_code = (modrm >> 3) & 7, rm_code = modrm & 7;
+        const uint8_t reg = rex_present ? static_cast<uint8_t>(reg_code | (rex_r ? 8 : 0))
+                                        : static_cast<uint8_t>(reg_code & 3);
+        const uint8_t rm = rex_present ? static_cast<uint8_t>(rm_code | (rex_b ? 8 : 0))
+                                       : static_cast<uint8_t>(rm_code & 3);
+        const bool reg_high = !rex_present && reg_code >= 4, rm_high = !rex_present && rm_code >= 4;
+        const bool reverse = op == 0x3A;
+        insn.kind = OpKind::CmpByteRegReg;
+        insn.dst_reg = reverse ? reg : rm;
+        insn.src_reg = reverse ? rm : reg;
+        insn.dst_byte_high = reverse ? reg_high : rm_high;
+        insn.src_byte_high = reverse ? rm_high : reg_high;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "cmp";
+        return insn;
+    }
+
     // CMP AL, imm8.
     if (op == 0x3C && pos < max_len) {
         insn.kind = OpKind::CmpRegImm8;

@@ -1869,6 +1869,19 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 221: CMP de bytes preserva registradores altos e REX.
+    {
+        const uint8_t code[] = {0x45, 0x38, 0xC8, 0x38, 0xCC, 0x3A, 0xC1, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_cmp_bytes", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 4 && fn.insns[0].kind == ps4::lifter::OpKind::CmpByteRegReg);
+        assert(fn.insns[0].dst_reg == 8 && fn.insns[0].src_reg == 9);
+        assert(fn.insns[1].dst_reg == 0 && fn.insns[1].dst_byte_high && fn.insns[1].src_reg == 1);
+        assert(fn.insns[2].dst_reg == 0 && fn.insns[2].src_reg == 1);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("static_cast<uint8_t>(ctx.regs[0] >> 8)") != std::string::npos);
+        assert(emitted.find("ctx.of = (((lhs ^ rhs) & (lhs ^ res) & 0x80)") != std::string::npos);
+    }
+
     // Meta 220: MOVSX de memória preserva o tamanho e a extensão de sinal.
     {
         const uint8_t code[] = {0x48, 0x0F, 0xBE, 0x8D, 0x88, 0xFD, 0xFF, 0xFF,

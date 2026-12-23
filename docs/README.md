@@ -241,6 +241,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 218** — [Info](../metas/218_META_INFO.md) | [Status](../metas/218_META_STATUS.md) *(VMOVDQU YMM no PS4 — Concluída)*
   * **Meta 219** — [Info](../metas/219_META_INFO.md) | [Status](../metas/219_META_STATUS.md) *(CMP AL imediato — Concluída)*
   * **Meta 220** — [Info](../metas/220_META_INFO.md) | [Status](../metas/220_META_STATUS.md) *(MOVSX de memória — Concluída)*
+  * **Meta 221** — [Info](../metas/221_META_INFO.md) | [Status](../metas/221_META_STATUS.md) *(CMP de registradores de 8 bits — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).
