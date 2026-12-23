@@ -41,5 +41,5 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
 
 ## 5. Estado atual após as Metas 87–96
 - **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 96, `17.876` funções, `386.271` instruções, `350.313` decodificadas (`90,6910%`), `35.958` desconhecidas e `14/664` NIDs resolvidos. A Meta 92 removeu `6.810` desconhecidas; a Meta 93 removeu `4.767`; a Meta 96 removeu `2.007` com `add [mem],reg`.
-- Os bytes líderes desconhecidos agora são `0xFF` (`2.557`), `0x66` (`1.859`) e `0x0F` (`1.657`). A Meta 95 identificou 2.395 `0xFF /7` (extensão reservada), 79 `/3`, 42 `/1`, 32 `/5` e 9 `/0`. A Meta 97 medirá o byte seguinte ao prefixo `0x66` para apontar o próximo alvo.
+- Os bytes líderes desconhecidos agora são `0xFF` (`2.557`), `0x66` (`1.859`) e `0x0F` (`1.657`). A Meta 95 identificou 2.395 `0xFF /7` (extensão reservada), 79 `/3`, 42 `/1`, 32 `/5` e 9 `/0`. A Meta 97 encontrou `0x66` repetido em 1.246 posições e o prefixo `0x2E` em 517; a Meta 98 vai ensinar o decoder a consumir prefixos de segmento ignorados em modo 64-bit.
 - **PS4 (`CUSA47783`)**: a inspeção do cabeçalho PKG funciona, mas a análise do ELF aguarda uma chave de PFS válida. A tentativa com passcode zero foi rejeitada pelo diagnóstico da Meta 90.

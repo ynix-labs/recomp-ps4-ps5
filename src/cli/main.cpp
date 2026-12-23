@@ -226,6 +226,15 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
                 std::cout << "    /" << static_cast<unsigned>(extension) << " : " << occurrences << "\n";
             }
         }
+        if (!cov.unknown_66_next_bytes.empty()) {
+            std::cout << "  Unknown bytes following 0x66 (top 16):\n";
+            const size_t count = std::min<size_t>(16, cov.unknown_66_next_bytes.size());
+            for (size_t i = 0; i < count; ++i) {
+                const auto [opcode, occurrences] = cov.unknown_66_next_bytes[i];
+                std::cout << "    0x" << std::hex << std::uppercase << static_cast<unsigned>(opcode)
+                          << std::dec << std::nouppercase << " : " << occurrences << "\n";
+            }
+        }
         for (const auto& miss : cov.missing_nids) {
             std::cout << "    [Missing NID] " << miss << "\n";
         }

@@ -1,9 +1,10 @@
 # Status — Meta 97
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Contabilizar bytes seguintes a `0x66` em instruções desconhecidas.
-- [ ] Exibir o top 16 na CLI `--coverage`.
-- [ ] Adicionar teste unitário.
-- [ ] Rodar `ctest` e medir `PPSA21703/eboot.bin`.
+- [x] Contabilizar bytes seguintes a `0x66` em instruções desconhecidas.
+- [x] Exibir o top 16 na CLI `--coverage`.
+- [x] Adicionar teste unitário da contagem e ordenação.
+- [x] Rodar `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: `0x66` repetido = 1.246, seguido de `0x2E` = 517 e `0x39` = 30 ocorrências.

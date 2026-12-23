@@ -1797,6 +1797,7 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
     rep.function_count = functions.size();
     std::array<size_t, 256> opcode_counts{};
     std::array<size_t, 8> ff_extensions{};
+    std::array<size_t, 256> opcode_after_66{};
 
     for (const auto& fn : functions) {
         for (const auto& insn : fn.insns) {
@@ -1811,6 +1812,9 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
                         ++opcode_counts[opcode];
                         if (opcode == 0xFF && offset + 1 < seg->data.size()) {
                             ++ff_extensions[(seg->data[static_cast<size_t>(offset + 1)] >> 3) & 7];
+                        }
+                        if (opcode == 0x66 && offset + 1 < seg->data.size()) {
+                            ++opcode_after_66[seg->data[static_cast<size_t>(offset + 1)]];
                         }
                     }
                 }
@@ -1835,6 +1839,15 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
         }
     }
     std::sort(rep.unknown_ff_extensions.begin(), rep.unknown_ff_extensions.end(),
+              [](const auto& lhs, const auto& rhs) {
+                  return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
+              });
+    for (size_t opcode = 0; opcode < opcode_after_66.size(); ++opcode) {
+        if (opcode_after_66[opcode] != 0) {
+            rep.unknown_66_next_bytes.emplace_back(static_cast<uint8_t>(opcode), opcode_after_66[opcode]);
+        }
+    }
+    std::sort(rep.unknown_66_next_bytes.begin(), rep.unknown_66_next_bytes.end(),
               [](const auto& lhs, const auto& rhs) {
                   return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
               });

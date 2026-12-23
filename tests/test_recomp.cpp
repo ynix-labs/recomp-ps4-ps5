@@ -491,6 +491,22 @@ int main() {
         assert((rep.unknown_ff_extensions[1] == std::make_pair<uint8_t, size_t>(5, 1)));
     }
 
+    // Meta 97: byte seguinte ao prefixo 0x66 nas instruções não decodificadas.
+    {
+        ps4::loader::Ps4Binary cbin;
+        cbin.entry_point = 0x510000;
+        ps4::loader::LoadedSegment seg;
+        seg.type = ps4::loader::PT_LOAD;
+        seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        seg.vaddr = 0x510000;
+        seg.memsz = 7;
+        seg.data = {0x66, 0x0F, 0x3A, 0xC0, 0xC1, 0x01, 0xC3};
+        cbin.segments.push_back(std::move(seg));
+        const auto rep = ps4::lifter::X86Lifter::analyze_coverage(cbin, resolver);
+        assert(!rep.unknown_66_next_bytes.empty());
+        assert((rep.unknown_66_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x0F, 1)));
+    }
+
     // Meta 96: ADD com destino em memória e endereço SIB.
     {
         const uint8_t add_mem_reg[] = {0x01, 0x4C, 0x88, 0x08, 0xC3};
