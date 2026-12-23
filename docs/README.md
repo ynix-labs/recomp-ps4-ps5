@@ -160,7 +160,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 140** — [Info](../metas/140_META_INFO.md) | [Status](../metas/140_META_STATUS.md) *(HLE stdio `fwrite` — Concluída)*
   * **Meta 141** — [Info](../metas/141_META_INFO.md) | [Status](../metas/141_META_STATUS.md) *(HLE stdio `fflush` — Concluída)*
   * **Meta 142** — [Info](../metas/142_META_INFO.md) | [Status](../metas/142_META_STATUS.md) *(HLE `sscanf` — Concluída)*
-  * **Meta 143** — [Info](../metas/143_META_INFO.md) | [Status](../metas/143_META_STATUS.md) *(HLEs stdio `fgetc` / `fputc`)*
+  * **Meta 143** — [Info](../metas/143_META_INFO.md) | [Status](../metas/143_META_STATUS.md) *(HLEs stdio `fgetc` / `fputc` — Concluída)*
+  * **Meta 144** — [Info](../metas/144_META_INFO.md) | [Status](../metas/144_META_STATUS.md) *(HLE `vfprintf`)*
 
 ---
 Voltar ao [README principal](../README.md).

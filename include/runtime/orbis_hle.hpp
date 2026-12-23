@@ -89,6 +89,8 @@ void scec_ftell(CpuContext& ctx, MemorySpace& mem);
 void scec_fclose(CpuContext& ctx, MemorySpace& mem);
 void scec_fwrite(CpuContext& ctx, MemorySpace& mem);
 void scec_fflush(CpuContext& ctx, MemorySpace& mem);
+void scec_fgetc(CpuContext& ctx, MemorySpace& mem);
+void scec_fputc(CpuContext& ctx, MemorySpace& mem);
 void scec_cbrt(CpuContext& ctx, MemorySpace& mem);
 void scec_cbrtf(CpuContext& ctx, MemorySpace& mem);
 void scec_modf(CpuContext& ctx, MemorySpace& mem);

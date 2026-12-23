@@ -818,6 +818,18 @@ void scec_fflush(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = VfsDevice::instance().fstat(static_cast<int32_t>(ctx.rdi()), size) ? 0 : static_cast<uint64_t>(-1ll);
 }
 
+void scec_fgetc(CpuContext& ctx, MemorySpace& /*mem*/) {
+    std::vector<uint8_t> byte;
+    const int64_t count = VfsDevice::instance().read(static_cast<int32_t>(ctx.rdi()), byte, 1);
+    ctx.rax() = count == 1 ? byte[0] : static_cast<uint64_t>(-1ll);
+}
+
+void scec_fputc(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const uint8_t byte = static_cast<uint8_t>(ctx.rdi());
+    const int64_t count = VfsDevice::instance().write(static_cast<int32_t>(ctx.rsi()), std::vector<uint8_t>{byte});
+    ctx.rax() = count == 1 ? byte : static_cast<uint64_t>(-1ll);
+}
+
 void scec_cbrt(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.xmm[0].f64[0] = std::cbrt(ctx.xmm[0].f64[0]);
 }
