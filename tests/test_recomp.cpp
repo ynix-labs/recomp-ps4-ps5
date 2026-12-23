@@ -458,8 +458,11 @@ int main() {
         s1.name = "scePadInit"; s1.is_imported = true;
         ps4::loader::LoadedSymbol s2;
         s2.name = "unknownNid123"; s2.is_imported = true;
+        ps4::loader::LoadedSymbol s3;
+        s3.name = "XKRegsFpEpk#j#j"; s3.is_imported = true; s3.parse_import_context();
         cbin.symbols.push_back(s1);
         cbin.symbols.push_back(s2);
+        cbin.symbols.push_back(s3);
 
         const auto rep = ps4::lifter::X86Lifter::analyze_coverage(cbin, resolver);
         assert(rep.function_count == 1);
@@ -469,9 +472,10 @@ int main() {
         assert(rep.unknown_opcode_counts.size() == 1);
         assert(rep.unknown_opcode_counts[0].first == 0xF4 && rep.unknown_opcode_counts[0].second == 1);
         assert(rep.insn_coverage_percent() == 75.0);
-        assert(rep.imported_symbols == 2);
+        assert(rep.imported_symbols == 3);
+        assert(rep.imports_with_context == 1);
         assert(rep.resolved_nids == 1);
-        assert(rep.missing_nids.size() == 1 && rep.missing_nids[0] == "unknownNid123");
+        assert(rep.missing_nids.size() == 2 && rep.missing_nids[0] == "unknownNid123");
     }
 
     // Meta 95: distribuição das extensões ModRM das instruções FF desconhecidas.
@@ -1987,6 +1991,18 @@ int main() {
         assert(resolver.resolve_nid("6UgtwV+0zb4")->symbol_name == "scePthreadCreate");
         assert(resolver.resolve_nid("Ujf3KzMvRmI")->symbol_name == "memalign");
         assert(resolver.resolve_nid("OGybVuPAhAY")->symbol_name == "reallocalign");
+
+        ps4::loader::LoadedSymbol imported;
+        imported.name = "XKRegsFpEpk#j#j";
+        imported.is_imported = true;
+        imported.parse_import_context();
+        assert(imported.has_import_context);
+        assert(imported.import_library_index == 35 && imported.import_module_index == 35);
+        ps4::loader::LoadedSymbol invalid_context;
+        invalid_context.name = "ordinary_symbol";
+        invalid_context.is_imported = true;
+        invalid_context.parse_import_context();
+        assert(!invalid_context.has_import_context);
 
         ps4::loader::Ps4Binary syn;
         syn.entry_point = 0x1000;

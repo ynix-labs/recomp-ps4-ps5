@@ -245,6 +245,7 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
                     ls.size = sym.st_size;
                     ls.type = sym.st_info & 0x0F;
                     ls.is_imported = (sym.st_shndx == 0);
+                    ls.parse_import_context();
                     dyn_sym_names[s] = ls.name;
                     bin.symbols.push_back(std::move(ls));
                 }
@@ -320,6 +321,7 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
             ls.size = sym.st_size;
             ls.type = sym.st_info & 0x0F;
             ls.is_imported = (sym.st_shndx == 0);
+            ls.parse_import_context();
             names_vec[i] = ls.name;
             bin.symbols.push_back(std::move(ls));
         }

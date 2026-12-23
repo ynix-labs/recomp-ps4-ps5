@@ -2008,6 +2008,7 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
     for (const auto& sym : bin.symbols) {
         if (!sym.is_imported || sym.name.empty()) continue;
         rep.imported_symbols++;
+        if (sym.has_import_context) rep.imports_with_context++;
         if (resolver.resolve_symbol(sym.name).has_value()) {
             rep.resolved_nids++;
         } else {

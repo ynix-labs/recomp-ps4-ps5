@@ -128,6 +128,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 108** — [Info](../metas/108_META_INFO.md) | [Status](../metas/108_META_STATUS.md) *(Resolver NIDs importados do PS5 com mapa público verificado)*
   * **Meta 109** — [Info](../metas/109_META_INFO.md) | [Status](../metas/109_META_STATUS.md) *(`memalign`/`reallocalign` para imports PS5)*
   * **Meta 110** — [Info](../metas/110_META_INFO.md) | [Status](../metas/110_META_STATUS.md) *(Preservar library/module nos imports ELF)*
+  * **Meta 111** — [Info](../metas/111_META_INFO.md) | [Status](../metas/111_META_STATUS.md) *(HLE `atan2` / `atan2f`)*
 
 ---
 Voltar ao [README principal](../README.md).

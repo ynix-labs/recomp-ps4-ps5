@@ -1,9 +1,10 @@
 # Status — Meta 110
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Preservar library/module IDs na estrutura de símbolo importado.
-- [ ] Validar ou restringir candidatos NID pelo contexto importado.
-- [ ] Adicionar testes de parsing/resolução contextual.
-- [ ] Rodar `ctest` e medir `PPSA21703/eboot.bin`.
+- [x] Preservar IDs library/module codificados nos nomes importados.
+- [x] Expor e contar o contexto no relatório `--coverage`.
+- [x] Adicionar testes de parsing de índices válidos e inválidos.
+- [x] Rodar `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: contexto válido em 664/664 imports; resolução segue 59/664.

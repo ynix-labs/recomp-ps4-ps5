@@ -15,6 +15,7 @@ struct CoverageReport {
     size_t unknown_insns = 0;
     size_t imported_symbols = 0;
     size_t resolved_nids = 0;
+    size_t imports_with_context = 0;
     std::vector<std::string> missing_nids;
     std::vector<std::pair<uint8_t, size_t>> unknown_opcode_counts;
     std::vector<std::pair<uint8_t, size_t>> unknown_ff_extensions;
