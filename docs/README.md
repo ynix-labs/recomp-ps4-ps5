@@ -251,6 +251,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 228** — [Info](../metas/228_META_INFO.md) | [Status](../metas/228_META_STATUS.md) *(VUNPCKLPS e geração PS4 — Concluída)*
   * **Meta 229** — [Info](../metas/229_META_INFO.md) | [Status](../metas/229_META_STATUS.md) *(Thunks de importação — Concluída)*
   * **Meta 230** — [Info](../metas/230_META_INFO.md) | [Status](../metas/230_META_STATUS.md) *(Atributos de mutex e VMOVLHPS — Concluída)*
+  * **Meta 231** — [Info](../metas/231_META_INFO.md) | [Status](../metas/231_META_STATUS.md) *(Protocolo de mutex e VSQRTPS — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

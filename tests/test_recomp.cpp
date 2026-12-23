@@ -922,6 +922,29 @@ int main() {
         ps4::runtime::orbis::sceFiosTerminate(ctx, mem);
     }
 
+    // Meta 231: protocolo preservado ao alterar o tipo e VSQRTPS.
+    {
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::MemorySpace mem;
+        ctx.rdi() = 0x400100;
+        ps4::runtime::orbis::scePthreadMutexattrInit(ctx, mem);
+        ctx.rsi() = 1;
+        ps4::runtime::orbis::scePthreadMutexattrSetprotocol(ctx, mem);
+        assert(ctx.rax() == 0);
+        ctx.rsi() = 2;
+        ps4::runtime::orbis::scePthreadMutexattrSettype(ctx, mem);
+        ctx.rsi() = 0x400110;
+        ps4::runtime::orbis::scePthreadMutexattrGetprotocol(ctx, mem);
+        assert(mem.read32(0x400110) == 1);
+        ps4::runtime::orbis::scePthreadMutexattrDestroy(ctx, mem);
+        const uint8_t code[] = {0xC5, 0xF8, 0x51, 0xDB, 0xC5, 0xFC, 0x51, 0xC1, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("sqrtps", code, sizeof(code), 0x1000);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexSqrtpsReg);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexSqrtpsReg && fn.insns[1].is_64bit);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("std::sqrt(high.f32[i])") != std::string::npos);
+    }
+
     // Meta 230: atributos de mutex e VMOVLHPS.
     {
         assert(resolver.resolve_symbol("F8bUHwAG284#p#n")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexattrInit");

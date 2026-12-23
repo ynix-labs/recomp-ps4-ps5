@@ -1526,6 +1526,17 @@ std::string CppEmitter::emit_function_cpp(
                     << "ULL, &value, 8); ctx.xmm[" << static_cast<int>(insn.dst_reg)
                     << "].u64[0] = value; ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] = value; }\n";
                 break;
+            case OpKind::VexSqrtpsReg: {
+                const int d = insn.dst_reg, s = insn.src_reg;
+                out << "    { const auto low = ctx.xmm[" << s << "];";
+                if (insn.is_64bit) out << " const auto high = ctx.ymm_hi[" << s << "];";
+                out << " for (int i = 0; i < 4; ++i) ctx.xmm[" << d << "].f32[i] = std::sqrt(low.f32[i]);\n";
+                if (insn.is_64bit)
+                    out << "      for (int i = 0; i < 4; ++i) ctx.ymm_hi[" << d << "].f32[i] = std::sqrt(high.f32[i]);\n";
+                else out << "      ctx.ymm_hi[" << d << "] = {};\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::VexMovlhpsReg:
                 out << "    { const uint64_t lo = ctx.xmm[" << static_cast<int>(insn.index_reg)
                     << "].u64[0], hi = ctx.xmm[" << static_cast<int>(insn.src_reg)

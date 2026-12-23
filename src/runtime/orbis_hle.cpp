@@ -513,7 +513,7 @@ void scePthreadMutexattrSettype(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t attr = mem.read64(ctx.rdi());
     const uint32_t type = static_cast<uint32_t>(ctx.rsi());
     if (!HeapAllocator::instance().owns(attr) || type > 3) { ctx.rax() = 22; return; }
-    mem.write64(attr, type);
+    mem.write32(attr, type);
     ctx.rax() = 0;
 }
 
@@ -521,7 +521,24 @@ void scePthreadMutexattrGettype(CpuContext& ctx, MemorySpace& mem) {
     if (!ctx.rdi() || !ctx.rsi()) { ctx.rax() = 22; return; }
     const uint64_t attr = mem.read64(ctx.rdi());
     if (!HeapAllocator::instance().owns(attr)) { ctx.rax() = 22; return; }
-    mem.write32(ctx.rsi(), static_cast<uint32_t>(mem.read64(attr)));
+    mem.write32(ctx.rsi(), mem.read32(attr));
+    ctx.rax() = 0;
+}
+
+void scePthreadMutexattrSetprotocol(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    const uint32_t protocol = static_cast<uint32_t>(ctx.rsi());
+    if (!HeapAllocator::instance().owns(attr) || protocol > 2) { ctx.rax() = 22; return; }
+    mem.write32(attr + 4, protocol);
+    ctx.rax() = 0;
+}
+
+void scePthreadMutexattrGetprotocol(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi() || !ctx.rsi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    if (!HeapAllocator::instance().owns(attr)) { ctx.rax() = 22; return; }
+    mem.write32(ctx.rsi(), mem.read32(attr + 4));
     ctx.rax() = 0;
 }
 

@@ -33,6 +33,8 @@ void scePthreadMutexattrInit(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexattrDestroy(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexattrSettype(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexattrGettype(CpuContext& ctx, MemorySpace& mem);
+void scePthreadMutexattrSetprotocol(CpuContext& ctx, MemorySpace& mem);
+void scePthreadMutexattrGetprotocol(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexLock(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexTrylock(CpuContext& ctx, MemorySpace& mem);
