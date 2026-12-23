@@ -227,6 +227,8 @@ enum class OpKind {
     VexInsertpsRegImm,
     VexInsertf128RegImm,
     VexShufpdRegImm,
+    VexXmmLoad,
+    VexXmmStore,
     VexYmmMove,
     VexYmmLoad,
     VexYmmStore,

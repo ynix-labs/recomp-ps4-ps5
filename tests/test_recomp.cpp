@@ -903,6 +903,20 @@ int main() {
         assert((three_byte_rep.unknown_0f38_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x04, 1)));
     }
 
+    // Meta 225: VMOVDQU de memória com base, índice e RIP.
+    {
+        const uint8_t code[] = {0xC5, 0xFA, 0x7F, 0x00,
+                                0xC5, 0xFA, 0x6F, 0x44, 0x88, 0x10,
+                                0xC5, 0xFA, 0x7F, 0x05, 0x10, 0, 0, 0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("vmovdqu", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 4);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexXmmStore && fn.insns[0].index_reg == 0);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexXmmLoad && fn.insns[1].mem_index == 1);
+        assert(fn.insns[2].kind == ps4::lifter::OpKind::VexXmmStore && fn.insns[2].target_addr == 0x1022);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.ymm_hi[0] = {};") != std::string::npos);
+    }
+
     // Meta 224: VPSHUFD de 128 e 256 bits.
     {
         const uint8_t code[] = {0xC5, 0xF9, 0x70, 0xC0, 0x00,

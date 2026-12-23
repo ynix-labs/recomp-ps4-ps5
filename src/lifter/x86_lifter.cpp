@@ -371,6 +371,34 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 return insn;
             }
         }
+        // VMOVDQA/VMOVDQU xmm, m128 and m128, xmm.
+        if (vex_mmmmm == 1 && (vex_pp == 1 || vex_pp == 2) && vex_vvvv == 0 &&
+            (code[pos - 2] & 4) == 0 && (vop == 0x6F || vop == 0x7F) && pos < max_len &&
+            (code[pos] >> 6) != 3) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            if (vop == 0x6F) insn.dst_reg = reg; else insn.src_reg = reg;
+            if (mod == 0 && (modrm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.index_reg = 0xFF;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const auto mem = parse_mem_operand(code, max_len, pos, mod, rm, vex_b, vex_x);
+                if (!mem.ok) return insn;
+                insn.index_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.kind = vop == 0x6F ? OpKind::VexXmmLoad : OpKind::VexXmmStore;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = vex_pp == 1 ? "vmovdqa" : "vmovdqu";
+            return insn;
+        }
         // VMOVUPS/UPD/APS/APD/DQA/DQU ymm.
         if (vex_mmmmm == 1 && (code[pos - 2] & 4) != 0 && pos < max_len &&
             ((vex_pp <= 1 && (vop == 0x10 || vop == 0x11 || vop == 0x28 || vop == 0x29)) ||
