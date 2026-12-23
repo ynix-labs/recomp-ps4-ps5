@@ -903,6 +903,20 @@ int main() {
         assert((three_byte_rep.unknown_0f38_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x04, 1)));
     }
 
+    // Meta 224: VPSHUFD de 128 e 256 bits.
+    {
+        const uint8_t code[] = {0xC5, 0xF9, 0x70, 0xC0, 0x00,
+                                0xC5, 0xFD, 0x70, 0xD1, 0x1B, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("vpshufd", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexPshufdRegImm && !fn.insns[0].is_64bit);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexPshufdRegImm && fn.insns[1].is_64bit);
+        assert(fn.insns[1].dst_reg == 2 && fn.insns[1].src_reg == 1 && fn.insns[1].imm == 0x1B);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.ymm_hi[0] = {};") != std::string::npos);
+        assert(emitted.find("ctx.ymm_hi[2].u32[0] = high.u32[3]") != std::string::npos);
+    }
+
     // Meta 223: VMOVD/VMOVQ entre registradores.
     {
         const uint8_t code[] = {0xC5, 0xF9, 0x6E, 0xC6,

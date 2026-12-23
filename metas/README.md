@@ -215,6 +215,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **221** | CMP de registradores de 8 bits | [221_META_INFO](221_META_INFO.md) | [221_META_STATUS](221_META_STATUS.md) | Concluída |
 | **222** | Saltos condicionais curtos | [222_META_INFO](222_META_INFO.md) | [222_META_STATUS](222_META_STATUS.md) | Concluída |
 | **223** | VMOVD e VMOVQ | [223_META_INFO](223_META_INFO.md) | [223_META_STATUS](223_META_STATUS.md) | Concluída |
+| **224** | VPSHUFD | [224_META_INFO](224_META_INFO.md) | [224_META_STATUS](224_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

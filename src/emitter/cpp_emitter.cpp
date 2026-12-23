@@ -1674,6 +1674,22 @@ std::string CppEmitter::emit_function_cpp(
                     << "].u32[i] = tmp[i];\n    }\n";
                 break;
             }
+            case OpKind::VexPshufdRegImm: {
+                const int d = insn.dst_reg, s = insn.src_reg;
+                const uint8_t mask = static_cast<uint8_t>(insn.imm);
+                out << "    { const auto low = ctx.xmm[" << s << "];";
+                if (insn.is_64bit) out << " const auto high = ctx.ymm_hi[" << s << "];";
+                out << "\n";
+                for (int i = 0; i < 4; ++i) {
+                    const int lane = (mask >> (2 * i)) & 3;
+                    out << "      ctx.xmm[" << d << "].u32[" << i << "] = low.u32[" << lane << "];\n";
+                    if (insn.is_64bit)
+                        out << "      ctx.ymm_hi[" << d << "].u32[" << i << "] = high.u32[" << lane << "];\n";
+                }
+                if (!insn.is_64bit) out << "      ctx.ymm_hi[" << d << "] = {};\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::ShufpsXmmImm:
             case OpKind::PshufdXmmImm: {
                 const int d = static_cast<int>(insn.dst_reg);

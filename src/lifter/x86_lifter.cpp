@@ -463,6 +463,21 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             insn.raw_mnemonic = "vdpps";
             return insn;
         }
+        // VPSHUFD xmm/ymm, xmm/ymm, imm8.
+        if (vex_mmmmm == 1 && vex_pp == 1 && vop == 0x70 &&
+            vex_vvvv == 0 && pos + 2 <= max_len) {
+            const bool wide = (code[pos - 2] & 4) != 0;
+            const uint8_t modrm = code[pos++];
+            if ((modrm >> 6) != 3) return insn;
+            insn.kind = OpKind::VexPshufdRegImm;
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.src_reg = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            insn.is_64bit = wide;
+            insn.imm = code[pos++];
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "vpshufd";
+            return insn;
+        }
         // VSHUFPS xmm, xmm, xmm, imm8.
         if (vex_mmmmm == 1 && vex_pp == 0 && vop == 0xC6 &&
             (code[pos - 2] & 4) == 0 && pos + 2 <= max_len) {

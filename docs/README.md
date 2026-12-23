@@ -244,6 +244,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 221** — [Info](../metas/221_META_INFO.md) | [Status](../metas/221_META_STATUS.md) *(CMP de registradores de 8 bits — Concluída)*
   * **Meta 222** — [Info](../metas/222_META_INFO.md) | [Status](../metas/222_META_STATUS.md) *(Saltos condicionais curtos — Concluída)*
   * **Meta 223** — [Info](../metas/223_META_INFO.md) | [Status](../metas/223_META_STATUS.md) *(VMOVD e VMOVQ — Concluída)*
+  * **Meta 224** — [Info](../metas/224_META_INFO.md) | [Status](../metas/224_META_STATUS.md) *(VPSHUFD — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

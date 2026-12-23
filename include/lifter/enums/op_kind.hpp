@@ -196,6 +196,7 @@ enum class OpKind {
     OrpsRegReg,
     ShufpsXmmImm,
     PshufdXmmImm,
+    VexPshufdRegImm,
     MinssXmmXmm,
     MaxssXmmXmm,
     MinsdXmmXmm,
