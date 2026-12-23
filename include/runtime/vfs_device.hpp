@@ -32,6 +32,7 @@ public:
     int32_t open(const std::string& virtual_path);
     int32_t open_write(const std::string& virtual_path, bool append = false);
     int64_t read(int32_t fd, std::vector<uint8_t>& out_buf, size_t max_bytes);
+    int64_t pread(int32_t fd, std::vector<uint8_t>& out_buf, size_t max_bytes, int64_t offset) const;
     int64_t write(int32_t fd, const std::vector<uint8_t>& data);
     int64_t lseek(int32_t fd, int64_t offset, int32_t whence);
     int32_t close(int32_t fd);

@@ -283,6 +283,17 @@ void sceKernelRead(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = static_cast<uint64_t>(nread);
 }
 
+void sceKernelPread(CpuContext& ctx, MemorySpace& mem) {
+    const int32_t fd = static_cast<int32_t>(ctx.rdi());
+    const uint64_t dst_ptr = ctx.rsi();
+    const size_t nbytes = static_cast<size_t>(ctx.rdx());
+    const int64_t offset = static_cast<int64_t>(ctx.rcx());
+    std::vector<uint8_t> buffer;
+    const int64_t count = VfsDevice::instance().pread(fd, buffer, nbytes, offset);
+    if (count > 0 && dst_ptr != 0) mem.write_bytes(dst_ptr, buffer.data(), static_cast<size_t>(count));
+    ctx.rax() = static_cast<uint64_t>(count);
+}
+
 void sceKernelLseek(CpuContext& ctx, MemorySpace& /*mem*/) {
     const int32_t fd = static_cast<int32_t>(ctx.rdi());
     const int64_t offset = static_cast<int64_t>(ctx.rsi());

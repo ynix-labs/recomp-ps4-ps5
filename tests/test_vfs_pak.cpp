@@ -60,6 +60,32 @@ int main() {
     const int64_t fd = static_cast<int64_t>(ctx.rax());
     assert(fd >= 100);
 
+    // Pread lê pelo offset sem deslocar o cursor usado por read/lseek.
+    ctx.rdi() = static_cast<uint64_t>(fd);
+    ctx.rsi() = 0x00421000;
+    ctx.rdx() = 29;
+    ctx.rcx() = 52;
+    ps4::runtime::orbis::sceKernelPread(ctx, mem);
+    assert(ctx.rax() == 29);
+    char pread_buf[30] = {0};
+    mem.read_bytes(0x00421000, pread_buf, 29);
+    assert(std::string(pread_buf) == "PS4_ENCRYPTED_ASSET_STREAM_OK");
+    ctx.rdi() = static_cast<uint64_t>(fd);
+    ctx.rsi() = 0x00422000;
+    ctx.rdx() = 6;
+    ctx.rcx() = 0;
+    ps4::runtime::orbis::sceKernelPread(ctx, mem);
+    assert(ctx.rax() == 6);
+    char cursor_buf[7] = {0};
+    mem.read_bytes(0x00422000, cursor_buf, 6);
+    assert(std::string(cursor_buf) == "AAAAAA");
+    ctx.rcx() = -1;
+    ps4::runtime::orbis::sceKernelPread(ctx, mem);
+    assert(static_cast<int64_t>(ctx.rax()) == -1);
+    ctx.rcx() = static_cast<uint64_t>(payload.size() + 10);
+    ps4::runtime::orbis::sceKernelPread(ctx, mem);
+    assert(ctx.rax() == 0);
+
     // Seek to offset 52 ("PS4_ENCRYPTED_ASSET_STREAM_OK")
     ctx.rdi() = static_cast<uint64_t>(fd);
     ctx.rsi() = 52;

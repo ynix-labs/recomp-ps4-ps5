@@ -13,6 +13,7 @@ void sceKernelClockGettime(CpuContext& ctx, MemorySpace& mem);
 void sceKernelGettimeofday(CpuContext& ctx, MemorySpace& mem);
 void sceKernelOpen(CpuContext& ctx, MemorySpace& mem);
 void sceKernelRead(CpuContext& ctx, MemorySpace& mem);
+void sceKernelPread(CpuContext& ctx, MemorySpace& mem);
 void sceKernelWrite(CpuContext& ctx, MemorySpace& mem);
 void sceKernelLseek(CpuContext& ctx, MemorySpace& mem);
 void sceKernelClose(CpuContext& ctx, MemorySpace& mem);

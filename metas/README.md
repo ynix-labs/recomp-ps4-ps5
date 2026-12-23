@@ -177,6 +177,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **183** | Timer Orbis PS4 e MOV byte-immediate PS5 | [183_META_INFO](183_META_INFO.md) | [183_META_STATUS](183_META_STATUS.md) | Concluída — uma lacuna por plataforma |
 | **184** | Trylock POSIX PS4 e destrutor runtime_error PS5 | [184_META_INFO](184_META_INFO.md) | [184_META_STATUS](184_META_STATUS.md) | Concluída — uma lacuna por plataforma |
 | **185** | HLE `strcat` compartilhado PS4/PS5 | [185_META_INFO](185_META_INFO.md) | [185_META_STATUS](185_META_STATUS.md) | Concluída — PS4 e PS5 |
+| **186** | `sceKernelPread` no VFS PS4/PS5 | [186_META_INFO](186_META_INFO.md) | [186_META_STATUS](186_META_STATUS.md) | Concluída — PS4 e PS5 |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

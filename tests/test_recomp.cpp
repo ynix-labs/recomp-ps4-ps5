@@ -134,6 +134,11 @@ int main() {
     assert(resolver.resolve_nid("9LCjpWyQ5Zc")->hle_stub_name == "ps4::runtime::orbis::scec_pow");
     assert(resolver.resolve_nid("V23qt24VPVs")->hle_stub_name == "ps4::runtime::orbis::scec_iostream_category");
     assert(resolver.resolve_nid("AqBioC2vF3I")->hle_stub_name == "ps4::runtime::orbis::sceKernelRead");
+    const auto pread_nid = resolver.resolve_nid("+r3rMFwItV4");
+    assert(pread_nid.has_value() && pread_nid->symbol_name == "sceKernelPread");
+    assert(pread_nid->hle_stub_name == "ps4::runtime::orbis::sceKernelPread");
+    assert(resolver.resolve_nid("+r3rMFwItV4", ps4::loader::SdkProfile::OrbisPS4).has_value());
+    assert(resolver.resolve_nid("+r3rMFwItV4", ps4::loader::SdkProfile::ProsperoPS5).has_value());
     assert(resolver.resolve_nid("lLMT9vJAck0")->hle_stub_name == "ps4::runtime::orbis::sceKernelClockGettime");
     assert(resolver.resolve_nid("Nlev7Lg8k3A", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceNetInit");
     assert(resolver.resolve_nid("ttHNfU+qDBU")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexInit");

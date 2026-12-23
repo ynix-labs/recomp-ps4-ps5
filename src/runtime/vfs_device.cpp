@@ -182,6 +182,19 @@ int64_t VfsDevice::read(int32_t fd, std::vector<uint8_t>& out_buf, size_t max_by
     return static_cast<int64_t>(to_read);
 }
 
+int64_t VfsDevice::pread(int32_t fd, std::vector<uint8_t>& out_buf, size_t max_bytes, int64_t offset) const {
+    if (offset < 0) return -1;
+    const auto it = handles_.find(fd);
+    if (it == handles_.end()) return -1;
+    const auto& data = it->second.decrypted_ram_data;
+    const size_t pos = static_cast<uint64_t>(offset) > data.size()
+        ? data.size() : static_cast<size_t>(offset);
+    const size_t count = std::min(max_bytes, data.size() - pos);
+    out_buf.assign(data.begin() + static_cast<std::ptrdiff_t>(pos),
+                   data.begin() + static_cast<std::ptrdiff_t>(pos + count));
+    return static_cast<int64_t>(count);
+}
+
 int64_t VfsDevice::write(int32_t fd, const std::vector<uint8_t>& data) {
     auto it = handles_.find(fd);
     if (it == handles_.end() || !it->second.writable) return -1;
