@@ -90,7 +90,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **84** | Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`) | [84_META_INFO](84_META_INFO.md) | [84_META_STATUS](84_META_STATUS.md) | Concluída (100%) |
 | **85** | Parser de `PT_SCE_DYNLIBDATA` (`DT_SCE_*`) no `BinaryLoader` | [85_META_INFO](85_META_INFO.md) | [85_META_STATUS](85_META_STATUS.md) | Concluída (100%) |
 | **86** | Expansão de NIDs Reais e Descoberta de Funções (PS4/PS5) | [86_META_INFO](86_META_INFO.md) | [86_META_STATUS](86_META_STATUS.md) | Concluída (100%) |
-| **87** | Suporte Inicial a Prefixos `VEX` (AVX/AVX2 `0xC4`/`0xC5`) | [87_META_INFO](87_META_INFO.md) | [87_META_STATUS](87_META_STATUS.md) | Pendente |
+| **87** | Suporte Inicial a Prefixos `VEX` (AVX/AVX2 `0xC4`/`0xC5`) | [87_META_INFO](87_META_INFO.md) | [87_META_STATUS](87_META_STATUS.md) | Concluída (100%) |
+| **88** | Extensão `VEX` (`vucomis*`, `vcvt*`, `vsqrt*` e `[rip+disp32]`) | [88_META_INFO](88_META_INFO.md) | [88_META_STATUS](88_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

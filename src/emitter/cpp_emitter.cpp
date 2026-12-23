@@ -1167,6 +1167,42 @@ std::string CppEmitter::emit_function_cpp(
                     << "].u32[i])) ? 0xFFFFFFFFu : 0u;\n";
                 break;
             }
+            case OpKind::VexZeroUpper:
+                out << "    // vzeroupper\n";
+                break;
+            case OpKind::VexBitwise3Op: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int v = static_cast<int>(insn.index_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                const char* op_str = (insn.scale == 0x54) ? "&" : ((insn.scale == 0x56) ? "|" : "^");
+                out << "    for (int i = 0; i < 2; ++i) ctx.xmm[" << d << "].u64[i] = ctx.xmm[" << v
+                    << "].u64[i] " << op_str << " ctx.xmm[" << s << "].u64[i];\n";
+                break;
+            }
+            case OpKind::VexScalarFloat3Op:
+            case OpKind::VexScalarFloat3OpMem: {
+                const bool is_mem = (insn.kind == OpKind::VexScalarFloat3OpMem);
+                const int d = static_cast<int>(insn.dst_reg);
+                const int v = static_cast<int>(insn.index_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* ftype = insn.is_64bit ? "double" : "float";
+                const char* field = insn.is_64bit ? ".f64[0]" : ".f32[0]";
+                const char* op_str = (insn.scale == 0x58) ? "+"
+                    : ((insn.scale == 0x5C) ? "-"
+                    : ((insn.scale == 0x59) ? "*" : "/"));
+                if (is_mem) {
+                    out << "    {\n";
+                    out << "        " << ftype << " rhs = 0;\n";
+                    out << "        mem.read_bytes(ctx.regs[" << s << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &rhs, " << bytes << ");\n";
+                    out << "        ctx.xmm[" << d << "]" << field << " = ctx.xmm[" << v << "]" << field << " " << op_str << " rhs;\n";
+                    out << "    }\n";
+                } else {
+                    out << "    ctx.xmm[" << d << "]" << field << " = ctx.xmm[" << v << "]" << field
+                        << " " << op_str << " ctx.xmm[" << s << "]" << field << ";\n";
+                }
+                break;
+            }
             case OpKind::Vec128BitwiseMem: {
                 const int d = static_cast<int>(insn.dst_reg);
                 const char* op_str = (insn.scale == 0x54) ? "&=" : ((insn.scale == 0x56) ? "|=" : "^=");

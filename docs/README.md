@@ -104,7 +104,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 84** — [Info](../metas/84_META_INFO.md) | [Status](../metas/84_META_STATUS.md) *(Camada de Descompressão/I/O Plugável `Kraken`/`Oodle` — Concluída)*
   * **Meta 85** — [Info](../metas/85_META_INFO.md) | [Status](../metas/85_META_STATUS.md) *(Parser de `PT_SCE_DYNLIBDATA` `DT_SCE_*` no `BinaryLoader` — Concluída)*
   * **Meta 86** — [Info](../metas/86_META_INFO.md) | [Status](../metas/86_META_STATUS.md) *(Expansão de NIDs Reais e Descoberta de Funções PS4/PS5 — Concluída)*
-  * **Meta 87** — [Info](../metas/87_META_INFO.md) | [Status](../metas/87_META_STATUS.md) *(Suporte Inicial a Prefixos `VEX` AVX/AVX2 `0xC4`/`0xC5`)*
+  * **Meta 87** — [Info](../metas/87_META_INFO.md) | [Status](../metas/87_META_STATUS.md) *(Suporte Inicial a Prefixos `VEX` AVX/AVX2 `0xC4`/`0xC5` — Concluída)*
+  * **Meta 88** — [Info](../metas/88_META_INFO.md) | [Status](../metas/88_META_STATUS.md) *(Extensão `VEX` `vucomis*`, `vcvt*`, `vsqrt*` e `[rip+disp32]`)*
 
 ---
 Voltar ao [README principal](../README.md).

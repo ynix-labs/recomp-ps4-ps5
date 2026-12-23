@@ -1703,6 +1703,31 @@ int main() {
         assert(fns.size() == 2);
     }
 
-    std::cout << "All Meta 03..86 PS4/PS5 recomp tests passed!\n";
+    // 57. Teste da Meta 87: prefixos VEX 2-byte/3-byte (AVX/AVX2 0xC4/0xC5)
+    {
+        const uint8_t m87_code[] = {
+            0xC5, 0xF8, 0x57, 0xC0,       // vxorps xmm0, xmm0, xmm0
+            0xC5, 0xF2, 0x58, 0xC2,       // vaddss xmm0, xmm1, xmm2
+            0xC4, 0xE1, 0x73, 0x59, 0x4F, 0x08, // vmulsd xmm1, xmm1, qword ptr [rdi + 8]
+            0xC5, 0xF8, 0x77,             // vzeroupper
+            0xC3                          // ret
+        };
+        const auto m87_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_vex_avx", m87_code, sizeof(m87_code), 0x00400000);
+        assert(m87_fn.insns.size() == 5);
+        assert(m87_fn.insns[0].kind == ps4::lifter::OpKind::XorpsRegReg);
+        assert(m87_fn.insns[1].kind == ps4::lifter::OpKind::VexScalarFloat3Op && !m87_fn.insns[1].is_64bit &&
+               m87_fn.insns[1].dst_reg == 0 && m87_fn.insns[1].index_reg == 1 && m87_fn.insns[1].src_reg == 2);
+        assert(m87_fn.insns[2].kind == ps4::lifter::OpKind::VexScalarFloat3OpMem && m87_fn.insns[2].is_64bit &&
+               m87_fn.insns[2].mem_disp == 8);
+        assert(m87_fn.insns[3].kind == ps4::lifter::OpKind::VexZeroUpper);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m87_fn, {});
+        assert(emitted.find("ctx.xmm[0].f32[0] = ctx.xmm[1].f32[0] + ctx.xmm[2].f32[0];") != std::string::npos);
+        assert(emitted.find("ctx.xmm[1].f64[0] = ctx.xmm[1].f64[0] * rhs;") != std::string::npos);
+        assert(emitted.find("// vzeroupper") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..87 PS4/PS5 recomp tests passed!\n";
     return 0;
 }
