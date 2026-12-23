@@ -1228,6 +1228,16 @@ after_lea:
         return insn;
     }
 
+    // ADD EAX, imm32 (short accumulator encoding).
+    if (op == 0x05 && !rex_w && pos + 4 <= max_len) {
+        insn.kind = OpKind::AddEaxImm32;
+        insn.imm = static_cast<uint32_t>(read_i32(code + pos));
+        pos += 4;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "add eax, imm32";
+        return insn;
+    }
+
     // Two-byte opcodes (0x0F ...)
     if (op == 0x0F && pos < max_len) {
         const uint8_t op2 = code[pos++];

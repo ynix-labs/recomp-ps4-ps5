@@ -216,6 +216,19 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::AddRegImm32:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += static_cast<uint64_t>(" << insn.imm << "LL);\n";
                 break;
+            case OpKind::AddEaxImm32:
+                out << "    {\n";
+                out << "        const uint32_t lhs = static_cast<uint32_t>(ctx.regs[0]);\n";
+                out << "        const uint32_t rhs = static_cast<uint32_t>(" << insn.imm << "ULL);\n";
+                out << "        const uint64_t wide = static_cast<uint64_t>(lhs) + rhs;\n";
+                out << "        const uint32_t res = static_cast<uint32_t>(wide);\n";
+                out << "        ctx.regs[0] = res;\n";
+                out << "        ctx.cf = (wide >> 32) != 0; ctx.zf = (res == 0);\n";
+                out << "        ctx.sf = (res & 0x80000000U) != 0;\n";
+                out << "        ctx.of = ((~(lhs ^ rhs) & (lhs ^ res) & 0x80000000U) != 0);\n";
+                out << "        ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";
+                out << "    }\n";
+                break;
             case OpKind::AddRegReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
                 break;

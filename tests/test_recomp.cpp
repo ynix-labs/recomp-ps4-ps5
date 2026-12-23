@@ -1396,6 +1396,19 @@ int main() {
         assert(emitted.find("value = (value << 8) | raw[i]") != std::string::npos);
     }
 
+    // Meta 171: short accumulator ADD EAX, imm32 semantics.
+    {
+        const uint8_t add_code[] = {0x05, 0xFF, 0xFF, 0xFF, 0xFF};
+        const auto add = ps4::lifter::X86Lifter::decode_one(add_code, sizeof(add_code), 0x5000);
+        assert(add.kind == ps4::lifter::OpKind::AddEaxImm32);
+        assert(add.imm == 0xFFFFFFFFULL && add.length == sizeof(add_code));
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_add_eax_imm32", add_code, sizeof(add_code), 0x5000);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("const uint32_t res = static_cast<uint32_t>(wide)") != std::string::npos);
+        assert(emitted.find("ctx.cf = (wide >> 32) != 0") != std::string::npos);
+        assert(emitted.find("ctx.of = ((~(lhs ^ rhs) & (lhs ^ res)") != std::string::npos);
+    }
+
     // 31. Teste da Meta 57: minss, maxss, minsd, maxsd, minps, maxps
     {
         const uint8_t mm_code[] = {
