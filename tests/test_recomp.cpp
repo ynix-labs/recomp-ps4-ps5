@@ -1869,6 +1869,19 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 199: calls place the guest return address on the stack.
+    {
+        const uint8_t code[] = {0xE8, 0, 0, 0, 0, 0xFF, 0xD0, 0xFF, 0x50, 0x18, 0xFF, 0x60, 0x18};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_guest_calls", code, sizeof(code), 0x1000);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {{0x1005, "callee"}});
+        assert(emitted.find("mem.push64(ctx, 0x1005ULL)") != std::string::npos);
+        assert(emitted.find("mem.push64(ctx, 0x1007ULL)") != std::string::npos);
+        assert(emitted.find("mem.push64(ctx, 0x100AULL)") != std::string::npos);
+        size_t pops = 0, pos = 0;
+        while ((pos = emitted.find("(void)mem.pop64(ctx)", pos)) != std::string::npos) { ++pops; ++pos; }
+        assert(pops == 3); // The tail jump does not create a return address.
+    }
+
     // Meta 198: MOV loads and stores using RIP-relative addressing.
     {
         const uint8_t code[] = {

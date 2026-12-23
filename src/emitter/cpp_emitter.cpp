@@ -1068,7 +1068,9 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::CallRipRelMem: {
                 auto it = call_targets.find(insn.target_addr);
                 if (it != call_targets.end()) {
+                    out << "    mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
                     out << "    " << it->second << "(ctx, mem);\n";
+                    out << "    (void)mem.pop64(ctx);\n";
                 } else {
                     out << "    // chamada não resolvida para " << hex64(insn.target_addr) << "\n";
                 }
@@ -1105,7 +1107,9 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::CallReg:
                 out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(ctx.regs["
                     << static_cast<int>(insn.dst_reg) << "])) {\n";
+                out << "        mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
                 out << "        fn_ptr(ctx, mem);\n";
+                out << "        (void)mem.pop64(ctx);\n";
                 out << "    } else {\n";
                 out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"CallReg\", \"Alvo indireto não registrado\");\n";
                 out << "    }\n";
@@ -1115,7 +1119,9 @@ std::string CppEmitter::emit_function_cpp(
                 const bool is_jmp = (insn.kind == OpKind::JmpMemDisp);
                 out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(mem.read64("
                     << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << "))) {\n";
+                if (!is_jmp) out << "        mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
                 out << "        fn_ptr(ctx, mem);\n";
+                if (!is_jmp) out << "        (void)mem.pop64(ctx);\n";
                 out << "    } else {\n";
                 out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"Vtable\", \"Alvo de vtable não registrado\");\n";
                 out << "    }\n";
