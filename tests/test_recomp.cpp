@@ -2020,6 +2020,9 @@ int main() {
         assert(resolver.resolve_nid("h8GwqPFbu6I")->hle_stub_name == "ps4::runtime::orbis::scec_memset_s");
         assert(resolver.resolve_nid("MEmOxq+imm4")->hle_stub_name == "ps4::runtime::orbis::scec_memccpy");
         assert(resolver.resolve_nid("Q2V+iqvjgC0")->hle_stub_name == "ps4::runtime::orbis::scec_vsnprintf");
+        assert(resolver.resolve_nid("cjZEuzHkgng")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_load4");
+        assert(resolver.resolve_nid("HMRMLOwOFIQ")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_store4");
+        assert(resolver.resolve_nid("-EgDt569OVo")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_exchange4");
 
         ps4::loader::LoadedSymbol imported;
         imported.name = "XKRegsFpEpk#j#j";

@@ -942,6 +942,32 @@ void scec_atomic_fetch_sub4(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = old_value;
 }
 
+void scec_atomic_load4(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t address = ctx.rdi();
+    std::lock_guard<std::mutex> lock(g_atomic_memory_mutex);
+    uint32_t value = 0;
+    mem.read_bytes(address, &value, sizeof(value));
+    ctx.rax() = value;
+}
+
+void scec_atomic_store4(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t address = ctx.rdi();
+    const uint32_t value = static_cast<uint32_t>(ctx.rsi());
+    std::lock_guard<std::mutex> lock(g_atomic_memory_mutex);
+    mem.write_bytes(address, &value, sizeof(value));
+    ctx.rax() = 0;
+}
+
+void scec_atomic_exchange4(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t address = ctx.rdi();
+    const uint32_t value = static_cast<uint32_t>(ctx.rsi());
+    std::lock_guard<std::mutex> lock(g_atomic_memory_mutex);
+    uint32_t old_value = 0;
+    mem.read_bytes(address, &old_value, sizeof(old_value));
+    mem.write_bytes(address, &value, sizeof(value));
+    ctx.rax() = old_value;
+}
+
 void scec_strncpy(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint64_t src = ctx.rsi();

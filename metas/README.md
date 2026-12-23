@@ -131,7 +131,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **125** | HLE seguro `memset_s` | [125_META_INFO](125_META_INFO.md) | [125_META_STATUS](125_META_STATUS.md) | Concluída (100%) |
 | **126** | HLE `memccpy` | [126_META_INFO](126_META_INFO.md) | [126_META_STATUS](126_META_STATUS.md) | Concluída (100%) |
 | **127** | HLE `vsnprintf` com `va_list` guest | [127_META_INFO](127_META_INFO.md) | [127_META_STATUS](127_META_STATUS.md) | Concluída (100%) |
-| **128** | HLEs atômicos load/store/exchange de 32 bits | [128_META_INFO](128_META_INFO.md) | [128_META_STATUS](128_META_STATUS.md) | Em Andamento |
+| **128** | HLEs atômicos load/store/exchange de 32 bits | [128_META_INFO](128_META_INFO.md) | [128_META_STATUS](128_META_STATUS.md) | Concluída (100%) |
+| **129** | HLE `strdup` com heap guest | [129_META_INFO](129_META_INFO.md) | [129_META_STATUS](129_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

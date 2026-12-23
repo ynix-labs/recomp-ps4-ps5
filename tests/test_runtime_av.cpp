@@ -777,6 +777,23 @@ int main() {
         assert(std::strcmp(formatted, "42-c") == 0);
     }
 
+    // Meta 128: load/store/exchange de 32 bits preservam valor e ordem serializada.
+    {
+        ps4::runtime::MemorySpace atomic_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        const uint64_t address = 0x00401000;
+        ctx.rdi() = address; ctx.rsi() = 0x11223344;
+        ps4::runtime::orbis::scec_atomic_store4(ctx, atomic_mem);
+        assert(ctx.rax() == 0);
+        ps4::runtime::orbis::scec_atomic_load4(ctx, atomic_mem);
+        assert(ctx.rax() == 0x11223344);
+        ctx.rsi() = 0xAABBCCDD;
+        ps4::runtime::orbis::scec_atomic_exchange4(ctx, atomic_mem);
+        assert(ctx.rax() == 0x11223344);
+        ps4::runtime::orbis::scec_atomic_load4(ctx, atomic_mem);
+        assert(ctx.rax() == 0xAABBCCDD);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;
