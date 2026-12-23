@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vfs/models/pak_entry_meta.hpp"
 #include "vfs/pak_crypto.hpp"
 #include <cstdint>
 #include <string>
@@ -9,15 +10,6 @@ namespace ps4::vfs {
 
 constexpr uint32_t PAK_MAGIC   = 0x4B415034; // "4PAK"
 constexpr uint32_t PAK_VERSION = 1;
-
-struct PakEntryMeta {
-    std::string virtual_path;
-    uint64_t offset = 0;
-    uint64_t compressed_size = 0;
-    uint64_t uncompressed_size = 0;
-    Nonce96  nonce{};
-    Tag128   tag{};
-};
 
 class PakWriter {
 public:

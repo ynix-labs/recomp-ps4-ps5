@@ -1,0 +1,49 @@
+#pragma once
+
+namespace ps4::lifter {
+
+enum class OpKind {
+    Unknown,
+    Nop,
+    Ret,
+    PushReg,
+    PopReg,
+    MovRegReg,
+    MovRegImm64,
+    MovRegImm32,
+    MovRegMemDisp,   // dst_reg = *(src_reg + imm)
+    MovMemDispReg,   // *(dst_reg + imm) = src_reg
+    LeaRegRipRel,    // dst_reg = target_addr (RIP + disp32)
+    AddRegImm32,
+    AddRegReg,
+    SubRegImm32,
+    SubRegReg,
+    XorRegReg,
+    CmpRegImm32,
+    CmpRegReg,
+    TestRegReg,
+    JmpRel,
+    JeRel,
+    JneRel,
+    JlRel,
+    JgeRel,
+    JleRel,
+    JgRel,
+    CallRel32,
+    JmpReg,
+    CallReg,
+    MovapsRegReg,
+    XorpsRegReg,
+    PxorRegReg,
+    MovssRegReg,
+    AddssRegReg,
+    SubssRegReg,
+    MulssRegReg,
+    DivssRegReg,
+    MovsdRegReg,
+    AddsdRegReg,
+    Syscall,
+    Int3
+};
+
+} // namespace ps4::lifter

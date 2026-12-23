@@ -1,17 +1,11 @@
 #pragma once
 
+#include "loader/models/orbis_function_info.hpp"
 #include <optional>
 #include <string>
 #include <unordered_map>
 
 namespace ps4::loader {
-
-struct OrbisFunctionInfo {
-    std::string nid;
-    std::string module_name;
-    std::string symbol_name;
-    std::string hle_stub_name;
-};
 
 class NidResolver {
 public:

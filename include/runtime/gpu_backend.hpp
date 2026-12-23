@@ -1,6 +1,8 @@
 #pragma once
 
 #include "runtime/cpu_context.hpp"
+#include "runtime/models/gnm_frame_stats.hpp"
+#include "runtime/models/pm4_packet.hpp"
 #include <cstdint>
 #include <vector>
 
@@ -12,20 +14,6 @@ constexpr uint8_t PM4_IT_DRAW_INDEX_2     = 0x27;
 constexpr uint8_t PM4_IT_DRAW_INDEX_AUTO  = 0x2D;
 constexpr uint8_t PM4_IT_EVENT_WRITE_EOP  = 0x47;
 constexpr uint8_t PM4_IT_SET_CONTEXT_REG  = 0x69;
-
-struct Pm4Packet {
-    uint8_t  type = 0;      // 0 = Type-0, 3 = Type-3
-    uint8_t  opcode = 0;    // Type-3 IT_* opcode
-    uint16_t count = 0;     // Number of DWORDs in payload
-    std::vector<uint32_t> payload;
-};
-
-struct GnmFrameStats {
-    uint64_t submitted_buffers = 0;
-    uint64_t parsed_packets = 0;
-    uint64_t draw_calls = 0;
-    uint64_t flips = 0;
-};
 
 class Pm4Parser {
 public:

@@ -1,72 +1,12 @@
 #pragma once
 
+#include "lifter/models/lifted_function.hpp"
 #include "loader/binary_loader.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
 
 namespace ps4::lifter {
-
-enum class OpKind {
-    Unknown,
-    Nop,
-    Ret,
-    PushReg,
-    PopReg,
-    MovRegReg,
-    MovRegImm64,
-    MovRegImm32,
-    MovRegMemDisp,   // dst_reg = *(src_reg + imm)
-    MovMemDispReg,   // *(dst_reg + imm) = src_reg
-    LeaRegRipRel,    // dst_reg = target_addr (RIP + disp32)
-    AddRegImm32,
-    AddRegReg,
-    SubRegImm32,
-    SubRegReg,
-    XorRegReg,
-    CmpRegImm32,
-    CmpRegReg,
-    TestRegReg,
-    JmpRel,
-    JeRel,
-    JneRel,
-    JlRel,
-    JgeRel,
-    JleRel,
-    JgRel,
-    CallRel32,
-    JmpReg,
-    CallReg,
-    MovapsRegReg,
-    XorpsRegReg,
-    PxorRegReg,
-    MovssRegReg,
-    AddssRegReg,
-    SubssRegReg,
-    MulssRegReg,
-    DivssRegReg,
-    MovsdRegReg,
-    AddsdRegReg,
-    Syscall,
-    Int3
-};
-
-struct DecodedInsn {
-    uint64_t address = 0;
-    uint8_t  length = 0;
-    OpKind   kind = OpKind::Unknown;
-    uint8_t  dst_reg = 0;
-    uint8_t  src_reg = 0;
-    int64_t  imm = 0;
-    uint64_t target_addr = 0;
-    std::string raw_mnemonic;
-};
-
-struct LiftedFunction {
-    std::string name;
-    uint64_t start_addr = 0;
-    std::vector<DecodedInsn> insns;
-};
 
 class X86Lifter {
 public:

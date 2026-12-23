@@ -1,0 +1,20 @@
+#pragma once
+
+#include "lifter/models/op_kind.hpp"
+#include <cstdint>
+#include <string>
+
+namespace ps4::lifter {
+
+struct DecodedInsn {
+    uint64_t address = 0;
+    uint8_t  length = 0;
+    OpKind   kind = OpKind::Unknown;
+    uint8_t  dst_reg = 0;
+    uint8_t  src_reg = 0;
+    int64_t  imm = 0;
+    uint64_t target_addr = 0;
+    std::string raw_mnemonic;
+};
+
+} // namespace ps4::lifter

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "emitter/models/emit_options.hpp"
 #include "lifter/x86_lifter.hpp"
 #include "loader/binary_loader.hpp"
 #include "loader/nid_resolver.hpp"
@@ -8,10 +9,6 @@
 #include <vector>
 
 namespace ps4::emitter {
-
-struct EmitOptions {
-    std::string project_name = "RecompiledPs4App";
-};
 
 class CppEmitter {
 public:
