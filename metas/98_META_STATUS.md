@@ -1,9 +1,10 @@
 # Status — Meta 98
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Consumir prefixos segment override `26`, `2E`, `36`, `3E` em modo 64-bit.
-- [ ] Preservar corretamente outros prefixos combinados.
-- [ ] Adicionar testes de comprimento e decodificação.
-- [ ] Rodar `ctest` e medir cobertura PS5 real.
+- [x] Consumir prefixos segment override `26`, `2E`, `36`, `3E` em modo 64-bit.
+- [x] Preservar outros prefixos combinados, mantendo `FS`/`GS` sem alteração.
+- [x] Adicionar testes de NOP e SSE2 com prefixos combinados e comprimento correto.
+- [x] Rodar `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: cobertura subiu de `90,6910%` para `91,2430%`; as desconhecidas caíram de `35.958` para `33.632`.

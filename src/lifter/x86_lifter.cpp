@@ -99,6 +99,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     while (pos < max_len) {
         const uint8_t b = code[pos];
         if (b == 0x66) { pfx_66 = true; pos++; }
+        else if (b == 0x26 || b == 0x2E || b == 0x36 || b == 0x3E) { pos++; } // Segmentos ignorados em modo 64-bit.
         else if (b == 0xF0) { pos++; } // Prefixo LOCK
         else if (b == 0xF2) { pfx_f2 = true; pos++; }
         else if (b == 0xF3) { pfx_f3 = true; pos++; }

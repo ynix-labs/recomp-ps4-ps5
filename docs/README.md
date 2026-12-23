@@ -115,7 +115,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 95** — [Info](../metas/95_META_INFO.md) | [Status](../metas/95_META_STATUS.md) *(Distribuição das extensões ModRM desconhecidas para opcode `0xFF` — Concluída)*
   * **Meta 96** — [Info](../metas/96_META_INFO.md) | [Status](../metas/96_META_STATUS.md) *(ADD `r/m32/64, r32/64` em memória no lifter — Concluída)*
   * **Meta 97** — [Info](../metas/97_META_INFO.md) | [Status](../metas/97_META_STATUS.md) *(Histograma do opcode após prefixo `0x66` nos desconhecidos — Concluída)*
-  * **Meta 98** — [Info](../metas/98_META_INFO.md) | [Status](../metas/98_META_STATUS.md) *(Prefixos de segmento ignorados em modo 64-bit)*
+  * **Meta 98** — [Info](../metas/98_META_INFO.md) | [Status](../metas/98_META_STATUS.md) *(Prefixos de segmento ignorados em modo 64-bit — Concluída)*
+  * **Meta 99** — [Info](../metas/99_META_INFO.md) | [Status](../metas/99_META_STATUS.md) *(Distribuição do segundo byte nos desconhecidos `0x0F`)*
 
 ---
 Voltar ao [README principal](../README.md).

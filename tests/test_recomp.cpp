@@ -507,6 +507,19 @@ int main() {
         assert((rep.unknown_66_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x0F, 1)));
     }
 
+    // Meta 98: prefixos CS/SS/DS/ES são ignorados em modo x86-64.
+    {
+        const uint8_t segment_nop[] = {0x2E, 0x90, 0xC3};
+        const auto nop = ps4::lifter::X86Lifter::lift_function("segment_nop", segment_nop, sizeof(segment_nop), 0x400000);
+        assert(nop.insns.size() == 2 && nop.insns[0].kind == ps4::lifter::OpKind::Nop);
+        assert(nop.insns[0].length == 2);
+
+        const uint8_t combined_prefix[] = {0x66, 0x2E, 0x0F, 0x58, 0xC0, 0xC3};
+        const auto sse = ps4::lifter::X86Lifter::lift_function("segment_sse", combined_prefix, sizeof(combined_prefix), 0x400000);
+        assert(sse.insns.size() == 2 && sse.insns[0].kind == ps4::lifter::OpKind::Vec128DoubleReg);
+        assert(sse.insns[0].length == 5);
+    }
+
     // Meta 96: ADD com destino em memória e endereço SIB.
     {
         const uint8_t add_mem_reg[] = {0x01, 0x4C, 0x88, 0x08, 0xC3};
