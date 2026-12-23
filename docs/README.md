@@ -94,7 +94,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 75** — [Info](../metas/75_META_INFO.md) | [Status](../metas/75_META_STATUS.md) *(`ucomiss`/`ucomisd`, `cvtsi2ss`/`sd` e `sqrtss`/`sd` com Memória — Concluída)*
   * **Meta 76** — [Info](../metas/76_META_INFO.md) | [Status](../metas/76_META_STATUS.md) *(Operações SSE2 Vetoriais `addps`/`mulps`/`xorps`/`pxor` com Memória — Concluída)*
   * **Meta 77** — [Info](../metas/77_META_INFO.md) | [Status](../metas/77_META_STATUS.md) *(Operações SSE2 Vetoriais `pd` `addpd`/`mulpd`/`movapd` — Concluída)*
-  * **Meta 78** — [Info](../metas/78_META_INFO.md) | [Status](../metas/78_META_STATUS.md) *(Operações SSE2 Inteiras `paddd`/`psubd`/`paddq`/`pand`/`por`)*
+  * **Meta 78** — [Info](../metas/78_META_INFO.md) | [Status](../metas/78_META_STATUS.md) *(Operações SSE2 Inteiras `paddd`/`psubd`/`paddq`/`pand`/`por` — Concluída)*
+  * **Meta 79** — [Info](../metas/79_META_INFO.md) | [Status](../metas/79_META_STATUS.md) *(Deslocamentos e Comparações SSE2 `pslld`/`psllq`/`pcmpeqd`)*
 
 ---
 Voltar ao [README principal](../README.md).

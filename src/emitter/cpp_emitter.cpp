@@ -1107,6 +1107,30 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::Vec128IntReg:
+            case OpKind::Vec128IntMem: {
+                const bool is_mem = (insn.kind == OpKind::Vec128IntMem);
+                const int d = static_cast<int>(insn.dst_reg);
+                const bool is_32 = (insn.scale == 0xFE || insn.scale == 0xFA);
+                const int lanes = is_32 ? 4 : 2;
+                const char* utype = is_32 ? "uint32_t" : "uint64_t";
+                const char* field = is_32 ? ".u32[i]" : ".u64[i]";
+                const char* op_str = (insn.scale == 0xDB) ? "&="
+                    : ((insn.scale == 0xEB) ? "|="
+                    : ((insn.scale == 0xFA || insn.scale == 0xFB) ? "-=" : "+="));
+                if (is_mem) {
+                    out << "    {\n";
+                    out << "        " << utype << " rhs[" << lanes << "]{};\n";
+                    out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                        << "] + static_cast<int64_t>(" << insn.imm << "LL), rhs, 16);\n";
+                    out << "        for (int i = 0; i < " << lanes << "; ++i) ctx.xmm[" << d << "]" << field << " " << op_str << " rhs[i];\n";
+                    out << "    }\n";
+                } else {
+                    out << "    for (int i = 0; i < " << lanes << "; ++i) ctx.xmm[" << d << "]" << field << " " << op_str
+                        << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "]" << field << ";\n";
+                }
+                break;
+            }
             case OpKind::Vec128BitwiseMem: {
                 const int d = static_cast<int>(insn.dst_reg);
                 const char* op_str = (insn.scale == 0x54) ? "&=" : ((insn.scale == 0x56) ? "|=" : "^=");

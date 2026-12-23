@@ -1542,6 +1542,33 @@ int main() {
         assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[1].f64[i] *= rhs[i];") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..77 PS4 recomp tests passed!\n";
+    // 52. Teste da Meta 78: operações SSE2 inteiras empacotadas (paddd/psubd/paddq/psubq/pand/por)
+    {
+        const uint8_t m78_code[] = {
+            0x66, 0x0F, 0xFE, 0xC1,       // paddd xmm0, xmm1
+            0x66, 0x0F, 0xFA, 0xD3,       // psubd xmm2, xmm3
+            0x66, 0x0F, 0xD4, 0x47, 0x10, // paddq xmm0, xmmword ptr [rdi + 16]
+            0x66, 0x0F, 0xDB, 0xCE,       // pand  xmm1, xmm6
+            0x66, 0x0F, 0xEB, 0x56, 0x20, // por   xmm2, xmmword ptr [rsi + 32]
+            0xC3                          // ret
+        };
+        const auto m78_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_int_vec", m78_code, sizeof(m78_code), 0x00400000);
+        assert(m78_fn.insns.size() == 6);
+        assert(m78_fn.insns[0].kind == ps4::lifter::OpKind::Vec128IntReg && m78_fn.insns[0].scale == 0xFE);
+        assert(m78_fn.insns[1].kind == ps4::lifter::OpKind::Vec128IntReg && m78_fn.insns[1].scale == 0xFA);
+        assert(m78_fn.insns[2].kind == ps4::lifter::OpKind::Vec128IntMem && m78_fn.insns[2].scale == 0xD4 && m78_fn.insns[2].imm == 16);
+        assert(m78_fn.insns[3].kind == ps4::lifter::OpKind::Vec128IntReg && m78_fn.insns[3].scale == 0xDB);
+        assert(m78_fn.insns[4].kind == ps4::lifter::OpKind::Vec128IntMem && m78_fn.insns[4].scale == 0xEB && m78_fn.insns[4].imm == 32);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m78_fn, {});
+        assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[0].u32[i] += ctx.xmm[1].u32[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[2].u32[i] -= ctx.xmm[3].u32[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[0].u64[i] += rhs[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[1].u64[i] &= ctx.xmm[6].u64[i];") != std::string::npos);
+        assert(emitted.find("for (int i = 0; i < 2; ++i) ctx.xmm[2].u64[i] |= rhs[i];") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..78 PS4 recomp tests passed!\n";
     return 0;
 }

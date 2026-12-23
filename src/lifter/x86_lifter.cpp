@@ -1063,7 +1063,8 @@ after_lea:
              op2 == 0x2E || op2 == 0x2F || op2 == 0x51 || op2 == 0x54 || op2 == 0x56 ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5A || op2 == 0x5C ||
              op2 == 0x5D || op2 == 0x5E || op2 == 0x5F || op2 == 0x6E || op2 == 0x6F ||
-             op2 == 0x70 || op2 == 0x7E || op2 == 0x7F || op2 == 0xC6 || op2 == 0xEF) && pos < max_len) {
+             op2 == 0x70 || op2 == 0x7E || op2 == 0x7F || op2 == 0xC6 || op2 == 0xD4 ||
+             op2 == 0xDB || op2 == 0xEB || op2 == 0xEF || op2 == 0xFA || op2 == 0xFB || op2 == 0xFE) && pos < max_len) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
@@ -1081,12 +1082,15 @@ after_lea:
             const bool is_vec128_bit_mem =
                 ((op2 == 0x54 || op2 == 0x56 || op2 == 0x57) && !pfx_f3 && !pfx_f2) ||
                 (op2 == 0xEF && pfx_66);
+            const bool is_vec128_int_mem =
+                (op2 == 0xD4 || op2 == 0xDB || op2 == 0xEB || op2 == 0xFA || op2 == 0xFB || op2 == 0xFE) && pfx_66;
             const bool is_vec128_mem =
                 ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29) && !pfx_f3 && !pfx_f2) ||
                 ((op2 == 0x6F || op2 == 0x7F) && (pfx_66 || pfx_f3));
 
             if (mod != 3 && (is_scalar_mem || is_scalar_alu_mem || is_ucomi_mem || is_cvtsi_mem ||
-                             is_sqrt_mem || is_vec128_float_mem || is_vec128_bit_mem || is_vec128_mem)) {
+                             is_sqrt_mem || is_vec128_float_mem || is_vec128_bit_mem ||
+                             is_vec128_int_mem || is_vec128_mem)) {
                 if (mod == 0 && (rm & 7) == 5) {
                     return insn;
                 }
@@ -1153,6 +1157,21 @@ after_lea:
                     else                  insn.raw_mnemonic = "pxor";
                     return insn;
                 }
+                if (is_vec128_int_mem) {
+                    insn.kind = OpKind::Vec128IntMem;
+                    insn.dst_reg = reg;
+                    insn.src_reg = base_reg;
+                    insn.scale = op2;
+                    insn.imm = disp;
+                    insn.length = static_cast<uint8_t>(pos);
+                    if (op2 == 0xD4)      insn.raw_mnemonic = "paddq";
+                    else if (op2 == 0xDB) insn.raw_mnemonic = "pand";
+                    else if (op2 == 0xEB) insn.raw_mnemonic = "por";
+                    else if (op2 == 0xFA) insn.raw_mnemonic = "psubd";
+                    else if (op2 == 0xFB) insn.raw_mnemonic = "psubq";
+                    else                  insn.raw_mnemonic = "paddd";
+                    return insn;
+                }
                 const bool is_load = (op2 == 0x10 || op2 == 0x28 || op2 == 0x6F);
                 if (is_scalar_mem) {
                     insn.kind = pfx_f3
@@ -1200,6 +1219,17 @@ after_lea:
                         else if (op2 == 0x5D) insn.raw_mnemonic = "minpd";
                         else if (op2 == 0x5E) insn.raw_mnemonic = "divpd";
                         else                  insn.raw_mnemonic = "maxpd";
+                        return insn;
+                    }
+                    if (op2 == 0xD4 || op2 == 0xDB || op2 == 0xEB || op2 == 0xFA || op2 == 0xFB || op2 == 0xFE) {
+                        insn.kind = OpKind::Vec128IntReg;
+                        insn.scale = op2;
+                        if (op2 == 0xD4)      insn.raw_mnemonic = "paddq";
+                        else if (op2 == 0xDB) insn.raw_mnemonic = "pand";
+                        else if (op2 == 0xEB) insn.raw_mnemonic = "por";
+                        else if (op2 == 0xFA) insn.raw_mnemonic = "psubd";
+                        else if (op2 == 0xFB) insn.raw_mnemonic = "psubq";
+                        else                  insn.raw_mnemonic = "paddd";
                         return insn;
                     }
                 }

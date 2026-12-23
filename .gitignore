@@ -6,7 +6,10 @@ games/build/standalone/*
 games/build/packaged/*
 !games/build/packaged/.gitkeep
 games/examples/*.pkg
+games/examples/ps4/*
+games/examples/ps5/*
 *.pkg
+*.rar
 *.exe
 *.dll
 *.lib

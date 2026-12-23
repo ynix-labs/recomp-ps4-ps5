@@ -81,7 +81,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **75** | `ucomiss`/`ucomisd`, `cvtsi2ss`/`sd` e `sqrtss`/`sd` com Memória | [75_META_INFO](75_META_INFO.md) | [75_META_STATUS](75_META_STATUS.md) | Concluída (100%) |
 | **76** | Operações SSE2 Vetoriais (`addps`/`mulps`/`xorps`/`pxor`) com Memória | [76_META_INFO](76_META_INFO.md) | [76_META_STATUS](76_META_STATUS.md) | Concluída (100%) |
 | **77** | Operações SSE2 Vetoriais `pd` (`addpd`/`mulpd`/`movapd`) | [77_META_INFO](77_META_INFO.md) | [77_META_STATUS](77_META_STATUS.md) | Concluída (100%) |
-| **78** | Operações SSE2 Inteiras (`paddd`/`psubd`/`paddq`/`pand`/`por`) | [78_META_INFO](78_META_INFO.md) | [78_META_STATUS](78_META_STATUS.md) | Pendente |
+| **78** | Operações SSE2 Inteiras (`paddd`/`psubd`/`paddq`/`pand`/`por`) | [78_META_INFO](78_META_INFO.md) | [78_META_STATUS](78_META_STATUS.md) | Concluída (100%) |
+| **79** | Deslocamentos e Comparações SSE2 (`pslld`/`psllq`/`pcmpeqd`) | [79_META_INFO](79_META_INFO.md) | [79_META_STATUS](79_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

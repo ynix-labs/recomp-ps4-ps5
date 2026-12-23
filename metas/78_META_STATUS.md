@@ -1,10 +1,10 @@
 # Status — Meta 78
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Adicionar `Vec128IntReg` e `Vec128IntMem` em `OpKind`.
-- [ ] Decodificar `paddd`/`psubd`/`paddq`/`psubq`/`pand`/`por` no `X86Lifter`.
-- [ ] Emitir operações vetoriais inteiras no `CppEmitter`.
-- [ ] Adicionar testes no `test_recomp.cpp` e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Adicionar `Vec128IntReg` e `Vec128IntMem` em `OpKind`.
+- [x] Decodificar `paddd`/`psubd`/`paddq`/`psubq`/`pand`/`por` no `X86Lifter`.
+- [x] Emitir operações vetoriais inteiras no `CppEmitter`.
+- [x] Adicionar testes no `test_recomp.cpp` e validar via `ctest` (5/5 suítes aprovadas).
+- [x] Atualizar documentação em `docs/`.
