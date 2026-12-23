@@ -1,10 +1,10 @@
 # Status — Meta 82
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Criar `SdkProfile` em `include/loader/enums/sdk_profile.hpp`.
-- [ ] Separar tabela de NIDs por perfil (`OrbisPS4` vs `ProsperoPS5`) no `NidResolver`.
-- [ ] Registrar stubs HLE de `libSceAgc` conectados ao `VideoOutDevice::submit_agc_commands`.
-- [ ] Adicionar testes e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Criar `SdkProfile` em `include/loader/enums/sdk_profile.hpp`.
+- [x] Separar tabela de NIDs por perfil (`OrbisPS4` vs `ProsperoPS5`) no `NidResolver`.
+- [x] Registrar stubs HLE de `libSceAgc` conectados ao `VideoOutDevice::submit_agc_commands`.
+- [x] Adicionar testes no `test_recomp.cpp` e `test_runtime_av.cpp` e validar via `ctest` (5/5 suítes aprovadas).
+- [x] Atualizar documentação em `docs/`.

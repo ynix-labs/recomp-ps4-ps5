@@ -1598,6 +1598,19 @@ int main() {
         assert(emitted.find("> static_cast<int32_t>(ctx.xmm[3].u32[i])) ? 0xFFFFFFFFu : 0u;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..79 PS4/PS5 recomp tests passed!\n";
+    // 54. Teste da Meta 82: tabela de NIDs separada por SDK (OrbisPS4 vs ProsperoPS5)
+    {
+        ps4::loader::NidResolver resolver;
+        assert(resolver.count_for_profile(ps4::loader::SdkProfile::OrbisPS4) >= 1);
+        assert(resolver.count_for_profile(ps4::loader::SdkProfile::ProsperoPS5) >= 2);
+        assert(resolver.resolve_symbol("sceKernelOpen", ps4::loader::SdkProfile::OrbisPS4).has_value());
+        assert(resolver.resolve_symbol("sceKernelOpen", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+        assert(resolver.resolve_symbol("sceGnmSubmitCommandBuffers", ps4::loader::SdkProfile::OrbisPS4).has_value());
+        assert(!resolver.resolve_symbol("sceGnmSubmitCommandBuffers", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+        assert(resolver.resolve_symbol("sceAgcDriverSubmitCommandBuffers", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+        assert(!resolver.resolve_symbol("sceAgcDriverSubmitCommandBuffers", ps4::loader::SdkProfile::OrbisPS4).has_value());
+    }
+
+    std::cout << "All Meta 03..82 PS4/PS5 recomp tests passed!\n";
     return 0;
 }

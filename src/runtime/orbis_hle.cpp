@@ -411,6 +411,21 @@ void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void sceAgcInit(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceAgcInit");
+    gpu::VideoOutDevice::instance().set_graphics_api(gpu::GraphicsApiKind::ProsperoAgc);
+    ctx.rax() = 0;
+}
+
+void sceAgcDriverSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
+    RuntimeLogger::instance().record_hle_call("sceAgcDriverSubmitCommandBuffers");
+    const uint32_t count = static_cast<uint32_t>(ctx.rdi());
+    const uint64_t cmd_addrs_ptr = ctx.rsi();
+    const uint64_t cmd_sizes_ptr = ctx.rdx();
+    gpu::VideoOutDevice::instance().submit_agc_commands(mem, count, cmd_addrs_ptr, cmd_sizes_ptr);
+    ctx.rax() = 0;
+}
+
 void scePadInit(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(pad::PadDevice::instance().init()));
 }

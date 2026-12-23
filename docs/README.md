@@ -98,8 +98,9 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 79** — [Info](../metas/79_META_INFO.md) | [Status](../metas/79_META_STATUS.md) *(Deslocamentos e Comparações SSE2 `pslld`/`psllq`/`pcmpeqd` — Concluída)*
   * **Meta 80** — [Info](../metas/80_META_INFO.md) | [Status](../metas/80_META_STATUS.md) *(Entrada por Diretório no VFS + Parser `param.json` PS5 — Concluída)*
   * **Meta 81** — [Info](../metas/81_META_INFO.md) | [Status](../metas/81_META_STATUS.md) *(Abstração de Backend Gráfico `GNM` vs. `AGC` — Concluída)*
-  * **Meta 82** — [Info](../metas/82_META_INFO.md) | [Status](../metas/82_META_STATUS.md) *(Tabela de Stubs / NIDs Separada por SDK `Orbis` vs. `Prospero`)*
-  * **Metas 83..84** — *Roadmap Cross-Gen PS4 & PS5 (Smoke Test e Descompressão I/O)* — ver [metas/README.md](../metas/README.md)
+  * **Meta 82** — [Info](../metas/82_META_INFO.md) | [Status](../metas/82_META_STATUS.md) *(Tabela de Stubs / NIDs Separada por SDK `Orbis` vs. `Prospero` — Concluída)*
+  * **Meta 83** — [Info](../metas/83_META_INFO.md) | [Status](../metas/83_META_STATUS.md) *(Smoke Test Cross-Gen: Vampire Survivors PS4 vs. PS5)*
+  * **Meta 84** — *Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)* — ver [metas/README.md](../metas/README.md)
 
 ---
 Voltar ao [README principal](../README.md).

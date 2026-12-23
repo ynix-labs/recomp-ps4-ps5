@@ -55,6 +55,8 @@ void sceVideoOutOpen(CpuContext& ctx, MemorySpace& mem);
 void sceVideoOutRegisterBuffers(CpuContext& ctx, MemorySpace& mem);
 void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& mem);
 void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem);
+void sceAgcInit(CpuContext& ctx, MemorySpace& mem);
+void sceAgcDriverSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem);
 
 // libScePad
 void scePadInit(CpuContext& ctx, MemorySpace& mem);

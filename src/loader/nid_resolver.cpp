@@ -59,7 +59,16 @@ NidResolver::NidResolver() {
     register_fn("ekNvsT22rsY", "libSceAudioOut", "sceAudioOutOpen", "ps4::runtime::orbis::sceAudioOutOpen");
     register_fn("QOQtbeDqsT4", "libSceAudioOut", "sceAudioOutOutput", "ps4::runtime::orbis::sceAudioOutOutput");
     register_fn("s1--uE9m22M", "libSceAudioOut", "sceAudioOutClose", "ps4::runtime::orbis::sceAudioOutClose");
-    register_fn("xbxNPT6934k", "libSceGnmDriver", "sceGnmSubmitCommandBuffers", "ps4::runtime::orbis::sceGnmSubmitCommandBuffers");
+
+    // Perfil Orbis (PS4)
+    register_fn("xbxNPT6934k", "libSceGnmDriver", "sceGnmSubmitCommandBuffers",
+                "ps4::runtime::orbis::sceGnmSubmitCommandBuffers", SdkProfile::OrbisPS4);
+
+    // Perfil Prospero (PS5)
+    register_fn("agcInit0001", "libSceAgc", "sceAgcInit",
+                "ps4::runtime::orbis::sceAgcInit", SdkProfile::ProsperoPS5);
+    register_fn("agcSubm0002", "libSceAgcDriver", "sceAgcDriverSubmitCommandBuffers",
+                "ps4::runtime::orbis::sceAgcDriverSubmitCommandBuffers", SdkProfile::ProsperoPS5);
 
     // libc
     register_fn("libc_puts",    "libc", "puts",    "ps4::runtime::orbis::scec_puts");
@@ -77,17 +86,41 @@ NidResolver::NidResolver() {
 void NidResolver::register_fn(const std::string& nid,
                               const std::string& module_name,
                               const std::string& symbol_name,
-                              const std::string& hle_stub_name) {
+                              const std::string& hle_stub_name,
+                              SdkProfile profile) {
     OrbisFunctionInfo info{nid, module_name, symbol_name, hle_stub_name};
-    by_nid_[nid] = info;
-    by_symbol_[symbol_name] = info;
+    if (profile == SdkProfile::OrbisPS4) {
+        orbis_by_nid_[nid] = info;
+        orbis_by_symbol_[symbol_name] = info;
+    } else if (profile == SdkProfile::ProsperoPS5) {
+        prospero_by_nid_[nid] = info;
+        prospero_by_symbol_[symbol_name] = info;
+    } else {
+        common_by_nid_[nid] = info;
+        common_by_symbol_[symbol_name] = info;
+    }
+}
+
+size_t NidResolver::count_for_profile(SdkProfile profile) const {
+    if (profile == SdkProfile::OrbisPS4)    return orbis_by_nid_.size();
+    if (profile == SdkProfile::ProsperoPS5) return prospero_by_nid_.size();
+    return common_by_nid_.size();
 }
 
 std::optional<OrbisFunctionInfo> NidResolver::resolve_nid(const std::string& nid) const {
-    auto it = by_nid_.find(nid);
-    if (it != by_nid_.end()) {
-        return it->second;
+    if (auto it = common_by_nid_.find(nid); it != common_by_nid_.end())     return it->second;
+    if (auto it = orbis_by_nid_.find(nid); it != orbis_by_nid_.end())       return it->second;
+    if (auto it = prospero_by_nid_.find(nid); it != prospero_by_nid_.end()) return it->second;
+    return std::nullopt;
+}
+
+std::optional<OrbisFunctionInfo> NidResolver::resolve_nid(const std::string& nid, SdkProfile profile) const {
+    if (profile == SdkProfile::OrbisPS4) {
+        if (auto it = orbis_by_nid_.find(nid); it != orbis_by_nid_.end()) return it->second;
+    } else if (profile == SdkProfile::ProsperoPS5) {
+        if (auto it = prospero_by_nid_.find(nid); it != prospero_by_nid_.end()) return it->second;
     }
+    if (auto it = common_by_nid_.find(nid); it != common_by_nid_.end()) return it->second;
     return std::nullopt;
 }
 
@@ -99,10 +132,26 @@ std::optional<OrbisFunctionInfo> NidResolver::resolve_symbol(const std::string& 
             return found;
         }
     }
-    auto it = by_symbol_.find(symbol_name);
-    if (it != by_symbol_.end()) {
-        return it->second;
+    if (auto it = common_by_symbol_.find(symbol_name); it != common_by_symbol_.end())     return it->second;
+    if (auto it = orbis_by_symbol_.find(symbol_name); it != orbis_by_symbol_.end())       return it->second;
+    if (auto it = prospero_by_symbol_.find(symbol_name); it != prospero_by_symbol_.end()) return it->second;
+    return std::nullopt;
+}
+
+std::optional<OrbisFunctionInfo> NidResolver::resolve_symbol(const std::string& symbol_name, SdkProfile profile) const {
+    const auto hash_pos = symbol_name.find('#');
+    if (hash_pos != std::string::npos) {
+        const std::string nid = symbol_name.substr(0, hash_pos);
+        if (auto found = resolve_nid(nid, profile)) {
+            return found;
+        }
     }
+    if (profile == SdkProfile::OrbisPS4) {
+        if (auto it = orbis_by_symbol_.find(symbol_name); it != orbis_by_symbol_.end()) return it->second;
+    } else if (profile == SdkProfile::ProsperoPS5) {
+        if (auto it = prospero_by_symbol_.find(symbol_name); it != prospero_by_symbol_.end()) return it->second;
+    }
+    if (auto it = common_by_symbol_.find(symbol_name); it != common_by_symbol_.end()) return it->second;
     return std::nullopt;
 }
 

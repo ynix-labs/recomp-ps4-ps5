@@ -685,9 +685,19 @@ int main() {
         assert(gpu.graphics_api() == ps4::runtime::gpu::GraphicsApiKind::ProsperoAgc);
         assert(gpu.stats().submitted_buffers == 2 && gpu.stats().draw_calls == 2 && gpu.stats().agc_submissions == 1);
 
+        // Meta 82: Stubs HLE de PS5 (sceAgcInit / sceAgcDriverSubmitCommandBuffers)
+        ps4::runtime::CpuContext agc_ctx;
+        ps4::runtime::orbis::sceAgcInit(agc_ctx, gpu_mem);
+        assert(agc_ctx.rax() == 0);
+        agc_ctx.rdi() = 1;
+        agc_ctx.rsi() = 0x00402000;
+        agc_ctx.rdx() = 0x00402010;
+        ps4::runtime::orbis::sceAgcDriverSubmitCommandBuffers(agc_ctx, gpu_mem);
+        assert(agc_ctx.rax() == 0 && gpu.stats().agc_submissions == 2 && gpu.stats().draw_calls == 3);
+
         gpu.reset_for_tests();
     }
 
-    std::cout << "All Meta 04..81 Runtime tests passed!\n";
+    std::cout << "All Meta 04..82 Runtime tests passed!\n";
     return 0;
 }
