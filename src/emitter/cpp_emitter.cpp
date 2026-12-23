@@ -403,6 +403,39 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::JaRel:
                 if (local_labels.count(insn.target_addr)) out << "    if (!ctx.cf && !ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
                 break;
+            case OpKind::XchgRegReg: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                out << "    {\n";
+                if (insn.is_64bit) {
+                    out << "        const uint64_t tmp = ctx.regs[" << d << "];\n";
+                    out << "        ctx.regs[" << d << "] = ctx.regs[" << s << "];\n";
+                    out << "        ctx.regs[" << s << "] = tmp;\n";
+                } else {
+                    out << "        const uint32_t tmp = static_cast<uint32_t>(ctx.regs[" << d << "]);\n";
+                    out << "        ctx.regs[" << d << "] = static_cast<uint32_t>(ctx.regs[" << s << "]);\n";
+                    out << "        ctx.regs[" << s << "] = tmp;\n";
+                }
+                out << "    }\n";
+                break;
+            }
+            case OpKind::CmpxchgRegReg: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                out << "    {\n";
+                out << "        const " << utype << " acc = static_cast<" << utype << ">(ctx.rax());\n";
+                out << "        const " << utype << " dst = static_cast<" << utype << ">(ctx.regs[" << d << "]);\n";
+                out << "        if (acc == dst) {\n";
+                out << "            ctx.zf = true;\n";
+                out << "            ctx.regs[" << d << "] = static_cast<" << utype << ">(ctx.regs[" << s << "]);\n";
+                out << "        } else {\n";
+                out << "            ctx.zf = false;\n";
+                out << "            ctx.rax() = dst;\n";
+                out << "        }\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::CmovccRegReg:
                 out << "    if (" << cond_expr(insn.imm) << ") ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
                     << (insn.is_64bit ? "" : "static_cast<uint32_t>(")

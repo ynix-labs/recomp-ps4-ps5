@@ -54,6 +54,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     while (pos < max_len) {
         const uint8_t b = code[pos];
         if (b == 0x66) { pfx_66 = true; pos++; }
+        else if (b == 0xF0) { pos++; } // Prefixo LOCK
         else if (b == 0xF2) { pfx_f2 = true; pos++; }
         else if (b == 0xF3) { pfx_f3 = true; pos++; }
         else break;
@@ -85,6 +86,28 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         insn.length = static_cast<uint8_t>(pos);
         insn.raw_mnemonic = "nop";
         return insn;
+    }
+    if (op >= 0x91 && op <= 0x97) {
+        insn.kind = OpKind::XchgRegReg;
+        insn.dst_reg = 0; // rax/eax
+        insn.src_reg = static_cast<uint8_t>((op - 0x90) | (rex_b ? 8 : 0));
+        insn.is_64bit = rex_w;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "xchg";
+        return insn;
+    }
+    if (op == 0x87 && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        if ((modrm & 0xC0) == 0xC0) {
+            insn.kind = OpKind::XchgRegReg;
+            insn.dst_reg = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            insn.src_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "xchg";
+            return insn;
+        }
+        pos--;
     }
     if (op == 0xC3) {
         insn.kind = OpKind::Ret;
@@ -552,6 +575,20 @@ after_lea:
                 insn.src_reg = rm;
                 insn.length = static_cast<uint8_t>(pos);
                 insn.raw_mnemonic = "imul";
+                return insn;
+            }
+        }
+
+        // CMPXCHG r/m, r (0x0F 0xB1)
+        if (op2 == 0xB1 && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            if ((modrm & 0xC0) == 0xC0) {
+                insn.kind = OpKind::CmpxchgRegReg;
+                insn.dst_reg = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+                insn.src_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+                insn.is_64bit = rex_w;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "cmpxchg";
                 return insn;
             }
         }

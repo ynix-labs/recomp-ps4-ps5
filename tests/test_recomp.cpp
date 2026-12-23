@@ -837,6 +837,31 @@ int main() {
         assert(emitted.find("std::countr_zero(val)") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..48 PS4 recomp tests passed!\n";
+    // 23. Teste da Meta 49: xchg, cmpxchg e prefixo lock
+    {
+        const uint8_t atomic_code[] = {
+            0x48, 0x93,                   // xchg rax, rbx
+            0x87, 0xCA,                   // xchg edx, ecx
+            0xF0, 0x48, 0x0F, 0xB1, 0xCB, // lock cmpxchg rbx, rcx
+            0xC3                          // ret
+        };
+        const auto a_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_atomic_ops", atomic_code, sizeof(atomic_code), 0x00400000);
+        assert(a_fn.insns.size() == 4);
+        assert(a_fn.insns[0].kind == ps4::lifter::OpKind::XchgRegReg && a_fn.insns[0].is_64bit);
+        assert(a_fn.insns[0].dst_reg == 0 && a_fn.insns[0].src_reg == 3);
+        assert(a_fn.insns[1].kind == ps4::lifter::OpKind::XchgRegReg && !a_fn.insns[1].is_64bit);
+        assert(a_fn.insns[1].dst_reg == 2 && a_fn.insns[1].src_reg == 1);
+        assert(a_fn.insns[2].kind == ps4::lifter::OpKind::CmpxchgRegReg && a_fn.insns[2].is_64bit);
+        assert(a_fn.insns[2].dst_reg == 3 && a_fn.insns[2].src_reg == 1);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(a_fn, {});
+        assert(emitted.find("const uint64_t tmp = ctx.regs[0];") != std::string::npos);
+        assert(emitted.find("const uint32_t tmp = static_cast<uint32_t>(ctx.regs[2]);") != std::string::npos);
+        assert(emitted.find("if (acc == dst)") != std::string::npos);
+        assert(emitted.find("ctx.zf = true;") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..49 PS4 recomp tests passed!\n";
     return 0;
 }
