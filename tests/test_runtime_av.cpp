@@ -1,4 +1,5 @@
 #include "runtime/cpu_context.hpp"
+#include "runtime/audio_backend.hpp"
 #include "runtime/gcn_shader.hpp"
 #include "runtime/gpu_backend.hpp"
 #include "runtime/heap_allocator.hpp"
@@ -587,6 +588,46 @@ int main() {
         gpu.reset_for_tests();
     }
 
-    std::cout << "All Meta 04..44 Runtime tests passed!\n";
+    // Meta 45: AudioOutDevice (sceAudioOutOpen/Output/Close + estatísticas PCM)
+    {
+        auto& audio = ps4::runtime::audio::AudioOutDevice::instance();
+        audio.reset_for_tests();
+
+        ps4::runtime::MemorySpace aud_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+
+        // Abre porta stereo (param=1) com grain=256, freq=48000
+        ctx.rdi() = 0;
+        ctx.rsi() = 0;
+        ctx.rdx() = 0;
+        ctx.rcx() = 256;
+        ctx.regs[8] = 48000;
+        ctx.regs[9] = 1;
+        ps4::runtime::orbis::sceAudioOutOpen(ctx, aud_mem);
+        const int32_t ah = static_cast<int32_t>(ctx.rax());
+        assert(ah >= 1);
+        assert(audio.stats().active_ports == 1);
+
+        // Escreve 256*2 int16_t = 1024 bytes em MemorySpace e submete
+        std::vector<uint8_t> pcm(1024, 0x5A);
+        aud_mem.write_bytes(0x00402000, pcm.data(), pcm.size());
+        ctx.rdi() = static_cast<uint64_t>(ah);
+        ctx.rsi() = 0x00402000;
+        ps4::runtime::orbis::sceAudioOutOutput(ctx, aud_mem);
+        assert(ctx.rax() == 0);
+        assert(audio.stats().submitted_buffers == 1);
+        assert(audio.stats().total_samples == 256);
+        assert(audio.stats().total_bytes == 1024);
+        assert(audio.last_pcm_buffer().size() == 1024 && audio.last_pcm_buffer()[0] == 0x5A);
+
+        ctx.rdi() = static_cast<uint64_t>(ah);
+        ps4::runtime::orbis::sceAudioOutClose(ctx, aud_mem);
+        assert(ctx.rax() == 0);
+        assert(audio.stats().active_ports == 0);
+
+        audio.reset_for_tests();
+    }
+
+    std::cout << "All Meta 04..45 Runtime tests passed!\n";
     return 0;
 }

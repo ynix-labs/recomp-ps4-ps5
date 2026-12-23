@@ -1,4 +1,5 @@
 #include "runtime/orbis_hle.hpp"
+#include "runtime/audio_backend.hpp"
 #include "runtime/gpu_backend.hpp"
 #include "runtime/heap_allocator.hpp"
 #include "runtime/logger.hpp"
@@ -34,7 +35,6 @@ struct ScePadData {
 #pragma pack(pop)
 
 int32_t g_next_pad_handle = 1;
-int32_t g_next_audio_handle = 1;
 uint64_t g_next_direct_phys = 0x10000000ULL;
 uint64_t g_next_direct_vaddr = 0x00800000ULL;
 
@@ -453,17 +453,28 @@ void scePadReadState(CpuContext& ctx, MemorySpace& mem) {
 }
 
 void sceAudioOutOpen(CpuContext& ctx, MemorySpace& /*mem*/) {
-    ctx.rax() = static_cast<uint64_t>(g_next_audio_handle++);
+    // System V AMD64 ABI: rdi=userId, rsi=type, rdx=index, rcx=len, r8=freq, r9=param
+    const int32_t h = audio::AudioOutDevice::instance().open(
+        static_cast<int32_t>(ctx.rdi()),
+        static_cast<int32_t>(ctx.rsi()),
+        static_cast<int32_t>(ctx.rdx()),
+        static_cast<uint32_t>(ctx.rcx()),
+        static_cast<uint32_t>(ctx.regs[8]),
+        static_cast<uint32_t>(ctx.regs[9]));
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(h));
 }
 
-void sceAudioOutOutput(CpuContext& ctx, MemorySpace& /*mem*/) {
+void sceAudioOutOutput(CpuContext& ctx, MemorySpace& mem) {
     const int32_t handle = static_cast<int32_t>(ctx.rdi());
-    ctx.rax() = (handle > 0) ? 0ULL : static_cast<uint64_t>(-1);
+    const uint64_t pcm_ptr = ctx.rsi();
+    const int32_t res = audio::AudioOutDevice::instance().output(handle, mem, pcm_ptr);
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(res));
 }
 
 void sceAudioOutClose(CpuContext& ctx, MemorySpace& /*mem*/) {
     const int32_t handle = static_cast<int32_t>(ctx.rdi());
-    ctx.rax() = (handle > 0) ? 0ULL : static_cast<uint64_t>(-1);
+    const int32_t res = audio::AudioOutDevice::instance().close(handle);
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(res));
 }
 
 void scec_puts(CpuContext& ctx, MemorySpace& mem) {

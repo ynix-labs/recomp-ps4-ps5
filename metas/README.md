@@ -48,7 +48,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **42** | PFS Assinado/Criptografado (`dinodeS32` + EKPFS/AES-XTS) | [42_META_INFO](42_META_INFO.md) | [42_META_STATUS](42_META_STATUS.md) | Concluída (100%) |
 | **43** | `--passcode` e Montagem de `pfs_image.dat` Interno | [43_META_INFO](43_META_INFO.md) | [43_META_STATUS](43_META_STATUS.md) | Concluída (100%) |
 | **44** | Janela Nativa Win32 + Vulkan Swapchain no `GpuBackend` | [44_META_INFO](44_META_INFO.md) | [44_META_STATUS](44_META_STATUS.md) | Concluída (100%) |
-| **45** | Backend de Áudio Nativo (`AudioOutDevice`) no `orbis_runtime` | [45_META_INFO](45_META_INFO.md) | [45_META_STATUS](45_META_STATUS.md) | Pendente |
+| **45** | Backend de Áudio Nativo (`AudioOutDevice`) no `orbis_runtime` | [45_META_INFO](45_META_INFO.md) | [45_META_STATUS](45_META_STATUS.md) | Concluída (100%) |
+| **46** | Entrada de Controle Nativa (`PadDevice` + Teclado Win32) | [46_META_INFO](46_META_INFO.md) | [46_META_STATUS](46_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

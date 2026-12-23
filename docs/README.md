@@ -62,6 +62,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 43** — [Info](../metas/43_META_INFO.md) | [Status](../metas/43_META_STATUS.md) *(`--passcode` e Montagem de `pfs_image.dat` Interno)*
   * **Meta 44** — [Info](../metas/44_META_INFO.md) | [Status](../metas/44_META_STATUS.md) *(Janela Nativa Win32 + Vulkan Swapchain no `GpuBackend`)*
   * **Meta 45** — [Info](../metas/45_META_INFO.md) | [Status](../metas/45_META_STATUS.md) *(Backend de Áudio Nativo `AudioOutDevice` no `orbis_runtime`)*
+  * **Meta 46** — [Info](../metas/46_META_INFO.md) | [Status](../metas/46_META_STATUS.md) *(Entrada de Controle Nativa `PadDevice` + Teclado Win32)*
 
 ---
 Voltar ao [README principal](../README.md).
