@@ -936,6 +936,30 @@ int main() {
         assert(emitted.find("ctx.xmm[2].f64[0] = std::sqrt(ctx.xmm[2].f64[0]);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..52 PS4 recomp tests passed!\n";
+    // 27. Teste da Meta 53: movss/movsd com operando de memória [base + disp]
+    {
+        const uint8_t ssemem_code[] = {
+            0xF3, 0x0F, 0x10, 0x47, 0x10,       // movss xmm0, [rdi + 0x10]
+            0xF3, 0x0F, 0x11, 0x4C, 0x24, 0x20, // movss [rsp + 0x20], xmm1
+            0xF2, 0x0F, 0x10, 0x55, 0xF8,       // movsd xmm2, [rbp - 8]
+            0xF2, 0x0F, 0x11, 0x18,             // movsd [rax], xmm3
+            0xC3                                // ret
+        };
+        const auto sm_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_mem_ops", ssemem_code, sizeof(ssemem_code), 0x00400000);
+        assert(sm_fn.insns.size() == 5);
+        assert(sm_fn.insns[0].kind == ps4::lifter::OpKind::MovssXmmMem && sm_fn.insns[0].imm == 16);
+        assert(sm_fn.insns[1].kind == ps4::lifter::OpKind::MovssMemXmm && sm_fn.insns[1].dst_reg == 4 && sm_fn.insns[1].imm == 32);
+        assert(sm_fn.insns[2].kind == ps4::lifter::OpKind::MovsdXmmMem && sm_fn.insns[2].src_reg == 5 && sm_fn.insns[2].imm == -8);
+        assert(sm_fn.insns[3].kind == ps4::lifter::OpKind::MovsdMemXmm && sm_fn.insns[3].dst_reg == 0 && sm_fn.insns[3].imm == 0);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(sm_fn, {});
+        assert(emitted.find("mem.read_bytes(ctx.regs[7] + static_cast<int64_t>(16LL), &ctx.xmm[0].u32[0], 4);") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.regs[4] + static_cast<int64_t>(32LL), &ctx.xmm[1].u32[0], 4);") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(ctx.regs[5] + static_cast<int64_t>(-8LL), &ctx.xmm[2].u64[0], 8);") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.regs[0] + static_cast<int64_t>(0LL), &ctx.xmm[3].u64[0], 8);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..53 PS4 recomp tests passed!\n";
     return 0;
 }

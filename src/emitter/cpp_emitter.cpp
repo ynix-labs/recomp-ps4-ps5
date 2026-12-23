@@ -594,6 +594,24 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] = std::sqrt(ctx.xmm["
                     << static_cast<int>(insn.src_reg) << "].f64[0]);\n";
                 break;
+            case OpKind::MovssXmmMem:
+            case OpKind::MovsdXmmMem: {
+                const int bytes = (insn.kind == OpKind::MovsdXmmMem) ? 8 : 4;
+                const char* field = (insn.kind == OpKind::MovsdXmmMem) ? ".u64[0]" : ".u32[0]";
+                out << "    mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["
+                    << static_cast<int>(insn.dst_reg) << "]" << field << ", " << bytes << ");\n";
+                break;
+            }
+            case OpKind::MovssMemXmm:
+            case OpKind::MovsdMemXmm: {
+                const int bytes = (insn.kind == OpKind::MovsdMemXmm) ? 8 : 4;
+                const char* field = (insn.kind == OpKind::MovsdMemXmm) ? ".u64[0]" : ".u32[0]";
+                out << "    mem.write_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["
+                    << static_cast<int>(insn.src_reg) << "]" << field << ", " << bytes << ");\n";
+                break;
+            }
             case OpKind::RepMovs: {
                 const int64_t step = insn.imm > 0 ? insn.imm : 1;
                 out << "    {\n"

@@ -630,15 +630,47 @@ after_lea:
             }
         }
 
-        // SSE/SSE2 register-to-register instructions
-        if ((op2 == 0x10 || op2 == 0x28 || op2 == 0x2A || op2 == 0x2C ||
+        // SSE/SSE2 register-to-register and memory scalar load/store instructions
+        if ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x2A || op2 == 0x2C ||
              op2 == 0x2E || op2 == 0x2F || op2 == 0x51 ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5A || op2 == 0x5C ||
              op2 == 0x5E || op2 == 0x6E || op2 == 0x7E || op2 == 0xEF) && pos < max_len) {
             const uint8_t modrm = code[pos++];
-            if ((modrm & 0xC0) == 0xC0) {
-                const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
-                const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            const uint8_t mod = (modrm >> 6) & 3;
+            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+            const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+
+            if (mod != 3 && (op2 == 0x10 || op2 == 0x11) && (pfx_f3 || pfx_f2)) {
+                if (mod == 0 && (rm & 7) == 5) {
+                    return insn;
+                }
+                uint8_t base_reg = rm;
+                if ((rm & 7) == 4) {
+                    if (pos >= max_len) return insn;
+                    const uint8_t sib = code[pos++];
+                    base_reg = static_cast<uint8_t>((sib & 7) | (rex_b ? 8 : 0));
+                }
+                int64_t disp = 0;
+                if (mod == 1) {
+                    if (pos + 1 > max_len) return insn;
+                    disp = static_cast<int8_t>(code[pos++]);
+                } else if (mod == 2) {
+                    if (pos + 4 > max_len) return insn;
+                    disp = read_i32(code + pos);
+                    pos += 4;
+                }
+                const bool is_load = (op2 == 0x10);
+                insn.kind = pfx_f3
+                    ? (is_load ? OpKind::MovssXmmMem : OpKind::MovssMemXmm)
+                    : (is_load ? OpKind::MovsdXmmMem : OpKind::MovsdMemXmm);
+                insn.dst_reg = is_load ? reg : base_reg;
+                insn.src_reg = is_load ? base_reg : reg;
+                insn.imm = disp;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = pfx_f3 ? "movss" : "movsd";
+                return insn;
+            }
+            if (mod == 3) {
                 insn.dst_reg = reg;
                 insn.src_reg = rm;
                 insn.is_64bit = rex_w;
