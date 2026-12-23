@@ -50,6 +50,8 @@ struct GuestOnceState {
 };
 std::mutex g_once_registry_mutex;
 std::unordered_map<const MemorySpace*, std::unordered_map<uint64_t, std::shared_ptr<GuestOnceState>>> g_once_states;
+std::mutex g_strtok_mutex;
+std::unordered_map<const MemorySpace*, uint64_t> g_strtok_next;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -1238,6 +1240,44 @@ void scec_strspn(CpuContext& ctx, MemorySpace& mem) {
     size_t length = 0;
     while (length < input.size() && accepted.find(input[length]) != std::string::npos) ++length;
     ctx.rax() = length;
+}
+
+void scec_strtok(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t input = ctx.rdi();
+    const uint64_t delimiters_ptr = ctx.rsi();
+    if (delimiters_ptr == 0) { ctx.rax() = 0; return; }
+    const std::string delimiters = read_guest_string(mem, delimiters_ptr, 1u << 16);
+    std::lock_guard<std::mutex> lock(g_strtok_mutex);
+    uint64_t cursor = input;
+    if (cursor == 0) {
+        const auto it = g_strtok_next.find(&mem);
+        if (it != g_strtok_next.end()) cursor = it->second;
+    }
+    if (cursor == 0) { ctx.rax() = 0; return; }
+    auto read_char = [&mem](uint64_t address) {
+        uint8_t value = 0;
+        mem.read_bytes(address, &value, sizeof(value));
+        return value;
+    };
+    while (true) {
+        const uint8_t ch = read_char(cursor);
+        if (ch == 0) { g_strtok_next[&mem] = 0; ctx.rax() = 0; return; }
+        if (delimiters.find(static_cast<char>(ch)) == std::string::npos) break;
+        ++cursor;
+    }
+    const uint64_t token = cursor;
+    while (true) {
+        const uint8_t ch = read_char(cursor);
+        if (ch == 0) { g_strtok_next[&mem] = 0; break; }
+        if (delimiters.find(static_cast<char>(ch)) != std::string::npos) {
+            const uint8_t terminator = 0;
+            mem.write_bytes(cursor, &terminator, sizeof(terminator));
+            g_strtok_next[&mem] = cursor + 1;
+            break;
+        }
+        ++cursor;
+    }
+    ctx.rax() = token;
 }
 
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {

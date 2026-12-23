@@ -1145,6 +1145,27 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 163: strtok separa tokens guest e continua com ponteiro nulo.
+    {
+        ps4::runtime::MemorySpace tok_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        tok_mem.write_bytes(0x00401000, ",one,,two", 10);
+        tok_mem.write_bytes(0x00402000, ",", 2);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00402000;
+        ps4::runtime::orbis::scec_strtok(ctx, tok_mem);
+        assert(ctx.rax() == 0x00401001);
+        char token[4]{};
+        tok_mem.read_bytes(ctx.rax(), token, 4);
+        assert(std::strcmp(token, "one") == 0);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_strtok(ctx, tok_mem);
+        assert(ctx.rax() == 0x00401006);
+        tok_mem.read_bytes(ctx.rax(), token, 4);
+        assert(std::strcmp(token, "two") == 0);
+        ps4::runtime::orbis::scec_strtok(ctx, tok_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 162: strspn mede prefixo composto pelo conjunto aceito.
     {
         ps4::runtime::MemorySpace span_mem(0x10000, 0x00400000);
