@@ -1869,6 +1869,19 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 207: VDPPS selects products and output lanes.
+    {
+        const uint8_t code[] = {0xC4, 0xE3, 0x61, 0x40, 0xDA, 0x7F, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vdpps", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 2 && fn.insns[0].kind == ps4::lifter::OpKind::VexDppsRegImm);
+        assert(fn.insns[0].dst_reg == 3 && fn.insns[0].index_reg == 3 && fn.insns[0].src_reg == 2);
+        assert(fn.insns[0].imm == 0x7F && fn.insns[0].length == 6);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("products[2] = ctx.xmm[3].f32[2] * ctx.xmm[2].f32[2]") != std::string::npos);
+        assert(emitted.find("products[3] =") == std::string::npos);
+        assert(emitted.find("ctx.xmm[3].f32[3] = sum") != std::string::npos);
+    }
+
     // Meta 206: VSHUFPS uses both sources before writing the destination.
     {
         const uint8_t code[] = {0xC5, 0xF0, 0xC6, 0xD8, 0xC9, 0xC3};
