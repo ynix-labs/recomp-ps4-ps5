@@ -1843,6 +1843,10 @@ void scec_qsort_s(CpuContext& ctx, MemorySpace& mem) {
     mem.write_bytes(base, sorted.data(), sorted.size());
 }
 
+void scec_catch_return_from_main(CpuContext& /*ctx*/, MemorySpace& /*mem*/) {
+    // CRT hook used only when the guest main function returns; it has no work in this host runtime.
+}
+
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {

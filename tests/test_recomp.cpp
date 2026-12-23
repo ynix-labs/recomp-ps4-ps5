@@ -94,6 +94,9 @@ int main() {
     const ps4::loader::NidResolver resolver;
     assert(resolver.known_count() >= 10);
     assert(resolver.resolve_nid("g8cM39EUZ6o").has_value());
+    const auto catch_main = resolver.resolve_nid("XKRegsFpEpk");
+    assert(catch_main.has_value() && catch_main->symbol_name == "catchReturnFromMain");
+    assert(catch_main->hle_stub_name == "ps4::runtime::orbis::scec_catch_return_from_main");
 
     const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
     assert(functions.size() >= 2);
@@ -483,7 +486,7 @@ int main() {
         ps4::loader::LoadedSymbol s2;
         s2.name = "unknownNid123"; s2.is_imported = true;
         ps4::loader::LoadedSymbol s3;
-        s3.name = "XKRegsFpEpk#j#j"; s3.is_imported = true; s3.parse_import_context();
+        s3.name = "unknownContextNid#j#j"; s3.is_imported = true; s3.parse_import_context();
         cbin.symbols.push_back(s1);
         cbin.symbols.push_back(s2);
         cbin.symbols.push_back(s3);
