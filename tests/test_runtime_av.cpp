@@ -23,6 +23,13 @@
 
 namespace {
 
+std::vector<uint64_t> g_exit_order;
+void guest_exit_first(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace&) {
+    g_exit_order.push_back(ctx.rdi());
+}
+void guest_exit_second(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace&) {
+    g_exit_order.push_back(ctx.rdi());
+}
 uint64_t g_exception_destructor_arg = 0;
 uint32_t g_once_callback_calls = 0;
 void guest_exception_destructor(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace&) {
@@ -42,6 +49,24 @@ uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
 } // namespace
 
 int main() {
+    {
+        using namespace ps4::runtime;
+        CpuContext ctx{};
+        MemorySpace mem(4096, 0);
+        ctx.rsp() = 2048;
+        SyncManager::instance().register_function(0xF001, &guest_exit_first);
+        SyncManager::instance().register_function(0xF002, &guest_exit_second);
+        ctx.rdi() = 0xF001;
+        orbis::libc_atexit(ctx, mem);
+        assert(ctx.rax() == 0);
+        ctx.rdi() = 0xF002; ctx.rsi() = 42; ctx.rdx() = 7;
+        orbis::libc_cxa_atexit(ctx, mem);
+        assert(ctx.rax() == 0);
+        orbis::scec_catch_return_from_main(ctx, mem);
+        assert((g_exit_order == std::vector<uint64_t>{42, 0}));
+        orbis::scec_catch_return_from_main(ctx, mem);
+        assert(g_exit_order.size() == 2);
+    }
     ps4::runtime::gpu::VideoOutDevice::instance().reset_for_tests();
     ps4::runtime::CpuContext ctx{};
     ps4::runtime::MemorySpace mem(2 * 1024 * 1024, 0x00400000);

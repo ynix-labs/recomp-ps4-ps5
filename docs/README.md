@@ -233,6 +233,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 212** — [Info](../metas/212_META_INFO.md) | [Status](../metas/212_META_STATUS.md) *(VINSERTF128 — Concluída)*
   * **Meta 213** — [Info](../metas/213_META_INFO.md) | [Status](../metas/213_META_STATUS.md) *(VSHUFPD YMM — Concluída)*
   * **Meta 214** — [Info](../metas/214_META_INFO.md) | [Status](../metas/214_META_STATUS.md) *(Movimentos YMM — Concluída)*
+  * **Meta 215** — [Info](../metas/215_META_INFO.md) | [Status](../metas/215_META_STATUS.md) *(Registro de saída da libc — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

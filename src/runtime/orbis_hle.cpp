@@ -30,10 +30,19 @@
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
+#include <vector>
 
 namespace ps4::runtime::orbis {
 
 namespace {
+
+struct GuestExitHandler {
+    uint64_t callback;
+    uint64_t argument;
+    uint64_t dso;
+};
+std::mutex g_exit_mutex;
+std::unordered_map<MemorySpace*, std::vector<GuestExitHandler>> g_exit_handlers;
 
 uint64_t g_next_direct_phys = 0x10000000ULL;
 uint64_t g_next_direct_vaddr = 0x00800000ULL;
@@ -2211,8 +2220,45 @@ void scec_qsort_s(CpuContext& ctx, MemorySpace& mem) {
     mem.write_bytes(base, sorted.data(), sorted.size());
 }
 
-void scec_catch_return_from_main(CpuContext& /*ctx*/, MemorySpace& /*mem*/) {
-    // CRT hook used only when the guest main function returns; it has no work in this host runtime.
+void libc_init_env(CpuContext& /*ctx*/, MemorySpace& /*mem*/) {
+    // Startup already supplies the guest argument and environment vectors.
+}
+
+void libc_atexit(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = static_cast<uint64_t>(-1LL); return; }
+    std::lock_guard<std::mutex> lock(g_exit_mutex);
+    g_exit_handlers[&mem].push_back({ctx.rdi(), 0, 0});
+    ctx.rax() = 0;
+}
+
+void libc_cxa_atexit(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = static_cast<uint64_t>(-1LL); return; }
+    std::lock_guard<std::mutex> lock(g_exit_mutex);
+    g_exit_handlers[&mem].push_back({ctx.rdi(), ctx.rsi(), ctx.rdx()});
+    ctx.rax() = 0;
+}
+
+void scec_catch_return_from_main(CpuContext& ctx, MemorySpace& mem) {
+    for (;;) {
+        GuestExitHandler handler{};
+        {
+            std::lock_guard<std::mutex> lock(g_exit_mutex);
+            auto it = g_exit_handlers.find(&mem);
+            if (it == g_exit_handlers.end() || it->second.empty()) return;
+            handler = it->second.back();
+            it->second.pop_back();
+            if (it->second.empty()) g_exit_handlers.erase(it);
+        }
+        const auto callback = SyncManager::instance().find_function(handler.callback);
+        if (!callback) {
+            RuntimeLogger::instance().log(LogLevel::Warn, "LibcExit", "Callback guest não registrado");
+            continue;
+        }
+        CpuContext callback_ctx = ctx;
+        callback_ctx.rdi() = handler.argument;
+        mem.push64(callback_ctx, 0);
+        callback(callback_ctx, mem);
+    }
 }
 
 void scec_exception_raise(CpuContext& ctx, MemorySpace& /*mem*/) {
