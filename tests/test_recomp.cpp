@@ -1869,6 +1869,18 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 218: VMOVDQU YMM usa 32 bytes.
+    {
+        const uint8_t code[] = {0xC5, 0xFE, 0x6F, 0x05, 0x10, 0, 0, 0,
+                                0xC5, 0xFE, 0x7F, 0x45, 0xE0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vmovdqu_ymm", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3 && fn.insns[0].kind == ps4::lifter::OpKind::VexYmmLoad);
+        assert(fn.insns[0].target_addr == 0x1018 && fn.insns[0].index_reg == 0xFF);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexYmmStore && fn.insns[1].mem_disp == -32);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes((0x1018ULL) + 16, &ctx.ymm_hi[0], 16)") != std::string::npos);
+    }
+
     // Meta 214: VMOVUPD YMM preserva 32 bytes na memória.
     {
         const uint8_t code[] = {0xC5, 0xFD, 0x11, 0x45, 0xB4,

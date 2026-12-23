@@ -238,6 +238,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 215** — [Info](../metas/215_META_INFO.md) | [Status](../metas/215_META_STATUS.md) *(Registro de saída da libc — Concluída)*
   * **Meta 216** — [Info](../metas/216_META_INFO.md) | [Status](../metas/216_META_STATUS.md) *(Ferramentas de diagnóstico rápido — Concluída)*
   * **Meta 217** — [Info](../metas/217_META_INFO.md) | [Status](../metas/217_META_STATUS.md) *(Encerramento da libc guest — Concluída)*
+  * **Meta 218** — [Info](../metas/218_META_INFO.md) | [Status](../metas/218_META_STATUS.md) *(VMOVDQU YMM no PS4 — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).
