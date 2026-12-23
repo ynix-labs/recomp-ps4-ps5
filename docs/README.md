@@ -124,6 +124,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 104** — [Info](../metas/104_META_INFO.md) | [Status](../metas/104_META_STATUS.md) *(Extensões ModRM desconhecidas em `REX.W + 0x83`)*
   * **Meta 105** — [Info](../metas/105_META_INFO.md) | [Status](../metas/105_META_STATUS.md) *(`CMP [RIP+disp32], imm8` `REX.W + 0x83 /7`)*
   * **Meta 106** — [Info](../metas/106_META_INFO.md) | [Status](../metas/106_META_STATUS.md) *(`OR r/m8, r8` e `OR r8, r/m8`)*
+  * **Meta 107** — [Info](../metas/107_META_INFO.md) | [Status](../metas/107_META_STATUS.md) *(`CMP EAX/RAX, imm32` `0x3D`)*
 
 ---
 Voltar ao [README principal](../README.md).

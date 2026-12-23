@@ -654,6 +654,28 @@ int main() {
         assert(emitted.find("mem.write") == std::string::npos);
     }
 
+    // Meta 106: OR byte em registrador, high-byte e memória SIB/RIP.
+    {
+        const uint8_t reg_bytes[] = {0x08, 0xE0}; // or al, ah
+        const auto reg = ps4::lifter::X86Lifter::decode_one(reg_bytes, sizeof(reg_bytes), 0x580000);
+        assert(reg.kind == ps4::lifter::OpKind::OrByteRegReg && reg.dst_reg == 0 && reg.src_reg == 0);
+        assert(!reg.dst_byte_high && reg.src_byte_high);
+
+        const uint8_t sib_bytes[] = {0x0A, 0x44, 0x8B, 0x10}; // or al, [rbx+rcx*4+16]
+        const auto sib = ps4::lifter::X86Lifter::decode_one(sib_bytes, sizeof(sib_bytes), 0x580100);
+        assert(sib.kind == ps4::lifter::OpKind::OrByteRegMem && sib.dst_reg == 0 && sib.src_reg == 3);
+        assert(sib.mem_index == 1 && sib.mem_scale == 4 && sib.mem_disp == 0x10);
+
+        const uint8_t rip_bytes[] = {0x08, 0x05, 0x10, 0x00, 0x00, 0x00};
+        const auto rip = ps4::lifter::X86Lifter::decode_one(rip_bytes, sizeof(rip_bytes), 0x580200);
+        assert(rip.kind == ps4::lifter::OpKind::OrByteRipMemReg && rip.target_addr == 0x580216);
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "or_byte_mem";
+        fn.insns.push_back(sib);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.cf = false; ctx.of = false") != std::string::npos);
+    }
+
     // Meta 96: ADD com destino em memória e endereço SIB.
     {
         const uint8_t add_mem_reg[] = {0x01, 0x4C, 0x88, 0x08, 0xC3};

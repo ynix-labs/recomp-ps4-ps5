@@ -109,7 +109,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **103** | `CMP r/m64, r64` (`REX.W + 0x39`) no Lifter | [103_META_INFO](103_META_INFO.md) | [103_META_STATUS](103_META_STATUS.md) | Concluída (100%) |
 | **104** | Extensões ModRM desconhecidas em `REX.W + 0x83` | [104_META_INFO](104_META_INFO.md) | [104_META_STATUS](104_META_STATUS.md) | Concluída (100%) |
 | **105** | `CMP [RIP+disp32], imm8` (`REX.W + 0x83 /7`) | [105_META_INFO](105_META_INFO.md) | [105_META_STATUS](105_META_STATUS.md) | Concluída (100%) |
-| **106** | `OR r/m8, r8` e `OR r8, r/m8` (`0x08`/`0x0A`) | [106_META_INFO](106_META_INFO.md) | [106_META_STATUS](106_META_STATUS.md) | Em Andamento |
+| **106** | `OR r/m8, r8` e `OR r8, r/m8` (`0x08`/`0x0A`) | [106_META_INFO](106_META_INFO.md) | [106_META_STATUS](106_META_STATUS.md) | Concluída (100%) |
+| **107** | `CMP EAX/RAX, imm32` (`0x3D`) | [107_META_INFO](107_META_INFO.md) | [107_META_STATUS](107_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
