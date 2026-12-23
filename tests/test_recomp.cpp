@@ -88,6 +88,19 @@ std::vector<uint8_t> build_multi_fn_ps4_elf() {
 } // namespace
 
 int main() {
+    const uint8_t mov_ah_imm8[] = {0xB4, 0x7F};
+    const auto decoded_mov_ah_imm8 = ps4::lifter::X86Lifter::decode_one(
+        mov_ah_imm8, sizeof(mov_ah_imm8), 0x0FF0);
+    assert(decoded_mov_ah_imm8.kind == ps4::lifter::OpKind::MovRegImm8);
+    assert(decoded_mov_ah_imm8.dst_reg == 0 && decoded_mov_ah_imm8.dst_byte_high);
+    assert(decoded_mov_ah_imm8.imm == 0x7F && decoded_mov_ah_imm8.length == sizeof(mov_ah_imm8));
+    const uint8_t mov_r8b_imm8[] = {0x41, 0xB0, 0x22};
+    const auto decoded_mov_r8b_imm8 = ps4::lifter::X86Lifter::decode_one(
+        mov_r8b_imm8, sizeof(mov_r8b_imm8), 0x0FF0);
+    assert(decoded_mov_r8b_imm8.kind == ps4::lifter::OpKind::MovRegImm8);
+    assert(decoded_mov_r8b_imm8.dst_reg == 8 && !decoded_mov_r8b_imm8.dst_byte_high);
+    assert(decoded_mov_r8b_imm8.imm == 0x22 && decoded_mov_r8b_imm8.length == sizeof(mov_r8b_imm8));
+
     const uint8_t mov_reg_imm64[] = {0x48, 0xC7, 0xC0, 0x78, 0x56, 0x34, 0x12};
     const auto decoded_mov_reg_imm64 = ps4::lifter::X86Lifter::decode_one(
         mov_reg_imm64, sizeof(mov_reg_imm64), 0x1000);
@@ -125,6 +138,7 @@ int main() {
     assert(resolver.resolve_nid("Nlev7Lg8k3A", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceNetInit");
     assert(resolver.resolve_nid("ttHNfU+qDBU")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexInit");
     assert(resolver.resolve_nid("2Z+PpY6CaJg")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexUnlock");
+    assert(resolver.resolve_nid("fgxnMeTNUtY", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceKernelGetProcessTimeCounter");
     assert(resolver.resolve_nid("g8cM39EUZ6o").has_value());
     const auto catch_main = resolver.resolve_nid("XKRegsFpEpk");
     assert(catch_main.has_value() && catch_main->symbol_name == "catchReturnFromMain");
@@ -176,6 +190,12 @@ int main() {
     assert(ctx.xmm[0].f32[0] == 4.0f);
 
     ps4::runtime::MemorySpace mem(1024 * 1024, 0x00400000);
+    ps4::runtime::orbis::sceKernelGetProcessTimeCounter(ctx, mem);
+    const uint64_t counter_before = ctx.rax();
+    ps4::runtime::orbis::sceKernelGetProcessTimeCounter(ctx, mem);
+    assert(ctx.rax() >= counter_before);
+    ps4::runtime::orbis::sceKernelGetProcessTimeCounterFrequency(ctx, mem);
+    assert(ctx.rax() == 1'000'000'000ULL);
     ctx.rdi() = 0x00400400;
     ps4::runtime::orbis::scePthreadMutexInit(ctx, mem);
     assert(ctx.rax() == 0 && mem.read64(0x00400400) != 0);

@@ -220,6 +220,15 @@ void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& /*mem*/) {
         std::chrono::duration_cast<std::chrono::microseconds>(now).count());
 }
 
+void sceKernelGetProcessTimeCounter(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    ctx.rax() = static_cast<uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(now).count());
+}
+
+void sceKernelGetProcessTimeCounterFrequency(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = 1'000'000'000ULL;
+}
+
 void sceKernelClockGettime(CpuContext& ctx, MemorySpace& mem) {
     // rdi = clock_id, rsi = SceKernelTimespec* { int64_t tv_sec; int64_t tv_nsec; }
     RuntimeLogger::instance().record_hle_call("sceKernelClockGettime");

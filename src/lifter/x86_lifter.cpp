@@ -618,6 +618,18 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         return insn;
     }
 
+    if (op >= 0xB0 && op <= 0xB7 && pos < max_len) {
+        const uint8_t reg_code = static_cast<uint8_t>(op - 0xB0);
+        insn.kind = OpKind::MovRegImm8;
+        insn.dst_byte_high = !rex_present && reg_code >= 4;
+        insn.dst_reg = static_cast<uint8_t>(!rex_present && reg_code >= 4
+            ? reg_code - 4 : (reg_code | (rex_b ? 8 : 0)));
+        insn.imm = code[pos++];
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "mov r8, imm8";
+        return insn;
+    }
+
     if (op >= 0xB8 && op <= 0xBF) {
         const uint8_t reg = static_cast<uint8_t>((op - 0xB8) | (rex_b ? 8 : 0));
         if (rex_w && pos + 8 <= max_len) {

@@ -163,6 +163,12 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::MovRegImm32:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = " << static_cast<uint64_t>(insn.imm) << "ULL;\n";
                 break;
+            case OpKind::MovRegImm8:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = (ctx.regs["
+                    << static_cast<int>(insn.dst_reg) << "] & ~0x" << (insn.dst_byte_high ? "FF00ULL" : "FFULL")
+                    << ") | (static_cast<uint64_t>(" << static_cast<uint64_t>(insn.imm) << "ULL)"
+                    << (insn.dst_byte_high ? " << 8" : "") << ");\n";
+                break;
             case OpKind::MovRegMemDisp:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.read64(ctx.regs["
                     << static_cast<int>(insn.src_reg) << "] + static_cast<int64_t>(" << insn.imm << "LL));\n";

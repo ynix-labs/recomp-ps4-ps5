@@ -7,6 +7,8 @@ namespace ps4::runtime::orbis {
 // libkernel
 void sceKernelUsleep(CpuContext& ctx, MemorySpace& mem);
 void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& mem);
+void sceKernelGetProcessTimeCounter(CpuContext& ctx, MemorySpace& mem);
+void sceKernelGetProcessTimeCounterFrequency(CpuContext& ctx, MemorySpace& mem);
 void sceKernelClockGettime(CpuContext& ctx, MemorySpace& mem);
 void sceKernelGettimeofday(CpuContext& ctx, MemorySpace& mem);
 void sceKernelOpen(CpuContext& ctx, MemorySpace& mem);
