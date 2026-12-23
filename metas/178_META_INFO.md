@@ -1,15 +1,15 @@
-# Meta 178 — Investigar destrutor guest `std::ios_base::failure`
+# Meta 178 — Destrutor guest de `std::ios_base::failure`
 
 ## Objetivo
-Determinar uma implementação fiel para o NID `N2f485TmJms` (`_ZNSt8ios_base7failureD1Ev`) usando o layout e a cadeia de destruição C++ guest da versão de libc de PPSA21703; não contar um no-op como suporte.
+Implementar a destruição guest de `std::ios_base::failure` para os NIDs D1/D2 de PPSA21703, seguindo o código do `sce_module/libc.prx` incluído no pacote.
 
-## Medição inicial
-- PPSA21703 após Meta 177: 131/664 NIDs resolvidos; 533 pendentes.
-- Primeiro NID pendente: `N2f485TmJms#j#j`.
-- Catálogo `zecoxao/sce_symbols`: `_ZNSt8ios_base7failureD1Ev`.
-- O alvo tem outros símbolos C++ relacionados (`std::runtime_error`, `std::system_error`); layout/string e ownership precisam ser confirmados antes de implementar.
+## Evidência do módulo do jogo
+- `libc.prx` é ELF64 (1.911.850 bytes); `N2f485TmJms#D#A` e `fjG5plxblj8#D#A` exportam D1/D2 no endereço `0xb42a0`.
+- O corpo D1/D2 chama `system_errorD2`; este encaminha para `runtime_errorD2`.
+- `runtime_errorD2` usa `data +0x10`, `size +0x20`, `capacity +0x28`; libera o buffer heap quando não está em SSO e normaliza o string para vazio. A classe base `exception` tem destrutor vazio neste módulo.
 
 ## Escopo
-1. Verificar código-fonte/ABI de libc PS5 relevante e descobrir se o ELF do jogo ou seus módulos fornecem layout/implementação utilizável.
-2. Implementar destruição equivalente em memória guest e teste quando houver evidência suficiente.
-3. Se a evidência for insuficiente, manter o NID pendente e registrar precisamente o dado necessário para uma implementação correta.
+1. Mapear os NIDs D1/D2 para a HLE de destruição.
+2. Liberar apenas buffer que o HeapAllocator guest reconhece; registrar erro explícito quando o buffer pertence a outro alocador.
+3. Testar SSO, string heap normal e alocação grande com ponteiro-base no cabeçalho.
+4. Validar `ctest`, medir PPSA21703 e compilar o projeto nativo gerado.

@@ -1854,6 +1854,43 @@ void scec_exception_raise(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = static_cast<uint64_t>(-1ll);
 }
 
+void scec_ios_base_failure_destructor(CpuContext& ctx, MemorySpace& mem) {
+    constexpr uint64_t kStringDataOffset = 0x10;
+    constexpr uint64_t kStringSizeOffset = 0x20;
+    constexpr uint64_t kStringCapacityOffset = 0x28;
+    constexpr uint64_t kSmallStringCapacity = 0x0f;
+    constexpr uint64_t kLargeStringCapacity = 0x0fff;
+
+    const uint64_t object = ctx.rdi();
+    uint64_t data = mem.read64(object + kStringDataOffset);
+    const uint64_t capacity = mem.read64(object + kStringCapacityOffset);
+    auto& heap = HeapAllocator::instance();
+
+    if (capacity > kSmallStringCapacity && data != 0) {
+        uint64_t allocation = data;
+        if (capacity >= kLargeStringCapacity) {
+            if (data < mem.base() + sizeof(uint64_t)) {
+                RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                              "std::ios_base::failure contém ponteiro de string inválido");
+                return;
+            }
+            const uint64_t aligned_allocation = mem.read64(data - sizeof(uint64_t));
+            if (heap.owns(aligned_allocation)) allocation = aligned_allocation;
+        }
+        if (!heap.owns(allocation)) {
+            RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
+                                          "std::ios_base::failure usa string fora do HeapAllocator guest");
+            return;
+        }
+        heap.free(allocation);
+    }
+
+    const uint8_t empty = 0;
+    mem.write_bytes(object + kStringDataOffset, &empty, sizeof(empty));
+    mem.write64(object + kStringSizeOffset, 0);
+    mem.write64(object + kStringCapacityOffset, kSmallStringCapacity);
+}
+
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();

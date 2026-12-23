@@ -321,6 +321,52 @@ int main() {
         assert(heap_mem.read64(p3) == 0ULL);
     }
 
+    // Meta 178: destruição de std::ios_base::failure com string guest inline e heap.
+    {
+        auto& heap = ps4::runtime::HeapAllocator::instance();
+        ps4::runtime::MemorySpace dtor_mem(16 * 1024 * 1024, 0x00400000);
+        heap.reset_for_tests();
+        const uint64_t object = dtor_mem.base() + 0x1000;
+
+        const uint64_t short_data = object + 0x10;
+        dtor_mem.write64(object + 0x20, 4);
+        dtor_mem.write64(object + 0x28, 15);
+        dtor_mem.write_bytes(short_data, "oops", 4);
+        ctx.rdi() = object;
+        ps4::runtime::orbis::scec_ios_base_failure_destructor(ctx, dtor_mem);
+        assert(dtor_mem.read64(object + 0x20) == 0);
+        assert(dtor_mem.read64(object + 0x28) == 15);
+        uint8_t first = 1;
+        dtor_mem.read_bytes(short_data, &first, 1);
+        assert(first == 0);
+
+        const uint64_t allocation = heap.alloc(dtor_mem, 64);
+        assert(allocation != 0 && heap.owns(allocation));
+        const uint64_t long_object = object + 0x200;
+        dtor_mem.write64(long_object + 0x10, allocation);
+        dtor_mem.write64(long_object + 0x20, 30);
+        dtor_mem.write64(long_object + 0x28, 31);
+        ctx.rdi() = long_object;
+        ps4::runtime::orbis::scec_ios_base_failure_destructor(ctx, dtor_mem);
+        assert(!heap.owns(allocation));
+        assert(dtor_mem.read64(long_object + 0x20) == 0);
+        assert(dtor_mem.read64(long_object + 0x28) == 15);
+
+        const uint64_t large_allocation = heap.alloc(dtor_mem, 8192);
+        assert(large_allocation != 0 && heap.owns(large_allocation));
+        const uint64_t large_data = large_allocation + 16;
+        const uint64_t large_object = object + 0x300;
+        dtor_mem.write64(large_data - sizeof(uint64_t), large_allocation);
+        dtor_mem.write64(large_object + 0x10, large_data);
+        dtor_mem.write64(large_object + 0x20, 5000);
+        dtor_mem.write64(large_object + 0x28, 5000);
+        ctx.rdi() = large_object;
+        ps4::runtime::orbis::scec_ios_base_failure_destructor(ctx, dtor_mem);
+        assert(!heap.owns(large_allocation));
+        assert(dtor_mem.read64(large_object + 0x20) == 0);
+        assert(dtor_mem.read64(large_object + 0x28) == 15);
+    }
+
     // Meta 29: Funções libc Essenciais (memcpy, memset, memcmp, strcmp)
     {
         ps4::runtime::MemorySpace libc_mem(0x10000, 0x00400000);

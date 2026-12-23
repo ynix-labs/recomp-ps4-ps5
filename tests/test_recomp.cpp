@@ -104,6 +104,13 @@ int main() {
     assert(exception_doraise.has_value() && exception_doraise->symbol_name == "_ZNKSt9exception8_DoraiseEv");
     assert(exception_doraise->hle_stub_name == "ps4::runtime::orbis::scec_exception_raise");
 
+    const auto ios_failure_d1 = resolver.resolve_nid("N2f485TmJms");
+    const auto ios_failure_d2 = resolver.resolve_nid("fjG5plxblj8");
+    assert(ios_failure_d1.has_value() && ios_failure_d1->symbol_name == "_ZNSt8ios_base7failureD1Ev");
+    assert(ios_failure_d2.has_value() && ios_failure_d2->symbol_name == "_ZNSt8ios_base7failureD2Ev");
+    assert(ios_failure_d1->hle_stub_name == "ps4::runtime::orbis::scec_ios_base_failure_destructor");
+    assert(ios_failure_d2->hle_stub_name == "ps4::runtime::orbis::scec_ios_base_failure_destructor");
+
     const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
     assert(functions.size() >= 2);
     assert(functions[0].name == "ps4_entry");
