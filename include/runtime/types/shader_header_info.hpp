@@ -1,6 +1,6 @@
 #pragma once
 
-#include "runtime/types/shader_stage.hpp"
+#include "runtime/enums/shader_stage.hpp"
 #include <cstdint>
 
 namespace ps4::runtime::gpu {

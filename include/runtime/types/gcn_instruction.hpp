@@ -1,20 +1,12 @@
 #pragma once
 
+#include "runtime/enums/gcn_op_kind.hpp"
 #include <cstdint>
 #include <string>
 
 namespace ps4::runtime::gpu {
 
-enum class GcnOpKind {
-    Unknown,
-    S_Nop,
-    S_EndPgm,
-    V_MovB32,
-    V_AddF32,
-    V_MulF32,
-    Export
-};
-
+/// Representação de uma instrução AMD GCN decodificada.
 struct GcnInstruction {
     uint32_t offset = 0;
     uint32_t dword0 = 0;

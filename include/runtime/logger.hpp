@@ -1,6 +1,6 @@
 #pragma once
 
-#include "runtime/types/log_level.hpp"
+#include "runtime/enums/log_level.hpp"
 #include "runtime/types/runtime_telemetry.hpp"
 #include <mutex>
 #include <string>

@@ -1,7 +1,7 @@
 #pragma once
 
+#include "runtime/enums/shader_stage.hpp"
 #include "runtime/types/gcn_instruction.hpp"
-#include "runtime/types/shader_stage.hpp"
 #include <cstdint>
 #include <vector>
 

@@ -1,5 +1,6 @@
 #pragma once
 
+#include "pkg/enums/content_type.hpp"
 #include "pkg/types/pkg_entry.hpp"
 #include "pkg/types/pkg_header.hpp"
 #include "pkg/pfs_image.hpp"
