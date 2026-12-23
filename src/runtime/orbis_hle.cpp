@@ -1810,6 +1810,47 @@ void scec_isinff(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::isinf(ctx.xmm[0].f32[0]) ? 1 : 0;
 }
 
+namespace {
+template <typename Fn>
+void unary_math_f64(CpuContext& ctx, Fn fn) { ctx.xmm[0].f64[0] = fn(ctx.xmm[0].f64[0]); }
+template <typename Fn>
+void unary_math_f32(CpuContext& ctx, Fn fn) { ctx.xmm[0].f32[0] = fn(ctx.xmm[0].f32[0]); }
+template <typename Fn>
+void binary_math_f64(CpuContext& ctx, Fn fn) { ctx.xmm[0].f64[0] = fn(ctx.xmm[0].f64[0], ctx.xmm[1].f64[0]); }
+template <typename Fn>
+void binary_math_f32(CpuContext& ctx, Fn fn) { ctx.xmm[0].f32[0] = fn(ctx.xmm[0].f32[0], ctx.xmm[1].f32[0]); }
+}
+
+void scec_acos(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::acos(x); }); }
+void scec_acosf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::acos(x); }); }
+void scec_asin(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::asin(x); }); }
+void scec_asinf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::asin(x); }); }
+void scec_atan(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::atan(x); }); }
+void scec_atanf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::atan(x); }); }
+void scec_cos(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::cos(x); }); }
+void scec_cosf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::cos(x); }); }
+void scec_exp(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::exp(x); }); }
+void scec_expf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::exp(x); }); }
+void scec_fmod(CpuContext& c, MemorySpace&) { binary_math_f64(c, [](double x, double y) { return std::fmod(x, y); }); }
+void scec_fmodf(CpuContext& c, MemorySpace&) { binary_math_f32(c, [](float x, float y) { return std::fmod(x, y); }); }
+void scec_log(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::log(x); }); }
+void scec_logf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::log(x); }); }
+void scec_pow(CpuContext& c, MemorySpace&) { binary_math_f64(c, [](double x, double y) { return std::pow(x, y); }); }
+void scec_powf(CpuContext& c, MemorySpace&) { binary_math_f32(c, [](float x, float y) { return std::pow(x, y); }); }
+void scec_sin(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::sin(x); }); }
+void scec_sinf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::sin(x); }); }
+void scec_tan(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::tan(x); }); }
+void scec_tanf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::tan(x); }); }
+void scec_exp2(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::exp2(x); }); }
+void scec_exp2f(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::exp2(x); }); }
+void scec_ldexp(CpuContext& c, MemorySpace&) { c.xmm[0].f64[0] = std::ldexp(c.xmm[0].f64[0], static_cast<int>(c.rdi())); }
+void scec_ldexpf(CpuContext& c, MemorySpace&) { c.xmm[0].f32[0] = std::ldexp(c.xmm[0].f32[0], static_cast<int>(c.rdi())); }
+void scec_log10(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::log10(x); }); }
+void scec_log10f(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::log10(x); }); }
+void scec_log2(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::log2(x); }); }
+void scec_log2f(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::log2(x); }); }
+void scec_nearbyintf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::nearbyint(x); }); }
+
 void scec_qsort_s(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t base = ctx.rdi();
     const size_t count = static_cast<size_t>(ctx.rsi());

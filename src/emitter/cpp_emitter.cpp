@@ -204,9 +204,14 @@ std::string CppEmitter::emit_function_cpp(
             }
             case OpKind::MovMemImm: {
                 const int sz = insn.is_64bit ? 8 : ((insn.scale == 1 || insn.scale == 2) ? insn.scale : 4);
-                out << "    { const int64_t val = static_cast<int64_t>(" << insn.imm
-                    << "LL); mem.write_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
-                    << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &val, " << sz << "); }\n";
+                out << "    { const int64_t val = static_cast<int64_t>(" << insn.imm << "LL); mem.write_bytes(";
+                if (insn.target_addr != 0) {
+                    out << hex64(insn.target_addr) << "ULL";
+                } else {
+                    out << "ctx.regs[" << static_cast<int>(insn.dst_reg)
+                        << "] + static_cast<int64_t>(" << insn.mem_disp << "LL)";
+                }
+                out << ", &val, " << sz << "); }\n";
                 break;
             }
             case OpKind::LeaRegSib:
@@ -362,7 +367,10 @@ std::string CppEmitter::emit_function_cpp(
                 const char* stype = is_8bit ? "int8_t"  : (insn.is_64bit ? "int64_t"  : "int32_t");
                 out << "    {\n";
                 out << "        uint64_t raw = 0;\n";
-                out << "        mem.read_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << ", &raw, " << bytes << ");\n";
+                const std::string address = insn.target_addr != 0
+                    ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "        mem.read_bytes(" << address << ", &raw, " << bytes << ");\n";
                 out << "        const " << utype << " lhs = static_cast<" << utype << ">(raw);\n";
                 out << "        const " << utype << " rhs = static_cast<" << utype << ">(static_cast<int64_t>(" << insn.imm << "LL));\n";
                 out << "        ctx.zf = (lhs == rhs);\n";

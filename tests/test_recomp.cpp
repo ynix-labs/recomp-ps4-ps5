@@ -9,6 +9,7 @@
 
 #include <cassert>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -85,6 +86,27 @@ std::vector<uint8_t> build_multi_fn_ps4_elf() {
 } // namespace
 
 int main() {
+    const uint8_t mov_reg_imm64[] = {0x48, 0xC7, 0xC0, 0x78, 0x56, 0x34, 0x12};
+    const auto decoded_mov_reg_imm64 = ps4::lifter::X86Lifter::decode_one(
+        mov_reg_imm64, sizeof(mov_reg_imm64), 0x1000);
+    assert(decoded_mov_reg_imm64.kind == ps4::lifter::OpKind::MovRegImm64);
+    assert(decoded_mov_reg_imm64.dst_reg == 0);
+    assert(decoded_mov_reg_imm64.imm == 0x12345678);
+    assert(decoded_mov_reg_imm64.length == sizeof(mov_reg_imm64));
+    const uint8_t mov_rip_mem_imm64[] = {0x48, 0xC7, 0x05, 0x10, 0x00, 0x00, 0x00,
+                                         0x78, 0x56, 0x34, 0x12};
+    const auto decoded_mov_rip_mem_imm64 = ps4::lifter::X86Lifter::decode_one(
+        mov_rip_mem_imm64, sizeof(mov_rip_mem_imm64), 0x2000);
+    assert(decoded_mov_rip_mem_imm64.kind == ps4::lifter::OpKind::MovMemImm);
+    assert(decoded_mov_rip_mem_imm64.target_addr == 0x201B);
+    assert(decoded_mov_rip_mem_imm64.length == sizeof(mov_rip_mem_imm64));
+    const uint8_t cmp_rip_mem_imm8[] = {0x80, 0x3D, 0x10, 0x00, 0x00, 0x00, 0x01};
+    const auto decoded_cmp_rip_mem_imm8 = ps4::lifter::X86Lifter::decode_one(
+        cmp_rip_mem_imm8, sizeof(cmp_rip_mem_imm8), 0x2000);
+    assert(decoded_cmp_rip_mem_imm8.kind == ps4::lifter::OpKind::CmpMemImm8);
+    assert(decoded_cmp_rip_mem_imm8.target_addr == 0x2017);
+    assert(decoded_cmp_rip_mem_imm8.length == sizeof(cmp_rip_mem_imm8));
+
     // 1. Load & lift multi-function + SSE binary
     const auto elf_bytes = build_multi_fn_ps4_elf();
     const auto bin = ps4::loader::BinaryLoader::load_from_bytes(elf_bytes, "multi_fn_ps4.elf");
@@ -93,6 +115,11 @@ int main() {
 
     const ps4::loader::NidResolver resolver;
     assert(resolver.known_count() >= 10);
+    assert(resolver.resolve_nid("H8ya2H00jbI")->hle_stub_name == "ps4::runtime::orbis::scec_sin");
+    assert(resolver.resolve_nid("9LCjpWyQ5Zc")->hle_stub_name == "ps4::runtime::orbis::scec_pow");
+    assert(resolver.resolve_nid("AqBioC2vF3I")->hle_stub_name == "ps4::runtime::orbis::sceKernelRead");
+    assert(resolver.resolve_nid("lLMT9vJAck0")->hle_stub_name == "ps4::runtime::orbis::sceKernelClockGettime");
+    assert(resolver.resolve_nid("Nlev7Lg8k3A", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceNetInit");
     assert(resolver.resolve_nid("g8cM39EUZ6o").has_value());
     const auto catch_main = resolver.resolve_nid("XKRegsFpEpk");
     assert(catch_main.has_value() && catch_main->symbol_name == "catchReturnFromMain");
@@ -144,6 +171,20 @@ int main() {
     assert(ctx.xmm[0].f32[0] == 4.0f);
 
     ps4::runtime::MemorySpace mem(1024 * 1024, 0x00400000);
+    ctx.xmm[0].f64[0] = 1.5707963267948966;
+    ps4::runtime::orbis::scec_sin(ctx, mem);
+    assert(std::abs(ctx.xmm[0].f64[0] - 1.0) < 1e-12);
+    ctx.xmm[0].f64[0] = 3.0;
+    ctx.xmm[1].f64[0] = 2.0;
+    ps4::runtime::orbis::scec_pow(ctx, mem);
+    assert(ctx.xmm[0].f64[0] == 9.0);
+    ctx.xmm[0].f64[0] = 1.0;
+    ctx.rdi() = 3;
+    ps4::runtime::orbis::scec_ldexp(ctx, mem);
+    assert(ctx.xmm[0].f64[0] == 8.0);
+    ctx.xmm[0].f32[0] = 3.0f;
+    ps4::runtime::orbis::scec_exp2f(ctx, mem);
+    assert(ctx.xmm[0].f32[0] == 8.0f);
     ctx.rsp() = 0x00400000 + 512 * 1024;
     mem.write_bytes(0x00400200, "OrbisOS", 8);
     ctx.rdi() = 0x00400200;

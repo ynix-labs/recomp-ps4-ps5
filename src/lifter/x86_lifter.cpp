@@ -778,6 +778,31 @@ after_lea:
         const uint8_t mod = (modrm >> 6) & 3;
         const uint8_t subop = (modrm >> 3) & 7;
         const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if ((op == 0xC6 || op == 0xC7) && subop == 0 && mod == 0 && (modrm & 7) == 5) {
+            const size_t disp_size = 4;
+            const size_t imm_size = op == 0xC6 ? 1 : 4;
+            if (pos + disp_size + imm_size > max_len) return insn;
+            const int64_t disp = read_i32(code + pos);
+            pos += disp_size;
+            insn.imm = op == 0xC6 ? static_cast<int8_t>(code[pos]) : read_i32(code + pos);
+            pos += imm_size;
+            insn.kind = OpKind::MovMemImm;
+            insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            insn.is_64bit = op == 0xC7 && rex_w;
+            insn.scale = op == 0xC6 ? 1 : (rex_w ? 8 : (pfx_66 ? 2 : 4));
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "mov";
+            return insn;
+        }
+        if (op == 0xC7 && subop == 0 && mod == 3 && pos + 4 <= max_len) {
+            insn.dst_reg = rm;
+            insn.imm = read_i32(code + pos);
+            insn.is_64bit = rex_w;
+            insn.kind = rex_w ? OpKind::MovRegImm64 : OpKind::MovRegImm32;
+            insn.length = static_cast<uint8_t>(pos + 4);
+            insn.raw_mnemonic = "mov";
+            return insn;
+        }
         if (subop == 0 && mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
             uint8_t base_reg = rm;
             if ((rm & 7) == 4) {
@@ -1178,6 +1203,17 @@ after_lea:
         const uint8_t subop = (modrm >> 3) & 7;
         const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
         const bool is_8bit = (op == 0x80);
+        if (op == 0x80 && subop == 7 && mod == 0 && (modrm & 7) == 5) {
+            if (pos + 5 > max_len) return insn;
+            const int64_t disp = read_i32(code + pos);
+            pos += 4;
+            insn.imm = static_cast<int8_t>(code[pos++]);
+            insn.kind = OpKind::CmpMemImm8;
+            insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "cmp";
+            return insn;
+        }
         if (op == 0x83 && rex_w && subop == 7 && mod == 0 && (modrm & 7) == 5) {
             if (pos + 5 > max_len) return insn;
             const int64_t disp = read_i32(code + pos);

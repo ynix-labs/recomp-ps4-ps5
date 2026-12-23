@@ -14,8 +14,8 @@ Comando: `ps4recomp --pkg-info <arquivo.pkg> --passcode 000000000000000000000000
 - **Superblock PFS (`0x1600000`)**: `mode = 0x0d`, `block_size = 0x10000`, `ndinode = 4`, `superroot = 0`.
 - **Meta 90**: o parser valida explicitamente as chaves candidatas pela estrutura da raiz do PFS. O diagnóstico atual é `PFS Files: 0` e `PFS Status: Encrypted (passcode/EKPFS mismatch; provide --passcode <32_chars> or decrypted dump)`.
 - A passcode de 32 zeros não descriptografa o PFS no fluxo nativo atual. Uma ferramenta de referência local extraiu 243 arquivos e um script de referência descriptografou o SELF. Esse processo ainda não está integrado ao projeto.
-- ELF descriptografado: 62 funções, 699 instruções, 657 decodificadas (93,9914%), 42 desconhecidas; 117/830 NIDs resolvidos e contexto parseado para 830/830 imports.
-- A correção do loader para offsets de `PT_SCE_DYNLIBDATA` e da emissão de nomes C++ inválidos permitiu gerar e compilar `RecompiledPs4App.exe`.
+- ELF descriptografado após Meta 181: 62 funções, 646 instruções, 632 decodificadas (97,8328%), 14 desconhecidas; 157/830 NIDs resolvidos.
+- Build nativo gerado: `VampireSurvivorsPS4.exe` compilado. O loader também lê os offsets de `PT_SCE_DYNLIBDATA` e emite nomes de função C++ válidos.
 
 ## 3. Resultados — PS5 (`PPSA21703`)
 Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage <dir>/eboot.bin`
@@ -41,7 +41,7 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
    - Validar o offset/layout de `dinodeS32` e `XTS` para destravar `eboot.bin` direto de `.pkg` de PS4.
 4. **Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)** *(Meta 84)*.
 
-## 5. Estado atual após as Metas 172–180
-- **PS5 (`PPSA21703/eboot.bin`)**: 95,4509% de cobertura de instruções e 132/664 NIDs resolvidos (baseline mais recente medido nas Metas 172/178).
-- **PS4 (`CUSA47783`)**: o ELF agora é analisável após extração/descriptografia por ferramentas de referência locais. A cobertura atual é 93,9914% e 117/830 NIDs. O build gerado compila; PS4 ainda não atingiu o patamar PS5.
-- **Prioridade**: elevar ambos os indicadores PS4 até pelo menos os valores PS5 antes de retomar desenvolvimento em paralelo. Meta 181 acompanha esse trabalho.
+## 5. Estado atual após a Meta 181
+- **PS5 (`PPSA21703/eboot.bin`)**: 96,1902% de cobertura (421.568/438.265) e 165/664 NIDs resolvidos; o build nativo gerado compila.
+- **PS4 (`CUSA47783`)**: 97,8328% (632/646) e 157/830 NIDs resolvidos; o build nativo gerado compila. PS4 passou a cobertura de instruções PS5 e está a 8 NIDs do total resolvido atual do PS5.
+- **Processo**: metas seguintes devem corrigir uma lacuna PS4 e uma lacuna PS5, medir cada alvo e manter a diferença entre total resolvido e proporção de imports visível.

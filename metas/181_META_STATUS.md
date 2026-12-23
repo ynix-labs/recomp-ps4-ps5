@@ -1,11 +1,19 @@
 # Status — Meta 181
 
-## Estado: Em Andamento — prioridade PS4
+## Estado: Parcial — melhorias em PS4 e PS5 concluídas, paridade de NIDs PS4 pendente
 
-- [x] Corrigir offsets de strings/símbolos/relocações relativos a `PT_SCE_DYNLIBDATA`.
-- [x] Corrigir emissão de nomes de funções ELF que não são identificadores C++ válidos.
-- [x] Build do projeto principal e `ctest`: 5/5 passaram.
-- [x] Build nativo gerado para CUSA47783 concluído.
-- [ ] Resolver NIDs PS4 até pelo menos o percentual do PS5 (132/664 = 19,88%).
-- [ ] Aumentar cobertura de instruções de 93,9914% para pelo menos 95,4509%.
-- [ ] Retomar trabalho PS5 em paralelo após os dois critérios de paridade.
+### PS4 — CUSA47783
+- [x] Decodificar stores RIP-relative `C6/C7` e compare imm8 RIP-relative.
+- [x] Resolver HLEs libc math, aliases POSIX seguros e três NIDs Orbis já suportados pelo runtime.
+- [x] Coverage: 97,8328% (632/646); 157/830 NIDs.
+- [x] Build nativo gerado concluído.
+
+### PS5 — PPSA21703
+- [x] Receber correção de decode RIP-relative e HLEs libc compartilhados.
+- [x] Coverage: 96,1902% (421.568/438.265); 165/664 NIDs.
+- [x] Build nativo gerado concluído.
+
+### Verificação
+- [x] Build principal.
+- [x] `ctest`: 5/5.
+- [ ] Resolver mais 8 NIDs PS4 para alcançar o total atual do PS5; retomar categoria iostream depois.
