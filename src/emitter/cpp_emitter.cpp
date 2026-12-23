@@ -1203,6 +1203,29 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::VexRipRelLoad:
+                out << "    mem.read_bytes(0x" << std::hex << insn.target_addr << std::dec
+                    << "ULL, &ctx.xmm[" << static_cast<int>(insn.dst_reg) << "], "
+                    << static_cast<int>(insn.scale) << ");\n";
+                break;
+            case OpKind::VexRipRelFloatOp: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int v = static_cast<int>(insn.index_reg);
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* ftype = insn.is_64bit ? "double" : "float";
+                const char* field = insn.is_64bit ? ".f64[0]" : ".f32[0]";
+                const char* op_str = (insn.scale == 0x58) ? "+"
+                    : ((insn.scale == 0x5C) ? "-"
+                    : ((insn.scale == 0x59) ? "*" : "/"));
+                out << "    {\n";
+                out << "        " << ftype << " rhs = 0;\n";
+                out << "        mem.read_bytes(0x" << std::hex << insn.target_addr << std::dec
+                    << "ULL, &rhs, " << bytes << ");\n";
+                out << "        ctx.xmm[" << d << "]" << field << " = ctx.xmm[" << v << "]" << field
+                    << " " << op_str << " rhs;\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::Vec128BitwiseMem: {
                 const int d = static_cast<int>(insn.dst_reg);
                 const char* op_str = (insn.scale == 0x54) ? "&=" : ((insn.scale == 0x56) ? "|=" : "^=");

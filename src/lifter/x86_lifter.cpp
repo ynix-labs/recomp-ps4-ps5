@@ -115,9 +115,10 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
         if (vex_mmmmm == 1 && pos < max_len &&
             (vop == 0x10 || vop == 0x11 || vop == 0x28 || vop == 0x29 ||
-             vop == 0x54 || vop == 0x56 || vop == 0x57 || vop == 0x58 ||
-             vop == 0x59 || vop == 0x5C || vop == 0x5E || vop == 0x6F ||
-             vop == 0x7F || vop == 0xEF)) {
+             vop == 0x2A || vop == 0x2C || vop == 0x2E || vop == 0x2F ||
+             vop == 0x51 || vop == 0x54 || vop == 0x56 || vop == 0x57 ||
+             vop == 0x58 || vop == 0x59 || vop == 0x5A || vop == 0x5C ||
+             vop == 0x5E || vop == 0x6F || vop == 0x7F || vop == 0xEF)) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
@@ -160,7 +161,68 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     insn.raw_mnemonic = std::string(bm) + (is_sd ? "sd" : "ss");
                     return insn;
                 }
-            } else if (!(mod == 0 && (rm & 7) == 5)) {
+                if ((vop == 0x2E || vop == 0x2F) && !is_scalar_ss_sd) {
+                    insn.kind = (vex_pp == 1) ? OpKind::UcomisdXmmXmm : OpKind::UcomissXmmXmm;
+                    insn.raw_mnemonic = (vop == 0x2E) ? ((vex_pp == 1) ? "vucomisd" : "vucomiss")
+                                                      : ((vex_pp == 1) ? "vcomisd" : "vcomiss");
+                    return insn;
+                }
+                if (vop == 0x2A && is_scalar_ss_sd) {
+                    insn.kind = is_sd ? OpKind::Cvtsi2sdXmmReg : OpKind::Cvtsi2ssXmmReg;
+                    insn.raw_mnemonic = is_sd ? "vcvtsi2sd" : "vcvtsi2ss";
+                    return insn;
+                }
+                if (vop == 0x2C && is_scalar_ss_sd) {
+                    insn.kind = is_sd ? OpKind::Cvttsd2siRegXmm : OpKind::Cvttss2siRegXmm;
+                    insn.raw_mnemonic = is_sd ? "vcvttsd2si" : "vcvttss2si";
+                    return insn;
+                }
+                if (vop == 0x51 && is_scalar_ss_sd) {
+                    insn.kind = is_sd ? OpKind::SqrtsdXmmXmm : OpKind::SqrtssXmmXmm;
+                    insn.raw_mnemonic = is_sd ? "vsqrtsd" : "vsqrtss";
+                    return insn;
+                }
+                if (vop == 0x5A && is_scalar_ss_sd) {
+                    insn.kind = is_sd ? OpKind::Cvtsd2ssXmmXmm : OpKind::Cvtss2sdXmmXmm;
+                    insn.raw_mnemonic = is_sd ? "vcvtsd2ss" : "vcvtss2sd";
+                    return insn;
+                }
+            } else if (mod == 0 && (rm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                const uint64_t taddr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                if (vop == 0x10 && is_scalar_ss_sd) {
+                    insn.kind = OpKind::VexRipRelLoad;
+                    insn.dst_reg = reg;
+                    insn.scale = is_sd ? 8 : 4;
+                    insn.target_addr = taddr;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = is_sd ? "vmovsd" : "vmovss";
+                    return insn;
+                }
+                if ((vop == 0x10 || vop == 0x28 || vop == 0x6F) && !is_scalar_ss_sd) {
+                    insn.kind = OpKind::VexRipRelLoad;
+                    insn.dst_reg = reg;
+                    insn.scale = 16;
+                    insn.target_addr = taddr;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = "vmov";
+                    return insn;
+                }
+                if ((vop == 0x58 || vop == 0x59 || vop == 0x5C || vop == 0x5E) && is_scalar_ss_sd) {
+                    insn.kind = OpKind::VexRipRelFloatOp;
+                    insn.dst_reg = reg;
+                    insn.index_reg = vex_vvvv;
+                    insn.scale = vop;
+                    insn.is_64bit = is_sd;
+                    insn.target_addr = taddr;
+                    insn.length = static_cast<uint8_t>(pos);
+                    const char* bm = (vop == 0x58) ? "vadd" : ((vop == 0x59) ? "vmul" : ((vop == 0x5C) ? "vsub" : "vdiv"));
+                    insn.raw_mnemonic = std::string(bm) + (is_sd ? "sd" : "ss");
+                    return insn;
+                }
+            } else {
                 uint8_t base_reg = rm;
                 if ((rm & 7) == 4) {
                     if (pos >= max_len) return insn;
@@ -208,6 +270,37 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     insn.length = static_cast<uint8_t>(pos);
                     const char* bm = (vop == 0x58) ? "vadd" : ((vop == 0x59) ? "vmul" : ((vop == 0x5C) ? "vsub" : "vdiv"));
                     insn.raw_mnemonic = std::string(bm) + (is_sd ? "sd" : "ss");
+                    return insn;
+                }
+                if (vop == 0x2E && !is_scalar_ss_sd) {
+                    insn.kind = OpKind::UcomiMem;
+                    insn.dst_reg = reg;
+                    insn.src_reg = base_reg;
+                    insn.imm = disp;
+                    insn.is_64bit = (vex_pp == 1);
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = (vex_pp == 1) ? "vucomisd" : "vucomiss";
+                    return insn;
+                }
+                if (vop == 0x2A && is_scalar_ss_sd) {
+                    insn.kind = OpKind::Cvtsi2fpMem;
+                    insn.dst_reg = reg;
+                    insn.src_reg = base_reg;
+                    insn.imm = disp;
+                    insn.is_64bit = is_sd;
+                    insn.scale = vex_w ? 8 : 4;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = is_sd ? "vcvtsi2sd" : "vcvtsi2ss";
+                    return insn;
+                }
+                if (vop == 0x51 && is_scalar_ss_sd) {
+                    insn.kind = OpKind::SqrtScalarMem;
+                    insn.dst_reg = reg;
+                    insn.src_reg = base_reg;
+                    insn.imm = disp;
+                    insn.is_64bit = is_sd;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = is_sd ? "vsqrtsd" : "vsqrtss";
                     return insn;
                 }
             }

@@ -1728,6 +1728,30 @@ int main() {
         assert(emitted.find("// vzeroupper") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..87 PS4/PS5 recomp tests passed!\n";
+    // 58. Teste da Meta 88: extensão VEX (vucomiss/vcvtsi2ss/vsqrtss e [rip+disp32])
+    {
+        const uint8_t m88_code[] = {
+            0xC5, 0xF8, 0x2E, 0xC1,             // vucomiss xmm0, xmm1
+            0xC5, 0xFA, 0x2A, 0xC7,             // vcvtsi2ss xmm0, xmm0, edi
+            0xC5, 0xFB, 0x51, 0xC9,             // vsqrtsd xmm1, xmm0, xmm1
+            0xC5, 0xFA, 0x10, 0x05, 0x10, 0x00, 0x00, 0x00, // vmovss xmm0, [rip + 0x10]
+            0xC5, 0xF3, 0x59, 0x0D, 0x20, 0x00, 0x00, 0x00, // vmulsd xmm1, xmm1, [rip + 0x20]
+            0xC3                                // ret
+        };
+        const auto m88_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_vex_ext", m88_code, sizeof(m88_code), 0x00400000);
+        assert(m88_fn.insns.size() == 6);
+        assert(m88_fn.insns[0].kind == ps4::lifter::OpKind::UcomissXmmXmm);
+        assert(m88_fn.insns[1].kind == ps4::lifter::OpKind::Cvtsi2ssXmmReg);
+        assert(m88_fn.insns[2].kind == ps4::lifter::OpKind::SqrtsdXmmXmm);
+        assert(m88_fn.insns[3].kind == ps4::lifter::OpKind::VexRipRelLoad && m88_fn.insns[3].scale == 4);
+        assert(m88_fn.insns[4].kind == ps4::lifter::OpKind::VexRipRelFloatOp && m88_fn.insns[4].is_64bit);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m88_fn, {});
+        assert(emitted.find("mem.read_bytes(0x400024ULL, &ctx.xmm[0], 4);") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(0x40003cULL, &rhs, 8);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..88 PS4/PS5 recomp tests passed!\n";
     return 0;
 }

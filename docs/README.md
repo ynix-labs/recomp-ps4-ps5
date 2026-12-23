@@ -105,7 +105,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 85** — [Info](../metas/85_META_INFO.md) | [Status](../metas/85_META_STATUS.md) *(Parser de `PT_SCE_DYNLIBDATA` `DT_SCE_*` no `BinaryLoader` — Concluída)*
   * **Meta 86** — [Info](../metas/86_META_INFO.md) | [Status](../metas/86_META_STATUS.md) *(Expansão de NIDs Reais e Descoberta de Funções PS4/PS5 — Concluída)*
   * **Meta 87** — [Info](../metas/87_META_INFO.md) | [Status](../metas/87_META_STATUS.md) *(Suporte Inicial a Prefixos `VEX` AVX/AVX2 `0xC4`/`0xC5` — Concluída)*
-  * **Meta 88** — [Info](../metas/88_META_INFO.md) | [Status](../metas/88_META_STATUS.md) *(Extensão `VEX` `vucomis*`, `vcvt*`, `vsqrt*` e `[rip+disp32]`)*
+  * **Meta 88** — [Info](../metas/88_META_INFO.md) | [Status](../metas/88_META_STATUS.md) *(Extensão `VEX` `vucomis*`, `vcvt*`, `vsqrt*` e `[rip+disp32]` — Concluída)*
+  * **Meta 89** — [Info](../metas/89_META_INFO.md) | [Status](../metas/89_META_STATUS.md) *(Endereçamento `SIB` Completo em `ALU`/`CMP`/`VEX`)*
 
 ---
 Voltar ao [README principal](../README.md).
