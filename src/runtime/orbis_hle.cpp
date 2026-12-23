@@ -1591,6 +1591,43 @@ void scec_isfinitef(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::isfinite(ctx.xmm[0].f32[0]) ? 1 : 0;
 }
 
+void scec_udivti3(CpuContext& ctx, MemorySpace& /*mem*/) {
+    // SysV AMD64 passes each unsigned __int128 as low/high register pairs.
+    const uint64_t dividend_lo = ctx.rdi();
+    const uint64_t dividend_hi = ctx.rsi();
+    const uint64_t divisor_lo = ctx.rdx();
+    const uint64_t divisor_hi = ctx.rcx();
+    if (divisor_hi == 0 && divisor_lo == 0) {
+        ctx.rax() = UINT64_MAX;
+        ctx.rdx() = UINT64_MAX;
+        return;
+    }
+
+    uint64_t rem_hi = 0;
+    uint64_t rem_lo = 0;
+    uint64_t quotient_hi = 0;
+    uint64_t quotient_lo = 0;
+    for (int bit = 127; bit >= 0; --bit) {
+        const uint64_t incoming = bit >= 64
+            ? ((dividend_hi >> (bit - 64)) & 1ULL)
+            : ((dividend_lo >> bit) & 1ULL);
+        const bool carry = (rem_hi >> 63) != 0;
+        rem_hi = (rem_hi << 1) | (rem_lo >> 63);
+        rem_lo = (rem_lo << 1) | incoming;
+        const bool at_least_divisor = carry || rem_hi > divisor_hi ||
+            (rem_hi == divisor_hi && rem_lo >= divisor_lo);
+        if (at_least_divisor) {
+            const uint64_t old_lo = rem_lo;
+            rem_lo -= divisor_lo;
+            rem_hi = rem_hi - divisor_hi - (old_lo < divisor_lo ? 1ULL : 0ULL);
+            if (bit >= 64) quotient_hi |= 1ULL << (bit - 64);
+            else quotient_lo |= 1ULL << bit;
+        }
+    }
+    ctx.rax() = quotient_lo;
+    ctx.rdx() = quotient_hi;
+}
+
 void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t guard = ctx.rdi();
     uint8_t initialized = 0;

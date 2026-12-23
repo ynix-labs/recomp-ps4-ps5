@@ -173,6 +173,11 @@ int main() {
     assert(isfinitef_nid->hle_stub_name == "ps4::runtime::orbis::scec_isfinitef");
     assert(resolver.resolve_nid("Q8pvJimUWis", ps4::loader::SdkProfile::OrbisPS4).has_value());
     assert(resolver.resolve_nid("Q8pvJimUWis", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+    const auto udivti3_nid = resolver.resolve_nid("802pFCwC9w0");
+    assert(udivti3_nid.has_value() && udivti3_nid->symbol_name == "__udivti3");
+    assert(udivti3_nid->hle_stub_name == "ps4::runtime::orbis::scec_udivti3");
+    assert(resolver.resolve_nid("802pFCwC9w0", ps4::loader::SdkProfile::OrbisPS4).has_value());
+    assert(resolver.resolve_nid("802pFCwC9w0", ps4::loader::SdkProfile::ProsperoPS5).has_value());
     const auto mutex_trylock = resolver.resolve_nid("K-jXhbt2gn4", ps4::loader::SdkProfile::OrbisPS4);
     assert(mutex_trylock.has_value() && mutex_trylock->symbol_name == "pthread_mutex_trylock");
     assert(mutex_trylock->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexTrylock");
@@ -303,6 +308,25 @@ int main() {
     ctx.xmm[0].f32[0] = std::numeric_limits<float>::quiet_NaN();
     ps4::runtime::orbis::scec_isfinitef(ctx, mem);
     assert(ctx.rax() == 0);
+    // Meta 191: unsigned 128-bit division ABI (RDI:RSI / RDX:RCX -> RDX:RAX).
+    ctx.rdi() = 0;
+    ctx.rsi() = 1;
+    ctx.rdx() = 10;
+    ctx.rcx() = 0;
+    ps4::runtime::orbis::scec_udivti3(ctx, mem);
+    assert(ctx.rax() == 1844674407370955161ULL && ctx.rdx() == 0);
+    ctx.rdi() = 0;
+    ctx.rsi() = 1ULL << 63;
+    ctx.rdx() = 0;
+    ctx.rcx() = 1;
+    ps4::runtime::orbis::scec_udivti3(ctx, mem);
+    assert(ctx.rax() == (1ULL << 63) && ctx.rdx() == 0);
+    ctx.rdi() = UINT64_MAX;
+    ctx.rsi() = UINT64_MAX;
+    ctx.rdx() = 0;
+    ctx.rcx() = 0;
+    ps4::runtime::orbis::scec_udivti3(ctx, mem);
+    assert(ctx.rax() == UINT64_MAX && ctx.rdx() == UINT64_MAX);
     char bounded[15]{};
     mem.read_bytes(0x00400390, bounded, sizeof(bounded));
     assert(std::string(bounded) == "hello worldabc");

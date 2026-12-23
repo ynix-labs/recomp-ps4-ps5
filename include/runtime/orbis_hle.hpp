@@ -146,6 +146,7 @@ void scec_setenv(CpuContext& ctx, MemorySpace& mem);
 void scec_sincos(CpuContext& ctx, MemorySpace& mem);
 void scec_sincosf(CpuContext& ctx, MemorySpace& mem);
 void scec_isfinitef(CpuContext& ctx, MemorySpace& mem);
+void scec_udivti3(CpuContext& ctx, MemorySpace& mem);
 void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem);
 void scec_cxa_guard_release(CpuContext& ctx, MemorySpace& mem);
 void scec_memalign(CpuContext& ctx, MemorySpace& mem);
