@@ -1,6 +1,6 @@
 #pragma once
 
-#include "emitter/models/emit_options.hpp"
+#include "emitter/types/emit_options.hpp"
 #include "lifter/x86_lifter.hpp"
 #include "loader/binary_loader.hpp"
 #include "loader/nid_resolver.hpp"

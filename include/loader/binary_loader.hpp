@@ -1,6 +1,6 @@
 #pragma once
 
-#include "loader/models/ps4_binary.hpp"
+#include "loader/types/ps4_binary.hpp"
 #include <string>
 #include <vector>
 

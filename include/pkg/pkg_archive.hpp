@@ -1,7 +1,7 @@
 #pragma once
 
-#include "pkg/models/pkg_entry.hpp"
-#include "pkg/models/pkg_header.hpp"
+#include "pkg/types/pkg_entry.hpp"
+#include "pkg/types/pkg_header.hpp"
 #include "pkg/pfs_image.hpp"
 #include <cstdint>
 #include <optional>

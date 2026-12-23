@@ -1,7 +1,7 @@
 #pragma once
 
-#include "loader/models/loaded_segment.hpp"
-#include "loader/models/loaded_symbol.hpp"
+#include "loader/types/loaded_segment.hpp"
+#include "loader/types/loaded_symbol.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>

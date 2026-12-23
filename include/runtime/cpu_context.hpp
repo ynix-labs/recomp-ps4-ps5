@@ -1,6 +1,6 @@
 #pragma once
 
-#include "runtime/models/cpu_state.hpp"
+#include "runtime/types/cpu_state.hpp"
 #include <cstdint>
 #include <cstring>
 #include <stdexcept>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "pkg/models/sfo_entry.hpp"
+#include "pkg/types/sfo_entry.hpp"
 #include <cstdint>
 #include <optional>
 #include <string>

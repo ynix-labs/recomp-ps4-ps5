@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vfs/models/crypto_types.hpp"
+#include "vfs/types/crypto_types.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>

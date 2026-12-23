@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lifter/models/lifted_function.hpp"
+#include "lifter/types/lifted_function.hpp"
 #include "loader/binary_loader.hpp"
 #include <cstdint>
 #include <string>

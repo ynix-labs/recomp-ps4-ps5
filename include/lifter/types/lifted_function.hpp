@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lifter/models/decoded_insn.hpp"
+#include "lifter/types/decoded_insn.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>

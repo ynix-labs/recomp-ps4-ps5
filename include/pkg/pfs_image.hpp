@@ -1,6 +1,6 @@
 #pragma once
 
-#include "pkg/models/pfs_file_entry.hpp"
+#include "pkg/types/pfs_file_entry.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>

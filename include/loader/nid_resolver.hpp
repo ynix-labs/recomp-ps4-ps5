@@ -1,6 +1,6 @@
 #pragma once
 
-#include "loader/models/orbis_function_info.hpp"
+#include "loader/types/orbis_function_info.hpp"
 #include <optional>
 #include <string>
 #include <unordered_map>

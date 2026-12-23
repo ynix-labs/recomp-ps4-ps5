@@ -1,8 +1,8 @@
 #pragma once
 
 #include "runtime/cpu_context.hpp"
-#include "runtime/models/gnm_frame_stats.hpp"
-#include "runtime/models/pm4_packet.hpp"
+#include "runtime/types/gnm_frame_stats.hpp"
+#include "runtime/types/pm4_packet.hpp"
 #include <cstdint>
 #include <vector>
 

@@ -40,9 +40,9 @@ Construir um **recompilador estático (Static Recompiler)** modular em **C++20**
   * `ps4::lifter` (`include/lifter/`, `src/lifter/`)
   * `ps4::emitter` (`include/emitter/`, `src/emitter/`)
   * `ps4::runtime` (`include/runtime/`, `src/runtime/`)
-* **Modularidade Estrita e Separação de Models (`models/`):**
+* **Modularidade Estrita e Separação de Tipos (`types/`):**
   - Cada responsabilidade deve permanecer isolada em seu módulo e exposta por headers limpos em `include/<modulo>/`.
-  - **Nunca** empilhe várias `struct`s/modelos de dados junto com classes de lógica/parser no mesmo arquivo. Separe os modelos de dados em `include/<modulo>/models/<nome_do_model>.hpp` (um arquivo por model/struct principal, nomeado pelo próprio model — ex.: `include/pkg/models/sfo_entry.hpp`, `include/pkg/models/pkg_header.hpp`), mantendo os parsers/serviços limpos em `include/<modulo>/`.
+  - **Nunca** empilhe várias `struct`s/tipos de dados junto com classes de lógica/parser no mesmo arquivo. Separe os tipos/estruturas de dados em `include/<modulo>/types/<nome_do_tipo>.hpp` (padrão idiomático C++ — um arquivo por `struct`/`enum` principal, ex.: `include/pkg/types/sfo_entry.hpp`, `include/pkg/types/pkg_header.hpp`), mantendo os parsers/serviços limpos em `include/<modulo>/`.
 * **Testes Obrigatórios:** Nenhuma meta pode ser marcada como concluída sem testes unitários/integração em `tests/` cobrindo as novas funcionalidades e passando no `ctest`.
 * **Build Padrão (Windows / MinGW):**
   ```powershell

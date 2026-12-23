@@ -1,6 +1,6 @@
 #pragma once
 
-#include "lifter/models/op_kind.hpp"
+#include "lifter/types/op_kind.hpp"
 #include <cstdint>
 #include <string>
 

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "vfs/models/pak_entry_meta.hpp"
+#include "vfs/types/pak_entry_meta.hpp"
 #include "vfs/pak_crypto.hpp"
 #include <cstdint>
 #include <string>

@@ -1,6 +1,6 @@
 #pragma once
 
-#include "runtime/models/xmm_reg.hpp"
+#include "runtime/types/xmm_reg.hpp"
 #include <cstdint>
 
 namespace ps4::runtime {
