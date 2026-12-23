@@ -13,6 +13,8 @@ struct NidContextCoverage {
     size_t imports = 0;
     size_t resolved = 0;
     size_t unresolved = 0;
+    std::string module_name;
+    std::string library_name;
 };
 
 /// Relatório de cobertura de instruções x86-64 e NIDs do Orbis OS.

@@ -216,7 +216,12 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
                 const auto& context = cov.nid_contexts[i];
                 if (context.unresolved == 0) continue;
                 std::cout << "    " << static_cast<unsigned>(context.module_index) << "/"
-                          << static_cast<unsigned>(context.library_index) << " : " << context.unresolved
+                          << static_cast<unsigned>(context.library_index);
+                if (!context.module_name.empty() || !context.library_name.empty()) {
+                    std::cout << " [" << (context.module_name.empty() ? "?" : context.module_name) << "/"
+                              << (context.library_name.empty() ? "?" : context.library_name) << "]";
+                }
+                std::cout << " : " << context.unresolved
                           << " pending, " << context.resolved << "/" << context.imports << " resolved\n";
             }
         }
