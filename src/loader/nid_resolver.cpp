@@ -56,6 +56,10 @@ NidResolver::NidResolver() {
     register_fn("libc_free",    "libc", "free",    "ps4::runtime::orbis::scec_free");
     register_fn("libc_calloc",  "libc", "calloc",  "ps4::runtime::orbis::scec_calloc");
     register_fn("libc_realloc", "libc", "realloc", "ps4::runtime::orbis::scec_realloc");
+    register_fn("libc_memcpy",  "libc", "memcpy",  "ps4::runtime::orbis::scec_memcpy");
+    register_fn("libc_memset",  "libc", "memset",  "ps4::runtime::orbis::scec_memset");
+    register_fn("libc_memcmp",  "libc", "memcmp",  "ps4::runtime::orbis::scec_memcmp");
+    register_fn("libc_strcmp",  "libc", "strcmp",  "ps4::runtime::orbis::scec_strcmp");
 }
 
 void NidResolver::register_fn(const std::string& nid,

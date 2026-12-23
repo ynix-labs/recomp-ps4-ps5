@@ -2,9 +2,9 @@
 
 > Info: [29_META_INFO](29_META_INFO.md)
 
-## Estado: Pendente (0%)
+## Estado: Concluída (100%)
 
-### Próximos Passos
-- [ ] Implementar `scec_memcpy`, `scec_memset`, `scec_memcmp` e `scec_strcmp` no `orbis_hle`.
-- [ ] Registrar no `NidResolver`.
-- [ ] Validar com testes no `ctest`.
+### Concluído
+- [x] Implementar `scec_memcpy`, `scec_memset`, `scec_memcmp` e `scec_strcmp` no `orbis_hle`.
+- [x] Registrar `libc_memcpy`, `libc_memset`, `libc_memcmp` e `libc_strcmp` no `NidResolver`.
+- [x] Validar com testes no `ctest` (`5/5` suítes aprovadas em `tests/test_runtime_av.cpp`).

@@ -61,5 +61,9 @@ void scec_malloc(CpuContext& ctx, MemorySpace& mem);
 void scec_free(CpuContext& ctx, MemorySpace& mem);
 void scec_calloc(CpuContext& ctx, MemorySpace& mem);
 void scec_realloc(CpuContext& ctx, MemorySpace& mem);
+void scec_memcpy(CpuContext& ctx, MemorySpace& mem);
+void scec_memset(CpuContext& ctx, MemorySpace& mem);
+void scec_memcmp(CpuContext& ctx, MemorySpace& mem);
+void scec_strcmp(CpuContext& ctx, MemorySpace& mem);
 
 } // namespace ps4::runtime::orbis

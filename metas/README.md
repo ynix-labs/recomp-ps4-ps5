@@ -32,7 +32,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **26** | Suporte a `movzx` / `movsx` & Extensões de Sinal/Zero | [26_META_INFO](26_META_INFO.md) | [26_META_STATUS](26_META_STATUS.md) | Concluída |
 | **27** | Despacho de `syscall` Orbis OS & `sceKernelClockGettime` | [27_META_INFO](27_META_INFO.md) | [27_META_STATUS](27_META_STATUS.md) | Concluída |
 | **28** | Alocador de Heap (`malloc`/`free`/`calloc`/`realloc`) | [28_META_INFO](28_META_INFO.md) | [28_META_STATUS](28_META_STATUS.md) | Concluída |
-| **29** | Funções `libc` Essenciais (`memcpy`/`memset`/`memcmp`/`strcmp`) | [29_META_INFO](29_META_INFO.md) | [29_META_STATUS](29_META_STATUS.md) | Pendente |
+| **29** | Funções `libc` Essenciais (`memcpy`/`memset`/`memcmp`/`strcmp`) | [29_META_INFO](29_META_INFO.md) | [29_META_STATUS](29_META_STATUS.md) | Concluída (100%) |
+| **30** | Operações de String x86-64 (`rep movsb`/`rep stosb`) no Lifter | [30_META_INFO](30_META_INFO.md) | [30_META_STATUS](30_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

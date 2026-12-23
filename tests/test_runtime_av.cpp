@@ -301,6 +301,79 @@ int main() {
         assert(heap_mem.read64(p3) == 0ULL);
     }
 
-    std::cout << "All Meta 04..28 Runtime tests passed!\n";
+    // Meta 29: Funções libc Essenciais (memcpy, memset, memcmp, strcmp)
+    {
+        ps4::runtime::MemorySpace libc_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+
+        // memset: preenche 16 bytes em 0x00402000 com 0xAB
+        ctx.rdi() = 0x00402000;
+        ctx.rsi() = 0xAB;
+        ctx.rdx() = 16;
+        ps4::runtime::orbis::scec_memset(ctx, libc_mem);
+        assert(ctx.rax() == 0x00402000);
+        uint8_t buf[16]{};
+        libc_mem.read_bytes(0x00402000, buf, 16);
+        for (uint8_t b : buf) {
+            assert(b == 0xAB);
+        }
+
+        // memcpy: copia 16 bytes de 0x00402000 para 0x00402100
+        ctx.rdi() = 0x00402100;
+        ctx.rsi() = 0x00402000;
+        ctx.rdx() = 16;
+        ps4::runtime::orbis::scec_memcpy(ctx, libc_mem);
+        assert(ctx.rax() == 0x00402100);
+        uint8_t dst_buf[16]{};
+        libc_mem.read_bytes(0x00402100, dst_buf, 16);
+        for (uint8_t b : dst_buf) {
+            assert(b == 0xAB);
+        }
+
+        // memcmp: blocos iguais -> 0
+        ctx.rdi() = 0x00402000;
+        ctx.rsi() = 0x00402100;
+        ctx.rdx() = 16;
+        ps4::runtime::orbis::scec_memcmp(ctx, libc_mem);
+        assert(static_cast<int32_t>(ctx.rax()) == 0);
+
+        // memcmp: altera 1 byte em 0x00402108 para 0xFF -> s1 < s2 -> -1
+        const uint8_t ff = 0xFF;
+        libc_mem.write_bytes(0x00402108, &ff, 1);
+        ctx.rdi() = 0x00402000;
+        ctx.rsi() = 0x00402100;
+        ctx.rdx() = 16;
+        ps4::runtime::orbis::scec_memcmp(ctx, libc_mem);
+        assert(static_cast<int32_t>(ctx.rax()) < 0);
+
+        // memcmp: inverte argumentos -> s1 > s2 -> 1
+        ctx.rdi() = 0x00402100;
+        ctx.rsi() = 0x00402000;
+        ctx.rdx() = 16;
+        ps4::runtime::orbis::scec_memcmp(ctx, libc_mem);
+        assert(static_cast<int32_t>(ctx.rax()) > 0);
+
+        // strcmp: "orbis" vs "orbis" -> 0, "orbis" vs "orbita" -> < 0
+        libc_mem.write_bytes(0x00403000, "orbis", 6);
+        libc_mem.write_bytes(0x00403100, "orbis", 6);
+        libc_mem.write_bytes(0x00403200, "orbita", 7);
+
+        ctx.rdi() = 0x00403000;
+        ctx.rsi() = 0x00403100;
+        ps4::runtime::orbis::scec_strcmp(ctx, libc_mem);
+        assert(static_cast<int32_t>(ctx.rax()) == 0);
+
+        ctx.rdi() = 0x00403000;
+        ctx.rsi() = 0x00403200;
+        ps4::runtime::orbis::scec_strcmp(ctx, libc_mem);
+        assert(static_cast<int32_t>(ctx.rax()) < 0);
+
+        ctx.rdi() = 0x00403200;
+        ctx.rsi() = 0x00403000;
+        ps4::runtime::orbis::scec_strcmp(ctx, libc_mem);
+        assert(static_cast<int32_t>(ctx.rax()) > 0);
+    }
+
+    std::cout << "All Meta 04..29 Runtime tests passed!\n";
     return 0;
 }

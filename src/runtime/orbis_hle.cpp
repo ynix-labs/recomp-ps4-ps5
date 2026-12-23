@@ -369,6 +369,67 @@ void scec_realloc(CpuContext& ctx, MemorySpace& mem) {
         mem, ctx.rdi(), static_cast<size_t>(ctx.rsi()));
 }
 
+void scec_memcpy(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const uint64_t src = ctx.rsi();
+    const size_t n = static_cast<size_t>(ctx.rdx());
+    if (n > 0 && dst != 0 && src != 0) {
+        std::vector<uint8_t> tmp(n);
+        mem.read_bytes(src, tmp.data(), n);
+        mem.write_bytes(dst, tmp.data(), n);
+    }
+    ctx.rax() = dst;
+}
+
+void scec_memset(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);
+    const size_t n = static_cast<size_t>(ctx.rdx());
+    if (n > 0 && dst != 0) {
+        std::vector<uint8_t> buf(n, val);
+        mem.write_bytes(dst, buf.data(), n);
+    }
+    ctx.rax() = dst;
+}
+
+void scec_memcmp(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t s1 = ctx.rdi();
+    const uint64_t s2 = ctx.rsi();
+    const size_t n = static_cast<size_t>(ctx.rdx());
+    if (n == 0) {
+        ctx.rax() = 0;
+        return;
+    }
+    std::vector<uint8_t> b1(n), b2(n);
+    mem.read_bytes(s1, b1.data(), n);
+    mem.read_bytes(s2, b2.data(), n);
+    int32_t res = 0;
+    for (size_t i = 0; i < n; ++i) {
+        if (b1[i] != b2[i]) {
+            res = (b1[i] < b2[i]) ? -1 : 1;
+            break;
+        }
+    }
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(res));
+}
+
+void scec_strcmp(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t s1 = ctx.rdi();
+    const uint64_t s2 = ctx.rsi();
+    int32_t res = 0;
+    for (size_t i = 0; i < 65536; ++i) {
+        uint8_t c1 = 0, c2 = 0;
+        mem.read_bytes(s1 + i, &c1, 1);
+        mem.read_bytes(s2 + i, &c2, 1);
+        if (c1 != c2) {
+            res = (c1 < c2) ? -1 : 1;
+            break;
+        }
+        if (c1 == 0) break;
+    }
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(res));
+}
+
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {
