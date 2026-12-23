@@ -24,7 +24,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **18** | Resolução de *Jump Tables* & Dados `.rodata` no Lifter | [18_META_INFO](18_META_INFO.md) | [18_META_STATUS](18_META_STATUS.md) | Concluída |
 | **19** | Chamadas `call [rip+disp32]` (GOT/PLT) & Stubs Orbis OS | [19_META_INFO](19_META_INFO.md) | [19_META_STATUS](19_META_STATUS.md) | Concluída |
 | **20** | Diagnóstico de Cobertura de Instruções & NIDs na CLI (`--coverage`) | [20_META_INFO](20_META_INFO.md) | [20_META_STATUS](20_META_STATUS.md) | Concluída |
-| **21** | Descompactação Deflate/Zlib Nativa para Segmentos SELF | [21_META_INFO](21_META_INFO.md) | [21_META_STATUS](21_META_STATUS.md) | Pendente |
+| **21** | Descompactação Deflate/Zlib Nativa para Segmentos SELF | [21_META_INFO](21_META_INFO.md) | [21_META_STATUS](21_META_STATUS.md) | Concluída |
+| **22** | Endereçamento de Pilha (`lea [rsp/rbp+disp]`) & Lifter | [22_META_INFO](22_META_INFO.md) | [22_META_STATUS](22_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

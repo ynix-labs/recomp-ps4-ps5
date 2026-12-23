@@ -1,4 +1,5 @@
 #include "loader/binary_loader.hpp"
+#include "loader/zlib_inflate.hpp"
 
 #include <algorithm>
 #include <cstring>
@@ -125,16 +126,22 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
             seg.vaddr = phdr.p_vaddr;
             seg.memsz = phdr.p_memsz;
 
-            // If SELF has explicit segment entries for this program header, prefer them
+            // Se o SELF possuir entradas explícitas para este segmento, utiliza-as
             bool loaded_from_self = false;
             if (bin.is_self && !self_entries.empty()) {
                 for (const auto& se : self_entries) {
-                    if (se.has_blocks() && se.segment_index() == i && !se.is_encrypted() && !se.is_compressed()) {
+                    if (se.has_blocks() && se.segment_index() == i && !se.is_encrypted()) {
                         const size_t se_off = static_cast<size_t>(se.offset);
-                        const size_t se_sz = static_cast<size_t>(se.uncompressed_size);
-                        if (se_sz > 0 && se_off + se_sz <= bytes.size()) {
-                            seg.data.assign(bytes.begin() + static_cast<std::ptrdiff_t>(se_off),
-                                            bytes.begin() + static_cast<std::ptrdiff_t>(se_off + se_sz));
+                        const size_t se_sz = static_cast<size_t>(se.compressed_size);
+                        if (!se.is_compressed()) {
+                            const size_t uncomp_sz = static_cast<size_t>(se.uncompressed_size);
+                            if (uncomp_sz > 0 && se_off + uncomp_sz <= bytes.size()) {
+                                seg.data.assign(bytes.begin() + static_cast<std::ptrdiff_t>(se_off),
+                                                bytes.begin() + static_cast<std::ptrdiff_t>(se_off + uncomp_sz));
+                                loaded_from_self = true;
+                            }
+                        } else if (se_sz > 0 && se_off + se_sz <= bytes.size()) {
+                            seg.data = ZlibInflate::decompress_zlib(bytes.data() + se_off, se_sz);
                             loaded_from_self = true;
                         }
                         break;

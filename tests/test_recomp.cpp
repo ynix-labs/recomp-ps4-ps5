@@ -3,6 +3,7 @@
 #include "loader/binary_loader.hpp"
 #include "loader/elf64.hpp"
 #include "loader/nid_resolver.hpp"
+#include "loader/zlib_inflate.hpp"
 #include "runtime/cpu_context.hpp"
 #include "runtime/orbis_hle.hpp"
 
@@ -471,6 +472,60 @@ int main() {
         assert(rep.missing_nids.size() == 1 && rep.missing_nids[0] == "unknownNid123");
     }
 
-    std::cout << "All Meta 03, Meta 07, Meta 09, Meta 10, Meta 17, Meta 18, Meta 19 & Meta 20 PS4 recomp tests passed!\n";
+    // 11. Teste da Meta 21: descompactação Zlib/Deflate e SELF comprimido
+    {
+        // Fluxo Zlib válido (0x78 0x9C) com bloco Deflate stored (BTYPE=0) contendo "PS4_ZLIB" (8 bytes)
+        const std::vector<uint8_t> zlib_stream = {
+            0x78, 0x9C,             // Cabeçalho Zlib
+            0x01,                   // BFINAL=1, BTYPE=00 (stored)
+            0x08, 0x00,             // LEN=8
+            0xF7, 0xFF,             // NLEN=~8
+            'P', 'S', '4', '_', 'Z', 'L', 'I', 'B',
+            0x00, 0x00, 0x00, 0x00  // Adler32 placeholder
+        };
+        const auto raw = ps4::loader::ZlibInflate::decompress_zlib(zlib_stream.data(), zlib_stream.size());
+        assert(std::string(raw.begin(), raw.end()) == "PS4_ZLIB");
+
+        // Monta um SELF com 1 segmento comprimido via Zlib
+        const size_t self_hdr_sz = sizeof(ps4::loader::SelfHeader);
+        const size_t self_ent_sz = sizeof(ps4::loader::SelfEntry);
+        const size_t elf_off     = self_hdr_sz + self_ent_sz;
+        const size_t ph_off      = sizeof(ps4::loader::Elf64_Ehdr);
+        const size_t seg_off     = elf_off + ph_off + sizeof(ps4::loader::Elf64_Phdr);
+        const size_t total_sz    = seg_off + zlib_stream.size();
+
+        std::vector<uint8_t> cself(total_sz, 0);
+        ps4::loader::SelfHeader sh{};
+        sh.magic = ps4::loader::PS4_SELF_MAGIC; sh.version = 1; sh.num_entries = 1;
+        std::memcpy(cself.data(), &sh, sizeof(sh));
+
+        ps4::loader::SelfEntry se{};
+        se.flags = 0x800ULL | 0x08ULL; // has_blocks | is_compressed
+        se.offset = seg_off;
+        se.compressed_size = zlib_stream.size();
+        se.uncompressed_size = 8;
+        std::memcpy(cself.data() + self_hdr_sz, &se, sizeof(se));
+
+        ps4::loader::Elf64_Ehdr eh{};
+        eh.e_ident[0] = 0x7F; eh.e_ident[1] = 'E'; eh.e_ident[2] = 'L'; eh.e_ident[3] = 'F';
+        eh.e_ident[4] = ps4::loader::ELFCLASS64; eh.e_ident[5] = 1; eh.e_ident[6] = 1;
+        eh.e_type = ps4::loader::ET_SCE_EXEC; eh.e_machine = ps4::loader::EM_X86_64;
+        eh.e_entry = 0x00400000; eh.e_phoff = ph_off;
+        eh.e_ehsize = sizeof(ps4::loader::Elf64_Ehdr); eh.e_phentsize = sizeof(ps4::loader::Elf64_Phdr); eh.e_phnum = 1;
+        std::memcpy(cself.data() + elf_off, &eh, sizeof(eh));
+
+        ps4::loader::Elf64_Phdr ph{};
+        ph.p_type = ps4::loader::PT_LOAD; ph.p_flags = ps4::loader::PF_R;
+        ph.p_vaddr = 0x00400000; ph.p_filesz = 8; ph.p_memsz = 8;
+        std::memcpy(cself.data() + elf_off + ph_off, &ph, sizeof(ph));
+        std::memcpy(cself.data() + seg_off, zlib_stream.data(), zlib_stream.size());
+
+        const auto zbin = ps4::loader::BinaryLoader::load_from_bytes(cself, "compressed.self");
+        assert(zbin.is_self && zbin.segments.size() == 1);
+        const auto out_bytes = zbin.read_vaddr(0x00400000, 8);
+        assert(std::string(out_bytes.begin(), out_bytes.end()) == "PS4_ZLIB");
+    }
+
+    std::cout << "All Meta 03..21 PS4 recomp tests passed!\n";
     return 0;
 }

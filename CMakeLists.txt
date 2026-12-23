@@ -58,6 +58,7 @@ endif()
 add_library(recomp_core STATIC
     src/loader/binary_loader.cpp
     src/loader/nid_resolver.cpp
+    src/loader/zlib_inflate.cpp
     src/lifter/x86_lifter.cpp
     src/emitter/cpp_emitter.cpp
 )
