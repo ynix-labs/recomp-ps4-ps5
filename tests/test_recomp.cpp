@@ -1869,6 +1869,18 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 213: VSHUFPD YMM seleciona cada par de doubles separadamente.
+    {
+        const uint8_t code[] = {0xC5, 0xFD, 0xC6, 0xC1, 0x02, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vshufpd", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 2 && fn.insns[0].kind == ps4::lifter::OpKind::VexShufpdRegImm);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].index_reg == 0 && fn.insns[0].src_reg == 1);
+        assert(fn.insns[0].scale == 32 && fn.insns[0].imm == 2);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.xmm[0].u64[1] = b0.u64[1]") != std::string::npos);
+        assert(emitted.find("ctx.ymm_hi[0].u64[0] = a1.u64[0]") != std::string::npos);
+    }
+
     // Meta 212: VINSERTF128 substitui uma metade sem perder os operandos.
     {
         const uint8_t code[] = {0xC4, 0xE3, 0x75, 0x18, 0xC0, 0x01, 0xC3};

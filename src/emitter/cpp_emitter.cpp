@@ -1563,6 +1563,21 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] " << op_str << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[1];\n";
                 break;
             }
+            case OpKind::VexShufpdRegImm: {
+                const int d = insn.dst_reg, a = insn.index_reg, b = insn.src_reg;
+                const unsigned mask = static_cast<unsigned>(insn.imm);
+                out << "    { const auto a0 = ctx.xmm[" << a << "]; const auto b0 = ctx.xmm[" << b << "];\n";
+                if (insn.scale == 32)
+                    out << "      const auto a1 = ctx.ymm_hi[" << a << "]; const auto b1 = ctx.ymm_hi[" << b << "];\n";
+                out << "      ctx.xmm[" << d << "].u64[0] = a0.u64[" << (mask & 1)
+                    << "]; ctx.xmm[" << d << "].u64[1] = b0.u64[" << ((mask >> 1) & 1) << "];\n";
+                if (insn.scale == 32)
+                    out << "      ctx.ymm_hi[" << d << "].u64[0] = a1.u64[" << ((mask >> 2) & 1)
+                        << "]; ctx.ymm_hi[" << d << "].u64[1] = b1.u64[" << ((mask >> 3) & 1) << "];\n";
+                else out << "      ctx.ymm_hi[" << d << "] = {};\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::VexInsertf128RegImm: {
                 const int d = insn.dst_reg, a = insn.index_reg, b = insn.src_reg;
                 out << "    { const auto low = ctx.xmm[" << a << "]; const auto high = ctx.ymm_hi[" << a
