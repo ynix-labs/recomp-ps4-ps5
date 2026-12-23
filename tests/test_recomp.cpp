@@ -1186,6 +1186,27 @@ int main() {
         assert(emitted.find("return;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..63 PS4 recomp tests passed!\n";
+    // 38. Teste da Meta 64: rotação de bits (rol, ror)
+    {
+        const uint8_t rot_code[] = {
+            0x48, 0xC1, 0xC0, 0x05, // rol rax, 5
+            0xC1, 0xC9, 0x03,       // ror ecx, 3
+            0x48, 0xD1, 0xC2,       // rol rdx, 1
+            0xC3                    // ret
+        };
+        const auto r_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_bit_rotate", rot_code, sizeof(rot_code), 0x00400000);
+        assert(r_fn.insns.size() == 4);
+        assert(r_fn.insns[0].kind == ps4::lifter::OpKind::RolRegImm && r_fn.insns[0].is_64bit && r_fn.insns[0].imm == 5);
+        assert(r_fn.insns[1].kind == ps4::lifter::OpKind::RorRegImm && !r_fn.insns[1].is_64bit && r_fn.insns[1].imm == 3);
+        assert(r_fn.insns[2].kind == ps4::lifter::OpKind::RolRegImm && r_fn.insns[2].is_64bit && r_fn.insns[2].imm == 1);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(r_fn, {});
+        assert(emitted.find("std::rotl(static_cast<uint64_t>(ctx.regs[0]), 5);") != std::string::npos);
+        assert(emitted.find("std::rotr(static_cast<uint32_t>(ctx.regs[1]), 3);") != std::string::npos);
+        assert(emitted.find("std::rotl(static_cast<uint64_t>(ctx.regs[2]), 1);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..64 PS4 recomp tests passed!\n";
     return 0;
 }

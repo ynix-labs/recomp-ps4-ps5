@@ -1,10 +1,10 @@
 # Status — Meta 64
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Adicionar `OpKind::RolRegImm` e `OpKind::RorRegImm` em `op_kind.hpp`.
-- [ ] Decodificar `0xC1 /0 /1` e `0xD1 /0 /1` no `X86Lifter`.
-- [ ] Emitir `std::rotl` / `std::rotr` (`<bit>`) no `CppEmitter`.
-- [ ] Adicionar testes no `test_recomp.cpp` e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Adicionar `OpKind::RolRegImm` e `OpKind::RorRegImm` em `op_kind.hpp`.
+- [x] Decodificar `0xC1 /0 /1` e `0xD1 /0 /1` no `X86Lifter`.
+- [x] Emitir `std::rotl` / `std::rotr` (`<bit>`) no `CppEmitter`.
+- [x] Adicionar testes no `test_recomp.cpp` e validar via `ctest` (`5/5` suítes aprovadas).
+- [x] Atualizar documentação em `docs/` e `metas/`.

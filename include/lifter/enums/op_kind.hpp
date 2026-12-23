@@ -45,6 +45,8 @@ enum class OpKind {
     ShlRegImm,
     ShrRegImm,
     SarRegImm,
+    RolRegImm,
+    RorRegImm,
     XorRegReg,
     NegReg,
     NotReg,

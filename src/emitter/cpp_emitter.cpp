@@ -284,6 +284,15 @@ std::string CppEmitter::emit_function_cpp(
                     << static_cast<int>(insn.dst_reg) << "]) >> " << insn.imm << ");\n";
                 out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
                 break;
+            case OpKind::RolRegImm:
+            case OpKind::RorRegImm: {
+                const char* fn = (insn.kind == OpKind::RolRegImm) ? "std::rotl" : "std::rotr";
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = " << fn
+                    << "(static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "]), " << insn.imm << ");\n";
+                break;
+            }
             case OpKind::XorRegReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] ^= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
                 out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";

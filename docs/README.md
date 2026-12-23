@@ -81,6 +81,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 62** — [Info](../metas/62_META_INFO.md) | [Status](../metas/62_META_STATUS.md) *(Pilha com Memória `push [base+disp]` / `pop [base+disp]`)*
   * **Meta 63** — [Info](../metas/63_META_INFO.md) | [Status](../metas/63_META_STATUS.md) *(Chamadas/Saltos de Vtable `call [reg+disp]` / `jmp [reg+disp]`)*
   * **Meta 64** — [Info](../metas/64_META_INFO.md) | [Status](../metas/64_META_STATUS.md) *(Rotação de Bits `rol` / `ror` no Lifter)*
+  * **Meta 65** — [Info](../metas/65_META_INFO.md) | [Status](../metas/65_META_STATUS.md) *(Deslocamentos e Rotações por `CL` `0xD3` no Lifter)*
 
 ---
 Voltar ao [README principal](../README.md).
