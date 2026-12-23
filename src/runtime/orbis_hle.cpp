@@ -15,6 +15,7 @@
 #include <cmath>
 #include <cctype>
 #include <condition_variable>
+#include <cstdio>
 #include <cstring>
 #include <iostream>
 #include <initializer_list>
@@ -752,6 +753,42 @@ void scec_strdup(CpuContext& ctx, MemorySpace& mem) {
         mem.write_bytes(destination + value.size(), &nul, 1);
     }
     ctx.rax() = destination;
+}
+
+void scec_fopen(CpuContext& ctx, MemorySpace& mem) {
+    const std::string path = read_guest_string(mem, ctx.rdi());
+    const std::string mode = read_guest_string(mem, ctx.rsi(), 16);
+    if (mode != "r" && mode != "rb") { ctx.rax() = 0; return; }
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(VfsDevice::instance().open(path)));
+}
+
+void scec_fread(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const size_t element_size = static_cast<size_t>(ctx.rsi());
+    const size_t element_count = static_cast<size_t>(ctx.rdx());
+    const int32_t fd = static_cast<int32_t>(ctx.rcx());
+    if (element_size == 0 || element_count == 0 || element_count > std::numeric_limits<size_t>::max() / element_size) {
+        ctx.rax() = 0;
+        return;
+    }
+    std::vector<uint8_t> data;
+    const int64_t bytes_read = VfsDevice::instance().read(fd, data, element_size * element_count);
+    if (bytes_read > 0) mem.write_bytes(dst, data.data(), static_cast<size_t>(bytes_read));
+    ctx.rax() = bytes_read > 0 ? static_cast<uint64_t>(bytes_read) / element_size : 0;
+}
+
+void scec_fseek(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const int32_t fd = static_cast<int32_t>(ctx.rdi());
+    const int64_t offset = static_cast<int64_t>(ctx.rsi());
+    ctx.rax() = VfsDevice::instance().lseek(fd, offset, static_cast<int32_t>(ctx.rdx())) < 0 ? 1 : 0;
+}
+
+void scec_ftell(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = static_cast<uint64_t>(VfsDevice::instance().lseek(static_cast<int32_t>(ctx.rdi()), 0, SEEK_CUR));
+}
+
+void scec_fclose(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = VfsDevice::instance().close(static_cast<int32_t>(ctx.rdi())) == 0 ? 0 : 1;
 }
 
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {

@@ -810,6 +810,51 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
+    // Meta 130: stdio de leitura usa handles e seek do VFS montado.
+    {
+        namespace fs = std::filesystem;
+        const fs::path dir = fs::temp_directory_path() / "ynix_meta130_stdio";
+        fs::create_directories(dir);
+        {
+            std::ofstream file(dir / "sample.bin", std::ios::binary);
+            file << "abcdef";
+        }
+        auto& vfs = ps4::runtime::VfsDevice::instance();
+        vfs.reset_for_tests();
+        vfs.mount_directory(dir.string());
+        ps4::runtime::MemorySpace file_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        file_mem.write_bytes(0x00401000, "/app0/sample.bin", 17);
+        file_mem.write_bytes(0x00401100, "rb", 3);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00401100;
+        ps4::runtime::orbis::scec_fopen(ctx, file_mem);
+        const uint64_t handle = ctx.rax();
+        assert(static_cast<int32_t>(handle) >= 100);
+        ctx.rdi() = 0x00402000; ctx.rsi() = 1; ctx.rdx() = 4; ctx.rcx() = handle;
+        ps4::runtime::orbis::scec_fread(ctx, file_mem);
+        assert(ctx.rax() == 4);
+        char first[5]{};
+        file_mem.read_bytes(0x00402000, first, 4);
+        assert(std::memcmp(first, "abcd", 4) == 0);
+        ctx.rdi() = handle;
+        ps4::runtime::orbis::scec_ftell(ctx, file_mem);
+        assert(ctx.rax() == 4);
+        ctx.rsi() = 2; ctx.rdx() = SEEK_SET;
+        ps4::runtime::orbis::scec_fseek(ctx, file_mem);
+        assert(ctx.rax() == 0);
+        ctx.rdi() = 0x00402100; ctx.rsi() = 1; ctx.rdx() = 3; ctx.rcx() = handle;
+        ps4::runtime::orbis::scec_fread(ctx, file_mem);
+        assert(ctx.rax() == 3);
+        char tail[4]{};
+        file_mem.read_bytes(0x00402100, tail, 3);
+        assert(std::memcmp(tail, "cde", 3) == 0);
+        ctx.rdi() = handle;
+        ps4::runtime::orbis::scec_fclose(ctx, file_mem);
+        assert(ctx.rax() == 0);
+        vfs.reset_for_tests();
+        fs::remove_all(dir);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

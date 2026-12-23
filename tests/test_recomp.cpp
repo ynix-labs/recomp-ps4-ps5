@@ -2024,6 +2024,11 @@ int main() {
         assert(resolver.resolve_nid("HMRMLOwOFIQ")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_store4");
         assert(resolver.resolve_nid("-EgDt569OVo")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_exchange4");
         assert(resolver.resolve_nid("g7zzzLDYGw0")->hle_stub_name == "ps4::runtime::orbis::scec_strdup");
+        assert(resolver.resolve_nid("xeYO4u7uyJ0")->hle_stub_name == "ps4::runtime::orbis::scec_fopen");
+        assert(resolver.resolve_nid("lbB+UlZqVG0")->hle_stub_name == "ps4::runtime::orbis::scec_fread");
+        assert(resolver.resolve_nid("rQFVBXp-Cxg")->hle_stub_name == "ps4::runtime::orbis::scec_fseek");
+        assert(resolver.resolve_nid("Qazy8LmXTvw")->hle_stub_name == "ps4::runtime::orbis::scec_ftell");
+        assert(resolver.resolve_nid("uodLYyUip20")->hle_stub_name == "ps4::runtime::orbis::scec_fclose");
 
         ps4::loader::LoadedSymbol imported;
         imported.name = "XKRegsFpEpk#j#j";
