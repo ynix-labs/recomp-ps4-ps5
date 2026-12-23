@@ -1,9 +1,10 @@
 # Status — Meta 127
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar leitor de `va_list` guest e HLE `vsnprintf`.
-- [ ] Mapear o NID no resolver.
-- [ ] Testar argumentos guest e truncamento.
-- [ ] Fazer build completo, rodar `ctest` e medir NIDs PS5.
+- [x] Implementar leitor de `va_list` guest System V e HLE `vsnprintf`.
+- [x] Mapear o NID no resolver.
+- [x] Testar argumentos em `reg_save_area` e truncamento.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 85/664 para 86/664; cobertura de instruções permaneceu em 95,1132%.

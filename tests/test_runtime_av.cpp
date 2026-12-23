@@ -755,6 +755,28 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
+    // Meta 127: vsnprintf consome gp_offset/reg_save_area de va_list SysV guest.
+    {
+        ps4::runtime::MemorySpace va_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        va_mem.write_bytes(0x00401000, "%d-%s", 5);
+        const int32_t gp_offset = 0;
+        const int32_t fp_offset = 48;
+        va_mem.write_bytes(0x00402000, &gp_offset, sizeof(gp_offset));
+        va_mem.write_bytes(0x00402004, &fp_offset, sizeof(fp_offset));
+        va_mem.write64(0x00402008, 0x00403000);
+        va_mem.write64(0x00402010, 0x00404000);
+        va_mem.write64(0x00404000, 42);
+        va_mem.write64(0x00404008, 0x00405000);
+        va_mem.write_bytes(0x00405000, "cat", 4);
+        ctx.rdi() = 0x00406000; ctx.rsi() = 5; ctx.rdx() = 0x00401000; ctx.rcx() = 0x00402000;
+        ps4::runtime::orbis::scec_vsnprintf(ctx, va_mem);
+        assert(ctx.rax() == 6);
+        char formatted[5]{};
+        va_mem.read_bytes(0x00406000, formatted, sizeof(formatted));
+        assert(std::strcmp(formatted, "42-c") == 0);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

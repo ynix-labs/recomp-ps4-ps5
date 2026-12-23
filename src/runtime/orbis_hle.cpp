@@ -52,19 +52,38 @@ std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit =
 class GuestVarArgs {
 public:
     GuestVarArgs(CpuContext& ctx, MemorySpace& mem, std::initializer_list<uint64_t> regs)
-        : ctx_(ctx), mem_(mem), regs_(regs), stack_(ctx.rsp() + 8) {}
+        : mem_(mem), regs_(regs), stack_(ctx.rsp() + 8) {}
+    GuestVarArgs(MemorySpace& mem, uint64_t va_list_address)
+        : mem_(mem), from_va_list_(true) {
+        gp_offset_ = mem_.read64(va_list_address) & 0xFFFFFFFFu;
+        overflow_ = mem_.read64(va_list_address + 8);
+        reg_save_ = mem_.read64(va_list_address + 16);
+    }
     uint64_t next() {
+        if (from_va_list_) {
+            if (gp_offset_ < 48) {
+                const uint64_t value = mem_.read64(reg_save_ + gp_offset_);
+                gp_offset_ += 8;
+                return value;
+            }
+            const uint64_t value = mem_.read64(overflow_);
+            overflow_ += 8;
+            return value;
+        }
         if (index_ < regs_.size()) return regs_[index_++];
         const uint64_t value = mem_.read64(stack_);
         stack_ += 8;
         return value;
     }
 private:
-    CpuContext& ctx_;
     MemorySpace& mem_;
     std::vector<uint64_t> regs_;
     size_t index_ = 0;
     uint64_t stack_;
+    bool from_va_list_ = false;
+    uint64_t gp_offset_ = 0;
+    uint64_t overflow_ = 0;
+    uint64_t reg_save_ = 0;
 };
 
 std::string format_guest_string(MemorySpace& mem, std::string_view format, GuestVarArgs& args) {
@@ -871,6 +890,21 @@ void scec_printf(CpuContext& ctx, MemorySpace& mem) {
     GuestVarArgs args(ctx, mem, {ctx.rsi(), ctx.rdx(), ctx.rcx(), ctx.regs[8], ctx.regs[9]});
     const std::string result = format_guest_string(mem, read_guest_string(mem, ctx.rdi()), args);
     std::cout << result;
+    ctx.rax() = result.size();
+}
+
+void scec_vsnprintf(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const size_t capacity = static_cast<size_t>(ctx.rsi());
+    const uint64_t format_ptr = ctx.rdx();
+    GuestVarArgs args(mem, ctx.rcx());
+    const std::string result = format_guest_string(mem, read_guest_string(mem, format_ptr), args);
+    if (capacity > 0) {
+        const size_t write_size = std::min(result.size(), capacity - 1);
+        if (write_size > 0) mem.write_bytes(dst, result.data(), write_size);
+        const uint8_t nul = 0;
+        mem.write_bytes(dst + write_size, &nul, 1);
+    }
     ctx.rax() = result.size();
 }
 
