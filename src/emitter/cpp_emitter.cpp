@@ -321,6 +321,23 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::CmpMemReg:
+            case OpKind::CmpRipReg: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* sign = insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000ULL";
+                const std::string address = insn.kind == OpKind::CmpRipReg
+                    ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    { uint64_t raw = 0; mem.read_bytes(" << address << ", &raw, " << bytes << ");\n"
+                    << "      const " << utype << " lhs = static_cast<" << utype << ">(raw);\n"
+                    << "      const " << utype << " rhs = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n"
+                    << "      const " << utype << " res = static_cast<" << utype << ">(lhs - rhs);\n"
+                    << "      ctx.zf = (res == 0); ctx.cf = (lhs < rhs); ctx.sf = (res & " << sign << ") != 0;\n"
+                    << "      ctx.of = (((lhs ^ rhs) & (lhs ^ res) & " << sign << ") != 0);\n"
+                    << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                break;
+            }
             case OpKind::CmpRegImm8: {
                 out << "    {\n";
                 out << "        const uint8_t lhs = static_cast<uint8_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
@@ -769,7 +786,10 @@ std::string CppEmitter::emit_function_cpp(
                     << static_cast<int>(insn.src_reg) << (insn.is_64bit ? "]" : "])") << ";\n";
                 out << "        ctx.zf = (lhs == rhs);\n";
                 out << "        ctx.cf = (lhs < rhs);\n";
-                out << "        ctx.sf = (static_cast<int64_t>(lhs - rhs) < 0);\n";
+                out << "        const uint64_t res = lhs - rhs;\n";
+                out << "        ctx.sf = (res & " << (insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000ULL") << ") != 0;\n";
+                out << "        ctx.of = (((lhs ^ rhs) & (lhs ^ res) & " << (insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000ULL") << ") != 0);\n";
+                out << "        ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";
                 out << "    }\n";
                 break;
             case OpKind::TestRegReg:
