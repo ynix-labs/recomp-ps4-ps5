@@ -17,7 +17,7 @@ O módulo `runtime` (`ps4::runtime`) fornece o ambiente de execução nativo par
   * `libSceVideoOut`: `sceVideoOutOpen`
   * `libScePad`: `scePadInit`
   * `libSceGnmDriver`: `sceGnmSubmitCommandBuffers`
-  * `libc`: `puts`, `strlen`
+  * `libc`: `puts`, `strlen`, `malloc`, `free`, `calloc`, `realloc` (via `HeapAllocator` na `MemorySpace`)
 
 ## Resolução de NIDs (`ps4::loader::NidResolver`)
 Os binários do PS4 importam funções usando **NIDs** (*Name IDs* em Base64/hash, frequentemente no formato `<NID>#<Module>#<Library>`). O `NidResolver` traduz esses identificadores diretamente para os stubs de `ps4::runtime::orbis`.

@@ -31,7 +31,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **25** | Semântica de 32 bits (*Zero-Extension*) & Flags `CF` | [25_META_INFO](25_META_INFO.md) | [25_META_STATUS](25_META_STATUS.md) | Concluída |
 | **26** | Suporte a `movzx` / `movsx` & Extensões de Sinal/Zero | [26_META_INFO](26_META_INFO.md) | [26_META_STATUS](26_META_STATUS.md) | Concluída |
 | **27** | Despacho de `syscall` Orbis OS & `sceKernelClockGettime` | [27_META_INFO](27_META_INFO.md) | [27_META_STATUS](27_META_STATUS.md) | Concluída |
-| **28** | Alocador de Heap (`malloc`/`free`/`calloc`/`realloc`) | [28_META_INFO](28_META_INFO.md) | [28_META_STATUS](28_META_STATUS.md) | Pendente |
+| **28** | Alocador de Heap (`malloc`/`free`/`calloc`/`realloc`) | [28_META_INFO](28_META_INFO.md) | [28_META_STATUS](28_META_STATUS.md) | Concluída |
+| **29** | Funções `libc` Essenciais (`memcpy`/`memset`/`memcmp`/`strcmp`) | [29_META_INFO](29_META_INFO.md) | [29_META_STATUS](29_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

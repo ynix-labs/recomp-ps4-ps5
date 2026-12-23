@@ -1,6 +1,7 @@
 #include "runtime/cpu_context.hpp"
 #include "runtime/gcn_shader.hpp"
 #include "runtime/gpu_backend.hpp"
+#include "runtime/heap_allocator.hpp"
 #include "runtime/spirv_emitter.hpp"
 #include "runtime/logger.hpp"
 #include "runtime/orbis_hle.hpp"
@@ -270,6 +271,36 @@ int main() {
         assert(mem.read64(tv_ptr) > 1000000000ULL);
     }
 
-    std::cout << "All Meta 04, 11, 12, 13, 14, 15, 16, 23 & 27 Runtime tests passed!\n";
+    // 11. Testes do HeapAllocator e stubs libc malloc/free/calloc/realloc (Meta 28)
+    {
+        ps4::runtime::MemorySpace heap_mem(16 * 1024 * 1024, 0x00400000);
+        ps4::runtime::HeapAllocator::instance().reset_for_tests();
+
+        ctx.rdi() = 32;
+        ps4::runtime::orbis::scec_malloc(ctx, heap_mem);
+        const uint64_t p1 = ctx.rax();
+        assert(p1 >= 0x00800000ULL && (p1 % 16) == 0);
+        heap_mem.write64(p1, 0x1122334455667788ULL);
+
+        ctx.rdi() = p1;
+        ctx.rsi() = 128;
+        ps4::runtime::orbis::scec_realloc(ctx, heap_mem);
+        const uint64_t p2 = ctx.rax();
+        assert(p2 >= 0x00800000ULL);
+        assert(heap_mem.read64(p2) == 0x1122334455667788ULL);
+
+        ctx.rdi() = p2;
+        ps4::runtime::orbis::scec_free(ctx, heap_mem);
+        assert(ctx.rax() == 0);
+
+        ctx.rdi() = 4;
+        ctx.rsi() = 8;
+        ps4::runtime::orbis::scec_calloc(ctx, heap_mem);
+        const uint64_t p3 = ctx.rax();
+        assert(p3 == p1); // Reutilizou o bloco livre exato de 32 bytes (p1)
+        assert(heap_mem.read64(p3) == 0ULL);
+    }
+
+    std::cout << "All Meta 04..28 Runtime tests passed!\n";
     return 0;
 }

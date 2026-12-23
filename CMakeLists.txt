@@ -40,6 +40,7 @@ add_library(orbis_runtime STATIC
     src/runtime/spirv_emitter.cpp
     src/runtime/pm4_parser.cpp
     src/runtime/gpu_backend.cpp
+    src/runtime/heap_allocator.cpp
     src/runtime/logger.cpp
     src/runtime/sync_manager.cpp
     src/runtime/vfs_device.cpp

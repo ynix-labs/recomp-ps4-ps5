@@ -1,5 +1,6 @@
 #include "runtime/orbis_hle.hpp"
 #include "runtime/gpu_backend.hpp"
+#include "runtime/heap_allocator.hpp"
 #include "runtime/logger.hpp"
 #include "runtime/sync_manager.hpp"
 #include "runtime/vfs_device.hpp"
@@ -347,6 +348,25 @@ void scec_strlen(CpuContext& ctx, MemorySpace& mem) {
         if (ch == 0) break;
     }
     ctx.rax() = len;
+}
+
+void scec_malloc(CpuContext& ctx, MemorySpace& mem) {
+    ctx.rax() = HeapAllocator::instance().alloc(mem, static_cast<size_t>(ctx.rdi()));
+}
+
+void scec_free(CpuContext& ctx, MemorySpace& /*mem*/) {
+    HeapAllocator::instance().free(ctx.rdi());
+    ctx.rax() = 0;
+}
+
+void scec_calloc(CpuContext& ctx, MemorySpace& mem) {
+    ctx.rax() = HeapAllocator::instance().calloc(
+        mem, static_cast<size_t>(ctx.rdi()), static_cast<size_t>(ctx.rsi()));
+}
+
+void scec_realloc(CpuContext& ctx, MemorySpace& mem) {
+    ctx.rax() = HeapAllocator::instance().realloc(
+        mem, ctx.rdi(), static_cast<size_t>(ctx.rsi()));
 }
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {

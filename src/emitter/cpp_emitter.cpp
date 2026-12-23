@@ -441,6 +441,7 @@ void CppEmitter::emit_project(
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/spirv_emitter.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/pm4_parser.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gpu_backend.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/heap_allocator.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/logger.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/sync_manager.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/vfs_device.cpp\"\n";
