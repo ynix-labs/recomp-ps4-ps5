@@ -491,6 +491,40 @@ void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0; // SCE_OK
 }
 
+void scePthreadSemInit(CpuContext& ctx, MemorySpace& mem) {
+    const uint32_t value = static_cast<uint32_t>(ctx.rdx());
+    if (!ctx.rdi()) { ctx.rax() = 0x8002000E; return; }
+    if (ctx.rsi() != 0 || value > INT32_MAX) { ctx.rax() = 0x80020016; return; }
+    const auto handle = SyncManager::instance().create_sema(static_cast<int32_t>(value), INT32_MAX);
+    mem.write64(ctx.rdi(), handle);
+    ctx.rax() = 0;
+}
+
+void scePthreadSemDestroy(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 0x8002000E; return; }
+    const int32_t result = SyncManager::instance().delete_sema(mem.read64(ctx.rdi()));
+    if (result == 0) mem.write64(ctx.rdi(), 0);
+    ctx.rax() = result == 0 ? 0 : result == 16 ? 0x80020010 : 0x80020016;
+}
+
+void scePthreadSemWait(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 0x8002000E; return; }
+    const int32_t result = SyncManager::instance().wait_sema(mem.read64(ctx.rdi()), 1);
+    ctx.rax() = result == 0 ? 0 : 0x80020016;
+}
+
+void scePthreadSemTrywait(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 0x8002000E; return; }
+    const int32_t result = SyncManager::instance().try_wait_sema(mem.read64(ctx.rdi()));
+    ctx.rax() = result == 0 ? 0 : result == 16 ? 0x80020023 : 0x80020016;
+}
+
+void scePthreadSemPost(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 0x8002000E; return; }
+    const int32_t result = SyncManager::instance().signal_sema(mem.read64(ctx.rdi()), 1);
+    ctx.rax() = result == 0 ? 0 : 0x80020016;
+}
+
 void scePthreadMutexattrInit(CpuContext& ctx, MemorySpace& mem) {
     if (!ctx.rdi()) { ctx.rax() = 22; return; }
     const uint64_t attr = HeapAllocator::instance().calloc(mem, 1, sizeof(uint64_t));

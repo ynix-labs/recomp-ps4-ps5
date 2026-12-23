@@ -1475,6 +1475,21 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::VexZeroUpper:
                 out << "    // vzeroupper\n";
                 break;
+            case OpKind::VexBitwise3OpMem: {
+                const int d = insn.dst_reg, a = insn.index_reg;
+                const char* op = insn.scale == 0x54 ? "&" : insn.scale == 0x56 ? "|" : "^";
+                const auto addr = mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    { const auto a = ctx.xmm[" << a << "];";
+                if (insn.is_64bit) out << " const auto ah = ctx.ymm_hi[" << a << "];";
+                out << " uint64_t b[2]; mem.read_bytes(" << addr << ", b, 16);\n";
+                out << "      for (int i = 0; i < 2; ++i) ctx.xmm[" << d << "].u64[i] = a.u64[i] " << op << " b[i];\n";
+                if (insn.is_64bit) {
+                    out << "      mem.read_bytes((" << addr << ") + 16, b, 16);\n";
+                    out << "      for (int i = 0; i < 2; ++i) ctx.ymm_hi[" << d << "].u64[i] = ah.u64[i] " << op << " b[i];\n";
+                } else out << "      ctx.ymm_hi[" << d << "] = {};\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::VexBitwise3Op: {
                 const int d = static_cast<int>(insn.dst_reg);
                 const int v = static_cast<int>(insn.index_reg);

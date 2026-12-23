@@ -223,6 +223,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **229** | Thunks de importação | [229_META_INFO](229_META_INFO.md) | [229_META_STATUS](229_META_STATUS.md) | Concluída |
 | **230** | Atributos de mutex e VMOVLHPS | [230_META_INFO](230_META_INFO.md) | [230_META_STATUS](230_META_STATUS.md) | Concluída |
 | **231** | Protocolo de mutex e VSQRTPS | [231_META_INFO](231_META_INFO.md) | [231_META_STATUS](231_META_STATUS.md) | Concluída |
+| **232** | Semáforos pthread e VANDPS | [232_META_INFO](232_META_INFO.md) | [232_META_STATUS](232_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

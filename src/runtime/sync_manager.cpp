@@ -74,7 +74,7 @@ int32_t SyncManager::destroy_mutex(uint64_t handle) {
 uint64_t SyncManager::create_sema(int32_t init_count, int32_t max_count) {
     std::lock_guard<std::mutex> lk(table_mtx_);
     const uint64_t id = next_handle_++;
-    auto s = std::make_unique<SemaphoreState>();
+    auto s = std::make_shared<SemaphoreState>();
     s->count = init_count;
     s->max_count = std::max(1, max_count);
     semas_[id] = std::move(s);
@@ -82,26 +82,39 @@ uint64_t SyncManager::create_sema(int32_t init_count, int32_t max_count) {
 }
 
 int32_t SyncManager::wait_sema(uint64_t handle, int32_t need_count) {
-    SemaphoreState* s = nullptr;
+    std::shared_ptr<SemaphoreState> s;
+    std::unique_lock<std::mutex> slk;
     {
         std::lock_guard<std::mutex> lk(table_mtx_);
         auto it = semas_.find(handle);
-        if (it == semas_.end()) return -1;
-        s = it->second.get();
+        if (it == semas_.end() || need_count <= 0) return -1;
+        s = it->second;
+        slk = std::unique_lock<std::mutex>(s->mtx);
+        ++s->waiters;
     }
-    std::unique_lock<std::mutex> slk(s->mtx);
     s->cv.wait(slk, [&]() { return s->count >= need_count; });
+    --s->waiters;
     s->count -= need_count;
     return 0;
 }
 
+int32_t SyncManager::try_wait_sema(uint64_t handle) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    const auto it = semas_.find(handle);
+    if (it == semas_.end()) return -1;
+    std::lock_guard<std::mutex> slk(it->second->mtx);
+    if (it->second->count == 0) return 16;
+    --it->second->count;
+    return 0;
+}
+
 int32_t SyncManager::signal_sema(uint64_t handle, int32_t signal_count) {
-    SemaphoreState* s = nullptr;
+    std::shared_ptr<SemaphoreState> s;
     {
         std::lock_guard<std::mutex> lk(table_mtx_);
         auto it = semas_.find(handle);
         if (it == semas_.end()) return -1;
-        s = it->second.get();
+        s = it->second;
     }
     {
         std::lock_guard<std::mutex> slk(s->mtx);
@@ -113,7 +126,13 @@ int32_t SyncManager::signal_sema(uint64_t handle, int32_t signal_count) {
 
 int32_t SyncManager::delete_sema(uint64_t handle) {
     std::lock_guard<std::mutex> lk(table_mtx_);
-    return semas_.erase(handle) > 0 ? 0 : -1;
+    const auto it = semas_.find(handle);
+    if (it == semas_.end()) return -1;
+    auto state = it->second;
+    std::lock_guard<std::mutex> slk(state->mtx);
+    if (state->waiters) return 16;
+    semas_.erase(it);
+    return 0;
 }
 
 void SyncManager::register_function(uint64_t vaddr, RecompFn fn) {

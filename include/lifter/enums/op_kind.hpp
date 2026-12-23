@@ -185,6 +185,7 @@ enum class OpKind {
     Vec128CmpReg,
     VexZeroUpper,
     VexBitwise3Op,
+    VexBitwise3OpMem,
     VexScalarFloat3Op,
     VexScalarFloat3OpMem,
     VexRipRelLoad,

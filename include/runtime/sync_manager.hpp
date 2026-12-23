@@ -26,6 +26,7 @@ public:
     /// Cria um semáforo com contagem inicial e máxima.
     uint64_t create_sema(int32_t init_count, int32_t max_count);
     int32_t wait_sema(uint64_t handle, int32_t need_count);
+    int32_t try_wait_sema(uint64_t handle);
     int32_t signal_sema(uint64_t handle, int32_t signal_count);
     int32_t delete_sema(uint64_t handle);
 
@@ -48,6 +49,7 @@ private:
         std::condition_variable cv;
         int32_t count = 0;
         int32_t max_count = 1;
+        size_t waiters = 0;
     };
 
     struct ThreadState {
@@ -60,7 +62,7 @@ private:
     std::unordered_map<uint64_t, RecompFn> functions_;
     std::unordered_map<uint64_t, std::unique_ptr<std::mutex>> mutexes_;
     std::unordered_map<uint64_t, std::thread::id> mutex_owners_;
-    std::unordered_map<uint64_t, std::unique_ptr<SemaphoreState>> semas_;
+    std::unordered_map<uint64_t, std::shared_ptr<SemaphoreState>> semas_;
     std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> threads_;
 };
 

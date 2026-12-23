@@ -922,6 +922,28 @@ int main() {
         ps4::runtime::orbis::sceFiosTerminate(ctx, mem);
     }
 
+    // Meta 232: semáforos pthread e VANDPS de memória.
+    {
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::MemorySpace mem;
+        ctx.rdi() = 0x400100; ctx.rsi() = 0; ctx.rdx() = 1;
+        ps4::runtime::orbis::scePthreadSemInit(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400100));
+        ps4::runtime::orbis::scePthreadSemTrywait(ctx, mem);
+        assert(ctx.rax() == 0);
+        ps4::runtime::orbis::scePthreadSemTrywait(ctx, mem);
+        assert(ctx.rax() == 0x80020023);
+        ps4::runtime::orbis::scePthreadSemPost(ctx, mem);
+        ps4::runtime::orbis::scePthreadSemWait(ctx, mem);
+        assert(ctx.rax() == 0);
+        ps4::runtime::orbis::scePthreadSemDestroy(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400100) == 0);
+        const uint8_t code[] = {0xC5, 0xE0, 0x54, 0x9D, 0x60, 0xFF, 0xFF, 0xFF, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("vandps", code, sizeof(code), 0x1000);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexBitwise3OpMem);
+        assert(fn.insns[0].dst_reg == 3 && fn.insns[0].index_reg == 3 && fn.insns[0].mem_disp == -160);
+    }
+
     // Meta 231: protocolo preservado ao alterar o tipo e VSQRTPS.
     {
         ps4::runtime::CpuContext ctx;

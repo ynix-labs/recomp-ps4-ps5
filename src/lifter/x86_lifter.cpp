@@ -354,6 +354,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             vex_pp = static_cast<uint8_t>(b2 & 0x03);
         }
         const uint8_t vop = code[pos++];
+        const bool vex_wide = (code[pos - 2] & 4) != 0;
         // VEXTRACTPS r32/m32, xmm, imm8.
         if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x17 && vex_vvvv == 0 &&
             (code[pos - 2] & 4) == 0 && pos + 2 <= max_len) {
@@ -796,6 +797,18 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 const int64_t disp = mem.disp;
                 insn.mem_index = mem.index;
                 insn.mem_scale = mem.scale;
+                if (vex_pp == 0 && (vop == 0x54 || vop == 0x56 || vop == 0x57)) {
+                    insn.kind = OpKind::VexBitwise3OpMem;
+                    insn.dst_reg = reg;
+                    insn.index_reg = vex_vvvv;
+                    insn.src_reg = base_reg;
+                    insn.mem_disp = disp;
+                    insn.scale = vop;
+                    insn.is_64bit = vex_wide;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = "vbitwise";
+                    return insn;
+                }
                 if ((vop == 0x10 || vop == 0x11) && is_scalar_ss_sd) {
                     const bool is_load = (vop == 0x10);
                     insn.kind = is_sd

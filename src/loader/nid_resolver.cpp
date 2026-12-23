@@ -42,6 +42,12 @@ NidResolver::NidResolver() {
     register_fn("1FGvU0i9saQ", "libkernel", "scePthreadMutexattrSetprotocol", "ps4::runtime::orbis::scePthreadMutexattrSetprotocol");
     register_fn("GoTmFeui+hQ", "libkernel", "scePthreadMutexattrGetprotocol", "ps4::runtime::orbis::scePthreadMutexattrGetprotocol");
 
+    register_fn("GEnUkDZoUwY", "libkernel", "scePthreadSemInit", "ps4::runtime::orbis::scePthreadSemInit");
+    register_fn("Vwc+L05e6oE", "libkernel", "scePthreadSemDestroy", "ps4::runtime::orbis::scePthreadSemDestroy");
+    register_fn("C36iRE0F5sE", "libkernel", "scePthreadSemWait", "ps4::runtime::orbis::scePthreadSemWait");
+    register_fn("H2a+IN9TP0E", "libkernel", "scePthreadSemTrywait", "ps4::runtime::orbis::scePthreadSemTrywait");
+    register_fn("aishVAiFaYM", "libkernel", "scePthreadSemPost", "ps4::runtime::orbis::scePthreadSemPost");
+
     // libSceFios2
     register_fn("wAKZ-det+yo", "libSceFios2", "sceFiosInitialize", "ps4::runtime::orbis::sceFiosInitialize");
     register_fn("aKWnlLIobGA", "libSceFios2", "sceFiosIsInitialized", "ps4::runtime::orbis::sceFiosIsInitialized");
