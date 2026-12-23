@@ -48,7 +48,14 @@ Construir um **recompilador estático (Static Recompiler)** modular em **C++20**
 
 ---
 
-## 4. Referências Rápidas
+## 4. Pesquisa de Referências e Armazenamento Local
+* O agente **pode e deve** buscar referências técnicas, códigos de referência (ex.: `shadPS4`, projetos de recompilação estática, especificações do Orbis OS / ELF64 / PKG / GNM), tabelas de NIDs e documentações externas sempre que necessário para implementar uma meta com precisão.
+* Quando uma documentação, tabela ou referência encontrada for útil para o projeto, o agente deve **armazená-la localmente** em `docs/references/` (em Markdown ou texto organizado, com a fonte/URL citada) e indexá-la em [docs/references/README.md](docs/references/README.md) para consulta futura.
+
+---
+
+## 5. Referências Rápidas
 * [Índice da Documentação](docs/README.md)
+* [Referências Externas Salvas](docs/references/README.md)
 * [Índice de Metas](metas/README.md)
 * [README Principal](README.md)

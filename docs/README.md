@@ -10,6 +10,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
 | [Formato PKG & SFO](PKG_AND_SFO.md) | Especificação nativa de pacotes PS4 `.pkg` (CNT), tabela de entradas e `param.sfo` |
 | [Lifter x86-64 & Emissor C++](LIFTER_AND_EMITTER.md) | Decodificação System V AMD64, descoberta multi-função e geração de C++20 |
 | [Runtime Orbis OS HLE](ORBIS_RUNTIME.md) | `CpuContext`, `MemorySpace`, resolução de NIDs e stubs do sistema do PS4 |
+| [Referências Técnicas Salvas](references/README.md) | Repositório local de documentações externas, specs e tabelas úteis |
 
 ## Metas do Projeto (`metas/`)
 
