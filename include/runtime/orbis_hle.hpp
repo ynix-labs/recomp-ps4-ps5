@@ -80,6 +80,7 @@ void scec_memmove(CpuContext& ctx, MemorySpace& mem);
 void scec_strcasecmp(CpuContext& ctx, MemorySpace& mem);
 void scec_strncasecmp(CpuContext& ctx, MemorySpace& mem);
 void scec_memset_s(CpuContext& ctx, MemorySpace& mem);
+void scec_memccpy(CpuContext& ctx, MemorySpace& mem);
 void scec_memset(CpuContext& ctx, MemorySpace& mem);
 void scec_memcmp(CpuContext& ctx, MemorySpace& mem);
 void scec_strcmp(CpuContext& ctx, MemorySpace& mem);

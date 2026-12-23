@@ -704,6 +704,24 @@ void scec_memset_s(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = count > destination_size ? 34 : 0;
 }
 
+void scec_memccpy(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const uint64_t src = ctx.rsi();
+    const uint8_t sentinel = static_cast<uint8_t>(ctx.rdx());
+    const size_t count = static_cast<size_t>(ctx.rcx());
+    std::vector<uint8_t> copied;
+    copied.reserve(std::min(count, mem.size()));
+    bool found = false;
+    for (size_t i = 0; i < count; ++i) {
+        uint8_t byte = 0;
+        mem.read_bytes(src + i, &byte, 1);
+        copied.push_back(byte);
+        if (byte == sentinel) { found = true; break; }
+    }
+    if (!copied.empty()) mem.write_bytes(dst, copied.data(), copied.size());
+    ctx.rax() = found ? dst + copied.size() : 0;
+}
+
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);

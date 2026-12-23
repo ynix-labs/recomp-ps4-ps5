@@ -39,7 +39,7 @@ Comandos: `ps4recomp --dir-info <dir>`, `--inspect <dir>/eboot.bin`, `--coverage
    - Validar o offset/layout de `dinodeS32` e `XTS` para destravar `eboot.bin` direto de `.pkg` de PS4.
 4. **Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`)** *(Meta 84)*.
 
-## 5. Estado atual após as Metas 87–125
-- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 125, `17.880` funções, `375.827` instruções, `357.461` decodificadas (`95,1132%`), `18.366` desconhecidas, `85/664` NIDs resolvidos e contexto library/module parseado em `664/664` imports. As Metas 100, 102, 103, 105, 106 e 107 elevaram cobertura de 91,8885% para 95,1132%; as Metas 108, 109, 111–118, 120, 121, 123–125 adicionaram HLEs locais e elevaram NIDs resolvidos de 14 para 85. As Metas 119 e 122 implementaram `strtol` e `qsort_s`, cujos NIDs não estão importados pelo ELF analisado.
+## 5. Estado atual após as Metas 87–126
+- **PS5 (`PPSA21703/eboot.bin`)**: após a Meta 126, `17.880` funções, `375.827` instruções, `357.461` decodificadas (`95,1132%`), `18.366` desconhecidas, `85/664` NIDs resolvidos e contexto library/module parseado em `664/664` imports. As Metas 100, 102, 103, 105, 106 e 107 elevaram cobertura de 91,8885% para 95,1132%; as Metas 108, 109, 111–118, 120, 121, 123–125 adicionaram HLEs locais e elevaram NIDs resolvidos de 14 para 85. As Metas 119, 122 e 126 implementaram `strtol`, `qsort_s` e `memccpy`, cujos NIDs não estão importados pelo ELF analisado.
 - Os bytes líderes desconhecidos são `0xFF` (`2.067`), `0x84` (`1.181`), `0xC0` (`1.025`), `0x80` (`754`) e `0x0F` (`716`). Com cobertura acima de 95%, a prioridade continua nos NIDs; `85/664` imports estão resolvidos. O contexto dos 664 imports está disponível para continuar ampliando HLE.
 - **PS4 (`CUSA47783`)**: a inspeção do cabeçalho PKG funciona, mas a análise do ELF aguarda uma chave de PFS válida. A tentativa com passcode zero foi rejeitada pelo diagnóstico da Meta 90.

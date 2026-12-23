@@ -736,6 +736,25 @@ int main() {
         assert(secure_mem.read64(0x00401000) != 0); // the two-byte fill is observable
     }
 
+    // Meta 126: memccpy inclui o sentinela copiado e retorna a posição seguinte.
+    {
+        ps4::runtime::MemorySpace cc_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        cc_mem.write_bytes(0x00401000, "ab|cde", 7);
+        ctx.rdi() = 0x00402000; ctx.rsi() = 0x00401000; ctx.rdx() = '|'; ctx.rcx() = 6;
+        ps4::runtime::orbis::scec_memccpy(ctx, cc_mem);
+        assert(ctx.rax() == 0x00402003);
+        char copied[3]{};
+        cc_mem.read_bytes(0x00402000, copied, sizeof(copied));
+        assert(std::memcmp(copied, "ab|", 3) == 0);
+        ctx.rdx() = '!';
+        ps4::runtime::orbis::scec_memccpy(ctx, cc_mem);
+        assert(ctx.rax() == 0);
+        ctx.rcx() = 0;
+        ps4::runtime::orbis::scec_memccpy(ctx, cc_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;
