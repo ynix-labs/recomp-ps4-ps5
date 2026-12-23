@@ -1028,6 +1028,47 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::UcomiMem: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* ftype = insn.is_64bit ? "double" : "float";
+                const char* field = insn.is_64bit ? ".f64[0]" : ".f32[0]";
+                out << "    {\n";
+                out << "        " << ftype << " rhs = 0;\n";
+                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &rhs, " << bytes << ");\n";
+                out << "        const " << ftype << " lhs = ctx.xmm[" << static_cast<int>(insn.dst_reg) << "]" << field << ";\n";
+                out << "        ctx.zf = (lhs == rhs);\n";
+                out << "        ctx.cf = (lhs < rhs);\n";
+                out << "        ctx.sf = false;\n";
+                out << "    }\n";
+                break;
+            }
+            case OpKind::Cvtsi2fpMem: {
+                const int ibytes = (insn.scale == 8) ? 8 : 4;
+                const char* itype = (insn.scale == 8) ? "int64_t" : "int32_t";
+                const char* ftype = insn.is_64bit ? "double" : "float";
+                const char* field = insn.is_64bit ? ".f64[0]" : ".f32[0]";
+                out << "    {\n";
+                out << "        uint64_t raw = 0;\n";
+                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &raw, " << ibytes << ");\n";
+                out << "        ctx.xmm[" << static_cast<int>(insn.dst_reg) << "]" << field
+                    << " = static_cast<" << ftype << ">(static_cast<" << itype << ">(raw));\n";
+                out << "    }\n";
+                break;
+            }
+            case OpKind::SqrtScalarMem: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* ftype = insn.is_64bit ? "double" : "float";
+                const char* field = insn.is_64bit ? ".f64[0]" : ".f32[0]";
+                out << "    {\n";
+                out << "        " << ftype << " rhs = 0;\n";
+                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &rhs, " << bytes << ");\n";
+                out << "        ctx.xmm[" << static_cast<int>(insn.dst_reg) << "]" << field << " = std::sqrt(rhs);\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::MovXmm128Mem:
                 out << "    mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
                     << "] + static_cast<int64_t>(" << insn.imm << "LL), &ctx.xmm["

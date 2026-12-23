@@ -1072,11 +1072,14 @@ after_lea:
             const bool is_scalar_mem = (op2 == 0x10 || op2 == 0x11) && (pfx_f3 || pfx_f2);
             const bool is_scalar_alu_mem =
                 (op2 == 0x58 || op2 == 0x59 || op2 == 0x5C || op2 == 0x5E) && (pfx_f3 || pfx_f2);
+            const bool is_ucomi_mem = (op2 == 0x2E) && !pfx_f3 && !pfx_f2;
+            const bool is_cvtsi_mem = (op2 == 0x2A) && (pfx_f3 || pfx_f2);
+            const bool is_sqrt_mem  = (op2 == 0x51) && (pfx_f3 || pfx_f2);
             const bool is_vec128_mem =
                 ((op2 == 0x10 || op2 == 0x11 || op2 == 0x28 || op2 == 0x29) && !pfx_f3 && !pfx_f2 && !pfx_66) ||
                 ((op2 == 0x6F || op2 == 0x7F) && (pfx_66 || pfx_f3));
 
-            if (mod != 3 && (is_scalar_mem || is_scalar_alu_mem || is_vec128_mem)) {
+            if (mod != 3 && (is_scalar_mem || is_scalar_alu_mem || is_ucomi_mem || is_cvtsi_mem || is_sqrt_mem || is_vec128_mem)) {
                 if (mod == 0 && (rm & 7) == 5) {
                     return insn;
                 }
@@ -1095,16 +1098,31 @@ after_lea:
                     disp = read_i32(code + pos);
                     pos += 4;
                 }
-                if (is_scalar_alu_mem) {
-                    insn.kind = OpKind::ScalarFloatMem;
+                if (is_scalar_alu_mem || is_ucomi_mem || is_cvtsi_mem || is_sqrt_mem) {
                     insn.dst_reg = reg;
                     insn.src_reg = base_reg;
-                    insn.scale = op2;
-                    insn.is_64bit = pfx_f2;
                     insn.imm = disp;
                     insn.length = static_cast<uint8_t>(pos);
-                    const char* base_m = (op2 == 0x58) ? "add" : ((op2 == 0x59) ? "mul" : ((op2 == 0x5C) ? "sub" : "div"));
-                    insn.raw_mnemonic = std::string(base_m) + (pfx_f2 ? "sd" : "ss");
+                    if (is_scalar_alu_mem) {
+                        insn.kind = OpKind::ScalarFloatMem;
+                        insn.scale = op2;
+                        insn.is_64bit = pfx_f2;
+                        const char* base_m = (op2 == 0x58) ? "add" : ((op2 == 0x59) ? "mul" : ((op2 == 0x5C) ? "sub" : "div"));
+                        insn.raw_mnemonic = std::string(base_m) + (pfx_f2 ? "sd" : "ss");
+                    } else if (is_ucomi_mem) {
+                        insn.kind = OpKind::UcomiMem;
+                        insn.is_64bit = pfx_66;
+                        insn.raw_mnemonic = pfx_66 ? "ucomisd" : "ucomiss";
+                    } else if (is_cvtsi_mem) {
+                        insn.kind = OpKind::Cvtsi2fpMem;
+                        insn.is_64bit = pfx_f2;
+                        insn.scale = rex_w ? 8 : 4;
+                        insn.raw_mnemonic = pfx_f2 ? "cvtsi2sd" : "cvtsi2ss";
+                    } else {
+                        insn.kind = OpKind::SqrtScalarMem;
+                        insn.is_64bit = pfx_f2;
+                        insn.raw_mnemonic = pfx_f2 ? "sqrtsd" : "sqrtss";
+                    }
                     return insn;
                 }
                 const bool is_load = (op2 == 0x10 || op2 == 0x28 || op2 == 0x6F);

@@ -1464,6 +1464,36 @@ int main() {
         assert(emitted.find("ctx.xmm[3].f64[0] /= rhs;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..74 PS4 recomp tests passed!\n";
+    // 49. Teste da Meta 75: ucomiss/ucomisd, cvtsi2ss/sd e sqrtss/sd com memória [base+disp]
+    {
+        const uint8_t m75_code[] = {
+            0x0F, 0x2E, 0x47, 0x04,       // ucomiss xmm0, dword ptr [rdi + 4]
+            0x66, 0x0F, 0x2E, 0x4E, 0x08, // ucomisd xmm1, qword ptr [rsi + 8]
+            0xF3, 0x0F, 0x2A, 0x53, 0x10, // cvtsi2ss xmm2, dword ptr [rbx + 16]
+            0xF2, 0x48, 0x0F, 0x2A, 0x58, 0x18, // cvtsi2sd xmm3, qword ptr [rax + 24]
+            0xF3, 0x0F, 0x51, 0x47, 0x0C, // sqrtss xmm0, dword ptr [rdi + 12]
+            0xF2, 0x0F, 0x51, 0x4E, 0x20, // sqrtsd xmm1, qword ptr [rsi + 32]
+            0xC3                          // ret
+        };
+        const auto m75_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_misc_mem", m75_code, sizeof(m75_code), 0x00400000);
+        assert(m75_fn.insns.size() == 7);
+        assert(m75_fn.insns[0].kind == ps4::lifter::OpKind::UcomiMem && !m75_fn.insns[0].is_64bit && m75_fn.insns[0].imm == 4);
+        assert(m75_fn.insns[1].kind == ps4::lifter::OpKind::UcomiMem && m75_fn.insns[1].is_64bit && m75_fn.insns[1].imm == 8);
+        assert(m75_fn.insns[2].kind == ps4::lifter::OpKind::Cvtsi2fpMem && !m75_fn.insns[2].is_64bit && m75_fn.insns[2].scale == 4);
+        assert(m75_fn.insns[3].kind == ps4::lifter::OpKind::Cvtsi2fpMem && m75_fn.insns[3].is_64bit && m75_fn.insns[3].scale == 8);
+        assert(m75_fn.insns[4].kind == ps4::lifter::OpKind::SqrtScalarMem && !m75_fn.insns[4].is_64bit && m75_fn.insns[4].imm == 12);
+        assert(m75_fn.insns[5].kind == ps4::lifter::OpKind::SqrtScalarMem && m75_fn.insns[5].is_64bit && m75_fn.insns[5].imm == 32);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m75_fn, {});
+        assert(emitted.find("const float lhs = ctx.xmm[0].f32[0];") != std::string::npos);
+        assert(emitted.find("const double lhs = ctx.xmm[1].f64[0];") != std::string::npos);
+        assert(emitted.find("ctx.xmm[2].f32[0] = static_cast<float>(static_cast<int32_t>(raw));") != std::string::npos);
+        assert(emitted.find("ctx.xmm[3].f64[0] = static_cast<double>(static_cast<int64_t>(raw));") != std::string::npos);
+        assert(emitted.find("ctx.xmm[0].f32[0] = std::sqrt(rhs);") != std::string::npos);
+        assert(emitted.find("ctx.xmm[1].f64[0] = std::sqrt(rhs);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..75 PS4 recomp tests passed!\n";
     return 0;
 }
