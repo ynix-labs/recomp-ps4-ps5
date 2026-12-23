@@ -34,7 +34,8 @@ std::string normalize_pfs_path(const std::string& p) {
     return s;
 }
 
-constexpr size_t kDinode32Size = 0xA8; // 168 bytes
+constexpr size_t kDinode32Size = 0xA8;  // 168 bytes (não assinado)
+constexpr size_t kDinodeS32Size = 0x2C8; // 712 bytes (assinado, mode & 0x01)
 
 struct DinodeInfo {
     uint16_t mode = 0;
@@ -57,25 +58,68 @@ DinodeInfo parse_dinode32(const uint8_t* p) {
     return d;
 }
 
+DinodeInfo parse_dinodeS32(const uint8_t* p) {
+    DinodeInfo d;
+    d.mode = read_le16(p + 0x00);
+    d.size = read_le64(p + 0x08);
+    const uint32_t blk_count = read_le32(p + 0x24);
+    // Em dinodeS32, os 12 ponteiros diretos (sig[32] + int32 block = 36 bytes) iniciam em 0x60.
+    for (uint32_t i = 0; i < 12 && i < blk_count; ++i) {
+        const uint32_t b = read_le32(p + 0x60 + i * 36 + 32);
+        if (b != 0) {
+            d.blocks.push_back(b);
+        }
+    }
+    return d;
+}
+
+std::vector<uint8_t> read_pfs_block(std::ifstream& ifs,
+                                    uint64_t base_offset,
+                                    uint32_t block_size,
+                                    uint32_t blk,
+                                    bool encrypted,
+                                    const PfsXtsKeys& xts_keys) {
+    std::vector<uint8_t> buf(block_size, 0);
+    ifs.seekg(static_cast<std::streamoff>(base_offset + static_cast<uint64_t>(blk) * block_size),
+              std::ios::beg);
+    if (!ifs.read(reinterpret_cast<char*>(buf.data()), static_cast<std::streamsize>(block_size))) {
+        throw std::runtime_error("Failed to read PFS block");
+    }
+    if (encrypted && (block_size % 0x1000 == 0)) {
+        const uint64_t start_sector = (static_cast<uint64_t>(blk) * block_size) / 0x1000ULL;
+        PfsCrypto::xts_decrypt_sectors(xts_keys, start_sector, buf.data(), buf.size());
+    }
+    return buf;
+}
+
 std::vector<uint8_t> read_dinode_data(std::ifstream& ifs,
                                       uint64_t base_offset,
                                       uint32_t block_size,
-                                      const DinodeInfo& d) {
+                                      const DinodeInfo& d,
+                                      bool encrypted,
+                                      const PfsXtsKeys& xts_keys) {
     std::vector<uint8_t> out;
     out.reserve(static_cast<size_t>(d.size));
     uint64_t remaining = d.size;
 
     for (uint32_t blk : d.blocks) {
         if (remaining == 0) break;
-        const size_t to_read = static_cast<size_t>(std::min<uint64_t>(remaining, block_size));
-        std::vector<uint8_t> tmp(to_read);
-        ifs.seekg(static_cast<std::streamoff>(base_offset + static_cast<uint64_t>(blk) * block_size),
-                  std::ios::beg);
-        if (!ifs.read(reinterpret_cast<char*>(tmp.data()), static_cast<std::streamsize>(to_read))) {
-            throw std::runtime_error("Failed to read PFS block");
+        if (encrypted) {
+            const auto blk_buf = read_pfs_block(ifs, base_offset, block_size, blk, true, xts_keys);
+            const size_t to_copy = static_cast<size_t>(std::min<uint64_t>(remaining, block_size));
+            out.insert(out.end(), blk_buf.begin(), blk_buf.begin() + static_cast<std::ptrdiff_t>(to_copy));
+            remaining -= to_copy;
+        } else {
+            const size_t to_read = static_cast<size_t>(std::min<uint64_t>(remaining, block_size));
+            std::vector<uint8_t> tmp(to_read);
+            ifs.seekg(static_cast<std::streamoff>(base_offset + static_cast<uint64_t>(blk) * block_size),
+                      std::ios::beg);
+            if (!ifs.read(reinterpret_cast<char*>(tmp.data()), static_cast<std::streamsize>(to_read))) {
+                throw std::runtime_error("Failed to read PFS block");
+            }
+            out.insert(out.end(), tmp.begin(), tmp.end());
+            remaining -= to_read;
         }
-        out.insert(out.end(), tmp.begin(), tmp.end());
-        remaining -= to_read;
     }
     return out;
 }
@@ -86,11 +130,13 @@ void traverse_dir(std::ifstream& ifs,
                   const std::vector<DinodeInfo>& dinodes,
                   uint32_t dir_ino,
                   const std::string& prefix,
+                  bool encrypted,
+                  const PfsXtsKeys& xts_keys,
                   std::vector<PfsFileEntry>& out_entries) {
     if (dir_ino >= dinodes.size() || !dinodes[dir_ino].is_dir()) {
         return;
     }
-    const auto dir_bytes = read_dinode_data(ifs, base_offset, block_size, dinodes[dir_ino]);
+    const auto dir_bytes = read_dinode_data(ifs, base_offset, block_size, dinodes[dir_ino], encrypted, xts_keys);
 
     size_t pos = 0;
     while (pos + 16 <= dir_bytes.size()) {
@@ -125,14 +171,16 @@ void traverse_dir(std::ifstream& ifs,
         out_entries.push_back(std::move(entry));
 
         if (child.is_dir()) {
-            traverse_dir(ifs, base_offset, block_size, dinodes, ino, full_path, out_entries);
+            traverse_dir(ifs, base_offset, block_size, dinodes, ino, full_path, encrypted, xts_keys, out_entries);
         }
     }
 }
 
 } // namespace
 
-PfsImage PfsImage::open_from_file(const std::string& path, uint64_t base_offset) {
+PfsImage PfsImage::open_from_file(const std::string& path,
+                                  uint64_t base_offset,
+                                  std::optional<std::array<uint8_t, 32>> ekpfs) {
     std::ifstream ifs(path, std::ios::binary | std::ios::ate);
     if (!ifs) {
         throw std::runtime_error("Failed to open file for PFS: " + path);
@@ -142,45 +190,81 @@ PfsImage PfsImage::open_from_file(const std::string& path, uint64_t base_offset)
         throw std::runtime_error("File too small for PFS superblock");
     }
 
-    std::vector<uint8_t> sb(0x50);
+    const size_t sb_read_sz = static_cast<size_t>(std::min<uint64_t>(0x380, file_size - base_offset));
+    std::vector<uint8_t> sb(sb_read_sz);
     ifs.seekg(static_cast<std::streamoff>(base_offset), std::ios::beg);
     ifs.read(reinterpret_cast<char*>(sb.data()), static_cast<std::streamsize>(sb.size()));
 
     const uint64_t magic = read_le64(sb.data() + 0x08);
     if (magic != PFS_MAGIC) {
-        throw std::runtime_error("Invalid PFS superblock magic (expected 0x20130315)");
+        throw std::runtime_error("Invalid PFS superblock magic");
     }
+
+    const uint32_t sb_mode = read_le32(sb.data() + 0x1C);
+    const bool is_signed = (sb_mode & 0x01) != 0;
+    const bool is_encrypted = (sb_mode & 0x04) != 0;
 
     PfsImage img;
     img.source_path_ = path;
     img.base_offset_ = base_offset;
     img.block_size_  = read_le32(sb.data() + 0x20);
     img.ndinode_     = read_le64(sb.data() + 0x30);
+    img.encrypted_   = is_encrypted;
     const uint64_t superroot_ino = read_le64(sb.data() + 0x48);
 
     if (img.block_size_ == 0) {
         throw std::runtime_error("Invalid PFS block size (0)");
     }
 
+    if (is_encrypted) {
+        if (!ekpfs.has_value() || sb.size() < 0x380) {
+            return img;
+        }
+        std::array<uint8_t, 16> seed{};
+        std::memcpy(seed.data(), sb.data() + 0x370, 16);
+
+        // Tenta derivação padrão e newCrypt (5.05+) validando se superroot é um diretório válido.
+        const size_t dinode_sz = is_signed ? kDinodeS32Size : kDinode32Size;
+        for (bool try_new_crypt : {false, true}) {
+            const auto candidate_keys = PfsCrypto::derive_pfs_xts_keys(*ekpfs, seed, try_new_crypt);
+            auto test_buf = read_pfs_block(ifs, base_offset, img.block_size_, 1, true, candidate_keys);
+            if (superroot_ino * dinode_sz + dinode_sz <= test_buf.size()) {
+                const uint8_t* sptr = test_buf.data() + superroot_ino * dinode_sz;
+                const DinodeInfo snode = is_signed ? parse_dinodeS32(sptr) : parse_dinode32(sptr);
+                if (snode.is_dir() && snode.size > 0 && snode.size < 0x1000000ULL) {
+                    img.xts_keys_ = candidate_keys;
+                    break;
+                }
+            }
+        }
+    }
+
     // Dinode table starts at block 1
+    const size_t dinode_sz = is_signed ? kDinodeS32Size : kDinode32Size;
     const uint64_t dinode_table_off = base_offset + img.block_size_;
-    const size_t dinode_bytes_needed = static_cast<size_t>(img.ndinode_ * kDinode32Size);
+    const size_t dinode_bytes_needed = static_cast<size_t>(img.ndinode_ * dinode_sz);
     if (dinode_table_off + dinode_bytes_needed > file_size) {
         throw std::runtime_error("PFS dinode table exceeds file bounds");
     }
 
-    std::vector<uint8_t> dinode_buf(dinode_bytes_needed);
-    ifs.seekg(static_cast<std::streamoff>(dinode_table_off), std::ios::beg);
-    ifs.read(reinterpret_cast<char*>(dinode_buf.data()), static_cast<std::streamsize>(dinode_bytes_needed));
+    std::vector<uint8_t> dinode_buf;
+    if (is_encrypted) {
+        dinode_buf = read_pfs_block(ifs, base_offset, img.block_size_, 1, true, img.xts_keys_);
+    } else {
+        dinode_buf.resize(dinode_bytes_needed);
+        ifs.seekg(static_cast<std::streamoff>(dinode_table_off), std::ios::beg);
+        ifs.read(reinterpret_cast<char*>(dinode_buf.data()), static_cast<std::streamsize>(dinode_bytes_needed));
+    }
 
     std::vector<DinodeInfo> dinodes;
     dinodes.reserve(static_cast<size_t>(img.ndinode_));
     for (uint64_t i = 0; i < img.ndinode_; ++i) {
-        dinodes.push_back(parse_dinode32(dinode_buf.data() + i * kDinode32Size));
+        const uint8_t* ptr = dinode_buf.data() + i * dinode_sz;
+        dinodes.push_back(is_signed ? parse_dinodeS32(ptr) : parse_dinode32(ptr));
     }
 
     traverse_dir(ifs, base_offset, img.block_size_, dinodes,
-                 static_cast<uint32_t>(superroot_ino), "/", img.entries_);
+                 static_cast<uint32_t>(superroot_ino), "/", img.encrypted_, img.xts_keys_, img.entries_);
 
     return img;
 }
@@ -203,7 +287,7 @@ std::vector<uint8_t> PfsImage::read_file(const PfsFileEntry& entry) const {
     DinodeInfo d;
     d.size = entry.size;
     d.blocks = entry.direct_blocks;
-    return read_dinode_data(ifs, base_offset_, block_size_, d);
+    return read_dinode_data(ifs, base_offset_, block_size_, d, encrypted_, xts_keys_);
 }
 
 } // namespace ps4::pkg

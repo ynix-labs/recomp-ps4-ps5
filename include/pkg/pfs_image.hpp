@@ -1,7 +1,10 @@
 #pragma once
 
+#include "pkg/pfs_crypto.hpp"
 #include "pkg/types/pfs_file_entry.hpp"
+#include <array>
 #include <cstdint>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -11,7 +14,9 @@ constexpr uint64_t PFS_MAGIC = 20130315ULL; // 0x01332A0B (data do formato PFS: 
 
 class PfsImage {
 public:
-    static PfsImage open_from_file(const std::string& path, uint64_t base_offset = 0);
+    static PfsImage open_from_file(const std::string& path,
+                                   uint64_t base_offset = 0,
+                                   std::optional<std::array<uint8_t, 32>> ekpfs = std::nullopt);
 
     uint32_t block_size() const { return block_size_; }
     uint64_t dinode_count() const { return ndinode_; }
@@ -25,6 +30,8 @@ private:
     uint64_t base_offset_ = 0;
     uint32_t block_size_ = 0;
     uint64_t ndinode_ = 0;
+    bool encrypted_ = false;
+    PfsXtsKeys xts_keys_{};
     std::vector<PfsFileEntry> entries_;
 };
 

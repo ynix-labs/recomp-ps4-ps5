@@ -1,3 +1,4 @@
+#include "pkg/pfs_crypto.hpp"
 #include "pkg/pfs_image.hpp"
 #include "pkg/pkg_archive.hpp"
 #include "pkg/sfo_parser.hpp"
@@ -224,6 +225,21 @@ int main() {
     const auto pfs_data = pfs_img.read_file(*pfs_eboot);
     assert(pfs_data.size() == 4 && pfs_data[0] == 0x7F && pfs_data[1] == 'E');
     fs::remove(pfs_path);
+
+    // Meta 42: Testes de PfsCrypto (SHA-256, HMAC-SHA256, EKPFS e XTS)
+    {
+        const uint8_t abc[] = {'a', 'b', 'c'};
+        const auto h = ps4::pkg::PfsCrypto::sha256(abc, 3);
+        // SHA256("abc") = ba7816bf 8f01cfea 414140de 5dae2223 ...
+        assert(h[0] == 0xba && h[1] == 0x78 && h[2] == 0x16 && h[3] == 0xbf);
+        assert(h[4] == 0x8f && h[5] == 0x01 && h[6] == 0xcf && h[7] == 0xea);
+
+        const auto ekpfs = ps4::pkg::PfsCrypto::derive_ekpfs("UP2054-CUSA01664_00-PLAYDEADD11LIMBO");
+        const std::array<uint8_t, 16> seed = {0x11,0x22,0x33,0x44,0x55,0x66,0x77,0x88,0x99,0xaa,0xbb,0xcc,0xdd,0xee,0xff,0x00};
+        const auto keys1 = ps4::pkg::PfsCrypto::derive_pfs_xts_keys(ekpfs, seed, false);
+        const auto keys2 = ps4::pkg::PfsCrypto::derive_pfs_xts_keys(ekpfs, seed, true);
+        assert(keys1.data_key != keys2.data_key);
+    }
 
     std::cout << "All PKG, SFO & PFS tests passed!\n";
     return 0;

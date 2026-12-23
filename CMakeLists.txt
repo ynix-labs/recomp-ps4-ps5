@@ -15,6 +15,7 @@ endif()
 add_library(pkg_archive STATIC
     src/pkg/pkg_archive.cpp
     src/pkg/pfs_image.cpp
+    src/pkg/pfs_crypto.cpp
     src/pkg/sfo_parser.cpp
 )
 target_include_directories(pkg_archive PUBLIC

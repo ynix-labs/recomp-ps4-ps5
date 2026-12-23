@@ -270,7 +270,11 @@ PfsImage PkgArchive::open_pfs() const {
     if (!off) {
         throw std::runtime_error("No unencrypted PFS image found inside PKG (may be encrypted)");
     }
-    return PfsImage::open_from_file(path_, *off);
+    std::optional<std::array<uint8_t, 32>> ekpfs;
+    if (header_.content_id.size() >= 36) {
+        ekpfs = PfsCrypto::derive_ekpfs(header_.content_id);
+    }
+    return PfsImage::open_from_file(path_, *off, ekpfs);
 }
 
 } // namespace ps4::pkg
