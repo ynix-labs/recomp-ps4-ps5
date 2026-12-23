@@ -63,7 +63,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **57** | Mínimo e Máximo SSE/SSE2 (`minss`/`maxss`/`minsd`/`maxsd`/`minps`/`maxps`) | [57_META_INFO](57_META_INFO.md) | [57_META_STATUS](57_META_STATUS.md) | Concluída (100%) |
 | **58** | Acesso de Memória 8-bit e 16-bit (`0x88`/`0x8A`/`movzx [base+disp]`) | [58_META_INFO](58_META_INFO.md) | [58_META_STATUS](58_META_STATUS.md) | Concluída (100%) |
 | **59** | Largura Explícita 32-bit em Memória (`mov r32, [mem]` / `mov [mem], r32`) | [59_META_INFO](59_META_INFO.md) | [59_META_STATUS](59_META_STATUS.md) | Concluída (100%) |
-| **60** | ALU e Comparação com Memória (`add`/`sub`/`cmp [base+disp]`) | [60_META_INFO](60_META_INFO.md) | [60_META_STATUS](60_META_STATUS.md) | Pendente |
+| **60** | ALU e Comparação com Memória (`add`/`sub`/`cmp [base+disp]`) | [60_META_INFO](60_META_INFO.md) | [60_META_STATUS](60_META_STATUS.md) | Concluída (100%) |
+| **61** | Escrita Imediata em Memória (`mov [base+disp], imm32` `0xC7 /0`) | [61_META_INFO](61_META_INFO.md) | [61_META_STATUS](61_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

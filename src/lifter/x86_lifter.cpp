@@ -387,7 +387,39 @@ after_lea:
         pos--;
     }
 
-    // ModRM register-to-register ALU/TEST (0x01, 0x09, 0x21, 0x29, 0x31, 0x39, 0x85)
+    // ModRM register-to-register ALU/TEST (0x01, 0x09, 0x21, 0x29, 0x31, 0x39, 0x85) e ALU r, [mem] (0x03, 0x2B, 0x3B)
+    if ((op == 0x03 || op == 0x2B || op == 0x3B) && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+        const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if (mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
+            uint8_t base_reg = rm;
+            if ((rm & 7) == 4) {
+                if (pos >= max_len) return insn;
+                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
+            }
+            int64_t disp = 0;
+            if (mod == 1) {
+                if (pos + 1 > max_len) return insn;
+                disp = static_cast<int8_t>(code[pos++]);
+            } else if (mod == 2) {
+                if (pos + 4 > max_len) return insn;
+                disp = read_i32(code + pos);
+                pos += 4;
+            }
+            insn.kind = (op == 0x03) ? OpKind::AddRegMem : ((op == 0x2B) ? OpKind::SubRegMem : OpKind::CmpRegMem);
+            insn.dst_reg = reg;
+            insn.src_reg = base_reg;
+            insn.imm = disp;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = (op == 0x03) ? "add" : ((op == 0x2B) ? "sub" : "cmp");
+            return insn;
+        }
+        pos--;
+    }
+
     if ((op == 0x01 || op == 0x09 || op == 0x21 || op == 0x29 || op == 0x31 || op == 0x39 || op == 0x85) && pos < max_len) {
         const uint8_t modrm = code[pos++];
         if ((modrm & 0xC0) == 0xC0) {
@@ -452,6 +484,35 @@ after_lea:
     // Group 1: 0x81 /0, /1, /4, /5, /7 and 0x83 /0, /1, /4, /5, /7
     if ((op == 0x81 || op == 0x83) && pos < max_len) {
         const uint8_t modrm = code[pos++];
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t subop = (modrm >> 3) & 7;
+        const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if (op == 0x83 && mod != 3 && subop == 7 && !(mod == 0 && (rm & 7) == 5)) {
+            uint8_t base_reg = rm;
+            if ((rm & 7) == 4) {
+                if (pos >= max_len) return insn;
+                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
+            }
+            int64_t disp = 0;
+            if (mod == 1) {
+                if (pos + 1 > max_len) return insn;
+                disp = static_cast<int8_t>(code[pos++]);
+            } else if (mod == 2) {
+                if (pos + 4 > max_len) return insn;
+                disp = read_i32(code + pos);
+                pos += 4;
+            }
+            if (pos + 1 > max_len) return insn;
+            const int64_t imm8 = static_cast<int8_t>(code[pos++]);
+            insn.kind = OpKind::CmpMemImm;
+            insn.dst_reg = base_reg;
+            insn.mem_disp = disp;
+            insn.imm = imm8;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "cmp";
+            return insn;
+        }
         if ((modrm & 0xC0) == 0xC0) {
             const uint8_t subop = (modrm >> 3) & 7;
             const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));

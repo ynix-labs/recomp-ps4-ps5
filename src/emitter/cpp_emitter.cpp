@@ -180,6 +180,52 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::AddRegReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
                 break;
+            case OpKind::AddRegMem:
+            case OpKind::SubRegMem:
+            case OpKind::CmpRegMem: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+                out << "    {\n";
+                out << "        uint64_t rhs = 0;\n";
+                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &rhs, " << bytes << ");\n";
+                if (insn.kind == OpKind::AddRegMem) {
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) + static_cast<" << utype << ">(rhs);\n";
+                    out << "        ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n";
+                    out << "        ctx.zf = (res == 0);\n";
+                    out << "        ctx.sf = (static_cast<" << stype << ">(res) < 0);\n";
+                } else if (insn.kind == OpKind::SubRegMem) {
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) - static_cast<" << utype << ">(rhs);\n";
+                    out << "        ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n";
+                    out << "        ctx.zf = (res == 0);\n";
+                    out << "        ctx.sf = (static_cast<" << stype << ">(res) < 0);\n";
+                } else {
+                    out << "        const " << utype << " lhs = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
+                    out << "        const " << utype << " rval = static_cast<" << utype << ">(rhs);\n";
+                    out << "        ctx.zf = (lhs == rval);\n";
+                    out << "        ctx.sf = (static_cast<" << stype << ">(lhs) < static_cast<" << stype << ">(rval));\n";
+                    out << "        ctx.cf = (lhs < rval);\n";
+                }
+                out << "    }\n";
+                break;
+            }
+            case OpKind::CmpMemImm: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+                out << "    {\n";
+                out << "        uint64_t raw = 0;\n";
+                out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                out << "        const " << utype << " lhs = static_cast<" << utype << ">(raw);\n";
+                out << "        const " << utype << " rhs = static_cast<" << utype << ">(static_cast<int64_t>(" << insn.imm << "LL));\n";
+                out << "        ctx.zf = (lhs == rhs);\n";
+                out << "        ctx.sf = (static_cast<" << stype << ">(lhs) < static_cast<" << stype << ">(rhs));\n";
+                out << "        ctx.cf = (lhs < rhs);\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::SubRegImm32:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] -= static_cast<uint64_t>(" << insn.imm << "LL);\n";
                 break;

@@ -15,6 +15,7 @@ struct DecodedInsn {
     uint8_t  index_reg = 0;
     uint8_t  scale = 1;
     int64_t  imm = 0;
+    int64_t  mem_disp = 0;
     uint64_t target_addr = 0;
     bool     is_64bit = true;
     std::string raw_mnemonic;
