@@ -165,7 +165,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **159** | HLE `strtod` guest | [159_META_INFO](159_META_INFO.md) | [159_META_STATUS](159_META_STATUS.md) | Concluída (100%) |
 | **160** | HLE guest `wcslen` | [160_META_INFO](160_META_INFO.md) | [160_META_STATUS](160_META_STATUS.md) | Concluída (100%) |
 | **161** | HLE guest `wcscmp` | [161_META_INFO](161_META_INFO.md) | [161_META_STATUS](161_META_STATUS.md) | Concluída (100%) |
-| **162** | HLE guest `strspn` | [162_META_INFO](162_META_INFO.md) | [162_META_STATUS](162_META_STATUS.md) | Em Andamento |
+| **162** | HLE guest `strspn` | [162_META_INFO](162_META_INFO.md) | [162_META_STATUS](162_META_STATUS.md) | Concluída (100%) |
+| **163** | HLE guest `strtok` | [163_META_INFO](163_META_INFO.md) | [163_META_STATUS](163_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

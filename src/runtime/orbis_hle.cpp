@@ -1231,6 +1231,15 @@ void scec_wcscmp(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void scec_strspn(CpuContext& ctx, MemorySpace& mem) {
+    if (ctx.rdi() == 0 || ctx.rsi() == 0) { ctx.rax() = 0; return; }
+    const std::string input = read_guest_string(mem, ctx.rdi(), 1u << 20);
+    const std::string accepted = read_guest_string(mem, ctx.rsi(), 1u << 20);
+    size_t length = 0;
+    while (length < input.size() && accepted.find(input[length]) != std::string::npos) ++length;
+    ctx.rax() = length;
+}
+
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = std::uncaught_exceptions() > 0 ? 1 : 0;
 }

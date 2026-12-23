@@ -1145,6 +1145,20 @@ int main() {
         assert(ctx.rax() == static_cast<uint64_t>(-1ll));
     }
 
+    // Meta 162: strspn mede prefixo composto pelo conjunto aceito.
+    {
+        ps4::runtime::MemorySpace span_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        span_mem.write_bytes(0x00401000, "abcabx", 7);
+        span_mem.write_bytes(0x00402000, "cba", 4);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00402000;
+        ps4::runtime::orbis::scec_strspn(ctx, span_mem);
+        assert(ctx.rax() == 5);
+        span_mem.write_bytes(0x00401000, "xyz", 4);
+        ps4::runtime::orbis::scec_strspn(ctx, span_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 161: wcscmp compara strings wide guest de 32 bits.
     {
         ps4::runtime::MemorySpace wide_mem(0x10000, 0x00400000);

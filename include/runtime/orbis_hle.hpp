@@ -113,6 +113,7 @@ void scec_execute_once(CpuContext& ctx, MemorySpace& mem);
 void scec_strtod(CpuContext& ctx, MemorySpace& mem);
 void scec_wcslen(CpuContext& ctx, MemorySpace& mem);
 void scec_wcscmp(CpuContext& ctx, MemorySpace& mem);
+void scec_strspn(CpuContext& ctx, MemorySpace& mem);
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& mem);
 void scec_sscanf(CpuContext& ctx, MemorySpace& mem);
 void scec_fabs(CpuContext& ctx, MemorySpace& mem);
