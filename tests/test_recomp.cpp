@@ -2036,6 +2036,7 @@ int main() {
         assert(resolver.resolve_nid("wLlFkwG9UcQ")->hle_stub_name == "ps4::runtime::orbis::scec_time");
         assert(resolver.resolve_nid("s+LfDF7LKxM")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("0AgCOypbQ90")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
+        assert(resolver.resolve_nid("lku-VgKK0RE")->hle_stub_name == "ps4::runtime::orbis::scec_atomic_compare_exchange4");
         assert(resolver.resolve_nid("Q1BL70XVV0o")->hle_stub_name == "ps4::runtime::orbis::scec_uncaught_exception");
         assert(resolver.resolve_nid("388LcMWHRCA")->hle_stub_name == "ps4::runtime::orbis::scec_fabs");
         assert(resolver.resolve_nid("fmT2cjPoWBs")->hle_stub_name == "ps4::runtime::orbis::scec_fabsf");
