@@ -817,9 +817,11 @@ std::string CppEmitter::emit_function_cpp(
                     << static_cast<int>(insn.dst_reg) << (insn.is_64bit ? "]" : "])") << ";\n";
                 out << "        const uint64_t rhs = " << (insn.is_64bit ? "static_cast<uint64_t>(" : "static_cast<uint32_t>(")
                     << insn.imm << "LL);\n";
-                out << "        ctx.zf = (lhs == rhs);\n";
-                out << "        ctx.cf = (lhs < rhs);\n";
-                out << "        ctx.sf = (static_cast<int64_t>(lhs - rhs) < 0);\n";
+                out << "        const uint64_t res = (lhs - rhs) & " << (insn.is_64bit ? "0xFFFFFFFFFFFFFFFFULL" : "0xFFFFFFFFULL") << ";\n";
+                out << "        ctx.zf = (res == 0); ctx.cf = (lhs < rhs);\n";
+                out << "        ctx.sf = (res & " << (insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000ULL") << ") != 0;\n";
+                out << "        ctx.of = (((lhs ^ rhs) & (lhs ^ res) & " << (insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000ULL") << ") != 0);\n";
+                out << "        ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";
                 out << "    }\n";
                 break;
             case OpKind::CmpRegReg:

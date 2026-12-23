@@ -676,6 +676,26 @@ int main() {
         assert(emitted.find("ctx.cf = false; ctx.of = false") != std::string::npos);
     }
 
+    // Meta 107: CMP EAX/RAX, imm32 com semântica de largura correta.
+    {
+        const uint8_t bytes32[] = {0x3D, 0xFF, 0xFF, 0xFF, 0xFF};
+        const auto cmp32 = ps4::lifter::X86Lifter::decode_one(bytes32, sizeof(bytes32), 0x590000);
+        assert(cmp32.kind == ps4::lifter::OpKind::CmpRegImm32 && cmp32.dst_reg == 0);
+        assert(!cmp32.is_64bit && cmp32.imm == -1 && cmp32.length == sizeof(bytes32));
+
+        const uint8_t bytes64[] = {0x48, 0x3D, 0x00, 0x00, 0x00, 0x80};
+        const auto cmp64 = ps4::lifter::X86Lifter::decode_one(bytes64, sizeof(bytes64), 0x590100);
+        assert(cmp64.kind == ps4::lifter::OpKind::CmpRegImm32 && cmp64.is_64bit);
+        assert(cmp64.imm == static_cast<int32_t>(0x80000000U) && cmp64.length == sizeof(bytes64));
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "cmp_rax_imm32";
+        fn.insns.push_back(cmp64);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[0]") != std::string::npos);
+        assert(emitted.find("ctx.of = (((lhs ^ rhs) & (lhs ^ res)") != std::string::npos);
+        assert(emitted.find("ctx.regs[0] =") == std::string::npos);
+    }
+
     // Meta 96: ADD com destino em memória e endereço SIB.
     {
         const uint8_t add_mem_reg[] = {0x01, 0x4C, 0x88, 0x08, 0xC3};
