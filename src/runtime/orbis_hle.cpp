@@ -705,6 +705,26 @@ void libc_cnd_timedwait(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = result == 0 ? 0 : result == 1 ? 2 : 4;
 }
 
+void pthread_key_create(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    uint32_t key = 0;
+    const auto rc = SyncManager::instance().create_key(key, ctx.rsi());
+    if (!rc) mem.write32(ctx.rdi(), key);
+    ctx.rax() = rc;
+}
+
+void pthread_key_delete(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = SyncManager::instance().delete_key(static_cast<uint32_t>(ctx.rdi()));
+}
+
+void pthread_getspecific(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = SyncManager::instance().get_key(static_cast<uint32_t>(ctx.rdi()));
+}
+
+void pthread_setspecific(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = SyncManager::instance().set_key(static_cast<uint32_t>(ctx.rdi()), ctx.rsi());
+}
+
 void pthread_cond_init(CpuContext& ctx, MemorySpace& mem) {
     libc_cnd_init(ctx, mem);
     if (ctx.rax() != 0) ctx.rax() = 22;
@@ -803,7 +823,9 @@ void scePthreadCreate(CpuContext& ctx, MemorySpace& mem) {
         thread_ctx.rdi() = arg;
         thread_ctx.rsp() = stack_top;
         fn(thread_ctx, mem);
-        return thread_ctx.rax();
+        const auto result = thread_ctx.rax();
+        SyncManager::instance().run_key_destructors(thread_ctx, mem);
+        return result;
     });
     if (ctx.rdi() != 0) {
         mem.write64(ctx.rdi(), handle);

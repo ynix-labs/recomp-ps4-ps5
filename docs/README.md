@@ -273,3 +273,4 @@ Voltar ao [README principal](../README.md).
   * **Meta 240** — [Info](../metas/240_META_INFO.md) | [Status](../metas/240_META_STATUS.md) *(Alocação C++ e memória PS5 — Concluída (100%))*
 
 * **Meta 241** — [Info](../metas/241_META_INFO.md) | [Status](../metas/241_META_STATUS.md) *(Origem dos ponteiros inválidos — Concluída (100%))*
+* **Meta 242** — [Info](../metas/242_META_INFO.md) | [Status](../metas/242_META_STATUS.md) *(Inicialização pthread e operações de byte — Concluída (100%))*

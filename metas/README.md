@@ -243,3 +243,4 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 
 | **240** | Alocação C++ e memória PS5 | [240_META_INFO](240_META_INFO.md) | [240_META_STATUS](240_META_STATUS.md) | Concluída (100%) |
 | **241** | Origem dos ponteiros inválidos | [241_META_INFO](241_META_INFO.md) | [241_META_STATUS](241_META_STATUS.md) | Concluída (100%) |
+| **242** | Inicialização pthread e operações de byte | [242_META_INFO](242_META_INFO.md) | [242_META_STATUS](242_META_STATUS.md) | Concluída (100%) |

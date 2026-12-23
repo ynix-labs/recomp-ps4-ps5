@@ -57,6 +57,32 @@ int main() {
         MemorySpace mem(4096, 0);
         CpuContext ctx{};
         ctx.rdi() = 64;
+        orbis::pthread_key_create(ctx, mem);
+        assert(ctx.rax() == 0);
+        const uint32_t key = mem.read32(64);
+        auto& sync = SyncManager::instance();
+        assert(sync.set_key(key, 123) == 0);
+        std::thread worker([&] {
+            assert(sync.get_key(key) == 0);
+            assert(sync.set_key(key, 456) == 0);
+            assert(sync.get_key(key) == 456);
+        });
+        worker.join();
+        assert(sync.get_key(key) == 123);
+        ctx.rdi() = key;
+        orbis::pthread_getspecific(ctx, mem);
+        assert(ctx.rax() == 123);
+        orbis::pthread_key_delete(ctx, mem);
+        assert(ctx.rax() == 0 && sync.get_key(key) == 0);
+        assert(sync.set_key(key, 1) == 22);
+        assert(sync.delete_key(key) == 22);
+    }
+
+    {
+        using namespace ps4::runtime;
+        MemorySpace mem(4096, 0);
+        CpuContext ctx{};
+        ctx.rdi() = 64;
         orbis::libc_cnd_init(ctx, mem);
         assert(ctx.rax() == 0);
         const auto condition = mem.read64(64);

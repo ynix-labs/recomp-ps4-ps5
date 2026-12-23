@@ -1,17 +1,74 @@
 #include "runtime/sync_manager.hpp"
 
 #include <algorithm>
+#include <vector>
 
 namespace ps4::runtime {
 
 namespace {
 thread_local uint64_t guest_thread_id = 0;
+thread_local std::unordered_map<uint32_t, uint64_t> guest_key_values;
 constexpr uint64_t default_affinity = 0x3f;
 }
 
 SyncManager& SyncManager::instance() {
     static SyncManager mgr;
     return mgr;
+}
+
+int32_t SyncManager::create_key(uint32_t& key, uint64_t destructor) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    if (next_key_ == UINT32_MAX) return 35;
+    key = next_key_++;
+    keys_[key] = destructor;
+    return 0;
+}
+
+int32_t SyncManager::delete_key(uint32_t key) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    if (!keys_.erase(key)) return 22;
+    guest_key_values.erase(key);
+    return 0;
+}
+
+int32_t SyncManager::set_key(uint32_t key, uint64_t value) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    if (!keys_.contains(key)) return 22;
+    guest_key_values[key] = value;
+    return 0;
+}
+
+uint64_t SyncManager::get_key(uint32_t key) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    if (!keys_.contains(key)) return 0;
+    const auto it = guest_key_values.find(key);
+    return it == guest_key_values.end() ? 0 : it->second;
+}
+
+void SyncManager::run_key_destructors(CpuContext& ctx, MemorySpace& mem) {
+    for (int pass = 0; pass < 4; ++pass) {
+        std::vector<std::pair<uint64_t, uint64_t>> pending;
+        {
+            std::lock_guard<std::mutex> lk(table_mtx_);
+            for (auto& [key, value] : guest_key_values) {
+                const auto it = keys_.find(key);
+                if (value && it != keys_.end() && it->second) {
+                    pending.emplace_back(it->second, value);
+                    value = 0;
+                }
+            }
+        }
+        if (pending.empty()) break;
+        for (const auto& [addr, value] : pending) {
+            if (const auto fn = find_function(addr)) {
+                ctx.rdi() = value;
+                mem.push64(ctx, 0);
+                fn(ctx, mem);
+                (void)mem.pop64(ctx);
+            }
+        }
+    }
+    guest_key_values.clear();
 }
 
 uint64_t SyncManager::create_mutex() {
@@ -308,6 +365,9 @@ void SyncManager::reset_for_tests() {
         leftover.swap(threads_);
         thread_affinities_.clear();
         thread_priorities_.clear();
+        keys_.clear();
+        next_key_ = 0;
+        guest_key_values.clear();
         guest_thread_id = 0;
         next_handle_ = 1;
     }

@@ -323,6 +323,10 @@ NidResolver::NidResolver() {
     register_fn("0uuqgRz9qfo", "libc", "_Cnd_signal", "ps4::runtime::orbis::libc_cnd_signal");
     register_fn("vEaqE-7IZYc", "libc", "_Cnd_wait", "ps4::runtime::orbis::libc_cnd_wait");
     register_fn("McaImWKXong", "libc", "_Cnd_timedwait", "ps4::runtime::orbis::libc_cnd_timedwait");
+    register_fn("mqULNdimTn0", "libc", "pthread_key_create", "ps4::runtime::orbis::pthread_key_create");
+    register_fn("6BpEZuDT7YI", "libc", "pthread_key_delete", "ps4::runtime::orbis::pthread_key_delete");
+    register_fn("0-KXaS70xy4", "libc", "pthread_getspecific", "ps4::runtime::orbis::pthread_getspecific");
+    register_fn("WrOLvHU0yQM", "libc", "pthread_setspecific", "ps4::runtime::orbis::pthread_setspecific");
     register_fn("0TyVk4MSLt0", "libc", "pthread_cond_init", "ps4::runtime::orbis::pthread_cond_init");
     register_fn("RXXqi4CtF8w", "libc", "pthread_cond_destroy", "ps4::runtime::orbis::pthread_cond_destroy");
     register_fn("2MOy+rUfuhQ", "libc", "pthread_cond_signal", "ps4::runtime::orbis::pthread_cond_signal");

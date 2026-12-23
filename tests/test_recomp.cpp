@@ -3393,5 +3393,19 @@ int main() {
     }
 
     std::cout << "All Meta 03..89 PS4/PS5 recomp tests passed!\n";
+    {
+        const uint8_t code[] = {0x20, 0xc1, 0x80, 0xf9, 0x01, 0x80, 0xfc, 0x7f, 0x80, 0xe4, 0x0f, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("byte_logic", code, sizeof(code), 0x16b2089);
+        assert(fn.insns.size() == 5);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::AndByteRegReg);
+        assert(fn.insns[0].dst_reg == 1 && fn.insns[0].src_reg == 0);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::CmpRegImm8 && fn.insns[1].length == 3);
+        assert(fn.insns[2].dst_byte_high && fn.insns[2].dst_reg == 0);
+        assert(fn.insns[3].kind == ps4::lifter::OpKind::AndByteRegImm && fn.insns[3].dst_byte_high);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("lhs & rhs") != std::string::npos);
+        assert(cpp.find("ctx.regs[0] >> 8") != std::string::npos);
+        assert(cpp.find("~0xff00ULL") != std::string::npos);
+    }
     return 0;
 }

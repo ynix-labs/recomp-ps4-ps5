@@ -29,6 +29,12 @@ public:
     int32_t wait_condition(uint64_t condition, uint64_t mutex,
                            const std::chrono::nanoseconds* timeout = nullptr);
 
+    int32_t create_key(uint32_t& key, uint64_t destructor);
+    int32_t delete_key(uint32_t key);
+    int32_t set_key(uint32_t key, uint64_t value);
+    uint64_t get_key(uint32_t key);
+    void run_key_destructors(CpuContext& ctx, MemorySpace& mem);
+
     /// Cria um semáforo com contagem inicial e máxima.
     uint64_t create_sema(int32_t init_count, int32_t max_count);
     int32_t wait_sema(uint64_t handle, int32_t need_count);
@@ -69,6 +75,8 @@ private:
 
     mutable std::mutex table_mtx_;
     uint64_t next_handle_ = 1;
+    uint32_t next_key_ = 0;
+    std::unordered_map<uint32_t, uint64_t> keys_;
     std::unordered_map<uint64_t, RecompFn> functions_;
     std::unordered_map<uint64_t, std::unique_ptr<std::mutex>> mutexes_;
     std::unordered_map<uint64_t, std::thread::id> mutex_owners_;

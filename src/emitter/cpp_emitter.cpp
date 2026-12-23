@@ -343,6 +343,41 @@ std::string CppEmitter::emit_function_cpp(
                 out << "      ctx.zf = (res == 0); ctx.sf = (static_cast<int8_t>(res) < 0); ctx.cf = (wide > 0xFF); }\n";
                 break;
             }
+            case OpKind::AndByteRegReg: {
+                const int d = insn.dst_reg, s = insn.src_reg;
+                out << "    { const uint8_t lhs = static_cast<uint8_t>((ctx.regs[" << d << "] >> " << (insn.dst_byte_high ? 8 : 0) << ") & 0xFF);\n"
+                    << "      const uint8_t rhs = static_cast<uint8_t>((ctx.regs[" << s << "] >> " << (insn.src_byte_high ? 8 : 0) << ") & 0xFF);\n"
+                    << "      const uint8_t res = static_cast<uint8_t>(lhs & rhs);\n"
+                    << "      ctx.regs[" << d << "] = (ctx.regs[" << d << "] & ~0x" << (insn.dst_byte_high ? "FF00ULL" : "FFULL")
+                    << ") | (static_cast<uint64_t>(res)" << (insn.dst_byte_high ? " << 8" : "") << ");\n"
+                    << "      ctx.zf = (res == 0); ctx.sf = (res & 0x80) != 0; ctx.cf = false; ctx.of = false;\n"
+                    << "      ctx.pf = ((0x9669U >> (res & 0x0FU)) & 1U) != 0; }\n";
+                break;
+            }
+            case OpKind::AndByteRegMem:
+            case OpKind::AndByteRegRipMem:
+            case OpKind::AndByteMemReg:
+            case OpKind::AndByteRipMemReg: {
+                const bool reg_dest = insn.kind == OpKind::AndByteRegMem || insn.kind == OpKind::AndByteRegRipMem;
+                const bool rip_mem = insn.kind == OpKind::AndByteRegRipMem || insn.kind == OpKind::AndByteRipMemReg;
+                const std::string addr = rip_mem ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(reg_dest ? insn.src_reg : insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                const int reg = reg_dest ? insn.dst_reg : insn.src_reg;
+                const bool high = reg_dest ? insn.dst_byte_high : insn.src_byte_high;
+                out << "    { uint8_t memv = 0; mem.read_bytes(" << addr << ", &memv, 1);\n";
+                if (reg_dest) {
+                    out << "      const uint8_t lhs = static_cast<uint8_t>((ctx.regs[" << reg << "] >> " << (high ? 8 : 0) << ") & 0xFF);\n"
+                        << "      const uint8_t res = static_cast<uint8_t>(lhs & memv);\n"
+                        << "      ctx.regs[" << reg << "] = (ctx.regs[" << reg << "] & ~0x" << (high ? "FF00ULL" : "FFULL")
+                        << ") | (static_cast<uint64_t>(res)" << (high ? " << 8" : "") << ");\n";
+                } else {
+                    out << "      const uint8_t rhs = static_cast<uint8_t>((ctx.regs[" << reg << "] >> " << (high ? 8 : 0) << ") & 0xFF);\n"
+                        << "      const uint8_t res = static_cast<uint8_t>(memv & rhs); mem.write_bytes(" << addr << ", &res, 1);\n";
+                }
+                out << "      ctx.zf = (res == 0); ctx.sf = (res & 0x80) != 0; ctx.cf = false; ctx.of = false;\n"
+                    << "      ctx.pf = ((0x9669U >> (res & 0x0FU)) & 1U) != 0; }\n";
+                break;
+            }
             case OpKind::OrByteRegReg: {
                 const int d = insn.dst_reg, s = insn.src_reg;
                 out << "    { const uint8_t lhs = static_cast<uint8_t>((ctx.regs[" << d << "] >> " << (insn.dst_byte_high ? 8 : 0) << ") & 0xFF);\n"
@@ -486,8 +521,8 @@ std::string CppEmitter::emit_function_cpp(
             }
             case OpKind::AndByteRegImm: {
                 const int reg = insn.dst_reg, imm = static_cast<uint8_t>(insn.imm);
-                out << "    { uint8_t v = static_cast<uint8_t>(ctx.regs[" << reg << "]) & " << imm << "; "
-                    << "ctx.regs[" << reg << "] = (ctx.regs[" << reg << "] & ~0xffULL) | v; "
+                out << "    { uint8_t v = static_cast<uint8_t>(ctx.regs[" << reg << "]" << (insn.dst_byte_high ? " >> 8" : "") << ") & " << imm << "; "
+                    << "ctx.regs[" << reg << "] = (ctx.regs[" << reg << "] & ~" << (insn.dst_byte_high ? "0xff00ULL" : "0xffULL") << ") | (static_cast<uint64_t>(v)" << (insn.dst_byte_high ? " << 8" : "") << "); "
                     << "ctx.zf = v == 0; ctx.sf = (v & 0x80) != 0; ctx.cf = false; ctx.of = false; "
                     << "ctx.pf = ((0x9669U >> (v & 15)) & 1U) != 0; }\n";
                 break;
@@ -505,7 +540,7 @@ std::string CppEmitter::emit_function_cpp(
             }
             case OpKind::CmpRegImm8: {
                 out << "    {\n";
-                out << "        const uint8_t lhs = static_cast<uint8_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
+                out << "        const uint8_t lhs = static_cast<uint8_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]" << (insn.dst_byte_high ? " >> 8" : "") << ");\n";
                 out << "        const uint8_t rhs = static_cast<uint8_t>(static_cast<int64_t>(" << insn.imm << "LL));\n";
                 out << "        const uint8_t res = static_cast<uint8_t>(lhs - rhs);\n";
                 out << "        ctx.zf = (res == 0); ctx.sf = (res & 0x80) != 0; ctx.cf = lhs < rhs;\n";
