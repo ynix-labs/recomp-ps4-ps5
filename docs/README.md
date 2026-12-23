@@ -61,6 +61,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 42** — [Info](../metas/42_META_INFO.md) | [Status](../metas/42_META_STATUS.md) *(PFS Assinado/Criptografado `dinodeS32` + EKPFS/AES-XTS)*
   * **Meta 43** — [Info](../metas/43_META_INFO.md) | [Status](../metas/43_META_STATUS.md) *(`--passcode` e Montagem de `pfs_image.dat` Interno)*
   * **Meta 44** — [Info](../metas/44_META_INFO.md) | [Status](../metas/44_META_STATUS.md) *(Janela Nativa Win32 + Vulkan Swapchain no `GpuBackend`)*
+  * **Meta 45** — [Info](../metas/45_META_INFO.md) | [Status](../metas/45_META_STATUS.md) *(Backend de Áudio Nativo `AudioOutDevice` no `orbis_runtime`)*
 
 ---
 Voltar ao [README principal](../README.md).

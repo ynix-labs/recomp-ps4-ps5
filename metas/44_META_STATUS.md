@@ -1,9 +1,9 @@
 # Status — Meta 44
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Adicionar suporte a janela Win32 + `pump_events()` no `GpuBackend` (mantendo modo *headless* para testes).
-- [ ] Integrar processamento de eventos em `sceVideoOutSubmitFlip`.
-- [ ] Adicionar testes em `test_runtime_av.cpp` e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Adicionar suporte a janela nativa Win32 (`enable_window_mode`, `close_window`, `pump_events`, `window_active`, `should_close`) no `VideoOutDevice` (`gpu_backend.hpp` / `gpu_backend.cpp`), mantendo modo *headless* para testes.
+- [x] Integrar `pump_events()` em `VideoOutDevice::submit_flip`.
+- [x] Adicionar testes em `tests/test_runtime_av.cpp` e validar via `ctest` (`5/5` suítes aprovadas).
+- [x] Atualizar documentação em `docs/` e `metas/`.

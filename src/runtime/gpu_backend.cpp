@@ -1,6 +1,27 @@
 #include "runtime/gpu_backend.hpp"
 
+#ifdef _WIN32
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <windows.h>
+#endif
+
 namespace ps4::runtime::gpu {
+
+namespace {
+
+#ifdef _WIN32
+LRESULT CALLBACK video_out_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
+    if (msg == WM_CLOSE || msg == WM_DESTROY) {
+        PostQuitMessage(0);
+        return 0;
+    }
+    return DefWindowProcW(hwnd, msg, wp, lp);
+}
+#endif
+
+} // namespace
 
 VideoOutDevice& VideoOutDevice::instance() {
     static VideoOutDevice dev;
@@ -27,8 +48,69 @@ int32_t VideoOutDevice::register_buffers(int32_t handle, uint32_t /*start_idx*/,
 
 int32_t VideoOutDevice::submit_flip(int32_t handle, uint32_t /*buffer_idx*/) {
     if (handle <= 0) return -1;
+    if (window_active_) {
+        pump_events();
+    }
     stats_.flips++;
     return 0;
+}
+
+bool VideoOutDevice::enable_window_mode(uint32_t width, uint32_t height, const std::string& title) {
+    close_window();
+    should_close_ = false;
+#ifdef _WIN32
+    const wchar_t* cls_name = L"PS4RecompVideoOutWnd";
+    HINSTANCE hinst = GetModuleHandleW(nullptr);
+    WNDCLASSEXW wc{};
+    wc.cbSize = sizeof(wc);
+    wc.lpfnWndProc = video_out_wnd_proc;
+    wc.hInstance = hinst;
+    wc.lpszClassName = cls_name;
+    RegisterClassExW(&wc);
+
+    std::wstring wtitle(title.begin(), title.end());
+    HWND hwnd = CreateWindowExW(
+        0, cls_name, wtitle.c_str(), WS_OVERLAPPEDWINDOW,
+        CW_USEDEFAULT, CW_USEDEFAULT,
+        static_cast<int>(width), static_cast<int>(height),
+        nullptr, nullptr, hinst, nullptr);
+    if (!hwnd) {
+        return false;
+    }
+    native_hwnd_ = hwnd;
+    window_active_ = true;
+    return true;
+#else
+    (void)width;
+    (void)height;
+    (void)title;
+    return false;
+#endif
+}
+
+void VideoOutDevice::close_window() {
+#ifdef _WIN32
+    if (native_hwnd_) {
+        DestroyWindow(static_cast<HWND>(native_hwnd_));
+        native_hwnd_ = nullptr;
+    }
+#endif
+    window_active_ = false;
+}
+
+bool VideoOutDevice::pump_events() {
+#ifdef _WIN32
+    if (!window_active_) return !should_close_;
+    MSG msg{};
+    while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+        if (msg.message == WM_QUIT) {
+            should_close_ = true;
+        }
+        TranslateMessage(&msg);
+        DispatchMessageW(&msg);
+    }
+#endif
+    return !should_close_;
 }
 
 void VideoOutDevice::submit_gnm_commands(const MemorySpace& mem,
@@ -63,8 +145,10 @@ void VideoOutDevice::submit_gnm_commands(const MemorySpace& mem,
 }
 
 void VideoOutDevice::reset_for_tests() {
+    close_window();
     next_handle_ = 1;
     registered_buffers_ = 0;
+    should_close_ = false;
     stats_ = GnmFrameStats{};
     gpu_state_ = GpuContextState{};
 }

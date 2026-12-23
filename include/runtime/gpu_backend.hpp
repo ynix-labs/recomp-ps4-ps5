@@ -5,6 +5,7 @@
 #include "runtime/types/gnm_frame_stats.hpp"
 #include "runtime/types/gpu_context_state.hpp"
 #include <cstdint>
+#include <string>
 
 namespace ps4::runtime::gpu {
 
@@ -21,12 +22,20 @@ public:
     const GnmFrameStats& stats() const { return stats_; }
     const GpuContextState& gpu_state() const { return gpu_state_; }
     bool vulkan_available() const;
+    bool enable_window_mode(uint32_t width, uint32_t height, const std::string& title);
+    void close_window();
+    bool pump_events();
+    bool window_active() const { return window_active_; }
+    bool should_close() const { return should_close_; }
     void reset_for_tests();
 
 private:
     VideoOutDevice() = default;
     int32_t next_handle_ = 1;
     uint32_t registered_buffers_ = 0;
+    bool window_active_ = false;
+    bool should_close_ = false;
+    void* native_hwnd_ = nullptr;
     GnmFrameStats stats_{};
     GpuContextState gpu_state_{};
 };

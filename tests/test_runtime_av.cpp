@@ -566,6 +566,27 @@ int main() {
         vfs.reset_for_tests();
     }
 
-    std::cout << "All Meta 04..37 Runtime tests passed!\n";
+    // Meta 44: Janela Nativa Win32 + pump_events no VideoOutDevice
+    {
+        auto& gpu = ps4::runtime::gpu::VideoOutDevice::instance();
+        gpu.reset_for_tests();
+        assert(!gpu.window_active());
+        const bool ok = gpu.enable_window_mode(640, 480, "PS4 Native Window");
+#ifdef _WIN32
+        assert(ok);
+        assert(gpu.window_active());
+        assert(gpu.pump_events());
+        const int32_t vh = gpu.open(0);
+        assert(gpu.submit_flip(vh, 0) == 0);
+        assert(gpu.stats().flips == 1);
+#else
+        (void)ok;
+#endif
+        gpu.close_window();
+        assert(!gpu.window_active());
+        gpu.reset_for_tests();
+    }
+
+    std::cout << "All Meta 04..44 Runtime tests passed!\n";
     return 0;
 }
