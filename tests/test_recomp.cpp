@@ -2030,6 +2030,7 @@ int main() {
         assert(resolver.resolve_nid("Qazy8LmXTvw")->hle_stub_name == "ps4::runtime::orbis::scec_ftell");
         assert(resolver.resolve_nid("uodLYyUip20")->hle_stub_name == "ps4::runtime::orbis::scec_fclose");
         assert(resolver.resolve_nid("MpxhMh8QFro")->hle_stub_name == "ps4::runtime::orbis::scec_fwrite");
+        assert(resolver.resolve_nid("MUjC4lbHrK4")->hle_stub_name == "ps4::runtime::orbis::scec_fflush");
         assert(resolver.resolve_nid("5ZkEP3Rq7As")->hle_stub_name == "ps4::runtime::orbis::scec_cbrt");
         assert(resolver.resolve_nid("GlelR9EEeck")->hle_stub_name == "ps4::runtime::orbis::scec_cbrtf");
         assert(resolver.resolve_nid("0WMHDb5Dt94")->hle_stub_name == "ps4::runtime::orbis::scec_modf");

@@ -861,6 +861,15 @@ int main() {
         ps4::runtime::orbis::scec_fwrite(ctx, file_mem);
         assert(ctx.rax() == 2);
         ctx.rdi() = output_handle;
+        ps4::runtime::orbis::scec_fflush(ctx, file_mem);
+        assert(ctx.rax() == 0);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_fflush(ctx, file_mem);
+        assert(ctx.rax() == 0);
+        ctx.rdi() = 99999;
+        ps4::runtime::orbis::scec_fflush(ctx, file_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+        ctx.rdi() = output_handle;
         ps4::runtime::orbis::scec_fclose(ctx, file_mem);
         file_mem.write_bytes(0x00401300, "ab", 3);
         ctx.rdi() = 0x00401200; ctx.rsi() = 0x00401300;
