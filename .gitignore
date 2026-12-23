@@ -1,6 +1,12 @@
 build/
 out/
 recompiled_out/
+games/build/*
+!games/build/.gitkeep
+games/examples/*/*/*.pkg
+games/examples/*/*/extracted/
+games/examples/**/*.pak
+*.pkg
 *.exe
 *.dll
 *.lib
