@@ -207,6 +207,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 186** — [Info](../metas/186_META_INFO.md) | [Status](../metas/186_META_STATUS.md) *(`sceKernelPread` no VFS PS4/PS5 — Concluída)*
   * **Meta 187** — [Info](../metas/187_META_INFO.md) | [Status](../metas/187_META_STATUS.md) *(HLE `strncat` compartilhado PS4/PS5 — Concluída)*
   * **Meta 188** — [Info](../metas/188_META_INFO.md) | [Status](../metas/188_META_STATUS.md) *(HLE `setenv` PS4/PS5 — Concluída)*
+  * **Meta 189** — [Info](../metas/189_META_INFO.md) | [Status](../metas/189_META_STATUS.md) *(HLE `sincos`/`sincosf` PS4/PS5 — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

@@ -1569,6 +1569,24 @@ void scec_setenv(CpuContext& ctx, MemorySpace& mem) {
     }
 }
 
+void scec_sincos(CpuContext& ctx, MemorySpace& mem) {
+    if (ctx.rdi() == 0 || ctx.rsi() == 0) return;
+    const double x = ctx.xmm[0].f64[0];
+    const double sine = std::sin(x);
+    const double cosine = std::cos(x);
+    mem.write_bytes(ctx.rdi(), &sine, sizeof(sine));
+    mem.write_bytes(ctx.rsi(), &cosine, sizeof(cosine));
+}
+
+void scec_sincosf(CpuContext& ctx, MemorySpace& mem) {
+    if (ctx.rdi() == 0 || ctx.rsi() == 0) return;
+    const float x = ctx.xmm[0].f32[0];
+    const float sine = std::sin(x);
+    const float cosine = std::cos(x);
+    mem.write_bytes(ctx.rdi(), &sine, sizeof(sine));
+    mem.write_bytes(ctx.rsi(), &cosine, sizeof(cosine));
+}
+
 void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t guard = ctx.rdi();
     uint8_t initialized = 0;

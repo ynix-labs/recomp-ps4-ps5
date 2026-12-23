@@ -17,6 +17,7 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -158,6 +159,14 @@ int main() {
     assert(setenv_nid->hle_stub_name == "ps4::runtime::orbis::scec_setenv");
     assert(resolver.resolve_nid("M4YYbSFfJ8g", ps4::loader::SdkProfile::OrbisPS4).has_value());
     assert(resolver.resolve_nid("M4YYbSFfJ8g", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+    for (const auto& [nid, name, stub] : {
+             std::tuple{"jMB7EFyu30Y", "sincos", "ps4::runtime::orbis::scec_sincos"},
+             std::tuple{"pztV4AF18iI", "sincosf", "ps4::runtime::orbis::scec_sincosf"}}) {
+        const auto info = resolver.resolve_nid(nid);
+        assert(info.has_value() && info->symbol_name == name && info->hle_stub_name == stub);
+        assert(resolver.resolve_nid(nid, ps4::loader::SdkProfile::OrbisPS4).has_value());
+        assert(resolver.resolve_nid(nid, ps4::loader::SdkProfile::ProsperoPS5).has_value());
+    }
     const auto mutex_trylock = resolver.resolve_nid("K-jXhbt2gn4", ps4::loader::SdkProfile::OrbisPS4);
     assert(mutex_trylock.has_value() && mutex_trylock->symbol_name == "pthread_mutex_trylock");
     assert(mutex_trylock->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexTrylock");
@@ -263,6 +272,22 @@ int main() {
     ctx.rsi() = 0x004003C0;
     ps4::runtime::orbis::scec_setenv(ctx, mem);
     assert(static_cast<int64_t>(ctx.rax()) == -1);
+    ctx.rdi() = 0x00400800;
+    ctx.rsi() = 0x00400808;
+    ctx.xmm[0].f64[0] = 0.5235987755982988;
+    ps4::runtime::orbis::scec_sincos(ctx, mem);
+    double sine = 0.0, cosine = 0.0;
+    mem.read_bytes(0x00400800, &sine, sizeof(sine));
+    mem.read_bytes(0x00400808, &cosine, sizeof(cosine));
+    assert(std::abs(sine - 0.5) < 1e-12 && std::abs(cosine - 0.8660254037844386) < 1e-12);
+    ctx.rdi() = 0x00400810;
+    ctx.rsi() = 0x00400814;
+    ctx.xmm[0].f32[0] = 0.5235987755982988f;
+    ps4::runtime::orbis::scec_sincosf(ctx, mem);
+    float sinef = 0.0f, cosinef = 0.0f;
+    mem.read_bytes(0x00400810, &sinef, sizeof(sinef));
+    mem.read_bytes(0x00400814, &cosinef, sizeof(cosinef));
+    assert(std::abs(sinef - 0.5f) < 1e-6f && std::abs(cosinef - 0.8660254f) < 1e-6f);
     char bounded[15]{};
     mem.read_bytes(0x00400390, bounded, sizeof(bounded));
     assert(std::string(bounded) == "hello worldabc");
