@@ -912,6 +912,30 @@ int main() {
         assert(emitted.find("ctx.regs[0] = ctx.xmm[1].u32[0];") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..51 PS4 recomp tests passed!\n";
+    // 26. Teste da Meta 52: cvtss2sd, cvtsd2ss, sqrtss, sqrtsd
+    {
+        const uint8_t sq_code[] = {
+            0xF3, 0x0F, 0x5A, 0xC1, // cvtss2sd xmm0, xmm1
+            0xF2, 0x0F, 0x5A, 0xD3, // cvtsd2ss xmm2, xmm3
+            0xF3, 0x0F, 0x51, 0xC0, // sqrtss xmm0, xmm0
+            0xF2, 0x0F, 0x51, 0xD2, // sqrtsd xmm2, xmm2
+            0xC3                    // ret
+        };
+        const auto sq_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_cvt_sqrt", sq_code, sizeof(sq_code), 0x00400000);
+        assert(sq_fn.insns.size() == 5);
+        assert(sq_fn.insns[0].kind == ps4::lifter::OpKind::Cvtss2sdXmmXmm);
+        assert(sq_fn.insns[1].kind == ps4::lifter::OpKind::Cvtsd2ssXmmXmm);
+        assert(sq_fn.insns[2].kind == ps4::lifter::OpKind::SqrtssXmmXmm);
+        assert(sq_fn.insns[3].kind == ps4::lifter::OpKind::SqrtsdXmmXmm);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(sq_fn, {});
+        assert(emitted.find("ctx.xmm[0].f64[0] = static_cast<double>(ctx.xmm[1].f32[0]);") != std::string::npos);
+        assert(emitted.find("ctx.xmm[2].f32[0] = static_cast<float>(ctx.xmm[3].f64[0]);") != std::string::npos);
+        assert(emitted.find("ctx.xmm[0].f32[0] = std::sqrt(ctx.xmm[0].f32[0]);") != std::string::npos);
+        assert(emitted.find("ctx.xmm[2].f64[0] = std::sqrt(ctx.xmm[2].f64[0]);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..52 PS4 recomp tests passed!\n";
     return 0;
 }

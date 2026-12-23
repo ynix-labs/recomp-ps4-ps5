@@ -578,6 +578,22 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
+            case OpKind::Cvtss2sdXmmXmm:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] = static_cast<double>(ctx.xmm["
+                    << static_cast<int>(insn.src_reg) << "].f32[0]);\n";
+                break;
+            case OpKind::Cvtsd2ssXmmXmm:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f32[0] = static_cast<float>(ctx.xmm["
+                    << static_cast<int>(insn.src_reg) << "].f64[0]);\n";
+                break;
+            case OpKind::SqrtssXmmXmm:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f32[0] = std::sqrt(ctx.xmm["
+                    << static_cast<int>(insn.src_reg) << "].f32[0]);\n";
+                break;
+            case OpKind::SqrtsdXmmXmm:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].f64[0] = std::sqrt(ctx.xmm["
+                    << static_cast<int>(insn.src_reg) << "].f64[0]);\n";
+                break;
             case OpKind::RepMovs: {
                 const int64_t step = insn.imm > 0 ? insn.imm : 1;
                 out << "    {\n"

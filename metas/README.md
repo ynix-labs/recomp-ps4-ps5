@@ -55,7 +55,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **49** | Operações Atômicas e Troca (`xchg` / `cmpxchg` / `lock`) | [49_META_INFO](49_META_INFO.md) | [49_META_STATUS](49_META_STATUS.md) | Concluída (100%) |
 | **50** | Comparação Escalar SSE/SSE2 (`ucomiss` / `ucomisd` / `comiss`) | [50_META_INFO](50_META_INFO.md) | [50_META_STATUS](50_META_STATUS.md) | Concluída (100%) |
 | **51** | Aritmética Double SSE2 (`subsd`/`mulsd`/`divsd`) e `movd`/`movq` | [51_META_INFO](51_META_INFO.md) | [51_META_STATUS](51_META_STATUS.md) | Concluída (100%) |
-| **52** | Conversões & Raiz SSE2 (`cvtss2sd`/`cvtsd2ss`/`sqrtss`/`sqrtsd`) | [52_META_INFO](52_META_INFO.md) | [52_META_STATUS](52_META_STATUS.md) | Pendente |
+| **52** | Conversões & Raiz SSE2 (`cvtss2sd`/`cvtsd2ss`/`sqrtss`/`sqrtsd`) | [52_META_INFO](52_META_INFO.md) | [52_META_STATUS](52_META_STATUS.md) | Concluída (100%) |
+| **53** | Carga/Armazenamento SSE2 em Memória (`movss`/`movsd [base+disp]`) | [53_META_INFO](53_META_INFO.md) | [53_META_STATUS](53_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
