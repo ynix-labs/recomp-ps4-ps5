@@ -205,6 +205,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 184** — [Info](../metas/184_META_INFO.md) | [Status](../metas/184_META_STATUS.md) *(Trylock POSIX PS4 e destrutor runtime_error PS5 — Concluída)*
   * **Meta 185** — [Info](../metas/185_META_INFO.md) | [Status](../metas/185_META_STATUS.md) *(HLE `strcat` compartilhado PS4/PS5 — Concluída)*
   * **Meta 186** — [Info](../metas/186_META_INFO.md) | [Status](../metas/186_META_STATUS.md) *(`sceKernelPread` no VFS PS4/PS5 — Concluída)*
+  * **Meta 187** — [Info](../metas/187_META_INFO.md) | [Status](../metas/187_META_STATUS.md) *(HLE `strncat` compartilhado PS4/PS5 — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

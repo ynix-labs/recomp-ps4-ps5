@@ -141,6 +141,7 @@ void scec_strcmp(CpuContext& ctx, MemorySpace& mem);
 void scec_strncmp(CpuContext& ctx, MemorySpace& mem);
 void scec_strcpy(CpuContext& ctx, MemorySpace& mem);
 void scec_strcat(CpuContext& ctx, MemorySpace& mem);
+void scec_strncat(CpuContext& ctx, MemorySpace& mem);
 void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem);
 void scec_cxa_guard_release(CpuContext& ctx, MemorySpace& mem);
 void scec_memalign(CpuContext& ctx, MemorySpace& mem);

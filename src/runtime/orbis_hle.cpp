@@ -1517,6 +1517,34 @@ void scec_strcat(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = dst;
 }
 
+void scec_strncat(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const uint64_t src = ctx.rsi();
+    const size_t max_chars = std::min<size_t>(static_cast<size_t>(ctx.rdx()), 65536);
+    if (dst == 0) { ctx.rax() = 0; return; }
+    if (max_chars == 0) { ctx.rax() = dst; return; }
+    if (src == 0) { ctx.rax() = 0; return; }
+
+    size_t dst_len = 0;
+    for (; dst_len < 65536; ++dst_len) {
+        uint8_t ch = 0;
+        mem.read_bytes(dst + dst_len, &ch, 1);
+        if (ch == 0) break;
+    }
+    if (dst_len == 65536) { ctx.rax() = 0; return; }
+
+    size_t copied = 0;
+    for (; copied < max_chars; ++copied) {
+        uint8_t ch = 0;
+        mem.read_bytes(src + copied, &ch, 1);
+        if (ch == 0) break;
+        mem.write_bytes(dst + dst_len + copied, &ch, 1);
+    }
+    const uint8_t nul = 0;
+    mem.write_bytes(dst + dst_len + copied, &nul, 1);
+    ctx.rax() = dst;
+}
+
 void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t guard = ctx.rdi();
     uint8_t initialized = 0;
