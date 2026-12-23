@@ -494,6 +494,30 @@ int main() {
         assert(emitted.find("if (ctx.cf) goto loc_400009;") != std::string::npos);
     }
 
+    // 15. Teste da Meta 26: movzx / movsx / movsxd
+    {
+        const uint8_t ext_code[] = {
+            0x0F, 0xB6, 0xC1,       // movzx eax, cl
+            0x48, 0x0F, 0xB7, 0xC1, // movzx rax, cx
+            0x48, 0x0F, 0xBE, 0xC1, // movsx rax, cl
+            0x48, 0x63, 0xC1,       // movsxd rax, ecx
+            0xC3                    // ret
+        };
+        const auto efn = ps4::lifter::X86Lifter::lift_function(
+            "test_ext", ext_code, sizeof(ext_code), 0x00400000);
+        assert(efn.insns.size() == 5);
+        assert(efn.insns[0].kind == ps4::lifter::OpKind::MovzxRegReg && efn.insns[0].imm == 8);
+        assert(efn.insns[1].kind == ps4::lifter::OpKind::MovzxRegReg && efn.insns[1].imm == 16);
+        assert(efn.insns[2].kind == ps4::lifter::OpKind::MovsxRegReg && efn.insns[2].imm == 8);
+        assert(efn.insns[3].kind == ps4::lifter::OpKind::MovsxRegReg && efn.insns[3].imm == 32);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(efn, {});
+        assert(emitted.find("static_cast<uint8_t>(ctx.regs[1])") != std::string::npos);
+        assert(emitted.find("static_cast<uint16_t>(ctx.regs[1])") != std::string::npos);
+        assert(emitted.find("static_cast<int8_t>(ctx.regs[1])") != std::string::npos);
+        assert(emitted.find("static_cast<int32_t>(ctx.regs[1])") != std::string::npos);
+    }
+
     // 11. Teste da Meta 21: descompactação Zlib/Deflate e SELF comprimido
     {
         // Fluxo Zlib válido (0x78 0x9C) com bloco Deflate stored (BTYPE=0) contendo "PS4_ZLIB" (8 bytes)

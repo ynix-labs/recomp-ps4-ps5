@@ -228,6 +228,23 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
     }
 
+    // MOVSXD r64, r32 (0x63 com REX.W)
+    if (op == 0x63 && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        if ((modrm & 0xC0) == 0xC0) {
+            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+            const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            insn.kind = OpKind::MovsxRegReg;
+            insn.dst_reg = reg;
+            insn.src_reg = rm;
+            insn.imm = 32;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "movsxd";
+            return insn;
+        }
+    }
+
     // Group 5: 0xFF /2 (call r64 / call [rip+disp32]), /4 (jmp r64)
     if (op == 0xFF && pos < max_len) {
         const uint8_t modrm = code[pos++];
@@ -407,6 +424,23 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 case 0x8F: insn.kind = OpKind::JgRel;  insn.raw_mnemonic = "jg";  break;
             }
             return insn;
+        }
+
+        // MOVZX (0x0F 0xB6/0xB7) e MOVSX (0x0F 0xBE/0xBF)
+        if ((op2 == 0xB6 || op2 == 0xB7 || op2 == 0xBE || op2 == 0xBF) && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            if ((modrm & 0xC0) == 0xC0) {
+                const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+                const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+                insn.kind = (op2 == 0xB6 || op2 == 0xB7) ? OpKind::MovzxRegReg : OpKind::MovsxRegReg;
+                insn.dst_reg = reg;
+                insn.src_reg = rm;
+                insn.imm = (op2 == 0xB6 || op2 == 0xBE) ? 8 : 16;
+                insn.is_64bit = rex_w;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = (insn.kind == OpKind::MovzxRegReg) ? "movzx" : "movsx";
+                return insn;
+            }
         }
 
         // IMUL r, r/m (0x0F 0xAF)

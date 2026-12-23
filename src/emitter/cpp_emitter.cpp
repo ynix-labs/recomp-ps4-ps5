@@ -83,6 +83,24 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
                 }
                 break;
+            case OpKind::MovzxRegReg:
+                if (insn.imm == 8) {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint8_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                } else {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint16_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                }
+                break;
+            case OpKind::MovsxRegReg: {
+                const char* signed_t = (insn.imm == 8) ? "int8_t" : ((insn.imm == 16) ? "int16_t" : "int32_t");
+                if (insn.is_64bit) {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint64_t>(static_cast<int64_t>(static_cast<"
+                        << signed_t << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "])));\n";
+                } else {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint32_t>(static_cast<int32_t>(static_cast<"
+                        << signed_t << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "])));\n";
+                }
+                break;
+            }
             case OpKind::MovRegImm64:
             case OpKind::MovRegImm32:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = " << static_cast<uint64_t>(insn.imm) << "ULL;\n";

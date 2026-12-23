@@ -10,6 +10,8 @@ enum class OpKind {
     PushReg,
     PopReg,
     MovRegReg,
+    MovzxRegReg,
+    MovsxRegReg,
     MovRegImm64,
     MovRegImm32,
     MovRegMemDisp,   // dst_reg = *(src_reg + imm)

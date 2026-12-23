@@ -43,6 +43,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 24** — [Info](../metas/24_META_INFO.md) | [Status](../metas/24_META_STATUS.md) *(Despacho Dinâmico em `call reg` via Tabela de Funções)*
   * **Meta 25** — [Info](../metas/25_META_INFO.md) | [Status](../metas/25_META_STATUS.md) *(Semântica de 32 bits & Flags `CF`)*
   * **Meta 26** — [Info](../metas/26_META_INFO.md) | [Status](../metas/26_META_STATUS.md) *(Suporte a `movzx` / `movsx` & Extensões de Sinal/Zero)*
+  * **Meta 27** — [Info](../metas/27_META_INFO.md) | [Status](../metas/27_META_STATUS.md) *(Despacho de `syscall` Orbis OS & `sceKernelClockGettime`)*
 
 ---
 Voltar ao [README principal](../README.md).
