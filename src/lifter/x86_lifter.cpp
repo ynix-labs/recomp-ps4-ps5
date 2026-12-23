@@ -125,6 +125,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         if (!rex_w && pos + 4 <= max_len) {
             insn.kind = OpKind::MovRegImm32;
             insn.dst_reg = reg;
+            insn.is_64bit = false;
             insn.imm = static_cast<uint32_t>(read_i32(code + pos));
             pos += 4;
             insn.length = static_cast<uint8_t>(pos);
@@ -186,6 +187,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
 
         if (mod == 3) {
             insn.kind = OpKind::MovRegReg;
+            insn.is_64bit = rex_w;
             insn.dst_reg = (op == 0x89) ? rm : reg;
             insn.src_reg = (op == 0x89) ? reg : rm;
             insn.length = static_cast<uint8_t>(pos);
@@ -266,6 +268,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
             insn.dst_reg = rm;
             insn.src_reg = reg;
+            insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
             if (op == 0x01) { insn.kind = OpKind::AddRegReg;  insn.raw_mnemonic = "add"; }
             if (op == 0x09) { insn.kind = OpKind::OrRegReg;   insn.raw_mnemonic = "or"; }
@@ -336,6 +339,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             }
             insn.dst_reg = rm;
             insn.imm = imm;
+            insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
             if (subop == 0) { insn.kind = OpKind::AddRegImm32; insn.raw_mnemonic = "add"; return insn; }
             if (subop == 1) { insn.kind = OpKind::OrRegImm32;  insn.raw_mnemonic = "or";  return insn; }
@@ -346,15 +350,20 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     }
 
     // Short jumps (rel8)
-    if ((op == 0xEB || op == 0x74 || op == 0x75 || op == 0x7C || op == 0x7D || op == 0x7E || op == 0x7F) &&
+    if ((op == 0xEB || op == 0x72 || op == 0x73 || op == 0x74 || op == 0x75 ||
+         op == 0x76 || op == 0x77 || op == 0x7C || op == 0x7D || op == 0x7E || op == 0x7F) &&
         pos + 1 <= max_len) {
         const int8_t rel = static_cast<int8_t>(code[pos++]);
         insn.length = static_cast<uint8_t>(pos);
         insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + rel);
         switch (op) {
             case 0xEB: insn.kind = OpKind::JmpRel; insn.raw_mnemonic = "jmp"; break;
+            case 0x72: insn.kind = OpKind::JbRel;  insn.raw_mnemonic = "jb";  break;
+            case 0x73: insn.kind = OpKind::JaeRel; insn.raw_mnemonic = "jae"; break;
             case 0x74: insn.kind = OpKind::JeRel;  insn.raw_mnemonic = "je";  break;
             case 0x75: insn.kind = OpKind::JneRel; insn.raw_mnemonic = "jne"; break;
+            case 0x76: insn.kind = OpKind::JbeRel; insn.raw_mnemonic = "jbe"; break;
+            case 0x77: insn.kind = OpKind::JaRel;  insn.raw_mnemonic = "ja";  break;
             case 0x7C: insn.kind = OpKind::JlRel;  insn.raw_mnemonic = "jl";  break;
             case 0x7D: insn.kind = OpKind::JgeRel; insn.raw_mnemonic = "jge"; break;
             case 0x7E: insn.kind = OpKind::JleRel; insn.raw_mnemonic = "jle"; break;
@@ -473,7 +482,9 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
 
     auto is_cond_branch = [](OpKind k) {
         return k == OpKind::JeRel || k == OpKind::JneRel || k == OpKind::JlRel ||
-               k == OpKind::JgeRel || k == OpKind::JleRel || k == OpKind::JgRel;
+               k == OpKind::JgeRel || k == OpKind::JleRel || k == OpKind::JgRel ||
+               k == OpKind::JbRel || k == OpKind::JaeRel || k == OpKind::JbeRel ||
+               k == OpKind::JaRel;
     };
 
     while (!worklist.empty() && total_insns < max_insns) {

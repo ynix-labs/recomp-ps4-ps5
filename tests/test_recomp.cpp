@@ -472,6 +472,28 @@ int main() {
         assert(rep.missing_nids.size() == 1 && rep.missing_nids[0] == "unknownNid123");
     }
 
+    // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)
+    {
+        const uint8_t zext_code[] = {
+            0x89, 0xC8,       // mov eax, ecx (32-bit -> zero-extension)
+            0x83, 0xF8, 0x05, // cmp eax, 5 (32-bit)
+            0x72, 0x02,       // jb +2 (pula nop; nop)
+            0x90, 0x90,       // nop; nop
+            0xC3              // ret
+        };
+        const auto zfn = ps4::lifter::X86Lifter::lift_function(
+            "test_zext_cf", zext_code, sizeof(zext_code), 0x00400000);
+        assert(zfn.insns.size() == 6);
+        assert(!zfn.insns[0].is_64bit);
+        assert(!zfn.insns[1].is_64bit);
+        assert(zfn.insns[2].kind == ps4::lifter::OpKind::JbRel);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(zfn, {});
+        assert(emitted.find("static_cast<uint32_t>(ctx.regs[1])") != std::string::npos);
+        assert(emitted.find("ctx.cf = (lhs < rhs);") != std::string::npos);
+        assert(emitted.find("if (ctx.cf) goto loc_400009;") != std::string::npos);
+    }
+
     // 11. Teste da Meta 21: descompactação Zlib/Deflate e SELF comprimido
     {
         // Fluxo Zlib válido (0x78 0x9C) com bloco Deflate stored (BTYPE=0) contendo "PS4_ZLIB" (8 bytes)

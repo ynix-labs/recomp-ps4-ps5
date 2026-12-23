@@ -14,6 +14,7 @@ struct DecodedInsn {
     uint8_t  src_reg = 0;
     int64_t  imm = 0;
     uint64_t target_addr = 0;
+    bool     is_64bit = true;
     std::string raw_mnemonic;
 };
 

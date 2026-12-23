@@ -28,7 +28,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **22** | Endereçamento de Pilha (`lea [rsp/rbp+disp]`) & Lifter | [22_META_INFO](22_META_INFO.md) | [22_META_STATUS](22_META_STATUS.md) | Concluída |
 | **23** | Despacho de Funções por Endereço em `scePthreadCreate` | [23_META_INFO](23_META_INFO.md) | [23_META_STATUS](23_META_STATUS.md) | Concluída |
 | **24** | Despacho Dinâmico em `call reg` via Tabela de Funções | [24_META_INFO](24_META_INFO.md) | [24_META_STATUS](24_META_STATUS.md) | Concluída |
-| **25** | Semântica de 32 bits (*Zero-Extension*) & Flags `CF` | [25_META_INFO](25_META_INFO.md) | [25_META_STATUS](25_META_STATUS.md) | Pendente |
+| **25** | Semântica de 32 bits (*Zero-Extension*) & Flags `CF` | [25_META_INFO](25_META_INFO.md) | [25_META_STATUS](25_META_STATUS.md) | Concluída |
+| **26** | Suporte a `movzx` / `movsx` & Extensões de Sinal/Zero | [26_META_INFO](26_META_INFO.md) | [26_META_STATUS](26_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

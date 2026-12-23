@@ -28,7 +28,8 @@ bool is_branch(lifter::OpKind kind) {
     using lifter::OpKind;
     return kind == OpKind::JmpRel || kind == OpKind::JeRel || kind == OpKind::JneRel ||
            kind == OpKind::JlRel  || kind == OpKind::JgeRel || kind == OpKind::JleRel ||
-           kind == OpKind::JgRel;
+           kind == OpKind::JgRel  || kind == OpKind::JbRel  || kind == OpKind::JaeRel ||
+           kind == OpKind::JbeRel || kind == OpKind::JaRel;
 }
 
 } // namespace
@@ -76,7 +77,11 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.pop64(ctx);\n";
                 break;
             case OpKind::MovRegReg:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                if (insn.is_64bit) {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                } else {
+                    out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                }
                 break;
             case OpKind::MovRegImm64:
             case OpKind::MovRegImm32:
@@ -153,17 +158,23 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             case OpKind::CmpRegImm32:
                 out << "    {\n";
-                out << "        const uint64_t lhs = ctx.regs[" << static_cast<int>(insn.dst_reg) << "];\n";
-                out << "        const uint64_t rhs = static_cast<uint64_t>(" << insn.imm << "LL);\n";
+                out << "        const uint64_t lhs = " << (insn.is_64bit ? "ctx.regs[" : "static_cast<uint32_t>(ctx.regs[")
+                    << static_cast<int>(insn.dst_reg) << (insn.is_64bit ? "]" : "])") << ";\n";
+                out << "        const uint64_t rhs = " << (insn.is_64bit ? "static_cast<uint64_t>(" : "static_cast<uint32_t>(")
+                    << insn.imm << "LL);\n";
                 out << "        ctx.zf = (lhs == rhs);\n";
+                out << "        ctx.cf = (lhs < rhs);\n";
                 out << "        ctx.sf = (static_cast<int64_t>(lhs - rhs) < 0);\n";
                 out << "    }\n";
                 break;
             case OpKind::CmpRegReg:
                 out << "    {\n";
-                out << "        const uint64_t lhs = ctx.regs[" << static_cast<int>(insn.dst_reg) << "];\n";
-                out << "        const uint64_t rhs = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                out << "        const uint64_t lhs = " << (insn.is_64bit ? "ctx.regs[" : "static_cast<uint32_t>(ctx.regs[")
+                    << static_cast<int>(insn.dst_reg) << (insn.is_64bit ? "]" : "])") << ";\n";
+                out << "        const uint64_t rhs = " << (insn.is_64bit ? "ctx.regs[" : "static_cast<uint32_t>(ctx.regs[")
+                    << static_cast<int>(insn.src_reg) << (insn.is_64bit ? "]" : "])") << ";\n";
                 out << "        ctx.zf = (lhs == rhs);\n";
+                out << "        ctx.cf = (lhs < rhs);\n";
                 out << "        ctx.sf = (static_cast<int64_t>(lhs - rhs) < 0);\n";
                 out << "    }\n";
                 break;
@@ -195,6 +206,18 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             case OpKind::JgRel:
                 if (local_labels.count(insn.target_addr)) out << "    if (!ctx.zf && !ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JbRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (ctx.cf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JaeRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.cf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JbeRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (ctx.cf || ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JaRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.cf && !ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
                 break;
             case OpKind::CallRel32:
             case OpKind::CallRipRelMem: {
