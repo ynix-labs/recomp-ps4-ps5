@@ -309,6 +309,43 @@ after_lea:
         pos--;
     }
 
+    // MOV r/m, imm32 (0xC7 /0)
+    if (op == 0xC7 && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t subop = (modrm >> 3) & 7;
+        const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if (subop == 0 && mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
+            uint8_t base_reg = rm;
+            if ((rm & 7) == 4) {
+                if (pos >= max_len) return insn;
+                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
+            }
+            int64_t disp = 0;
+            if (mod == 1) {
+                if (pos + 1 > max_len) return insn;
+                disp = static_cast<int8_t>(code[pos++]);
+            } else if (mod == 2) {
+                if (pos + 4 > max_len) return insn;
+                disp = read_i32(code + pos);
+                pos += 4;
+            }
+            if (pos + 4 > max_len) return insn;
+            const int32_t imm32 = read_i32(code + pos);
+            pos += 4;
+            insn.kind = OpKind::MovMemImm;
+            insn.dst_reg = base_reg;
+            insn.mem_disp = disp;
+            insn.imm = imm32;
+            insn.is_64bit = rex_w;
+            insn.scale = rex_w ? 8 : (pfx_66 ? 2 : 4);
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "mov";
+            return insn;
+        }
+        pos--;
+    }
+
     // MOVSXD r64, r32 (0x63 com REX.W)
     if (op == 0x63 && pos < max_len) {
         const uint8_t modrm = code[pos++];

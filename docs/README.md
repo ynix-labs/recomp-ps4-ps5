@@ -78,6 +78,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 59** — [Info](../metas/59_META_INFO.md) | [Status](../metas/59_META_STATUS.md) *(Largura Explícita 32-bit em Memória `mov r32, [mem]` / `mov [mem], r32`)*
   * **Meta 60** — [Info](../metas/60_META_INFO.md) | [Status](../metas/60_META_STATUS.md) *(ALU e Comparação com Memória `add`/`sub`/`cmp [base+disp]`)*
   * **Meta 61** — [Info](../metas/61_META_INFO.md) | [Status](../metas/61_META_STATUS.md) *(Escrita Imediata em Memória `mov [base+disp], imm32` `0xC7 /0`)*
+  * **Meta 62** — [Info](../metas/62_META_INFO.md) | [Status](../metas/62_META_STATUS.md) *(Pilha com Memória `push [base+disp]` / `pop [base+disp]`)*
 
 ---
 Voltar ao [README principal](../README.md).

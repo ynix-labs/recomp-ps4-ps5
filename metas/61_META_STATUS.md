@@ -1,10 +1,10 @@
 # Status — Meta 61
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Adicionar `OpKind::MovMemImm` em `op_kind.hpp`.
-- [ ] Decodificar `0xC7 /0` com `[base + disp]` e `imm32` no `X86Lifter`.
-- [ ] Emitir escrita em `MemorySpace` (4/8 bytes) no `CppEmitter`.
-- [ ] Adicionar testes no `test_recomp.cpp` e validar via `ctest`.
-- [ ] Atualizar documentação em `docs/`.
+- [x] Adicionar `OpKind::MovMemImm` em `op_kind.hpp`.
+- [x] Decodificar `0xC7 /0` com `[base + disp]` (incluindo `[rsp+disp]`) e `imm32` no `X86Lifter`.
+- [x] Emitir escrita em `MemorySpace` (4/8 bytes) no `CppEmitter`.
+- [x] Adicionar testes no `test_recomp.cpp` e validar via `ctest` (`5/5` suítes aprovadas).
+- [x] Atualizar documentação em `docs/` e `metas/`.

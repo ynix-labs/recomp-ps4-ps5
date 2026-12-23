@@ -1130,6 +1130,26 @@ int main() {
         assert(emitted.find("mem.read_bytes(ctx.regs[7] + static_cast<int64_t>(0LL), &raw, 4);") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..60 PS4 recomp tests passed!\n";
+    // 35. Teste da Meta 61: mov [base+disp], imm32 (0xC7 /0)
+    {
+        const uint8_t mimm_code[] = {
+            0xC7, 0x47, 0x04, 0x34, 0x12, 0x00, 0x00,       // mov dword ptr [rdi + 4], 0x1234
+            0x48, 0xC7, 0x44, 0x24, 0x10, 0xFF, 0xFF, 0xFF, 0xFF, // mov qword ptr [rsp + 0x10], -1
+            0xC3                                            // ret
+        };
+        const auto mi_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_mov_mem_imm", mimm_code, sizeof(mimm_code), 0x00400000);
+        assert(mi_fn.insns.size() == 3);
+        assert(mi_fn.insns[0].kind == ps4::lifter::OpKind::MovMemImm && !mi_fn.insns[0].is_64bit &&
+               mi_fn.insns[0].mem_disp == 4 && mi_fn.insns[0].imm == 0x1234);
+        assert(mi_fn.insns[1].kind == ps4::lifter::OpKind::MovMemImm && mi_fn.insns[1].is_64bit &&
+               mi_fn.insns[1].dst_reg == 4 && mi_fn.insns[1].mem_disp == 16 && mi_fn.insns[1].imm == -1);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(mi_fn, {});
+        assert(emitted.find("const int64_t val = static_cast<int64_t>(4660LL); mem.write_bytes(ctx.regs[7] + static_cast<int64_t>(4LL), &val, 4);") != std::string::npos);
+        assert(emitted.find("const int64_t val = static_cast<int64_t>(-1LL); mem.write_bytes(ctx.regs[4] + static_cast<int64_t>(16LL), &val, 8);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..61 PS4 recomp tests passed!\n";
     return 0;
 }

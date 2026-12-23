@@ -170,6 +170,13 @@ std::string CppEmitter::emit_function_cpp(
                     << "] + static_cast<int64_t>(" << insn.imm << "LL), &tmp, " << sz << "); }\n";
                 break;
             }
+            case OpKind::MovMemImm: {
+                const int sz = insn.is_64bit ? 8 : ((insn.scale == 2) ? 2 : 4);
+                out << "    { const int64_t val = static_cast<int64_t>(" << insn.imm
+                    << "LL); mem.write_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &val, " << sz << "); }\n";
+                break;
+            }
             case OpKind::LeaRegSib:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
                     << sib_addr_expr(insn.src_reg, insn.index_reg, insn.scale, insn.imm) << ";\n";
