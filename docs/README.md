@@ -162,7 +162,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 142** — [Info](../metas/142_META_INFO.md) | [Status](../metas/142_META_STATUS.md) *(HLE `sscanf` — Concluída)*
   * **Meta 143** — [Info](../metas/143_META_INFO.md) | [Status](../metas/143_META_STATUS.md) *(HLEs stdio `fgetc` / `fputc` — Concluída)*
   * **Meta 144** — [Info](../metas/144_META_INFO.md) | [Status](../metas/144_META_STATUS.md) *(HLE `vfprintf` — Concluída)*
-  * **Meta 145** — [Info](../metas/145_META_INFO.md) | [Status](../metas/145_META_STATUS.md) *(HLE `gmtime`)*
+  * **Meta 145** — [Info](../metas/145_META_INFO.md) | [Status](../metas/145_META_STATUS.md) *(HLE `gmtime` — Concluída)*
+  * **Meta 146** — [Info](../metas/146_META_INFO.md) | [Status](../metas/146_META_STATUS.md) *(HLE C++ `operator delete` alinhado)*
 
 ---
 Voltar ao [README principal](../README.md).

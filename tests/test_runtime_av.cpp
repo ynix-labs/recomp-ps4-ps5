@@ -978,6 +978,23 @@ int main() {
         assert(static_cast<int64_t>(ctx.rax()) > 1'700'000'000);
     }
 
+    // Meta 145: gmtime converte epoch em UTC e grava os nove campos tm guest.
+    {
+        ps4::runtime::MemorySpace tm_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        tm_mem.write64(0x00401000, 0);
+        ctx.rdi() = 0x00401000;
+        ps4::runtime::orbis::scec_gmtime(ctx, tm_mem);
+        assert(ctx.rax() != 0);
+        int32_t fields[9]{};
+        tm_mem.read_bytes(ctx.rax(), fields, sizeof(fields));
+        const int32_t expected[9] = {0, 0, 0, 1, 0, 70, 4, 0, 0};
+        assert(std::memcmp(fields, expected, sizeof(fields)) == 0);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scec_gmtime(ctx, tm_mem);
+        assert(ctx.rax() == 0);
+    }
+
     // Meta 142: sscanf escreve inteiros e strings nos endereços guest.
     {
         ps4::runtime::MemorySpace scan_mem(0x10000, 0x00400000);

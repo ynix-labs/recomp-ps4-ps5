@@ -18,6 +18,7 @@
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
+#include <ctime>
 #include <exception>
 #include <iostream>
 #include <initializer_list>
@@ -957,6 +958,30 @@ void scec_time(CpuContext& ctx, MemorySpace& mem) {
     const int64_t seconds = static_cast<int64_t>(now);
     if (ctx.rdi() != 0) mem.write_bytes(ctx.rdi(), &seconds, sizeof(seconds));
     ctx.rax() = static_cast<uint64_t>(seconds);
+}
+
+void scec_gmtime(CpuContext& ctx, MemorySpace& mem) {
+    if (ctx.rdi() == 0) { ctx.rax() = 0; return; }
+    const int64_t seconds = static_cast<int64_t>(mem.read64(ctx.rdi()));
+    const std::time_t timestamp = static_cast<std::time_t>(seconds);
+    std::tm utc{};
+#if defined(_WIN32)
+    if (gmtime_s(&utc, &timestamp) != 0) { ctx.rax() = 0; return; }
+#else
+    if (gmtime_r(&timestamp, &utc) == nullptr) { ctx.rax() = 0; return; }
+#endif
+    static std::mutex mutex;
+    static std::unordered_map<const MemorySpace*, uint64_t> buffers;
+    std::lock_guard<std::mutex> lock(mutex);
+    auto it = buffers.find(&mem);
+    if (it == buffers.end()) {
+        const uint64_t ptr = mem.base() + mem.size() - 9 * sizeof(int32_t);
+        it = buffers.emplace(&mem, ptr).first;
+    }
+    const int32_t fields[9] = {utc.tm_sec, utc.tm_min, utc.tm_hour, utc.tm_mday, utc.tm_mon,
+                               utc.tm_year, utc.tm_wday, utc.tm_yday, utc.tm_isdst};
+    mem.write_bytes(it->second, fields, sizeof(fields));
+    ctx.rax() = it->second;
 }
 
 void scec_uncaught_exception(CpuContext& ctx, MemorySpace& /*mem*/) {

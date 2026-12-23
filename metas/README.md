@@ -148,7 +148,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **142** | HLE `sscanf` para conversões comuns | [142_META_INFO](142_META_INFO.md) | [142_META_STATUS](142_META_STATUS.md) | Concluída (100%) |
 | **143** | HLEs stdio `fgetc` / `fputc` | [143_META_INFO](143_META_INFO.md) | [143_META_STATUS](143_META_STATUS.md) | Concluída (100%) |
 | **144** | HLE stdio `vfprintf` com `va_list` guest | [144_META_INFO](144_META_INFO.md) | [144_META_STATUS](144_META_STATUS.md) | Concluída (100%) |
-| **145** | HLE UTC `gmtime` | [145_META_INFO](145_META_INFO.md) | [145_META_STATUS](145_META_STATUS.md) | Em Andamento |
+| **145** | HLE UTC `gmtime` | [145_META_INFO](145_META_INFO.md) | [145_META_STATUS](145_META_STATUS.md) | Concluída (100%) |
+| **146** | HLE C++ `operator delete` alinhado | [146_META_INFO](146_META_INFO.md) | [146_META_STATUS](146_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
