@@ -107,5 +107,6 @@ void scec_isnan(CpuContext& ctx, MemorySpace& mem);
 void scec_isnanf(CpuContext& ctx, MemorySpace& mem);
 void scec_isinf(CpuContext& ctx, MemorySpace& mem);
 void scec_isinff(CpuContext& ctx, MemorySpace& mem);
+void scec_qsort_s(CpuContext& ctx, MemorySpace& mem);
 
 } // namespace ps4::runtime::orbis

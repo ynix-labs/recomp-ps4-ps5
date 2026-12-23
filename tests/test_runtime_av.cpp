@@ -653,6 +653,34 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
+    // Meta 122: qsort_s entrega o ponteiro de contexto ao comparador guest.
+    {
+        ps4::runtime::MemorySpace sort_mem(0x10000, 0x00400000);
+        const uint64_t comparator_address = 0x00600010;
+        const uint64_t context_address = 0x00403000;
+        sort_mem.write64(context_address, 1); // direção ascendente
+        ps4::runtime::SyncManager::instance().register_function(comparator_address,
+            [](ps4::runtime::CpuContext& callback_ctx, ps4::runtime::MemorySpace& callback_mem) {
+                const int direction = static_cast<int>(callback_mem.read64(callback_ctx.rdi()));
+                int32_t lhs = 0, rhs = 0;
+                callback_mem.read_bytes(callback_ctx.rsi(), &lhs, sizeof(lhs));
+                callback_mem.read_bytes(callback_ctx.rdx(), &rhs, sizeof(rhs));
+                callback_ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(direction * ((lhs > rhs) - (lhs < rhs))));
+                assert(callback_ctx.rdi() == 0x00403000);
+            });
+        const int32_t values[] = {8, 3, 5};
+        sort_mem.write_bytes(0x00401000, values, sizeof(values));
+        ps4::runtime::CpuContext ctx;
+        ctx.rdi() = 0x00401000; ctx.rsi() = 3; ctx.rdx() = sizeof(int32_t);
+        ctx.rcx() = comparator_address; ctx.regs[8] = context_address;
+        ps4::runtime::orbis::scec_qsort_s(ctx, sort_mem);
+        int32_t sorted[3]{};
+        sort_mem.read_bytes(0x00401000, sorted, sizeof(sorted));
+        const int32_t expected[] = {3, 5, 8};
+        assert(std::memcmp(sorted, expected, sizeof(expected)) == 0);
+        ps4::runtime::SyncManager::instance().reset_for_tests();
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;
