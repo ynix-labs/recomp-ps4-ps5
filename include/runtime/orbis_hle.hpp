@@ -25,6 +25,7 @@ void sceKernelAllocateDirectMemory(CpuContext& ctx, MemorySpace& mem);
 void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexLock(CpuContext& ctx, MemorySpace& mem);
+void scePthreadMutexTrylock(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexUnlock(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexDestroy(CpuContext& ctx, MemorySpace& mem);
 void sceKernelCreateSema(CpuContext& ctx, MemorySpace& mem);

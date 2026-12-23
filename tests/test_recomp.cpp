@@ -138,6 +138,9 @@ int main() {
     assert(resolver.resolve_nid("Nlev7Lg8k3A", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceNetInit");
     assert(resolver.resolve_nid("ttHNfU+qDBU")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexInit");
     assert(resolver.resolve_nid("2Z+PpY6CaJg")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexUnlock");
+    const auto mutex_trylock = resolver.resolve_nid("K-jXhbt2gn4", ps4::loader::SdkProfile::OrbisPS4);
+    assert(mutex_trylock.has_value() && mutex_trylock->symbol_name == "pthread_mutex_trylock");
+    assert(mutex_trylock->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexTrylock");
     assert(resolver.resolve_nid("fgxnMeTNUtY", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceKernelGetProcessTimeCounter");
     assert(resolver.resolve_nid("g8cM39EUZ6o").has_value());
     const auto catch_main = resolver.resolve_nid("XKRegsFpEpk");
@@ -156,6 +159,9 @@ int main() {
     assert(ios_failure_d2.has_value() && ios_failure_d2->symbol_name == "_ZNSt8ios_base7failureD2Ev");
     assert(ios_failure_d1->hle_stub_name == "ps4::runtime::orbis::scec_ios_base_failure_destructor");
     assert(ios_failure_d2->hle_stub_name == "ps4::runtime::orbis::scec_ios_base_failure_destructor");
+    const auto runtime_error_d2 = resolver.resolve_nid("oe9tS0VztYk", ps4::loader::SdkProfile::ProsperoPS5);
+    assert(runtime_error_d2.has_value() && runtime_error_d2->symbol_name == "_ZNSt13runtime_errorD2Ev");
+    assert(runtime_error_d2->hle_stub_name == "ps4::runtime::orbis::scec_ios_base_failure_destructor");
 
     const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
     assert(functions.size() >= 2);
@@ -201,10 +207,28 @@ int main() {
     assert(ctx.rax() == 0 && mem.read64(0x00400400) != 0);
     ps4::runtime::orbis::scePthreadMutexLock(ctx, mem);
     assert(ctx.rax() == 0);
+    ps4::runtime::orbis::scePthreadMutexTrylock(ctx, mem);
+    assert(ctx.rax() == 16);
     ps4::runtime::orbis::scePthreadMutexUnlock(ctx, mem);
     assert(ctx.rax() == 0);
+    ps4::runtime::orbis::scePthreadMutexTrylock(ctx, mem);
+    assert(ctx.rax() == 0);
+    ps4::runtime::orbis::scePthreadMutexUnlock(ctx, mem);
+    assert(ctx.rax() == 0);
+    ctx.rdi() = 0x00400400;
     ps4::runtime::orbis::scePthreadMutexDestroy(ctx, mem);
     assert(ctx.rax() == 0);
+    ctx.rdi() = 0x00400500;
+    ps4::runtime::orbis::scePthreadMutexTrylock(ctx, mem);
+    assert(static_cast<int64_t>(ctx.rax()) == -1);
+    const uint64_t runtime_error_object = 0x00400600;
+    mem.write_bytes(runtime_error_object + 0x10, "guest error", 12);
+    mem.write64(runtime_error_object + 0x20, 11);
+    mem.write64(runtime_error_object + 0x28, 15);
+    ctx.rdi() = runtime_error_object;
+    ps4::runtime::orbis::scec_ios_base_failure_destructor(ctx, mem);
+    assert(mem.read64(runtime_error_object + 0x20) == 0);
+    assert(mem.read64(runtime_error_object + 0x28) == 15);
     ps4::runtime::MemorySpace category_mem(16 * 1024 * 1024, 0x00400000);
     ps4::runtime::CpuContext category_ctx{};
     ps4::runtime::orbis::scec_iostream_category(category_ctx, category_mem);

@@ -479,6 +479,12 @@ void scePthreadMutexLock(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(SyncManager::instance().lock_mutex(handle)));
 }
 
+void scePthreadMutexTrylock(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t handle = (ctx.rdi() != 0) ? mem.read64(ctx.rdi()) : 0;
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(
+        SyncManager::instance().try_lock_mutex(handle)));
+}
+
 void scePthreadMutexUnlock(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t handle = (ctx.rdi() != 0) ? mem.read64(ctx.rdi()) : 0;
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(SyncManager::instance().unlock_mutex(handle)));

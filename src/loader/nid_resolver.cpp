@@ -83,6 +83,7 @@ NidResolver::NidResolver() {
     register_fn("tyHd3P7oDrU", "libc", "_ZNKSt9exception8_DoraiseEv", "ps4::runtime::orbis::scec_exception_raise");
     register_fn("N2f485TmJms", "libc", "_ZNSt8ios_base7failureD1Ev", "ps4::runtime::orbis::scec_ios_base_failure_destructor");
     register_fn("fjG5plxblj8", "libc", "_ZNSt8ios_base7failureD2Ev", "ps4::runtime::orbis::scec_ios_base_failure_destructor");
+    register_fn("oe9tS0VztYk", "libc", "_ZNSt13runtime_errorD2Ev", "ps4::runtime::orbis::scec_ios_base_failure_destructor", SdkProfile::ProsperoPS5);
     register_fn("j4ViWNHEgww", "libc", "strlen", "ps4::runtime::orbis::scec_strlen");
     register_fn("DfivPArhucg", "libc", "memcmp", "ps4::runtime::orbis::scec_memcmp");
 
@@ -262,6 +263,7 @@ NidResolver::NidResolver() {
     register_fn("ltCfaGr2JGE", "libc", "pthread_mutex_destroy", "ps4::runtime::orbis::scePthreadMutexDestroy");
     register_fn("7H0iTOciTLo", "libc", "pthread_mutex_lock", "ps4::runtime::orbis::scePthreadMutexLock");
     register_fn("2Z+PpY6CaJg", "libc", "pthread_mutex_unlock", "ps4::runtime::orbis::scePthreadMutexUnlock");
+    register_fn("K-jXhbt2gn4", "libc", "pthread_mutex_trylock", "ps4::runtime::orbis::scePthreadMutexTrylock", SdkProfile::OrbisPS4);
     register_fn("EotR8a3ASf4", "libc", "pthread_self", "ps4::runtime::orbis::scePthreadSelf");
     register_fn("fgxnMeTNUtY", "libkernel", "sceKernelGetProcessTimeCounter",
                 "ps4::runtime::orbis::sceKernelGetProcessTimeCounter", SdkProfile::OrbisPS4);

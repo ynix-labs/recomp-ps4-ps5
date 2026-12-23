@@ -25,6 +25,28 @@ int32_t SyncManager::lock_mutex(uint64_t handle) {
         target = it->second.get();
     }
     target->lock();
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        mutex_owners_[handle] = std::this_thread::get_id();
+    }
+    return 0;
+}
+
+int32_t SyncManager::try_lock_mutex(uint64_t handle) {
+    std::mutex* target = nullptr;
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        const auto it = mutexes_.find(handle);
+        if (it == mutexes_.end()) return -1;
+        const auto owner = mutex_owners_.find(handle);
+        if (owner != mutex_owners_.end() && owner->second == std::this_thread::get_id()) return 16;
+        target = it->second.get();
+    }
+    if (!target->try_lock()) return 16; // POSIX EBUSY
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        mutex_owners_[handle] = std::this_thread::get_id();
+    }
     return 0;
 }
 
@@ -34,7 +56,10 @@ int32_t SyncManager::unlock_mutex(uint64_t handle) {
         std::lock_guard<std::mutex> lk(table_mtx_);
         auto it = mutexes_.find(handle);
         if (it == mutexes_.end()) return -1;
+        const auto owner = mutex_owners_.find(handle);
+        if (owner == mutex_owners_.end() || owner->second != std::this_thread::get_id()) return -1;
         target = it->second.get();
+        mutex_owners_.erase(owner);
     }
     target->unlock();
     return 0;
@@ -42,6 +67,7 @@ int32_t SyncManager::unlock_mutex(uint64_t handle) {
 
 int32_t SyncManager::destroy_mutex(uint64_t handle) {
     std::lock_guard<std::mutex> lk(table_mtx_);
+    if (mutex_owners_.find(handle) != mutex_owners_.end()) return -1;
     return mutexes_.erase(handle) > 0 ? 0 : -1;
 }
 

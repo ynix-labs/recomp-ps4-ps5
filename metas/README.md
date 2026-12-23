@@ -175,6 +175,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **181** | Lacunas RIP-relative e libc PS4/PS5 | [181_META_INFO](181_META_INFO.md) | [181_META_STATUS](181_META_STATUS.md) | Parcial — PS4 97,83%, PS5 96,19% |
 | **182** | POSIX PS4 e categoria iostream PS5 | [182_META_INFO](182_META_INFO.md) | [182_META_STATUS](182_META_STATUS.md) | Concluída — uma lacuna por plataforma |
 | **183** | Timer Orbis PS4 e MOV byte-immediate PS5 | [183_META_INFO](183_META_INFO.md) | [183_META_STATUS](183_META_STATUS.md) | Concluída — uma lacuna por plataforma |
+| **184** | Trylock POSIX PS4 e destrutor runtime_error PS5 | [184_META_INFO](184_META_INFO.md) | [184_META_STATUS](184_META_STATUS.md) | Concluída — uma lacuna por plataforma |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

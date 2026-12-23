@@ -19,6 +19,7 @@ public:
     /// Cria um novo mutex e retorna seu identificador (> 0).
     uint64_t create_mutex();
     int32_t lock_mutex(uint64_t handle);
+    int32_t try_lock_mutex(uint64_t handle);
     int32_t unlock_mutex(uint64_t handle);
     int32_t destroy_mutex(uint64_t handle);
 
@@ -58,6 +59,7 @@ private:
     uint64_t next_handle_ = 1;
     std::unordered_map<uint64_t, RecompFn> functions_;
     std::unordered_map<uint64_t, std::unique_ptr<std::mutex>> mutexes_;
+    std::unordered_map<uint64_t, std::thread::id> mutex_owners_;
     std::unordered_map<uint64_t, std::unique_ptr<SemaphoreState>> semas_;
     std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> threads_;
 };
