@@ -20,7 +20,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **14** | Sistema de Logs, Diagnóstico & Perfilamento do Runtime | [14_META_INFO](14_META_INFO.md) | [14_META_STATUS](14_META_STATUS.md) | Concluída |
 | **15** | Modo Dev no VFS (Sem Criptografia) & Threads Reais (`scePthreadCreate`) | [15_META_INFO](15_META_INFO.md) | [15_META_STATUS](15_META_STATUS.md) | Concluída |
 | **16** | Tradução Real de Instruções GCN → SPIR-V (Shader Pipeline) | [16_META_INFO](16_META_INFO.md) | [16_META_STATUS](16_META_STATUS.md) | Concluída |
-| **17** | Tabela de Saltos (*Jump Tables*) & Blocos Básicos no Lifter | [17_META_INFO](17_META_INFO.md) | [17_META_STATUS](17_META_STATUS.md) | Pendente |
+| **17** | Tabela de Saltos (*Jump Tables*) & Blocos Básicos no Lifter | [17_META_INFO](17_META_INFO.md) | [17_META_STATUS](17_META_STATUS.md) | Concluída |
+| **18** | Resolução de *Jump Tables* & Dados `.rodata` no Lifter | [18_META_INFO](18_META_INFO.md) | [18_META_STATUS](18_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

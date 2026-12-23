@@ -20,9 +20,10 @@ O container `.pak` só pode ser descriptografado **pelo autor (via CLI/chave mes
 2. **Chave Vinculada ao Executável (Sem Chave em Texto Claro):**
    - Durante a geração do projeto C++20, o emissor gera uma chave única por build/jogo e a embute de forma protegida/derivada dentro do executável compilado (não em arquivos `.ini` ou `.json` externos).
    - O autor mantém a chave/passphrase para inspecionar ou reempacotar o `.pak` pela CLI (`ps4recomp --pak-unpack` / `--pak-pack`).
-3. **Descriptografia Exclusiva em RAM (*Zero Disk Drop*):**
-   - As chamadas de arquivo do Orbis OS (`sceKernelOpen`, `sceKernelRead`, `sceKernelLseek`) passam pelo **VFS** do `orbis_runtime`.
-   - O VFS lê o bloco criptografado do `data.pak`, descriptografa e descomprime **somente em memória RAM** sob demanda (*streaming*), nunca gravando arquivos descriptografados no disco do usuário.
+3. **Descriptografia Exclusiva em RAM (*Zero Disk Drop*) e Modo Dev:**
+   - As chamadas de arquivo do Orbis OS (`sceKernelOpen`, `sceKernelRead`, `sceKernelLseek`, `sceKernelClose`) passam pelo **VFS** (`VfsDevice`).
+   - Em distribuição (`mount_pak`), o VFS lê o bloco criptografado de `data.pak`, descriptografa e descomprime **somente em memória RAM** sob demanda (*streaming*).
+   - Em desenvolvimento (`mount_directory`), o VFS permite montar uma pasta local `/app0` sem criptografia para agilizar testes iterativos.
 
 ---
 Relacionado: [Meta 05 Info](../metas/05_META_INFO.md) • [Meta 05 Status](../metas/05_META_STATUS.md)

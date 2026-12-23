@@ -324,6 +324,31 @@ int main() {
         assert(emitted.find("* 3LL") != std::string::npos);
     }
 
-    std::cout << "All Meta 03, Meta 07, Meta 09 & Meta 10 PS4 recomp tests passed!\n";
+    // 7. Teste da Meta 17: recuperação de múltiplos blocos básicos com ret intermediário
+    {
+        const uint8_t cfg_code[] = {
+            0x83, 0xF8, 0x00,             // cmp eax, 0
+            0x74, 0x01,                   // je +1 (pula o primeiro ret)
+            0xC3,                         // ret (retorno antecipado)
+            0xB8, 0x63, 0x00, 0x00, 0x00, // mov eax, 99
+            0xC3                          // ret
+        };
+        const auto blocks = ps4::lifter::X86Lifter::recover_basic_blocks(
+            cfg_code, sizeof(cfg_code), 0x00400000);
+        assert(blocks.size() == 3);
+
+        const auto cfg_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_multi_ret", cfg_code, sizeof(cfg_code), 0x00400000);
+        assert(cfg_fn.insns.size() == 5);
+        assert(cfg_fn.insns[3].kind == ps4::lifter::OpKind::MovRegImm32);
+        assert(cfg_fn.insns[3].imm == 99);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(cfg_fn, {});
+        assert(emitted.find("if (ctx.zf) goto loc_400006;") != std::string::npos);
+        assert(emitted.find("loc_400006:") != std::string::npos);
+        assert(emitted.find("99ULL;") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03, Meta 07, Meta 09, Meta 10 & Meta 17 PS4 recomp tests passed!\n";
     return 0;
 }

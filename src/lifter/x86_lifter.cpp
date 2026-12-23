@@ -1,5 +1,6 @@
 #include "lifter/x86_lifter.hpp"
 
+#include <algorithm>
 #include <cstring>
 #include <queue>
 #include <sstream>
@@ -419,6 +420,100 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     return insn;
 }
 
+std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
+                                                        size_t max_len,
+                                                        uint64_t start_addr,
+                                                        size_t max_insns) {
+    std::vector<BasicBlock> blocks;
+    std::unordered_set<uint64_t> visited_insns;
+    std::unordered_set<uint64_t> queued_blocks;
+    std::queue<uint64_t> worklist;
+
+    const uint64_t end_limit = start_addr + max_len;
+    worklist.push(start_addr);
+    queued_blocks.insert(start_addr);
+
+    size_t total_insns = 0;
+
+    auto is_cond_branch = [](OpKind k) {
+        return k == OpKind::JeRel || k == OpKind::JneRel || k == OpKind::JlRel ||
+               k == OpKind::JgeRel || k == OpKind::JleRel || k == OpKind::JgRel;
+    };
+
+    while (!worklist.empty() && total_insns < max_insns) {
+        const uint64_t blk_start = worklist.front();
+        worklist.pop();
+
+        if (blk_start < start_addr || blk_start >= end_limit || visited_insns.count(blk_start)) {
+            continue;
+        }
+
+        BasicBlock blk;
+        blk.start_addr = blk_start;
+        size_t offset = static_cast<size_t>(blk_start - start_addr);
+
+        while (offset < max_len && total_insns < max_insns) {
+            const uint64_t rip = start_addr + offset;
+            if (visited_insns.count(rip)) {
+                blk.successors.push_back(rip);
+                break;
+            }
+
+            DecodedInsn insn = decode_one(code + offset, max_len - offset, rip);
+            if (insn.length == 0) {
+                break;
+            }
+
+            visited_insns.insert(rip);
+            blk.insns.push_back(insn);
+            offset += insn.length;
+            total_insns++;
+
+            if (insn.kind == OpKind::Ret || insn.kind == OpKind::JmpReg) {
+                break;
+            }
+            if (insn.kind == OpKind::JmpRel) {
+                if (insn.target_addr >= start_addr && insn.target_addr < end_limit) {
+                    blk.successors.push_back(insn.target_addr);
+                    if (!queued_blocks.count(insn.target_addr)) {
+                        queued_blocks.insert(insn.target_addr);
+                        worklist.push(insn.target_addr);
+                    }
+                }
+                break;
+            }
+            if (is_cond_branch(insn.kind)) {
+                const uint64_t fallthrough = start_addr + offset;
+                if (fallthrough < end_limit) {
+                    blk.successors.push_back(fallthrough);
+                    if (!queued_blocks.count(fallthrough)) {
+                        queued_blocks.insert(fallthrough);
+                        worklist.push(fallthrough);
+                    }
+                }
+                if (insn.target_addr >= start_addr && insn.target_addr < end_limit) {
+                    blk.successors.push_back(insn.target_addr);
+                    if (!queued_blocks.count(insn.target_addr)) {
+                        queued_blocks.insert(insn.target_addr);
+                        worklist.push(insn.target_addr);
+                    }
+                }
+                break;
+            }
+        }
+
+        blk.end_addr = start_addr + offset;
+        if (!blk.insns.empty()) {
+            blocks.push_back(std::move(blk));
+        }
+    }
+
+    std::sort(blocks.begin(), blocks.end(), [](const BasicBlock& a, const BasicBlock& b) {
+        return a.start_addr < b.start_addr;
+    });
+    return blocks;
+}
+
 LiftedFunction X86Lifter::lift_function(const std::string& name,
                                         const uint8_t* code,
                                         size_t max_len,
@@ -428,18 +523,13 @@ LiftedFunction X86Lifter::lift_function(const std::string& name,
     fn.name = name;
     fn.start_addr = start_addr;
 
-    size_t offset = 0;
-    while (offset < max_len && fn.insns.size() < max_insns) {
-        DecodedInsn insn = decode_one(code + offset, max_len - offset, start_addr + offset);
-        if (insn.length == 0) {
-            break;
-        }
-        fn.insns.push_back(insn);
-        offset += insn.length;
-        if (insn.kind == OpKind::Ret) {
-            break;
-        }
+    const auto blocks = recover_basic_blocks(code, max_len, start_addr, max_insns);
+    for (const auto& blk : blocks) {
+        fn.insns.insert(fn.insns.end(), blk.insns.begin(), blk.insns.end());
     }
+    std::sort(fn.insns.begin(), fn.insns.end(), [](const DecodedInsn& a, const DecodedInsn& b) {
+        return a.address < b.address;
+    });
     return fn;
 }
 

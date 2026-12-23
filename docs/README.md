@@ -9,7 +9,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
 | [Arquitetura Modular](ARCHITECTURE.md) | Visão geral dos módulos (`pkg`, `loader`, `lifter`, `emitter`, `runtime`, `cli`) e fluxo de dados |
 | [Formato PKG & SFO](PKG_AND_SFO.md) | Especificação nativa de pacotes PS4 `.pkg` (CNT), tabela de entradas e `param.sfo` |
 | [Lifter x86-64 & Emissor C++](LIFTER_AND_EMITTER.md) | Decodificação System V AMD64, descoberta multi-função e geração de C++20 |
-| [Runtime Orbis OS HLE](ORBIS_RUNTIME.md) | `CpuContext`, `MemorySpace`, resolução de NIDs e stubs do sistema do PS4 |
+| [Runtime Orbis OS HLE](ORBIS_RUNTIME.md) | `CpuContext`, `MemorySpace`, threading, logs/telemetria e stubs HLE |
+| [GPU, PM4 & Shaders SPIR-V](GPU_AND_SHADERS.md) | `Pm4Parser`, `VideoOutDevice`, `GcnShaderDecoder` e `SpirvEmitter` |
 | [Empacotamento & VFS Nativo](PACKAGING_AND_VFS.md) | Estrutura `<Jogo>.exe` + `data.pak` compactado/protegido lido via VFS |
 | [Referências Técnicas Salvas](references/README.md) | Repositório local de documentações externas, specs e tabelas úteis |
 
@@ -33,6 +34,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 15** — [Info](../metas/15_META_INFO.md) | [Status](../metas/15_META_STATUS.md) *(Modo Dev no VFS & Threads Reais `scePthreadCreate`)*
   * **Meta 16** — [Info](../metas/16_META_INFO.md) | [Status](../metas/16_META_STATUS.md) *(Tradução Real de Instruções GCN → SPIR-V)*
   * **Meta 17** — [Info](../metas/17_META_INFO.md) | [Status](../metas/17_META_STATUS.md) *(Tabela de Saltos & Blocos Básicos no Lifter)*
+  * **Meta 18** — [Info](../metas/18_META_INFO.md) | [Status](../metas/18_META_STATUS.md) *(Resolução de Jump Tables & Dados `.rodata` no Lifter)*
 
 ---
 Voltar ao [README principal](../README.md).
