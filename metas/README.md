@@ -26,7 +26,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **20** | Diagnóstico de Cobertura de Instruções & NIDs na CLI (`--coverage`) | [20_META_INFO](20_META_INFO.md) | [20_META_STATUS](20_META_STATUS.md) | Concluída |
 | **21** | Descompactação Deflate/Zlib Nativa para Segmentos SELF | [21_META_INFO](21_META_INFO.md) | [21_META_STATUS](21_META_STATUS.md) | Concluída |
 | **22** | Endereçamento de Pilha (`lea [rsp/rbp+disp]`) & Lifter | [22_META_INFO](22_META_INFO.md) | [22_META_STATUS](22_META_STATUS.md) | Concluída |
-| **23** | Despacho de Funções por Endereço em `scePthreadCreate` | [23_META_INFO](23_META_INFO.md) | [23_META_STATUS](23_META_STATUS.md) | Pendente |
+| **23** | Despacho de Funções por Endereço em `scePthreadCreate` | [23_META_INFO](23_META_INFO.md) | [23_META_STATUS](23_META_STATUS.md) | Concluída |
+| **24** | Despacho Dinâmico em `call reg` via Tabela de Funções | [24_META_INFO](24_META_INFO.md) | [24_META_STATUS](24_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

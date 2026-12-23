@@ -303,6 +303,7 @@ void CppEmitter::emit_project(
     cpp << "// Source binary: " << bin.source_path << "\n\n";
     cpp << "#include \"runtime/cpu_context.hpp\"\n";
     cpp << "#include \"runtime/orbis_hle.hpp\"\n";
+    cpp << "#include \"runtime/sync_manager.hpp\"\n";
     cpp << "#include \"runtime/vfs_device.hpp\"\n";
     cpp << "#include <filesystem>\n";
     cpp << "#include <iostream>\n\n";
@@ -344,7 +345,15 @@ void CppEmitter::emit_project(
     }
     cpp << "}\n\n";
 
+    cpp << "static void register_recompiled_functions() {\n";
+    for (const auto& fn : functions) {
+        cpp << "    ps4::runtime::SyncManager::instance().register_function("
+            << hex64(fn.start_addr) << "ULL, &" << fn.name << ");\n";
+    }
+    cpp << "}\n\n";
+
     cpp << "int main() {\n";
+    cpp << "    register_recompiled_functions();\n";
     cpp << "    if (std::filesystem::exists(\"data.pak\")) {\n";
     cpp << "        static constexpr uint8_t kMask[32] = {\n";
     cpp << "            0xA3,0x19,0x7E,0x44,0x91,0xC2,0x0F,0x58,0x3B,0xE6,0x27,0x8D,0x12,0x6A,0xF4,0x99,\n";

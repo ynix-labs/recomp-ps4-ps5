@@ -1,5 +1,6 @@
 #pragma once
 
+#include "runtime/cpu_context.hpp"
 #include <condition_variable>
 #include <cstdint>
 #include <functional>
@@ -28,6 +29,10 @@ public:
     int32_t delete_sema(uint64_t handle);
 
     /// Cria uma thread real do sistema operacional e retorna seu handle (> 0).
+    using RecompFn = void(*)(CpuContext&, MemorySpace&);
+    void register_function(uint64_t vaddr, RecompFn fn);
+    RecompFn find_function(uint64_t vaddr) const;
+
     uint64_t create_thread(std::function<uint64_t()> entry);
     int32_t join_thread(uint64_t handle, uint64_t* out_ret = nullptr);
     uint64_t current_thread_id() const;
@@ -49,8 +54,9 @@ private:
         uint64_t return_value = 0;
     };
 
-    std::mutex table_mtx_;
+    mutable std::mutex table_mtx_;
     uint64_t next_handle_ = 1;
+    std::unordered_map<uint64_t, RecompFn> functions_;
     std::unordered_map<uint64_t, std::unique_ptr<std::mutex>> mutexes_;
     std::unordered_map<uint64_t, std::unique_ptr<SemaphoreState>> semas_;
     std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> threads_;

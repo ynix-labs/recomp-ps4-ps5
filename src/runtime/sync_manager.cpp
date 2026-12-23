@@ -90,6 +90,17 @@ int32_t SyncManager::delete_sema(uint64_t handle) {
     return semas_.erase(handle) > 0 ? 0 : -1;
 }
 
+void SyncManager::register_function(uint64_t vaddr, RecompFn fn) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    functions_[vaddr] = fn;
+}
+
+SyncManager::RecompFn SyncManager::find_function(uint64_t vaddr) const {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    auto it = functions_.find(vaddr);
+    return (it != functions_.end()) ? it->second : nullptr;
+}
+
 uint64_t SyncManager::create_thread(std::function<uint64_t()> entry) {
     auto ts = std::make_unique<ThreadState>();
     ThreadState* raw = ts.get();
@@ -133,6 +144,7 @@ void SyncManager::reset_for_tests() {
         std::lock_guard<std::mutex> lk(table_mtx_);
         mutexes_.clear();
         semas_.clear();
+        functions_.clear();
         leftover.swap(threads_);
         next_handle_ = 1;
     }

@@ -40,6 +40,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 21** — [Info](../metas/21_META_INFO.md) | [Status](../metas/21_META_STATUS.md) *(Descompactação Deflate/Zlib Nativa para Segmentos SELF)*
   * **Meta 22** — [Info](../metas/22_META_INFO.md) | [Status](../metas/22_META_STATUS.md) *(Endereçamento de Pilha `lea [rsp/rbp+disp]` & Lifter)*
   * **Meta 23** — [Info](../metas/23_META_INFO.md) | [Status](../metas/23_META_STATUS.md) *(Despacho de Funções em `scePthreadCreate`)*
+  * **Meta 24** — [Info](../metas/24_META_INFO.md) | [Status](../metas/24_META_STATUS.md) *(Despacho Dinâmico em `call reg` via Tabela de Funções)*
 
 ---
 Voltar ao [README principal](../README.md).

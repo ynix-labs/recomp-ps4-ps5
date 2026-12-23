@@ -7,7 +7,7 @@ O módulo `runtime` (`ps4::runtime`) fornece o ambiente de execução nativo par
 ## Componentes Principais
 * **`CpuContext`**: Mantém os 16 registradores de propósito geral x86-64 (`rax`..`r15`), os 16 registradores SIMD de 128 bits (`xmm[0..15]`), `rip` e flags (`zf`, `sf`, `cf`), seguindo os índices padrão da System V AMD64 ABI (`RDI`, `RSI`, `RDX`, `RCX`, `R8`, `R9` para argumentos e `RAX` para retorno).
 * **`MemorySpace`**: Espaço de endereçamento virtual mapeado com operações seguras `read_bytes`, `write_bytes`, `read64`, `write64`, `push64` e `pop64`.
-* **`SyncManager` ([sync_manager.hpp](../include/runtime/sync_manager.hpp))**: Gerencia *threads* reais (`std::thread` via `scePthreadCreate`, `scePthreadJoin`, `scePthreadSelf`), mutexes (`scePthreadMutex*`) e semáforos (`sceKernel*Sema`).
+* **`SyncManager` ([sync_manager.hpp](../include/runtime/sync_manager.hpp))**: Gerencia *threads* reais (`std::thread` via `scePthreadCreate` com despacho de função por endereço virtual, `scePthreadJoin`, `scePthreadSelf`), mutexes (`scePthreadMutex*`) e semáforos (`sceKernel*Sema`).
 * **`RuntimeLogger` ([logger.hpp](../include/runtime/logger.hpp))**: Sistema estruturado de logs (`Trace`, `Info`, `Warn`, `Error`) e telemetria (`RuntimeTelemetry`) contabilizando chamadas HLE e *syscalls* não implementadas.
 * **Stubs Orbis OS (`ps4::runtime::orbis`)**:
   * `libkernel`: `sceKernelUsleep`, `sceKernelGetProcessTime`, `sceKernelOpen`, `sceKernelRead`, `sceKernelLseek`, `sceKernelClose`, `sceKernelAllocateDirectMemory`, `sceKernelMapDirectMemory`, `scePthreadMutex*`, `sceKernel*Sema`, `orbis_syscall`

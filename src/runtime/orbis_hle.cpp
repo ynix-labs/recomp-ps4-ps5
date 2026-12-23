@@ -173,11 +173,22 @@ void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& /*mem*/) {
 }
 
 void scePthreadCreate(CpuContext& ctx, MemorySpace& mem) {
-    // rdi = ScePthread*, rcx = arg (ponteiro/valor passado para a thread)
+    // rdi = ScePthread*, rdx = start_routine (vaddr), rcx = arg
     RuntimeLogger::instance().record_hle_call("scePthreadCreate");
+    const uint64_t start_vaddr = ctx.rdx();
     const uint64_t arg = ctx.rcx();
-    const uint64_t handle = SyncManager::instance().create_thread([arg]() -> uint64_t {
-        return arg;
+    const auto fn = SyncManager::instance().find_function(start_vaddr);
+    const uint64_t stack_top = mem.base() + mem.size() - 0x10000ULL;
+
+    const uint64_t handle = SyncManager::instance().create_thread([fn, arg, stack_top, &mem]() -> uint64_t {
+        if (!fn) {
+            return arg;
+        }
+        CpuContext thread_ctx{};
+        thread_ctx.rdi() = arg;
+        thread_ctx.rsp() = stack_top;
+        fn(thread_ctx, mem);
+        return thread_ctx.rax();
     });
     if (ctx.rdi() != 0) {
         mem.write64(ctx.rdi(), handle);

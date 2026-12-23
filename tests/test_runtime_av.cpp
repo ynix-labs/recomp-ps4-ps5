@@ -234,6 +234,24 @@ int main() {
 
         ps4::runtime::orbis::scePthreadSelf(ctx, mem);
         assert(ctx.rax() != 0);
+
+        // Despacho real de função recompilada por endereço virtual na thread (Meta 23)
+        ps4::runtime::SyncManager::instance().register_function(
+            0x00405000ULL,
+            [](ps4::runtime::CpuContext& tctx, ps4::runtime::MemorySpace& /*tmem*/) {
+                tctx.rax() = tctx.rdi() + 10;
+            });
+        ctx.rdi() = tid_ptr;
+        ctx.rdx() = 0x00405000ULL;
+        ctx.rcx() = 32;
+        ps4::runtime::orbis::scePthreadCreate(ctx, mem);
+        assert(ctx.rax() == 0);
+        const uint64_t tid2 = mem.read64(tid_ptr);
+        ctx.rdi() = tid2;
+        ctx.rsi() = ret_ptr;
+        ps4::runtime::orbis::scePthreadJoin(ctx, mem);
+        assert(ctx.rax() == 0);
+        assert(mem.read64(ret_ptr) == 42);
     }
 
     std::cout << "All Meta 04, Meta 11, Meta 12, Meta 13, Meta 14 & Meta 15 Runtime tests passed!\n";
