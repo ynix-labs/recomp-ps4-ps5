@@ -322,6 +322,20 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             vex_pp = static_cast<uint8_t>(b2 & 0x03);
         }
         const uint8_t vop = code[pos++];
+        // VINSERTF128 ymm, ymm, xmm, imm8.
+        if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x18 &&
+            (code[pos - 2] & 4) != 0 && pos + 2 <= max_len) {
+            const uint8_t modrm = code[pos++];
+            if ((modrm >> 6) != 3) return insn;
+            insn.kind = OpKind::VexInsertf128RegImm;
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.index_reg = vex_vvvv;
+            insn.src_reg = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            insn.imm = code[pos++] & 1;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "vinsertf128";
+            return insn;
+        }
         // VINSERTPS xmm, xmm, xmm, imm8.
         if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x21 &&
             (code[pos - 2] & 4) == 0 && pos + 2 <= max_len) {

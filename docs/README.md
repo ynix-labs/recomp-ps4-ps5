@@ -230,6 +230,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 209** — [Info](../metas/209_META_INFO.md) | [Status](../metas/209_META_STATUS.md) *(Aritmética VEX empacotada — Concluída)*
   * **Meta 210** — [Info](../metas/210_META_INFO.md) | [Status](../metas/210_META_STATUS.md) *(Verificação rápida de função — Concluída)*
   * **Meta 211** — [Info](../metas/211_META_INFO.md) | [Status](../metas/211_META_STATUS.md) *(Inserção de pista VEX — Concluída)*
+  * **Meta 212** — [Info](../metas/212_META_INFO.md) | [Status](../metas/212_META_STATUS.md) *(VINSERTF128 — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

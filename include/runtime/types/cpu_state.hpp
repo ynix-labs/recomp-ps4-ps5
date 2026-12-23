@@ -10,6 +10,7 @@ namespace ps4::runtime {
 struct CpuContext {
     uint64_t regs[16] = {0};
     XmmReg   xmm[16]{};
+    XmmReg   ymm_hi[16]{};
     uint64_t rip = 0;
     bool zf = false;
     bool sf = false;

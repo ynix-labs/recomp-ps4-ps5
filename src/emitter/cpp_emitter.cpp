@@ -1563,6 +1563,14 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] " << op_str << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[1];\n";
                 break;
             }
+            case OpKind::VexInsertf128RegImm: {
+                const int d = insn.dst_reg, a = insn.index_reg, b = insn.src_reg;
+                out << "    { const auto low = ctx.xmm[" << a << "]; const auto high = ctx.ymm_hi[" << a
+                    << "]; const auto insert = ctx.xmm[" << b << "];\n";
+                out << "      ctx.xmm[" << d << "] = " << ((insn.imm & 1) ? "low" : "insert")
+                    << "; ctx.ymm_hi[" << d << "] = " << ((insn.imm & 1) ? "insert" : "high") << "; }\n";
+                break;
+            }
             case OpKind::VexInsertpsRegImm: {
                 const unsigned mask = static_cast<unsigned>(insn.imm) & 255;
                 const unsigned source = (mask >> 6) & 3, dest = (mask >> 4) & 3;

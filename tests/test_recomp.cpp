@@ -1869,6 +1869,17 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 212: VINSERTF128 substitui uma metade sem perder os operandos.
+    {
+        const uint8_t code[] = {0xC4, 0xE3, 0x75, 0x18, 0xC0, 0x01, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vinsertf128", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 2 && fn.insns[0].kind == ps4::lifter::OpKind::VexInsertf128RegImm);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].index_reg == 1 && fn.insns[0].src_reg == 0);
+        assert(fn.insns[0].imm == 1 && fn.insns[0].length == 6);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.xmm[0] = low; ctx.ymm_hi[0] = insert") != std::string::npos);
+    }
+
     // Meta 211: VINSERTPS seleciona uma pista e aplica a máscara de zero.
     {
         const uint8_t code[] = {0xC4, 0xE3, 0x71, 0x21, 0xC8, 0x32, 0xC3};
