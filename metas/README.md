@@ -1,0 +1,13 @@
+# Metas do Projeto — Ynix Recomp PS4
+
+Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO** (escopo e objetivos) e **STATUS** (progresso atual e entregas).
+
+| Meta | Título | Info | Status | Estado Atual |
+| :--- | :--- | :--- | :--- | :--- |
+| **01** | Fundação Modular, PKG/SFO & Loader ELF64 | [01_META_INFO](01_META_INFO.md) | [01_META_STATUS](01_META_STATUS.md) | Concluída |
+| **02** | Lifter x86-64, CFG Multi-Função & Emissor C++20 | [02_META_INFO](02_META_INFO.md) | [02_META_STATUS](02_META_STATUS.md) | Concluída |
+| **03** | SSE/AVX, Jump Tables & Expansão Orbis OS | [03_META_INFO](03_META_INFO.md) | [03_META_STATUS](03_META_STATUS.md) | Pendente |
+| **04** | Backend Gráfico Vulkan (GNM/GNMX) & Input/Áudio | [04_META_INFO](04_META_INFO.md) | [04_META_STATUS](04_META_STATUS.md) | Pendente |
+
+---
+Voltar ao [Índice da Documentação](../docs/README.md).

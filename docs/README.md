@@ -1,0 +1,23 @@
+# Documentação — Ynix Recomp PS4
+
+Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as especificações técnicas, guias de módulos e metas do projeto estão interligadas a partir daqui.
+
+## Documentos Técnicos (`docs/`)
+
+| Documento | Descrição |
+| :--- | :--- |
+| [Arquitetura Modular](ARCHITECTURE.md) | Visão geral dos módulos (`pkg`, `loader`, `lifter`, `emitter`, `runtime`, `cli`) e fluxo de dados |
+| [Formato PKG & SFO](PKG_AND_SFO.md) | Especificação nativa de pacotes PS4 `.pkg` (CNT), tabela de entradas e `param.sfo` |
+| [Lifter x86-64 & Emissor C++](LIFTER_AND_EMITTER.md) | Decodificação System V AMD64, descoberta multi-função e geração de C++20 |
+| [Runtime Orbis OS HLE](ORBIS_RUNTIME.md) | `CpuContext`, `MemorySpace`, resolução de NIDs e stubs do sistema do PS4 |
+
+## Metas do Projeto (`metas/`)
+
+* [Índice de Metas](../metas/README.md)
+  * **Meta 01** — [Info](../metas/01_META_INFO.md) | [Status](../metas/01_META_STATUS.md) *(Fundação Modular, PKG/SFO & Loader ELF64)*
+  * **Meta 02** — [Info](../metas/02_META_INFO.md) | [Status](../metas/02_META_STATUS.md) *(Lifter x86-64, CFG Multi-Função & Emissor C++20)*
+  * **Meta 03** — [Info](../metas/03_META_INFO.md) | [Status](../metas/03_META_STATUS.md) *(SSE/AVX, Jump Tables & Expansão Orbis OS)*
+  * **Meta 04** — [Info](../metas/04_META_INFO.md) | [Status](../metas/04_META_STATUS.md) *(Backend Gráfico Vulkan GNM/GNMX & Input/Áudio)*
+
+---
+Voltar ao [README principal](../README.md).

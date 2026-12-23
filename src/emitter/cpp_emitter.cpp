@@ -1,0 +1,243 @@
+#include "emitter/cpp_emitter.hpp"
+
+#include <filesystem>
+#include <fstream>
+#include <sstream>
+#include <stdexcept>
+#include <unordered_set>
+
+namespace fs = std::filesystem;
+
+namespace ps4::emitter {
+
+namespace {
+
+std::string hex64(uint64_t v) {
+    std::ostringstream ss;
+    ss << "0x" << std::hex << std::uppercase << v;
+    return ss.str();
+}
+
+std::string label_for(uint64_t addr) {
+    std::ostringstream ss;
+    ss << "loc_" << std::hex << std::nouppercase << addr;
+    return ss.str();
+}
+
+bool is_branch(lifter::OpKind kind) {
+    using lifter::OpKind;
+    return kind == OpKind::JmpRel || kind == OpKind::JeRel || kind == OpKind::JneRel ||
+           kind == OpKind::JlRel  || kind == OpKind::JgeRel || kind == OpKind::JleRel ||
+           kind == OpKind::JgRel;
+}
+
+} // namespace
+
+std::string CppEmitter::emit_function_cpp(
+    const lifter::LiftedFunction& fn,
+    const std::unordered_map<uint64_t, std::string>& call_targets) {
+
+    using lifter::OpKind;
+
+    std::unordered_set<uint64_t> local_labels;
+    for (const auto& insn : fn.insns) {
+        if (is_branch(insn.kind)) {
+            local_labels.insert(insn.target_addr);
+        }
+    }
+
+    std::ostringstream out;
+    out << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem) {\n";
+    out << "    (void)mem;\n";
+
+    for (const auto& insn : fn.insns) {
+        if (local_labels.count(insn.address)) {
+            out << label_for(insn.address) << ":\n";
+        }
+        out << "    // " << hex64(insn.address) << ": " << insn.raw_mnemonic << "\n";
+
+        switch (insn.kind) {
+            case OpKind::Nop:
+                break;
+            case OpKind::Ret:
+                out << "    return;\n";
+                break;
+            case OpKind::PushReg:
+                out << "    mem.push64(ctx, ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
+                break;
+            case OpKind::PopReg:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.pop64(ctx);\n";
+                break;
+            case OpKind::MovRegReg:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                break;
+            case OpKind::MovRegImm64:
+            case OpKind::MovRegImm32:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = " << static_cast<uint64_t>(insn.imm) << "ULL;\n";
+                break;
+            case OpKind::MovRegMemDisp:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.read64(ctx.regs["
+                    << static_cast<int>(insn.src_reg) << "] + static_cast<int64_t>(" << insn.imm << "LL));\n";
+                break;
+            case OpKind::MovMemDispReg:
+                out << "    mem.write64(ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] + static_cast<int64_t>(" << insn.imm << "LL), ctx.regs["
+                    << static_cast<int>(insn.src_reg) << "]);\n";
+                break;
+            case OpKind::LeaRegRipRel:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = " << hex64(insn.target_addr) << "ULL;\n";
+                break;
+            case OpKind::AddRegImm32:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += static_cast<uint64_t>(" << insn.imm << "LL);\n";
+                break;
+            case OpKind::AddRegReg:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                break;
+            case OpKind::SubRegImm32:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] -= static_cast<uint64_t>(" << insn.imm << "LL);\n";
+                break;
+            case OpKind::SubRegReg:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] -= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                break;
+            case OpKind::XorRegReg:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] ^= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                out << "    ctx.zf = (ctx.regs[" << static_cast<int>(insn.dst_reg) << "] == 0);\n";
+                break;
+            case OpKind::CmpRegImm32:
+                out << "    {\n";
+                out << "        const uint64_t lhs = ctx.regs[" << static_cast<int>(insn.dst_reg) << "];\n";
+                out << "        const uint64_t rhs = static_cast<uint64_t>(" << insn.imm << "LL);\n";
+                out << "        ctx.zf = (lhs == rhs);\n";
+                out << "        ctx.sf = (static_cast<int64_t>(lhs - rhs) < 0);\n";
+                out << "    }\n";
+                break;
+            case OpKind::CmpRegReg:
+                out << "    {\n";
+                out << "        const uint64_t lhs = ctx.regs[" << static_cast<int>(insn.dst_reg) << "];\n";
+                out << "        const uint64_t rhs = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                out << "        ctx.zf = (lhs == rhs);\n";
+                out << "        ctx.sf = (static_cast<int64_t>(lhs - rhs) < 0);\n";
+                out << "    }\n";
+                break;
+            case OpKind::TestRegReg:
+                out << "    {\n";
+                out << "        const uint64_t res = ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] & ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                out << "        ctx.zf = (res == 0);\n";
+                out << "        ctx.sf = (static_cast<int64_t>(res) < 0);\n";
+                out << "    }\n";
+                break;
+            case OpKind::JmpRel:
+                if (local_labels.count(insn.target_addr)) out << "    goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JeRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JneRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.zf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JlRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JgeRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JleRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (ctx.zf || ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::JgRel:
+                if (local_labels.count(insn.target_addr)) out << "    if (!ctx.zf && !ctx.sf) goto " << label_for(insn.target_addr) << ";\n";
+                break;
+            case OpKind::CallRel32: {
+                auto it = call_targets.find(insn.target_addr);
+                if (it != call_targets.end()) {
+                    out << "    " << it->second << "(ctx, mem);\n";
+                } else {
+                    out << "    // unresolved call to " << hex64(insn.target_addr) << "\n";
+                }
+                break;
+            }
+            case OpKind::Syscall:
+                out << "    ps4::runtime::orbis::orbis_syscall(ctx, mem);\n";
+                break;
+            case OpKind::Int3:
+            case OpKind::Unknown:
+                out << "    // unhandled opcode at " << hex64(insn.address) << "\n";
+                break;
+        }
+    }
+
+    out << "}\n";
+    return out.str();
+}
+
+void CppEmitter::emit_project(
+    const loader::Ps4Binary& bin,
+    const std::vector<lifter::LiftedFunction>& functions,
+    const loader::NidResolver& resolver,
+    const std::string& output_dir,
+    const EmitOptions& opts) {
+
+    fs::create_directories(output_dir);
+
+    std::unordered_map<uint64_t, std::string> call_targets;
+    for (const auto& fn : functions) {
+        call_targets[fn.start_addr] = fn.name;
+    }
+    for (const auto& sym : bin.symbols) {
+        if (sym.address != 0) {
+            if (auto hle = resolver.resolve_symbol(sym.name)) {
+                call_targets[sym.address] = hle->hle_stub_name;
+            }
+        }
+    }
+
+    std::ofstream cpp(fs::path(output_dir) / "recompiled_main.cpp");
+    if (!cpp) {
+        throw std::runtime_error("Failed to create recompiled_main.cpp");
+    }
+
+    cpp << "// Auto-generated PS4 Static Recompilation Output\n";
+    cpp << "// Source binary: " << bin.source_path << "\n\n";
+    cpp << "#include \"runtime/cpu_context.hpp\"\n";
+    cpp << "#include \"runtime/orbis_hle.hpp\"\n";
+    cpp << "#include <iostream>\n\n";
+
+    for (const auto& fn : functions) {
+        cpp << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem);\n";
+    }
+    cpp << "\n";
+
+    for (const auto& fn : functions) {
+        cpp << emit_function_cpp(fn, call_targets) << "\n";
+    }
+
+    const std::string entry_fn = functions.empty() ? "" : functions.front().name;
+    cpp << "int main() {\n";
+    cpp << "    ps4::runtime::CpuContext ctx{};\n";
+    cpp << "    ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);\n";
+    cpp << "    ctx.rsp() = 0x00400000 + 15 * 1024 * 1024;\n";
+    if (!entry_fn.empty()) {
+        cpp << "    " << entry_fn << "(ctx, mem);\n";
+    }
+    cpp << "    std::cout << \"[Runtime] Process exited with RAX=\" << ctx.rax() << \"\\n\";\n";
+    cpp << "    return static_cast<int>(ctx.rax());\n";
+    cpp << "}\n";
+
+    std::ofstream cm(fs::path(output_dir) / "CMakeLists.txt");
+    if (!cm) {
+        throw std::runtime_error("Failed to create output CMakeLists.txt");
+    }
+    cm << "cmake_minimum_required(VERSION 3.20)\n";
+    cm << "project(" << opts.project_name << " LANGUAGES CXX)\n";
+    cm << "set(CMAKE_CXX_STANDARD 20)\n";
+    cm << "set(PS4RECOMP_ROOT \"${CMAKE_CURRENT_LIST_DIR}\" CACHE PATH \"Path to Ynix Recomp PS4 root\")\n";
+    cm << "add_executable(" << opts.project_name << "\n";
+    cm << "    recompiled_main.cpp\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/cpu_context.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/orbis_hle.cpp\"\n";
+    cm << ")\n";
+    cm << "target_include_directories(" << opts.project_name << " PRIVATE \"${PS4RECOMP_ROOT}/include\")\n";
+}
+
+} // namespace ps4::emitter

@@ -1,0 +1,53 @@
+# AGENT.md — Protocolo de Execução Contínua (Ynix Recomp PS4)
+
+Este documento define as diretrizes operacionais obrigatórias para qualquer agente trabalhando no repositório **Ynix Recomp PS4**.
+
+---
+
+## 1. Objetivo do Projeto
+Construir um **recompilador estático (Static Recompiler)** modular em **C++20** capaz de ler pacotes `.pkg` e executáveis `ELF64` / `SELF` (x86-64) do PlayStation 4 e convertê-los em projetos **C++20 nativos de PC** vinculados a um *runtime* HLE do Orbis OS (`orbis_runtime`).
+
+---
+
+## 2. Regra de Execução das Metas (Início ao Fim, Sem Parar)
+1. **Descoberta Automática:** Ao iniciar uma sessão, consulte [metas/README.md](metas/README.md) e identifique a primeira meta com estado `Pendente` ou `Em Andamento`.
+2. **Leitura Prévia:** Leia obrigatoriamente o par `metas/XX_META_INFO.md` e `metas/XX_META_STATUS.md` da meta ativa, além dos arquivos relevantes em [docs/README.md](docs/README.md).
+3. **Execução Contínua:** Execute **todos** os itens da meta ativa do início ao fim, sem interromper para pedir confirmação entre subtarefas, até que:
+   - Todos os arquivos e módulos planejados estejam implementados;
+   - A compilação (`cmake --build build`) termine sem erros;
+   - Todos os testes automatizados (`ctest --test-dir build --output-on-failure`) passem 100%.
+4. **Encerramento da Meta:** Somente após build + testes verdes:
+   - Marque todos os itens em `metas/XX_META_STATUS.md` como `[x]` e atualize o estado para `Concluída (100%)`.
+   - Atualize a tabela em [metas/README.md](metas/README.md).
+   - Atualize a documentação técnica em `docs/` caso novos comandos, módulos ou APIs tenham sido adicionados.
+5. **Atualização e Criação de Novas Metas:**
+   - Metas existentes podem ser **atualizadas** a qualquer momento com novos requisitos em `metas/XX_META_INFO.md` e `metas/XX_META_STATUS.md`. Caso uma meta já concluída receba novos itens pendentes, seu estado deve voltar para `Em Andamento` até que tudo seja implementado, compilado e testado.
+   - Novas metas (`05`, `06`, etc.) podem ser adicionadas seguindo o mesmo padrão `XX_META_INFO.md` e `XX_META_STATUS.md`, devendo ser registradas em [metas/README.md](metas/README.md) e [docs/README.md](docs/README.md).
+6. **Ciclo Contínuo (Concluiu Meta X → Cria/Avança para Meta X+1):**
+   - **Nunca** abandone ou pule uma meta pela metade: a meta atual (`X`) precisa estar 100% concluída (implementada, compilada e com todos os testes passando) antes de seguir adiante.
+   - Assim que a Meta `X` for concluída, avance imediatamente para a Meta `X + 1`. Se todas as metas listadas em [metas/README.md](metas/README.md) já tiverem sido concluídas, o agente deve **criar automaticamente a próxima meta lógica (`X + 1`)** (`XX_META_INFO.md` e `XX_META_STATUS.md`), registrá-la em [metas/README.md](metas/README.md) e [docs/README.md](docs/README.md) e dar continuidade ao desenvolvimento.
+
+---
+
+## 3. Regras Técnicas Inegociáveis
+* **Sem Prefixos `ynix_` / `YNIX`:** Não utilize `ynix` em namespaces, nomes de arquivos, pastas ou targets do CMake. Utilize o namespace raiz `ps4` dividido por módulo:
+  * `ps4::pkg` (`include/pkg/`, `src/pkg/`)
+  * `ps4::loader` (`include/loader/`, `src/loader/`)
+  * `ps4::lifter` (`include/lifter/`, `src/lifter/`)
+  * `ps4::emitter` (`include/emitter/`, `src/emitter/`)
+  * `ps4::runtime` (`include/runtime/`, `src/runtime/`)
+* **Modularidade Estrita:** Cada responsabilidade deve permanecer isolada em seu módulo e exposta por headers limpos em `include/<modulo>/`.
+* **Testes Obrigatórios:** Nenhuma meta pode ser marcada como concluída sem testes unitários/integração em `tests/` cobrindo as novas funcionalidades e passando no `ctest`.
+* **Build Padrão (Windows / MinGW):**
+  ```powershell
+  cmake -B build -G "MinGW Makefiles" -DCMAKE_CXX_COMPILER=g++
+  cmake --build build
+  ctest --test-dir build --output-on-failure
+  ```
+
+---
+
+## 4. Referências Rápidas
+* [Índice da Documentação](docs/README.md)
+* [Índice de Metas](metas/README.md)
+* [README Principal](README.md)

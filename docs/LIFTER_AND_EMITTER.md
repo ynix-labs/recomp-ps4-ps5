@@ -1,0 +1,17 @@
+# Lifter x86-64 & Emissor C++20
+
+> Índice: [Documentação](README.md) | Anterior: [Formato PKG & SFO](PKG_AND_SFO.md) | Próximo: [Runtime Orbis OS HLE](ORBIS_RUNTIME.md)
+
+Como o PS4 utiliza arquitetura **x86-64** com a convenção **System V AMD64 ABI**, o código de máquina já é compatível em nível de conjunto de instruções com PCs modernos.
+
+## Lifter (`ps4::lifter::X86Lifter`)
+* **Decodificação**: Suporta prefixos `REX` (`REX.W`, `REX.R`, `REX.B`), movimentação de registradores/imediatos, operações de pilha (`push`/`pop`), aritmética/lógica (`add`, `sub`, `xor`, `cmp`, `test`), endereçamento relativo a RIP (`lea r64, [rip+disp32]`), acesso a memória com deslocamento (`[rsp/rbp + disp]`) e saltos condicionais/incondicionais curtos e longos.
+* **Descoberta Multi-Função (`lift_program`)**: Executa busca em largura (*BFS*) a partir do `entry_point`, seguindo chamadas `call rel32` que apontam para segmentos executáveis e nomeando automaticamente via tabela de símbolos ELF ou `sub_<endereço>`.
+
+## Emissor C++20 (`ps4::emitter::CppEmitter`)
+* Gera `recompiled_main.cpp` traduzindo cada função em uma função C++ recebendo `(CpuContext& ctx, MemorySpace& mem)`.
+* Resolve chamadas externas contra o `NidResolver` para invocar diretamente os stubs HLE em `ps4::runtime::orbis`.
+* Gera um `CMakeLists.txt` pronto para compilar o binário nativo final.
+
+---
+Relacionado: [Meta 02 Info](../metas/02_META_INFO.md) • [Meta 03 Info](../metas/03_META_INFO.md)

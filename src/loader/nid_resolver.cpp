@@ -1,0 +1,46 @@
+#include "loader/nid_resolver.hpp"
+
+namespace ps4::loader {
+
+NidResolver::NidResolver() {
+    register_fn("1jfX35I-0fM", "libkernel", "sceKernelUsleep", "ps4::runtime::orbis::sceKernelUsleep");
+    register_fn("4J2s-R455z8", "libkernel", "sceKernelGetProcessTime", "ps4::runtime::orbis::sceKernelGetProcessTime");
+    register_fn("k+AXQu2-oDM", "libkernel", "sceKernelMapNamedFlexibleMemory", "ps4::runtime::orbis::orbis_syscall");
+    register_fn("Up36PTk687E", "libSceVideoOut", "sceVideoOutOpen", "ps4::runtime::orbis::sceVideoOutOpen");
+    register_fn("hv1luiJ5668", "libScePad", "scePadInit", "ps4::runtime::orbis::scePadInit");
+    register_fn("xbxNPT6934k", "libSceGnmDriver", "sceGnmSubmitCommandBuffers", "ps4::runtime::orbis::sceGnmSubmitCommandBuffers");
+}
+
+void NidResolver::register_fn(const std::string& nid,
+                              const std::string& module_name,
+                              const std::string& symbol_name,
+                              const std::string& hle_stub_name) {
+    OrbisFunctionInfo info{nid, module_name, symbol_name, hle_stub_name};
+    by_nid_[nid] = info;
+    by_symbol_[symbol_name] = info;
+}
+
+std::optional<OrbisFunctionInfo> NidResolver::resolve_nid(const std::string& nid) const {
+    auto it = by_nid_.find(nid);
+    if (it != by_nid_.end()) {
+        return it->second;
+    }
+    return std::nullopt;
+}
+
+std::optional<OrbisFunctionInfo> NidResolver::resolve_symbol(const std::string& symbol_name) const {
+    const auto hash_pos = symbol_name.find('#');
+    if (hash_pos != std::string::npos) {
+        const std::string nid = symbol_name.substr(0, hash_pos);
+        if (auto found = resolve_nid(nid)) {
+            return found;
+        }
+    }
+    auto it = by_symbol_.find(symbol_name);
+    if (it != by_symbol_.end()) {
+        return it->second;
+    }
+    return std::nullopt;
+}
+
+} // namespace ps4::loader
