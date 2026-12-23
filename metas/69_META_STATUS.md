@@ -1,9 +1,9 @@
 # Status — Meta 69
 
-## Estado: Pendente
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Inspecionar PKG/PFS e extrair `eboot.bin` em `games/build/standalone/Limbo`.
-- [ ] Executar `--inspect` e `--coverage` no `eboot.bin` real.
-- [ ] Gerar projeto C++ standalone e mapear instruções/NIDs faltantes.
-- [ ] Documentar relatório de cobertura em `docs/`.
+- [x] Decodificar `0xC6 /0`, `0xF6 /0` e `0x80` no `X86Lifter`.
+- [x] Emitir operações de 1 byte (`uint8_t`/`int8_t`) no `CppEmitter`.
+- [x] Adicionar testes no `test_recomp.cpp` e validar via `ctest` (5/5 suítes aprovadas).
+- [x] Atualizar documentação em `docs/`.

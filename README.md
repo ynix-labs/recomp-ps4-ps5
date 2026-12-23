@@ -1,6 +1,8 @@
-# Ynix Recomp PS4
+# Ynix Recomp PS4 & PS5
 
-Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS / PKG / ELF64 x86-64), convertendo código de máquina PS4 em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
+Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
+
+> **Foco e Roadmap:** A prioridade inicial é estabilizar 100% a execução no **PS4** (validando primeiro com jogos como o *Limbo* de PS4) para, em seguida, aproveitar a base compartilhada x86-64/HLE e expandir os testes para a versão de **PS5**.
 
 ## Estrutura Modular
 

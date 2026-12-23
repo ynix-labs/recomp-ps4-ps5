@@ -1,6 +1,6 @@
-# Documentação — Ynix Recomp PS4
+# Documentação — Ynix Recomp PS4 & PS5
 
-Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as especificações técnicas, guias de módulos e metas do projeto estão interligadas a partir daqui.
+Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foco inicial no PS4, com expansão planejada para PS5 após validação completa). Todas as especificações técnicas, guias de módulos e metas do projeto estão interligadas a partir daqui.
 
 ## Documentos Técnicos (`docs/`)
 
@@ -85,7 +85,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 66** — [Info](../metas/66_META_INFO.md) | [Status](../metas/66_META_STATUS.md) *(Multiplicação 128-bit `0xF7 /4 /5` e `shld`/`shrd` no Lifter — Concluída)*
   * **Meta 67** — [Info](../metas/67_META_INFO.md) | [Status](../metas/67_META_STATUS.md) *(`cbw`/`cwde`/`cdqe` `0x98` e `adc`/`sbb` no Lifter — Concluída)*
   * **Meta 68** — [Info](../metas/68_META_INFO.md) | [Status](../metas/68_META_STATUS.md) *(ALU/TEST em Memória `[base+disp], imm` `0x81`/`0x83`, `0xF7 /0` — Concluída)*
-  * **Meta 69** — [Info](../metas/69_META_INFO.md) | [Status](../metas/69_META_STATUS.md) *(Auditoria de Cobertura e Recompilação Inicial `Standalone`)*
+  * **Meta 69** — [Info](../metas/69_META_INFO.md) | [Status](../metas/69_META_STATUS.md) *(Operações 8-bit `0xC6 /0`, `0xF6 /0`, `0x80` no Lifter — Concluída)*
+  * **Meta 70** — [Info](../metas/70_META_INFO.md) | [Status](../metas/70_META_STATUS.md) *(`xadd` `0x0F 0xC1` e `movd` 32-bit no Lifter)*
 
 ---
 Voltar ao [README principal](../README.md).

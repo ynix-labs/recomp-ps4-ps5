@@ -179,7 +179,7 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             }
             case OpKind::MovMemImm: {
-                const int sz = insn.is_64bit ? 8 : ((insn.scale == 2) ? 2 : 4);
+                const int sz = insn.is_64bit ? 8 : ((insn.scale == 1 || insn.scale == 2) ? insn.scale : 4);
                 out << "    { const int64_t val = static_cast<int64_t>(" << insn.imm
                     << "LL); mem.write_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
                     << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &val, " << sz << "); }\n";
@@ -225,10 +225,12 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
-            case OpKind::CmpMemImm: {
-                const int bytes = insn.is_64bit ? 8 : 4;
-                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
-                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+            case OpKind::CmpMemImm:
+            case OpKind::CmpMemImm8: {
+                const bool is_8bit = (insn.kind == OpKind::CmpMemImm8);
+                const int bytes = is_8bit ? 1 : (insn.is_64bit ? 8 : 4);
+                const char* utype = is_8bit ? "uint8_t" : (insn.is_64bit ? "uint64_t" : "uint32_t");
+                const char* stype = is_8bit ? "int8_t"  : (insn.is_64bit ? "int64_t"  : "int32_t");
                 out << "    {\n";
                 out << "        uint64_t raw = 0;\n";
                 out << "        mem.read_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
@@ -241,10 +243,22 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
-            case OpKind::AluMemImm: {
-                const int bytes = insn.is_64bit ? 8 : 4;
-                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
-                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+            case OpKind::CmpRegImm8: {
+                out << "    {\n";
+                out << "        const uint8_t lhs = static_cast<uint8_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
+                out << "        const uint8_t rhs = static_cast<uint8_t>(static_cast<int64_t>(" << insn.imm << "LL));\n";
+                out << "        ctx.zf = (lhs == rhs);\n";
+                out << "        ctx.sf = (static_cast<int8_t>(lhs) < static_cast<int8_t>(rhs));\n";
+                out << "        ctx.cf = (lhs < rhs);\n";
+                out << "    }\n";
+                break;
+            }
+            case OpKind::AluMemImm:
+            case OpKind::AluMemImm8: {
+                const bool is_8bit = (insn.kind == OpKind::AluMemImm8);
+                const int bytes = is_8bit ? 1 : (insn.is_64bit ? 8 : 4);
+                const char* utype = is_8bit ? "uint8_t" : (insn.is_64bit ? "uint64_t" : "uint32_t");
+                const char* stype = is_8bit ? "int8_t"  : (insn.is_64bit ? "int64_t"  : "int32_t");
                 const char* op_sym = "+";
                 if (insn.scale == 1)      op_sym = "|";
                 else if (insn.scale == 4) op_sym = "&";
@@ -264,12 +278,16 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             }
             case OpKind::TestRegImm:
-            case OpKind::TestMemImm: {
-                const int bytes = insn.is_64bit ? 8 : 4;
-                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
-                const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
+            case OpKind::TestRegImm8:
+            case OpKind::TestMemImm:
+            case OpKind::TestMemImm8: {
+                const bool is_8bit = (insn.kind == OpKind::TestRegImm8 || insn.kind == OpKind::TestMemImm8);
+                const bool is_reg  = (insn.kind == OpKind::TestRegImm  || insn.kind == OpKind::TestRegImm8);
+                const int bytes = is_8bit ? 1 : (insn.is_64bit ? 8 : 4);
+                const char* utype = is_8bit ? "uint8_t" : (insn.is_64bit ? "uint64_t" : "uint32_t");
+                const char* stype = is_8bit ? "int8_t"  : (insn.is_64bit ? "int64_t"  : "int32_t");
                 out << "    {\n";
-                if (insn.kind == OpKind::TestRegImm) {
+                if (is_reg) {
                     out << "        const " << utype << " lhs = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
                 } else {
                     out << "        uint64_t raw = 0;\n";

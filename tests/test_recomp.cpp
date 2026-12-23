@@ -1319,6 +1319,34 @@ int main() {
         assert(emitted.find("const uint32_t res = lhs & rhs;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..68 PS4 recomp tests passed!\n";
+    // 43. Teste da Meta 69: operações 8-bit em registrador e memória (0xC6 /0, 0xF6 /0, 0x80)
+    {
+        const uint8_t m69_code[] = {
+            0xC6, 0x47, 0x04, 0x01, // mov byte ptr [rdi + 4], 1
+            0xF6, 0xC0, 0x08,       // test al, 8
+            0xF6, 0x46, 0x02, 0x04, // test byte ptr [rsi + 2], 4
+            0x80, 0x4F, 0x01, 0x02, // or byte ptr [rdi + 1], 2
+            0x80, 0x7B, 0x08, 0x00, // cmp byte ptr [rbx + 8], 0
+            0x80, 0xF9, 0x05,       // cmp cl, 5
+            0xC3                    // ret
+        };
+        const auto m69_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_ops_8bit", m69_code, sizeof(m69_code), 0x00400000);
+        assert(m69_fn.insns.size() == 7);
+        assert(m69_fn.insns[0].kind == ps4::lifter::OpKind::MovMemImm && m69_fn.insns[0].scale == 1 && m69_fn.insns[0].imm == 1);
+        assert(m69_fn.insns[1].kind == ps4::lifter::OpKind::TestRegImm8 && m69_fn.insns[1].imm == 8);
+        assert(m69_fn.insns[2].kind == ps4::lifter::OpKind::TestMemImm8 && m69_fn.insns[2].mem_disp == 2 && m69_fn.insns[2].imm == 4);
+        assert(m69_fn.insns[3].kind == ps4::lifter::OpKind::AluMemImm8 && m69_fn.insns[3].scale == 1 && m69_fn.insns[3].imm == 2);
+        assert(m69_fn.insns[4].kind == ps4::lifter::OpKind::CmpMemImm8 && m69_fn.insns[4].mem_disp == 8);
+        assert(m69_fn.insns[5].kind == ps4::lifter::OpKind::CmpRegImm8 && m69_fn.insns[5].dst_reg == 1 && m69_fn.insns[5].imm == 5);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m69_fn, {});
+        assert(emitted.find(", &val, 1);") != std::string::npos);
+        assert(emitted.find("const uint8_t res = lhs & rhs;") != std::string::npos);
+        assert(emitted.find("static_cast<uint8_t>(raw) | static_cast<uint8_t>") != std::string::npos);
+        assert(emitted.find("const uint8_t lhs = static_cast<uint8_t>(ctx.regs[1]);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..69 PS4 recomp tests passed!\n";
     return 0;
 }

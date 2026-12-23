@@ -72,7 +72,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **66** | Multiplicação 128-bit (`0xF7 /4 /5`) e `shld`/`shrd` no Lifter | [66_META_INFO](66_META_INFO.md) | [66_META_STATUS](66_META_STATUS.md) | Concluída (100%) |
 | **67** | `cbw`/`cwde`/`cdqe` (`0x98`) e `adc`/`sbb` no Lifter | [67_META_INFO](67_META_INFO.md) | [67_META_STATUS](67_META_STATUS.md) | Concluída (100%) |
 | **68** | ALU/TEST em Memória `[base+disp], imm` (`0x81`/`0x83`, `0xF7 /0`) | [68_META_INFO](68_META_INFO.md) | [68_META_STATUS](68_META_STATUS.md) | Concluída (100%) |
-| **69** | Auditoria de Cobertura e Recompilação Inicial (`Standalone`) | [69_META_INFO](69_META_INFO.md) | [69_META_STATUS](69_META_STATUS.md) | Pendente |
+| **69** | Operações 8-bit em Registrador e Memória (`0xC6 /0`, `0xF6 /0`, `0x80`) | [69_META_INFO](69_META_INFO.md) | [69_META_STATUS](69_META_STATUS.md) | Concluída (100%) |
+| **70** | `xadd` (`0x0F 0xC1`) e `movd` 32-bit no Lifter | [70_META_INFO](70_META_INFO.md) | [70_META_STATUS](70_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
