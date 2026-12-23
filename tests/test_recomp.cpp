@@ -5,7 +5,9 @@
 #include "loader/nid_resolver.hpp"
 #include "loader/zlib_inflate.hpp"
 #include "runtime/cpu_context.hpp"
+#include "runtime/heap_allocator.hpp"
 #include "runtime/orbis_hle.hpp"
+#include "runtime/sync_manager.hpp"
 
 #include <cassert>
 #include <algorithm>
@@ -117,9 +119,12 @@ int main() {
     assert(resolver.known_count() >= 10);
     assert(resolver.resolve_nid("H8ya2H00jbI")->hle_stub_name == "ps4::runtime::orbis::scec_sin");
     assert(resolver.resolve_nid("9LCjpWyQ5Zc")->hle_stub_name == "ps4::runtime::orbis::scec_pow");
+    assert(resolver.resolve_nid("V23qt24VPVs")->hle_stub_name == "ps4::runtime::orbis::scec_iostream_category");
     assert(resolver.resolve_nid("AqBioC2vF3I")->hle_stub_name == "ps4::runtime::orbis::sceKernelRead");
     assert(resolver.resolve_nid("lLMT9vJAck0")->hle_stub_name == "ps4::runtime::orbis::sceKernelClockGettime");
     assert(resolver.resolve_nid("Nlev7Lg8k3A", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceNetInit");
+    assert(resolver.resolve_nid("ttHNfU+qDBU")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexInit");
+    assert(resolver.resolve_nid("2Z+PpY6CaJg")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexUnlock");
     assert(resolver.resolve_nid("g8cM39EUZ6o").has_value());
     const auto catch_main = resolver.resolve_nid("XKRegsFpEpk");
     assert(catch_main.has_value() && catch_main->symbol_name == "catchReturnFromMain");
@@ -171,6 +176,41 @@ int main() {
     assert(ctx.xmm[0].f32[0] == 4.0f);
 
     ps4::runtime::MemorySpace mem(1024 * 1024, 0x00400000);
+    ctx.rdi() = 0x00400400;
+    ps4::runtime::orbis::scePthreadMutexInit(ctx, mem);
+    assert(ctx.rax() == 0 && mem.read64(0x00400400) != 0);
+    ps4::runtime::orbis::scePthreadMutexLock(ctx, mem);
+    assert(ctx.rax() == 0);
+    ps4::runtime::orbis::scePthreadMutexUnlock(ctx, mem);
+    assert(ctx.rax() == 0);
+    ps4::runtime::orbis::scePthreadMutexDestroy(ctx, mem);
+    assert(ctx.rax() == 0);
+    ps4::runtime::MemorySpace category_mem(16 * 1024 * 1024, 0x00400000);
+    ps4::runtime::CpuContext category_ctx{};
+    ps4::runtime::orbis::scec_iostream_category(category_ctx, category_mem);
+    const uint64_t category = category_ctx.rax();
+    ps4::runtime::orbis::scec_iostream_category(category_ctx, category_mem);
+    assert(category != 0 && category_ctx.rax() == category);
+    const uint64_t category_vtable = category_mem.read64(category);
+    const uint64_t name_fn_addr = category_mem.read64(category_vtable + 32);
+    const auto name_fn = ps4::runtime::SyncManager::instance().find_function(name_fn_addr);
+    assert(name_fn != nullptr);
+    category_ctx.rdi() = category;
+    name_fn(category_ctx, category_mem);
+    assert(category_mem.read64(category) == category_vtable);
+    assert(category_ctx.rax() != 0);
+    char category_name[9]{};
+    category_mem.read_bytes(category_ctx.rax(), category_name, sizeof(category_name));
+    assert(std::string(category_name) == "iostream");
+    const uint64_t message_fn_addr = category_mem.read64(category_vtable + 40);
+    const auto message_fn = ps4::runtime::SyncManager::instance().find_function(message_fn_addr);
+    assert(message_fn != nullptr);
+    const uint64_t message_out = ps4::runtime::HeapAllocator::instance().alloc(category_mem, 40, 8);
+    category_ctx.rdi() = message_out;
+    category_ctx.rsi() = category;
+    category_ctx.rdx() = 2;
+    message_fn(category_ctx, category_mem);
+    assert(category_mem.read64(message_out + 24) > 0);
     ctx.xmm[0].f64[0] = 1.5707963267948966;
     ps4::runtime::orbis::scec_sin(ctx, mem);
     assert(std::abs(ctx.xmm[0].f64[0] - 1.0) < 1e-12);

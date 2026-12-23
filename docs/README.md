@@ -200,6 +200,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 179** — [Info](../metas/179_META_INFO.md) | [Status](../metas/179_META_STATUS.md) *(resolver `std::iostream_category()`)*
   * **Meta 180** — [Info](../metas/180_META_INFO.md) | [Status](../metas/180_META_STATUS.md) *(Destravar análise PS4 CUSA47783 — Parcial)*
   * **Meta 181** — [Info](../metas/181_META_INFO.md) | [Status](../metas/181_META_STATUS.md) *(Lacunas RIP-relative e libc PS4/PS5 — Parcial)*
+  * **Meta 182** — [Info](../metas/182_META_INFO.md) | [Status](../metas/182_META_STATUS.md) *(POSIX PS4 e categoria iostream PS5 — Em Andamento)*
 
 ---
 Voltar ao [README principal](../README.md).

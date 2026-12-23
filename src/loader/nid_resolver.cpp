@@ -233,6 +233,8 @@ NidResolver::NidResolver() {
     register_fn("Q4rRL34CEeE", "libc", "sinf", "ps4::runtime::orbis::scec_sinf");
     register_fn("T7uyNqP7vQA", "libc", "tan", "ps4::runtime::orbis::scec_tan");
     register_fn("ZE6RNL+eLbk", "libc", "tanf", "ps4::runtime::orbis::scec_tanf");
+    register_fn("V23qt24VPVs", "libc", "_ZSt17iostream_categoryv",
+                "ps4::runtime::orbis::scec_iostream_category");
     register_fn("dnaeGXbjP6E", "libc", "exp2", "ps4::runtime::orbis::scec_exp2");
     register_fn("wuAQt-j+p4o", "libc", "exp2f", "ps4::runtime::orbis::scec_exp2f");
     register_fn("JrwFIMzKNr0", "libc", "ldexp", "ps4::runtime::orbis::scec_ldexp");
@@ -256,6 +258,11 @@ NidResolver::NidResolver() {
                 "ps4::runtime::orbis::sceVideoOutRegisterBuffers", SdkProfile::OrbisPS4);
     register_fn("zwY0YV91TTI", "libSceGnmDriver", "sceGnmSubmitCommandBuffers",
                 "ps4::runtime::orbis::sceGnmSubmitCommandBuffers", SdkProfile::OrbisPS4);
+    register_fn("ttHNfU+qDBU", "libc", "pthread_mutex_init", "ps4::runtime::orbis::scePthreadMutexInit");
+    register_fn("ltCfaGr2JGE", "libc", "pthread_mutex_destroy", "ps4::runtime::orbis::scePthreadMutexDestroy");
+    register_fn("7H0iTOciTLo", "libc", "pthread_mutex_lock", "ps4::runtime::orbis::scePthreadMutexLock");
+    register_fn("2Z+PpY6CaJg", "libc", "pthread_mutex_unlock", "ps4::runtime::orbis::scePthreadMutexUnlock");
+    register_fn("EotR8a3ASf4", "libc", "pthread_self", "ps4::runtime::orbis::scePthreadSelf");
     register_fn("gacfOmO8hNs", "libc", "ceil", "ps4::runtime::orbis::scec_ceil");
     register_fn("GAUuLKGhsCw", "libc", "ceilf", "ps4::runtime::orbis::scec_ceilf");
     register_fn("3+UPM-9E6xY", "libc", "modff", "ps4::runtime::orbis::scec_modff");

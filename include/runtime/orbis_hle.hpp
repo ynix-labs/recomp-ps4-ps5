@@ -195,6 +195,7 @@ void scec_log10f(CpuContext& ctx, MemorySpace& mem);
 void scec_log2(CpuContext& ctx, MemorySpace& mem);
 void scec_log2f(CpuContext& ctx, MemorySpace& mem);
 void scec_nearbyintf(CpuContext& ctx, MemorySpace& mem);
+void scec_iostream_category(CpuContext& ctx, MemorySpace& mem);
 void scec_qsort_s(CpuContext& ctx, MemorySpace& mem);
 
 } // namespace ps4::runtime::orbis

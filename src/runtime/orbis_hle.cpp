@@ -58,6 +58,13 @@ std::mutex g_ptolower_mutex;
 std::unordered_map<const MemorySpace*, uint64_t> g_ptolower_tables;
 std::mutex g_ptoupper_mutex;
 std::unordered_map<const MemorySpace*, uint64_t> g_ptoupper_tables;
+struct IostreamCategoryState {
+    uint64_t object = 0;
+    uint64_t vtable = 0;
+    uint64_t name = 0;
+};
+std::mutex g_iostream_category_mutex;
+std::unordered_map<const MemorySpace*, std::shared_ptr<IostreamCategoryState>> g_iostream_categories;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -1850,6 +1857,115 @@ void scec_log10f(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { 
 void scec_log2(CpuContext& c, MemorySpace&) { unary_math_f64(c, [](double x) { return std::log2(x); }); }
 void scec_log2f(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::log2(x); }); }
 void scec_nearbyintf(CpuContext& c, MemorySpace&) { unary_math_f32(c, [](float x) { return std::nearbyint(x); }); }
+
+namespace {
+constexpr uint64_t kIostreamDtor0Address = 0xFFFFFFFFFFFFF100ULL;
+constexpr uint64_t kIostreamDtor1Address = 0xFFFFFFFFFFFFF108ULL;
+constexpr uint64_t kIostreamNameAddress = 0xFFFFFFFFFFFFF110ULL;
+constexpr uint64_t kIostreamMessageAddress = 0xFFFFFFFFFFFFF118ULL;
+constexpr uint64_t kIostreamDefaultConditionAddress = 0xFFFFFFFFFFFFF120ULL;
+constexpr uint64_t kIostreamEquivalentErrorAddress = 0xFFFFFFFFFFFFF128ULL;
+constexpr uint64_t kIostreamEquivalentConditionAddress = 0xFFFFFFFFFFFFF130ULL;
+
+std::shared_ptr<IostreamCategoryState> iostream_state(const MemorySpace& mem) {
+    std::lock_guard<std::mutex> lock(g_iostream_category_mutex);
+    const auto it = g_iostream_categories.find(&mem);
+    return it == g_iostream_categories.end() ? nullptr : it->second;
+}
+
+void iostream_category_dtor(CpuContext&, MemorySpace&) {}
+
+void iostream_category_name(CpuContext& ctx, MemorySpace& mem) {
+    const auto state = iostream_state(mem);
+    ctx.rax() = state ? state->name : 0;
+}
+
+void iostream_category_message(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t out = ctx.rdi();
+    if (out == 0) return;
+    const char* raw = std::strerror(static_cast<int>(ctx.rdx()));
+    const std::string value = raw ? raw : "iostream error";
+    std::array<uint8_t, 40> object{};
+    try {
+        if (value.size() <= 15) {
+            std::memcpy(object.data(), value.data(), value.size());
+            const uint64_t size = value.size();
+            const uint64_t capacity = 15;
+            std::memcpy(object.data() + 24, &size, sizeof(size));
+            std::memcpy(object.data() + 32, &capacity, sizeof(capacity));
+            mem.write_bytes(out, object.data(), object.size());
+        } else {
+            const uint64_t buffer = HeapAllocator::instance().alloc(mem, value.size() + 1, 16);
+            if (buffer == 0) return;
+            mem.write_bytes(buffer, value.c_str(), value.size() + 1);
+            const uint64_t size = value.size();
+            const uint64_t capacity = value.size();
+            std::memcpy(object.data(), &buffer, sizeof(buffer));
+            std::memcpy(object.data() + 24, &size, sizeof(size));
+            std::memcpy(object.data() + 32, &capacity, sizeof(capacity));
+            mem.write_bytes(out, object.data(), object.size());
+        }
+    } catch (...) {
+        ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(-1));
+        return;
+    }
+    ctx.rax() = out;
+}
+
+void iostream_category_default_condition(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t out = ctx.rdi();
+    if (out == 0) return;
+    const auto state = iostream_state(mem);
+    const int32_t value = static_cast<int32_t>(ctx.rdx());
+    const uint64_t category = state ? state->object : 0;
+    try {
+        mem.write_bytes(out, &value, sizeof(value));
+        mem.write64(out + 8, category);
+        ctx.rax() = out;
+    } catch (...) {
+        ctx.rax() = 0;
+    }
+}
+
+void iostream_category_equivalent(CpuContext& ctx, MemorySpace&) { ctx.rax() = 0; }
+}
+
+void scec_iostream_category(CpuContext& ctx, MemorySpace& mem) {
+    std::shared_ptr<IostreamCategoryState> state;
+    {
+        std::lock_guard<std::mutex> lock(g_iostream_category_mutex);
+        auto& entry = g_iostream_categories[&mem];
+        if (!entry) {
+            entry = std::make_shared<IostreamCategoryState>();
+            entry->object = HeapAllocator::instance().calloc(mem, 1, sizeof(uint64_t));
+            entry->vtable = HeapAllocator::instance().calloc(mem, 9, sizeof(uint64_t));
+            entry->name = HeapAllocator::instance().calloc(mem, 9, 1);
+            if (entry->object == 0 || entry->vtable == 0 || entry->name == 0) {
+                g_iostream_categories.erase(&mem);
+                ctx.rax() = 0;
+                return;
+            }
+            mem.write_bytes(entry->name, "iostream", 9);
+            mem.write64(entry->object, entry->vtable);
+            mem.write64(entry->vtable + 16, kIostreamDtor0Address);
+            mem.write64(entry->vtable + 24, kIostreamDtor1Address);
+            mem.write64(entry->vtable + 32, kIostreamNameAddress);
+            mem.write64(entry->vtable + 40, kIostreamMessageAddress);
+            mem.write64(entry->vtable + 48, kIostreamDefaultConditionAddress);
+            mem.write64(entry->vtable + 56, kIostreamEquivalentErrorAddress);
+            mem.write64(entry->vtable + 64, kIostreamEquivalentConditionAddress);
+            SyncManager::instance().register_function(kIostreamDtor0Address, &iostream_category_dtor);
+            SyncManager::instance().register_function(kIostreamDtor1Address, &iostream_category_dtor);
+            SyncManager::instance().register_function(kIostreamNameAddress, &iostream_category_name);
+            SyncManager::instance().register_function(kIostreamMessageAddress, &iostream_category_message);
+            SyncManager::instance().register_function(kIostreamDefaultConditionAddress, &iostream_category_default_condition);
+            SyncManager::instance().register_function(kIostreamEquivalentErrorAddress, &iostream_category_equivalent);
+            SyncManager::instance().register_function(kIostreamEquivalentConditionAddress, &iostream_category_equivalent);
+        }
+        state = entry;
+    }
+    ctx.rax() = state->object;
+}
 
 void scec_qsort_s(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t base = ctx.rdi();
