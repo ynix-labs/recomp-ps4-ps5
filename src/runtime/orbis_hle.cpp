@@ -47,7 +47,7 @@ std::mutex g_exit_mutex;
 std::unordered_map<MemorySpace*, std::vector<GuestExitHandler>> g_exit_handlers;
 
 uint64_t g_next_direct_phys = 0x10000000ULL;
-uint64_t g_next_direct_vaddr = 0x00800000ULL;
+
 std::mutex g_cxa_guard_mutex;
 std::condition_variable g_cxa_guard_cv;
 std::unordered_map<uint64_t, uint8_t> g_cxa_guard_states;
@@ -481,9 +481,8 @@ void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t len = ctx.rsi();
     const uint64_t align = (ctx.regs[9] > 0) ? ctx.regs[9] : 0x4000ULL;
 
-    g_next_direct_vaddr = (g_next_direct_vaddr + align - 1) & ~(align - 1);
-    const uint64_t mapped_vaddr = g_next_direct_vaddr;
-    g_next_direct_vaddr += len;
+    const uint64_t mapped_vaddr = mem.map_dynamic(len, align, static_cast<uint32_t>(ctx.rdx()), ctx.regs[8]);
+    if (!mapped_vaddr) { ctx.rax() = 0x8002000C; return; }
 
     if (addr_inout_ptr != 0) {
         mem.write64(addr_inout_ptr, mapped_vaddr);
@@ -692,6 +691,32 @@ void scePthreadJoin(CpuContext& ctx, MemorySpace& mem) {
         mem.write64(ctx.rsi(), ret_val);
     }
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(rc));
+}
+
+void scePthreadGetprio(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rsi()) { ctx.rax() = 0x8002000E; return; }
+    int32_t priority = 0;
+    const auto rc = SyncManager::instance().get_thread_priority(ctx.rdi(), priority);
+    if (!rc) mem.write32(ctx.rsi(), static_cast<uint32_t>(priority));
+    ctx.rax() = rc ? 0x80020000u | static_cast<uint32_t>(rc) : 0;
+}
+
+void scePthreadSetprio(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const auto rc = SyncManager::instance().set_thread_priority(ctx.rdi(), static_cast<int32_t>(ctx.rsi()));
+    ctx.rax() = rc ? 0x80020000u | static_cast<uint32_t>(rc) : 0;
+}
+
+void sceKernelVirtualQuery(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdx()) { ctx.rax() = 0x8002000E; return; }
+    if (ctx.rsi() != 0 || ctx.rcx() < 0x48) { ctx.rax() = 0x80020016; return; }
+    MemorySpace::Region region;
+    if (!mem.query_region(ctx.rdi(), region)) { ctx.rax() = 0x8002000C; return; }
+    std::array<uint8_t, 0x48> info{};
+    auto put = [&](size_t offset, const auto& value) { std::memcpy(info.data() + offset, &value, sizeof(value)); };
+    put(0x00, region.start); put(0x08, region.end); put(0x10, region.offset);
+    put(0x18, region.protection); put(0x1c, region.type); put(0x20, region.flags);
+    mem.write_bytes(ctx.rdx(), info.data(), info.size());
+    ctx.rax() = 0;
 }
 
 void scePthreadGetaffinity(CpuContext& ctx, MemorySpace& mem) {

@@ -1980,6 +1980,7 @@ void CppEmitter::emit_project(
     cpp << "#include \"runtime/orbis_hle.hpp\"\n";
     cpp << "#include \"runtime/sync_manager.hpp\"\n";
     cpp << "#include \"runtime/vfs_device.hpp\"\n";
+    cpp << "#include \"runtime/heap_allocator.hpp\"\n";
     cpp << "#include <bit>\n";
     cpp << "#include <cmath>\n";
     cpp << "#include <cstring>\n";
@@ -2045,6 +2046,11 @@ void CppEmitter::emit_project(
     cpp << "static void load_segments(ps4::runtime::MemorySpace& mem) {\n";
     for (size_t s = 0; s < bin.segments.size(); ++s) {
         const auto& seg = bin.segments[s];
+        if (seg.memsz) {
+            const unsigned prot = (seg.is_readable() ? 1 : 0) | (seg.is_writable() ? 2 : 0) | (seg.is_executable() ? 4 : 0);
+            cpp << "    mem.add_region({" << hex64(seg.vaddr) << "ULL, " << hex64(seg.vaddr + seg.memsz)
+                << "ULL, 0, " << prot << ", 0, 0x10});\n";
+        }
         if (seg.data.empty()) continue;
         cpp << "    {\n";
         cpp << "        static const uint8_t seg" << s << "_data[] = {";
@@ -2111,6 +2117,13 @@ void CppEmitter::emit_project(
     cpp << "    ps4::runtime::CpuContext ctx{};\n";
     cpp << "    ps4::runtime::MemorySpace mem(" << (image_end + runtime_reserve) << "ULL, 0);\n";
     cpp << "    load_segments(mem);\n";
+    const uint64_t heap_begin = (image_end + 0x3fff) & ~0x3fffULL;
+    const uint64_t heap_end = heap_begin + 8 * 1024 * 1024;
+    const uint64_t map_end = image_end + runtime_reserve - 0x100000;
+    cpp << "    ps4::runtime::HeapAllocator::instance().configure(" << hex64(heap_begin) << "ULL, " << hex64(heap_end) << "ULL);\n";
+    cpp << "    mem.add_region({" << hex64(heap_begin) << "ULL, " << hex64(heap_end) << "ULL, 0, 3, 0, 0x11});\n";
+    cpp << "    mem.add_region({" << hex64(map_end) << "ULL, " << hex64(image_end + runtime_reserve) << "ULL, 0, 3, 0, 0x14});\n";
+    cpp << "    mem.configure_dynamic_range(" << hex64(heap_end) << "ULL, " << hex64(map_end) << "ULL);\n";
     cpp << "    apply_relocations(mem);\n";
     cpp << "    ctx.rsp() = " << (image_end + runtime_reserve - 4096) << "ULL;\n";
     cpp << "    const uint64_t args = ctx.rsp() + 256;\n";

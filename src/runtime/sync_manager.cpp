@@ -158,6 +158,7 @@ uint64_t SyncManager::create_thread(std::function<uint64_t()> entry) {
     auto ts = std::make_unique<ThreadState>();
     ThreadState* raw = ts.get();
     thread_affinities_[id] = thread_affinities_.at(parent);
+    thread_priorities_[id] = thread_priorities_.at(parent);
     try {
         ts->worker = std::thread([raw, id, fn = std::move(entry)]() {
             guest_thread_id = id;
@@ -165,6 +166,7 @@ uint64_t SyncManager::create_thread(std::function<uint64_t()> entry) {
         });
     } catch (...) {
         thread_affinities_.erase(id);
+        thread_priorities_.erase(id);
         throw;
     }
     threads_[id] = std::move(ts);
@@ -189,6 +191,7 @@ int32_t SyncManager::join_thread(uint64_t handle, uint64_t* out_ret) {
     {
         std::lock_guard<std::mutex> lk(table_mtx_);
         thread_affinities_.erase(handle);
+        thread_priorities_.erase(handle);
     }
     return 0;
 }
@@ -198,6 +201,7 @@ uint64_t SyncManager::current_thread_id() {
     std::lock_guard<std::mutex> lk(table_mtx_);
     guest_thread_id = next_handle_++;
     thread_affinities_[guest_thread_id] = default_affinity;
+    thread_priorities_[guest_thread_id] = 700;
     return guest_thread_id;
 }
 
@@ -218,6 +222,23 @@ int32_t SyncManager::set_thread_affinity(uint64_t handle, uint64_t mask) {
     return 0;
 }
 
+int32_t SyncManager::get_thread_priority(uint64_t handle, int32_t& priority) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    const auto it = thread_priorities_.find(handle);
+    if (it == thread_priorities_.end()) return 3;
+    priority = it->second;
+    return 0;
+}
+
+int32_t SyncManager::set_thread_priority(uint64_t handle, int32_t priority) {
+    if (priority < 0x100 || priority > 0x2ff) return 22;
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    const auto it = thread_priorities_.find(handle);
+    if (it == thread_priorities_.end()) return 3;
+    it->second = priority;
+    return 0;
+}
+
 void SyncManager::reset_for_tests() {
     std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> leftover;
     {
@@ -227,6 +248,7 @@ void SyncManager::reset_for_tests() {
         functions_.clear();
         leftover.swap(threads_);
         thread_affinities_.clear();
+        thread_priorities_.clear();
         guest_thread_id = 0;
         next_handle_ = 1;
     }

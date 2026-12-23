@@ -259,3 +259,5 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
 Voltar ao [README principal](../README.md).
 
   * **Meta 234** — [Info](../metas/234_META_INFO.md) | [Status](../metas/234_META_STATUS.md) *(Afinidade PS4 e importação PS5 — Concluída)*
+
+  * **Meta 235** — [Info](../metas/235_META_INFO.md) | [Status](../metas/235_META_STATUS.md) *(Prioridade PS4 e consulta virtual PS5 — Concluída)*

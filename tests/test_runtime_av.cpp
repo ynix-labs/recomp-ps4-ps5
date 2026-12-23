@@ -77,7 +77,7 @@ int main() {
     }
     ps4::runtime::gpu::VideoOutDevice::instance().reset_for_tests();
     ps4::runtime::CpuContext ctx{};
-    ps4::runtime::MemorySpace mem(2 * 1024 * 1024, 0x00400000);
+    ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);
 
     // 1. Test VideoOut lifecycle
     ctx.rdi() = 0;

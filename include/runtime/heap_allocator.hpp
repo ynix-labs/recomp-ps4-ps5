@@ -33,6 +33,7 @@ public:
         size_t inuse;
     };
     Stats stats() const;
+    void configure(uint64_t begin, uint64_t end);
     void reset_for_tests();
 
 private:
@@ -46,6 +47,8 @@ private:
     static constexpr uint64_t kHeapBase = 0x00800000ULL;
 
     mutable std::mutex mtx_;
+    uint64_t heap_base_ = kHeapBase;
+    uint64_t heap_end_ = UINT64_MAX;
     uint64_t bump_cursor_ = kHeapBase;
     size_t inuse_ = 0;
     size_t peak_inuse_ = 0;

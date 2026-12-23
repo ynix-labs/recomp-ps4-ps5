@@ -2899,6 +2899,36 @@ int main() {
         assert(loaded.relocations[1].offset == 0x1810 && loaded.relocations[1].addend == 0x1234);
     }
 
+    // Meta 235: consulta de regiões e prioridade de threads.
+    {
+        ps4::runtime::MemorySpace mem(0x1000000, 0x400000);
+        mem.add_region({0x401000, 0x405000, 0, 5, 0, 0x10});
+        ps4::runtime::CpuContext ctx{};
+        ctx.rdi() = 0x402000; ctx.rsi() = 0; ctx.rdx() = 0x400100; ctx.rcx() = 0x48;
+        ps4::runtime::orbis::sceKernelVirtualQuery(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400100) == 0x401000);
+        assert(mem.read64(0x400108) == 0x405000 && mem.read32(0x400118) == 5);
+        mem.configure_dynamic_range(0x800000, 0x900000);
+        const auto mapped = mem.map_dynamic(0x4000, 0x4000, 3, 0x10000000);
+        assert(mapped == 0x800000);
+        ctx.rdi() = mapped; ctx.rdx() = 0x400100;
+        ps4::runtime::orbis::sceKernelVirtualQuery(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400110) == 0x10000000);
+        ctx.rdi() = 0x700000;
+        ps4::runtime::orbis::sceKernelVirtualQuery(ctx, mem);
+        assert(ctx.rax() != 0);
+        auto& sync = ps4::runtime::SyncManager::instance();
+        ctx.rdi() = sync.current_thread_id(); ctx.rsi() = 500;
+        ps4::runtime::orbis::scePthreadSetprio(ctx, mem);
+        assert(ctx.rax() == 0);
+        ctx.rsi() = 0x400100;
+        ps4::runtime::orbis::scePthreadGetprio(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read32(0x400100) == 500);
+        ctx.rsi() = 0;
+        ps4::runtime::orbis::scePthreadSetprio(ctx, mem);
+        assert(ctx.rax() == 0x80020016);
+    }
+
     // Meta 234: afinidade virtual e estatísticas do heap.
     {
         auto& sync = ps4::runtime::SyncManager::instance();

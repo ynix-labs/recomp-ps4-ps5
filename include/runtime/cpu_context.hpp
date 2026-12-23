@@ -5,6 +5,7 @@
 #include <cstring>
 #include <stdexcept>
 #include <vector>
+#include <mutex>
 
 namespace ps4::runtime {
 
@@ -15,6 +16,14 @@ public:
     uint64_t base() const { return base_vaddr_; }
     size_t size() const { return mem_.size(); }
 
+    struct Region {
+        uint64_t start = 0, end = 0, offset = 0;
+        uint32_t protection = 0, type = 0, flags = 0;
+    };
+    void add_region(Region region);
+    bool query_region(uint64_t address, Region& region) const;
+    void configure_dynamic_range(uint64_t begin, uint64_t end);
+    uint64_t map_dynamic(uint64_t size, uint64_t alignment, uint32_t protection, uint64_t physical);
     void write_bytes(uint64_t vaddr, const void* src, size_t len);
     void read_bytes(uint64_t vaddr, void* dst, size_t len) const;
 
@@ -46,6 +55,9 @@ private:
 
     uint64_t base_vaddr_;
     std::vector<uint8_t> mem_;
+    mutable std::mutex regions_mutex_;
+    std::vector<Region> regions_;
+    uint64_t dynamic_cursor_ = 0, dynamic_end_ = 0;
 };
 
 } // namespace ps4::runtime

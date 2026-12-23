@@ -31,7 +31,7 @@ uint64_t HeapAllocator::alloc(MemorySpace& mem, size_t size, size_t align) {
 
     const uint64_t aligned = (bump_cursor_ + align - 1) & ~(static_cast<uint64_t>(align) - 1);
     const uint64_t heap_limit = mem.base() + mem.size() - 0x00100000ULL; // Reserva 1 MiB para pilha
-    if (aligned + size > heap_limit) {
+    if (aligned > std::min(heap_limit, heap_end_) || size > std::min(heap_limit, heap_end_) - aligned) {
         return 0;
     }
 
@@ -129,12 +129,22 @@ bool HeapAllocator::owns(uint64_t vaddr) const {
 
 HeapAllocator::Stats HeapAllocator::stats() const {
     std::lock_guard<std::mutex> lk(mtx_);
-    return {static_cast<size_t>(bump_cursor_ - kHeapBase), peak_inuse_, inuse_};
+    return {static_cast<size_t>(bump_cursor_ - heap_base_), peak_inuse_, inuse_};
+}
+
+void HeapAllocator::configure(uint64_t begin, uint64_t end) {
+    std::lock_guard<std::mutex> lk(mtx_);
+    heap_base_ = bump_cursor_ = begin;
+    heap_end_ = end;
+    inuse_ = peak_inuse_ = 0;
+    allocated_.clear();
+    free_list_.clear();
 }
 
 void HeapAllocator::reset_for_tests() {
     std::lock_guard<std::mutex> lk(mtx_);
-    bump_cursor_ = kHeapBase;
+    heap_base_ = bump_cursor_ = kHeapBase;
+    heap_end_ = UINT64_MAX;
     inuse_ = 0;
     peak_inuse_ = 0;
     allocated_.clear();

@@ -40,6 +40,8 @@ public:
     uint64_t current_thread_id();
     int32_t get_thread_affinity(uint64_t handle, uint64_t& mask);
     int32_t set_thread_affinity(uint64_t handle, uint64_t mask);
+    int32_t get_thread_priority(uint64_t handle, int32_t& priority);
+    int32_t set_thread_priority(uint64_t handle, int32_t priority);
 
     void reset_for_tests();
 
@@ -67,6 +69,7 @@ private:
     std::unordered_map<uint64_t, std::shared_ptr<SemaphoreState>> semas_;
     std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> threads_;
     std::unordered_map<uint64_t, uint64_t> thread_affinities_;
+    std::unordered_map<uint64_t, int32_t> thread_priorities_;
 };
 
 } // namespace ps4::runtime

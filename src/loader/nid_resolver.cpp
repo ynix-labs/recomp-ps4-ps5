@@ -316,6 +316,9 @@ NidResolver::NidResolver() {
     register_fn("rcrVFJsQWRY", "libkernel", "scePthreadGetaffinity", "ps4::runtime::orbis::scePthreadGetaffinity");
     register_fn("bt3CTBKmGyI", "libkernel", "scePthreadSetaffinity", "ps4::runtime::orbis::scePthreadSetaffinity");
     register_fn("KuOuD58hqn4", "libc", "malloc_stats_fast", "ps4::runtime::orbis::scec_malloc_stats_fast");
+    register_fn("W0Hpm2X0uPE", "libkernel", "scePthreadSetprio", "ps4::runtime::orbis::scePthreadSetprio");
+    register_fn("1tKyG7RlMJo", "libkernel", "scePthreadGetprio", "ps4::runtime::orbis::scePthreadGetprio");
+    register_fn("rVjRvHJ0X6c", "libkernel", "sceKernelVirtualQuery", "ps4::runtime::orbis::sceKernelVirtualQuery");
     register_fn("libc_malloc",  "libc", "malloc",  "ps4::runtime::orbis::scec_malloc");
     register_fn("libc_free",    "libc", "free",    "ps4::runtime::orbis::scec_free");
     register_fn("libc_calloc",  "libc", "calloc",  "ps4::runtime::orbis::scec_calloc");

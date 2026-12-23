@@ -4,7 +4,46 @@
 namespace ps4::runtime {
 
 MemorySpace::MemorySpace(size_t size_bytes, uint64_t base_vaddr)
-    : base_vaddr_(base_vaddr), mem_(size_bytes, 0) {}
+    : base_vaddr_(base_vaddr), mem_(size_bytes, 0) {
+    if (size_bytes > 0x200000) {
+        dynamic_cursor_ = base_vaddr + size_bytes / 2;
+        dynamic_end_ = base_vaddr + size_bytes - 0x100000;
+    }
+}
+
+void MemorySpace::add_region(Region region) {
+    if (region.start >= region.end || region.start < base_vaddr_ ||
+        region.end - base_vaddr_ > mem_.size()) return;
+    std::lock_guard<std::mutex> lock(regions_mutex_);
+    regions_.push_back(region);
+}
+
+bool MemorySpace::query_region(uint64_t address, Region& region) const {
+    std::lock_guard<std::mutex> lock(regions_mutex_);
+    for (auto it = regions_.rbegin(); it != regions_.rend(); ++it) {
+        if (address >= it->start && address < it->end) { region = *it; return true; }
+    }
+    return false;
+}
+
+void MemorySpace::configure_dynamic_range(uint64_t begin, uint64_t end) {
+    std::lock_guard<std::mutex> lock(regions_mutex_);
+    dynamic_cursor_ = begin;
+    dynamic_end_ = end;
+}
+
+uint64_t MemorySpace::map_dynamic(uint64_t size, uint64_t alignment, uint32_t protection, uint64_t physical) {
+    if (!size || !alignment || (alignment & (alignment - 1))) return 0;
+    std::lock_guard<std::mutex> lock(regions_mutex_);
+    if (dynamic_cursor_ > UINT64_MAX - (alignment - 1)) return 0;
+    const uint64_t start = (dynamic_cursor_ + alignment - 1) & ~(alignment - 1);
+    if (start > dynamic_end_ || size > dynamic_end_ - start ||
+        start < base_vaddr_ || start - base_vaddr_ > mem_.size() ||
+        size > mem_.size() - (start - base_vaddr_)) return 0;
+    dynamic_cursor_ = start + size;
+    regions_.push_back({start, start + size, physical, protection, 0, 0x12});
+    return start;
+}
 
 size_t MemorySpace::translate(uint64_t vaddr, size_t len) const {
     if (vaddr < base_vaddr_) {

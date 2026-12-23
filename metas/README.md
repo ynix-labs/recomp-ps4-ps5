@@ -230,3 +230,5 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 Voltar ao [Índice da Documentação](../docs/README.md).
 
 | **234** | Afinidade PS4 e importação PS5 | [234_META_INFO](234_META_INFO.md) | [234_META_STATUS](234_META_STATUS.md) | Concluída |
+
+| **235** | Prioridade PS4 e consulta virtual PS5 | [235_META_INFO](235_META_INFO.md) | [235_META_STATUS](235_META_STATUS.md) | Concluída |
