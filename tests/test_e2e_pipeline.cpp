@@ -20,11 +20,26 @@ namespace fs = std::filesystem;
 namespace {
 
 std::vector<uint8_t> build_e2e_ps4_elf() {
+    // 0x00400000: call 0x00400020; add eax, 2; ret; (pad nop até 0x20)
+    // 0x00400020: push rbp; mov rbp, rsp; lea rdi, [rsp-0x20]; mov ecx, 8; mov eax, 5; rep stosb; mov eax, 40; pop rbp; ret
     std::vector<uint8_t> code = {
-        0xB8, 0x28, 0x00, 0x00, 0x00, // mov eax, 40
+        0xE8, 0x1B, 0x00, 0x00, 0x00, // call 0x00400020
         0x83, 0xC0, 0x02,             // add eax, 2
         0xC3                          // ret
     };
+    code.resize(0x20, 0x90);
+    const std::vector<uint8_t> helper = {
+        0x55,                         // push rbp
+        0x48, 0x89, 0xE5,             // mov rbp, rsp
+        0x48, 0x8D, 0x7C, 0x24, 0xE0, // lea rdi, [rsp - 0x20]
+        0xB9, 0x08, 0x00, 0x00, 0x00, // mov ecx, 8
+        0xB8, 0x05, 0x00, 0x00, 0x00, // mov eax, 5
+        0xF3, 0xAA,                   // rep stosb
+        0xB8, 0x28, 0x00, 0x00, 0x00, // mov eax, 40
+        0x5D,                         // pop rbp
+        0xC3                          // ret
+    };
+    code.insert(code.end(), helper.begin(), helper.end());
 
     const uint64_t code_offset = sizeof(ps4::loader::Elf64_Ehdr) + sizeof(ps4::loader::Elf64_Phdr);
     const uint64_t entry_vaddr = 0x00400000;
@@ -79,6 +94,10 @@ int main() {
     const std::string app_name = "E2ENativeGame";
     const auto bin = ps4::loader::BinaryLoader::load_from_bytes(build_e2e_ps4_elf(), "e2e.elf");
     const ps4::loader::NidResolver resolver;
+    const auto cov = ps4::lifter::X86Lifter::analyze_coverage(bin, resolver);
+    assert(cov.function_count == 2);
+    assert(cov.unknown_insns == 0);
+    assert(cov.decoded_insns >= 12);
     const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
 
     // 1. Emit standalone C++20 project
@@ -116,6 +135,6 @@ int main() {
     assert(rc == 42);
 
     fs::remove_all(tmp_dir);
-    std::cout << "All Meta 08 E2E compiled .exe + encrypted data.pak tests passed!\n";
+    std::cout << "All Meta 08..34 E2E compiled .exe + encrypted data.pak tests passed!\n";
     return 0;
 }
