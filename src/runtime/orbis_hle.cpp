@@ -17,6 +17,7 @@
 #include <condition_variable>
 #include <cstdio>
 #include <cstring>
+#include <cstdlib>
 #include <exception>
 #include <iostream>
 #include <initializer_list>
@@ -849,6 +850,84 @@ void scec_sprintf_s(CpuContext& ctx, MemorySpace& mem) {
     const uint8_t nul = 0;
     mem.write_bytes(dst + result.size(), &nul, 1);
     ctx.rax() = result.size();
+}
+
+void scec_sscanf(CpuContext& ctx, MemorySpace& mem) {
+    const std::string input = read_guest_string(mem, ctx.rdi(), 1u << 16);
+    const std::string format = read_guest_string(mem, ctx.rsi(), 1u << 16);
+    GuestVarArgs args(ctx, mem, {ctx.rdx(), ctx.rcx(), ctx.regs[8], ctx.regs[9]});
+    size_t in = 0;
+    int assigned = 0;
+    bool input_failure = false;
+    for (size_t f = 0; f < format.size();) {
+        if (std::isspace(static_cast<unsigned char>(format[f]))) {
+            while (f < format.size() && std::isspace(static_cast<unsigned char>(format[f]))) ++f;
+            while (in < input.size() && std::isspace(static_cast<unsigned char>(input[in]))) ++in;
+            continue;
+        }
+        if (format[f] != '%') {
+            if (in >= input.size()) { input_failure = true; break; }
+            if (input[in] != format[f]) break;
+            ++in; ++f; continue;
+        }
+        ++f;
+        if (f < format.size() && format[f] == '%') {
+            if (in >= input.size()) { input_failure = true; break; }
+            if (input[in] != '%') break;
+            ++in; ++f; continue;
+        }
+        size_t width = 0;
+        while (f < format.size() && std::isdigit(static_cast<unsigned char>(format[f]))) {
+            width = std::min<size_t>(1u << 16, width * 10 + static_cast<size_t>(format[f++] - '0'));
+        }
+        bool wide = false;
+        if (f < format.size() && (format[f] == 'l' || format[f] == 'z' || format[f] == 'j' || format[f] == 't')) { wide = true; ++f; }
+        if (f >= format.size()) break;
+        const char spec = format[f++];
+        if (spec == 'c') {
+            const size_t n = width == 0 ? 1 : width;
+            if (input.size() - std::min(in, input.size()) < n) { input_failure = true; break; }
+            const uint64_t dst = args.next();
+            mem.write_bytes(dst, input.data() + in, n);
+            in += n; ++assigned; continue;
+        }
+        if (spec == 's') {
+            while (in < input.size() && std::isspace(static_cast<unsigned char>(input[in]))) ++in;
+            const size_t start = in;
+            const size_t max_width = width == 0 ? (1u << 16) : width;
+            while (in < input.size() && !std::isspace(static_cast<unsigned char>(input[in])) && in - start < max_width) ++in;
+            if (in == start) { input_failure = true; break; }
+            const uint64_t dst = args.next();
+            mem.write_bytes(dst, input.data() + start, in - start);
+            const uint8_t nul = 0;
+            mem.write_bytes(dst + in - start, &nul, 1);
+            ++assigned; continue;
+        }
+        int base = 10;
+        if (spec == 'i') base = 0;
+        else if (spec == 'x' || spec == 'X') base = 16;
+        else if (spec == 'o') base = 8;
+        else if (spec != 'd' && spec != 'u') break;
+        while (in < input.size() && std::isspace(static_cast<unsigned char>(input[in]))) ++in;
+        const size_t n = width == 0 ? input.size() - in : std::min(width, input.size() - in);
+        if (n == 0) { input_failure = true; break; }
+        const std::string token = input.substr(in, n);
+        char* end = nullptr;
+        const long long parsed = std::strtoll(token.c_str(), &end, base);
+        const size_t consumed = static_cast<size_t>(end - token.c_str());
+        if (consumed == 0) { input_failure = true; break; }
+        const uint64_t dst = args.next();
+        if (wide) {
+            const uint64_t value = static_cast<uint64_t>(parsed);
+            mem.write_bytes(dst, &value, sizeof(value));
+        } else {
+            const uint32_t value = static_cast<uint32_t>(parsed);
+            mem.write_bytes(dst, &value, sizeof(value));
+        }
+        in += consumed;
+        ++assigned;
+    }
+    ctx.rax() = assigned == 0 && input_failure ? static_cast<uint64_t>(-1ll) : static_cast<uint64_t>(assigned);
 }
 
 void scec_time(CpuContext& ctx, MemorySpace& mem) {

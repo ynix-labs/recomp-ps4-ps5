@@ -957,6 +957,26 @@ int main() {
         assert(static_cast<int64_t>(ctx.rax()) > 1'700'000'000);
     }
 
+    // Meta 142: sscanf escreve inteiros e strings nos endereços guest.
+    {
+        ps4::runtime::MemorySpace scan_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        scan_mem.write_bytes(0x00401000, "-42 beta", 9);
+        scan_mem.write_bytes(0x00401100, "%d %4s", 7);
+        ctx.rdi() = 0x00401000; ctx.rsi() = 0x00401100;
+        ctx.rdx() = 0x00402000; ctx.rcx() = 0x00402100;
+        ps4::runtime::orbis::scec_sscanf(ctx, scan_mem);
+        int32_t parsed = 0;
+        scan_mem.read_bytes(0x00402000, &parsed, sizeof(parsed));
+        char word[5]{};
+        scan_mem.read_bytes(0x00402100, word, sizeof(word));
+        assert(ctx.rax() == 2 && parsed == -42 && std::strcmp(word, "beta") == 0);
+        scan_mem.write_bytes(0x00401000, "none", 5);
+        scan_mem.write_bytes(0x00401100, "%d", 3);
+        ps4::runtime::orbis::scec_sscanf(ctx, scan_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+    }
+
     // Meta 135: compare-exchange atualiza valor ou expected atomicamente.
     {
         ps4::runtime::MemorySpace atomic_mem(0x10000, 0x00400000);

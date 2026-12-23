@@ -145,7 +145,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **139** | HLE `__atomic_compare_exchange_4` | [139_META_INFO](139_META_INFO.md) | [139_META_STATUS](139_META_STATUS.md) | Concluída (100%) |
 | **140** | HLE stdio `fwrite` e abertura para escrita | [140_META_INFO](140_META_INFO.md) | [140_META_STATUS](140_META_STATUS.md) | Concluída (100%) |
 | **141** | HLE stdio `fflush` | [141_META_INFO](141_META_INFO.md) | [141_META_STATUS](141_META_STATUS.md) | Concluída (100%) |
-| **142** | HLE `sscanf` para conversões comuns | [142_META_INFO](142_META_INFO.md) | [142_META_STATUS](142_META_STATUS.md) | Em Andamento |
+| **142** | HLE `sscanf` para conversões comuns | [142_META_INFO](142_META_INFO.md) | [142_META_STATUS](142_META_STATUS.md) | Concluída (100%) |
+| **143** | HLEs stdio `fgetc` / `fputc` | [143_META_INFO](143_META_INFO.md) | [143_META_STATUS](143_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
