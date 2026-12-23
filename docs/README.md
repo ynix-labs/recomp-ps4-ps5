@@ -20,7 +20,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 02** — [Info](../metas/02_META_INFO.md) | [Status](../metas/02_META_STATUS.md) *(Lifter x86-64, CFG Multi-Função & Emissor C++20)*
   * **Meta 03** — [Info](../metas/03_META_INFO.md) | [Status](../metas/03_META_STATUS.md) *(SSE/AVX, Jump Tables & Expansão Orbis OS)*
   * **Meta 04** — [Info](../metas/04_META_INFO.md) | [Status](../metas/04_META_STATUS.md) *(Backend Gráfico Vulkan GNM/GNMX & Input/Áudio)*
-  * **Meta 05** — [Info](../metas/05_META_INFO.md) | [Status](../metas/05_META_STATUS.md) *(Empacotamento Compactado `.pak` & VFS Nativo)*
+  * **Meta 05** — [Info](../metas/05_META_INFO.md) | [Status](../metas/05_META_STATUS.md) *(Empacotamento Criptografado `.pak` & VFS Nativo)*
+  * **Meta 06** — [Info](../metas/06_META_INFO.md) | [Status](../metas/06_META_STATUS.md) *(Parser PFS Nativo & Extração Direta de `.pkg` Reais)*
 
 ---
 Voltar ao [README principal](../README.md).

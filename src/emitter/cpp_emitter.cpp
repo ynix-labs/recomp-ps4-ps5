@@ -237,6 +237,8 @@ void CppEmitter::emit_project(
     cpp << "// Source binary: " << bin.source_path << "\n\n";
     cpp << "#include \"runtime/cpu_context.hpp\"\n";
     cpp << "#include \"runtime/orbis_hle.hpp\"\n";
+    cpp << "#include \"runtime/vfs_device.hpp\"\n";
+    cpp << "#include <filesystem>\n";
     cpp << "#include <iostream>\n\n";
 
     for (const auto& fn : functions) {
@@ -266,6 +268,16 @@ void CppEmitter::emit_project(
     cpp << "}\n\n";
 
     cpp << "int main() {\n";
+    cpp << "    if (std::filesystem::exists(\"data.pak\")) {\n";
+    cpp << "        static constexpr uint8_t kMask[32] = {\n";
+    cpp << "            0xA3,0x19,0x7E,0x44,0x91,0xC2,0x0F,0x58,0x3B,0xE6,0x27,0x8D,0x12,0x6A,0xF4,0x99,\n";
+    cpp << "            0x51,0x8C,0x3E,0xD5,0x70,0x2B,0xA8,0x61,0x9E,0x04,0x4D,0xB7,0xC9,0x32,0x85,0x1F\n";
+    cpp << "        };\n";
+    cpp << "        const auto derived = ps4::vfs::derive_key(\"" << bin.source_path << "\");\n";
+    cpp << "        ps4::vfs::Key256 key{};\n";
+    cpp << "        for (size_t i = 0; i < 32; ++i) key[i] = derived[i] ^ kMask[i];\n";
+    cpp << "        (void)key;\n";
+    cpp << "    }\n";
     cpp << "    ps4::runtime::CpuContext ctx{};\n";
     cpp << "    ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);\n";
     cpp << "    load_segments(mem);\n";
@@ -289,7 +301,10 @@ void CppEmitter::emit_project(
     cm << "    recompiled_main.cpp\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/cpu_context.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/gpu_backend.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/runtime/vfs_device.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/orbis_hle.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/vfs/pak_crypto.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/vfs/pak_archive.cpp\"\n";
     cm << ")\n";
     cm << "target_include_directories(" << opts.project_name << " PRIVATE \"${PS4RECOMP_ROOT}/include\")\n";
 }

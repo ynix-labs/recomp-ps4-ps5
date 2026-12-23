@@ -8,7 +8,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **02** | Lifter x86-64, CFG Multi-Função & Emissor C++20 | [02_META_INFO](02_META_INFO.md) | [02_META_STATUS](02_META_STATUS.md) | Concluída |
 | **03** | SSE/AVX, Jump Tables & Expansão Orbis OS | [03_META_INFO](03_META_INFO.md) | [03_META_STATUS](03_META_STATUS.md) | Concluída |
 | **04** | Backend Gráfico Vulkan (GNM/GNMX) & Input/Áudio | [04_META_INFO](04_META_INFO.md) | [04_META_STATUS](04_META_STATUS.md) | Concluída |
-| **05** | Empacotamento Compactado (`.pak`) & VFS Nativo | [05_META_INFO](05_META_INFO.md) | [05_META_STATUS](05_META_STATUS.md) | Pendente |
+| **05** | Empacotamento Compactado (`.pak`) & VFS Nativo | [05_META_INFO](05_META_INFO.md) | [05_META_STATUS](05_META_STATUS.md) | Concluída |
+| **06** | Parser PFS Nativo & Extração Direta de `.pkg` Reais | [06_META_INFO](06_META_INFO.md) | [06_META_STATUS](06_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

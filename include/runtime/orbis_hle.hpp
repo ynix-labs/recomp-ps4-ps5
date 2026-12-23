@@ -7,6 +7,10 @@ namespace ps4::runtime::orbis {
 // libkernel
 void sceKernelUsleep(CpuContext& ctx, MemorySpace& mem);
 void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& mem);
+void sceKernelOpen(CpuContext& ctx, MemorySpace& mem);
+void sceKernelRead(CpuContext& ctx, MemorySpace& mem);
+void sceKernelLseek(CpuContext& ctx, MemorySpace& mem);
+void sceKernelClose(CpuContext& ctx, MemorySpace& mem);
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem);
 
 // libSceSysmodule

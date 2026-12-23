@@ -4,6 +4,7 @@
 #include "loader/nid_resolver.hpp"
 #include "pkg/pkg_archive.hpp"
 #include "pkg/sfo_parser.hpp"
+#include "vfs/pak_archive.hpp"
 
 #include <iostream>
 #include <string>
@@ -12,11 +13,13 @@
 namespace {
 
 void print_usage() {
-    std::cout << "ps4recomp v0.2.0 - PS4 PKG & ELF64 Static Recompiler\n"
+    std::cout << "ps4recomp v0.3.0 - PS4 PKG, Encrypted PAK & ELF64 Static Recompiler\n"
               << "Usage:\n"
               << "  ps4recomp --pkg-info <file.pkg>\n"
               << "  ps4recomp --pkg-extract <output_dir> <file.pkg>\n"
               << "  ps4recomp --pkg-recomp <file.pkg> -o <output_dir>\n"
+              << "  ps4recomp --pak-pack <input_dir> <out.pak> --key <passphrase>\n"
+              << "  ps4recomp --pak-unpack <in.pak> <output_dir> --key <passphrase>\n"
               << "  ps4recomp --inspect <input.elf|eboot.bin>\n"
               << "  ps4recomp <input.elf|eboot.bin> -o <output_dir>\n";
 }
@@ -117,6 +120,19 @@ int main(int argc, char* argv[]) {
         }
         if (first == "--pkg-extract" && argc >= 4) {
             return handle_pkg_extract(argv[2], argv[3]);
+        }
+        if (first == "--pak-pack" && argc >= 6 && std::string(argv[4]) == "--key") {
+            const auto key = ps4::vfs::derive_key(argv[5]);
+            ps4::vfs::PakWriter::pack_directory(argv[2], argv[3], key);
+            std::cout << "[PAK] Packed & encrypted directory into: " << argv[3] << "\n";
+            return 0;
+        }
+        if (first == "--pak-unpack" && argc >= 6 && std::string(argv[4]) == "--key") {
+            const auto key = ps4::vfs::derive_key(argv[5]);
+            const auto pak = ps4::vfs::PakArchive::open(argv[2], key);
+            const size_t n = pak.unpack_all(argv[3], key);
+            std::cout << "[PAK] Decrypted & unpacked " << n << " files to: " << argv[3] << "\n";
+            return 0;
         }
 
         bool pkg_recomp = false;

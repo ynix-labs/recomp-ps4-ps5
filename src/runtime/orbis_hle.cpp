@@ -1,5 +1,6 @@
 #include "runtime/orbis_hle.hpp"
 #include "runtime/gpu_backend.hpp"
+#include "runtime/vfs_device.hpp"
 
 #include <chrono>
 #include <cstring>
@@ -42,6 +43,46 @@ void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& /*mem*/) {
     const auto now = std::chrono::steady_clock::now().time_since_epoch();
     ctx.rax() = static_cast<uint64_t>(
         std::chrono::duration_cast<std::chrono::microseconds>(now).count());
+}
+
+void sceKernelOpen(CpuContext& ctx, MemorySpace& mem) {
+    std::string path;
+    const uint64_t path_ptr = ctx.rdi();
+    if (path_ptr != 0) {
+        for (size_t i = 0; i < 1024; ++i) {
+            uint8_t ch = 0;
+            mem.read_bytes(path_ptr + i, &ch, 1);
+            if (ch == 0) break;
+            path.push_back(static_cast<char>(ch));
+        }
+    }
+    const int32_t fd = VfsDevice::instance().open(path);
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(fd));
+}
+
+void sceKernelRead(CpuContext& ctx, MemorySpace& mem) {
+    const int32_t fd = static_cast<int32_t>(ctx.rdi());
+    const uint64_t dst_ptr = ctx.rsi();
+    const size_t nbytes = static_cast<size_t>(ctx.rdx());
+
+    std::vector<uint8_t> buf;
+    const int64_t nread = VfsDevice::instance().read(fd, buf, nbytes);
+    if (nread > 0 && dst_ptr != 0) {
+        mem.write_bytes(dst_ptr, buf.data(), static_cast<size_t>(nread));
+    }
+    ctx.rax() = static_cast<uint64_t>(nread);
+}
+
+void sceKernelLseek(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const int32_t fd = static_cast<int32_t>(ctx.rdi());
+    const int64_t offset = static_cast<int64_t>(ctx.rsi());
+    const int32_t whence = static_cast<int32_t>(ctx.rdx());
+    ctx.rax() = static_cast<uint64_t>(VfsDevice::instance().lseek(fd, offset, whence));
+}
+
+void sceKernelClose(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const int32_t fd = static_cast<int32_t>(ctx.rdi());
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(VfsDevice::instance().close(fd)));
 }
 
 void sceSysmoduleLoadModule(CpuContext& ctx, MemorySpace& /*mem*/) {

@@ -1,0 +1,105 @@
+#include "runtime/cpu_context.hpp"
+#include "runtime/orbis_hle.hpp"
+#include "runtime/vfs_device.hpp"
+#include "vfs/pak_archive.hpp"
+#include "vfs/pak_crypto.hpp"
+
+#include <cassert>
+#include <cstring>
+#include <filesystem>
+#include <fstream>
+#include <iostream>
+#include <string>
+#include <vector>
+
+namespace fs = std::filesystem;
+
+int main() {
+    const fs::path tmp_dir = fs::temp_directory_path() / "ps4_vfs_pak_test";
+    fs::remove_all(tmp_dir);
+    fs::create_directories(tmp_dir);
+
+    const fs::path pak_path = tmp_dir / "data.pak";
+    const auto master_key = ps4::vfs::derive_key("secret-author-passphrase");
+    const auto wrong_key  = ps4::vfs::derive_key("wrong-passphrase");
+
+    const std::string payload_str =
+        "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        "PS4_ENCRYPTED_ASSET_STREAM_OK";
+    const std::vector<uint8_t> payload(payload_str.begin(), payload_str.end());
+
+    // 1. Pack & encrypt entries into data.pak
+    ps4::vfs::PakWriter::pack_entries(
+        {{"/app0/data/level01.bin", payload}},
+        pak_path.string(),
+        master_key);
+    assert(fs::exists(pak_path));
+
+    // 2. Wrong key must be rejected by Poly1305 AEAD
+    bool rejected_wrong_key = false;
+    try {
+        (void)ps4::vfs::PakArchive::open(pak_path.string(), wrong_key);
+    } catch (const std::exception&) {
+        rejected_wrong_key = true;
+    }
+    assert(rejected_wrong_key);
+
+    // 3. Mount in VfsDevice and read exclusively in RAM via sceKernelOpen/Lseek/Read/Close
+    ps4::runtime::VfsDevice::instance().reset_for_tests();
+    ps4::runtime::VfsDevice::instance().mount_pak(pak_path.string(), master_key);
+    assert(ps4::runtime::VfsDevice::instance().is_mounted());
+
+    ps4::runtime::CpuContext ctx{};
+    ps4::runtime::MemorySpace mem(2 * 1024 * 1024, 0x00400000);
+
+    const std::string vpath = "/app0/data/level01.bin";
+    mem.write_bytes(0x00410000, vpath.c_str(), vpath.size() + 1);
+    ctx.rdi() = 0x00410000;
+    ps4::runtime::orbis::sceKernelOpen(ctx, mem);
+    const int64_t fd = static_cast<int64_t>(ctx.rax());
+    assert(fd >= 100);
+
+    // Seek to offset 52 ("PS4_ENCRYPTED_ASSET_STREAM_OK")
+    ctx.rdi() = static_cast<uint64_t>(fd);
+    ctx.rsi() = 52;
+    ctx.rdx() = 0; // SEEK_SET
+    ps4::runtime::orbis::sceKernelLseek(ctx, mem);
+    assert(ctx.rax() == 52);
+
+    ctx.rdi() = static_cast<uint64_t>(fd);
+    ctx.rsi() = 0x00420000;
+    ctx.rdx() = 29;
+    ps4::runtime::orbis::sceKernelRead(ctx, mem);
+    assert(ctx.rax() == 29);
+
+    char out_buf[30] = {0};
+    mem.read_bytes(0x00420000, out_buf, 29);
+    assert(std::string(out_buf) == "PS4_ENCRYPTED_ASSET_STREAM_OK");
+
+    ctx.rdi() = static_cast<uint64_t>(fd);
+    ps4::runtime::orbis::sceKernelClose(ctx, mem);
+    assert(ctx.rax() == 0);
+
+    // 4. Tamper with 1 byte in data.pak and verify AEAD catches it
+    {
+        std::fstream fs_tamper(pak_path, std::ios::binary | std::ios::in | std::ios::out);
+        fs_tamper.seekp(-10, std::ios::end);
+        char b = 0;
+        fs_tamper.read(&b, 1);
+        b ^= 0xFF;
+        fs_tamper.seekp(-10, std::ios::end);
+        fs_tamper.write(&b, 1);
+    }
+    bool rejected_tamper = false;
+    try {
+        (void)ps4::vfs::PakArchive::open(pak_path.string(), master_key);
+    } catch (const std::exception&) {
+        rejected_tamper = true;
+    }
+    assert(rejected_tamper);
+
+    ps4::runtime::VfsDevice::instance().reset_for_tests();
+    fs::remove_all(tmp_dir);
+    std::cout << "All Meta 05 Encrypted PAK & RAM-only VFS tests passed!\n";
+    return 0;
+}

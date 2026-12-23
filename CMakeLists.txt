@@ -20,17 +20,28 @@ target_include_directories(pkg_archive PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
 
-# 2. Orbis OS HLE Runtime Module
+# 2. Encrypted PAK & VFS Crypto Module
+add_library(vfs_pak STATIC
+    src/vfs/pak_crypto.cpp
+    src/vfs/pak_archive.cpp
+)
+target_include_directories(vfs_pak PUBLIC
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+# 3. Orbis OS HLE Runtime Module
 find_package(Vulkan QUIET)
 
 add_library(orbis_runtime STATIC
     src/runtime/cpu_context.cpp
     src/runtime/gpu_backend.cpp
+    src/runtime/vfs_device.cpp
     src/runtime/orbis_hle.cpp
 )
 target_include_directories(orbis_runtime PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
+target_link_libraries(orbis_runtime PUBLIC vfs_pak)
 if(Vulkan_FOUND)
     target_compile_definitions(orbis_runtime PUBLIC PS4_HAS_VULKAN=1)
     target_link_libraries(orbis_runtime PUBLIC Vulkan::Vulkan)
@@ -46,7 +57,7 @@ add_library(recomp_core STATIC
 target_include_directories(recomp_core PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
 )
-target_link_libraries(recomp_core PUBLIC pkg_archive)
+target_link_libraries(recomp_core PUBLIC pkg_archive vfs_pak)
 
 # 4. CLI Executable
 add_executable(ps4recomp
@@ -68,3 +79,7 @@ add_test(NAME recomp_tests COMMAND test_recomp)
 add_executable(test_runtime_av tests/test_runtime_av.cpp)
 target_link_libraries(test_runtime_av PRIVATE orbis_runtime)
 add_test(NAME runtime_av_tests COMMAND test_runtime_av)
+
+add_executable(test_vfs_pak tests/test_vfs_pak.cpp)
+target_link_libraries(test_vfs_pak PRIVATE orbis_runtime vfs_pak)
+add_test(NAME vfs_pak_tests COMMAND test_vfs_pak)
