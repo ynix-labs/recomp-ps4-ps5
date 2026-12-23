@@ -53,7 +53,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **47** | Instruções de Bit Scan x86-64 (`bsf` / `bsr` / `bt`) no Lifter | [47_META_INFO](47_META_INFO.md) | [47_META_STATUS](47_META_STATUS.md) | Concluída (100%) |
 | **48** | `bswap` e Contagem de Bits (`popcnt` / `lzcnt` / `tzcnt`) | [48_META_INFO](48_META_INFO.md) | [48_META_STATUS](48_META_STATUS.md) | Concluída (100%) |
 | **49** | Operações Atômicas e Troca (`xchg` / `cmpxchg` / `lock`) | [49_META_INFO](49_META_INFO.md) | [49_META_STATUS](49_META_STATUS.md) | Concluída (100%) |
-| **50** | Comparação Escalar SSE/SSE2 (`ucomiss` / `ucomisd` / `comiss`) | [50_META_INFO](50_META_INFO.md) | [50_META_STATUS](50_META_STATUS.md) | Pendente |
+| **50** | Comparação Escalar SSE/SSE2 (`ucomiss` / `ucomisd` / `comiss`) | [50_META_INFO](50_META_INFO.md) | [50_META_STATUS](50_META_STATUS.md) | Concluída (100%) |
+| **51** | Aritmética Double SSE2 (`subsd`/`mulsd`/`divsd`) e `movd`/`movq` | [51_META_INFO](51_META_INFO.md) | [51_META_STATUS](51_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

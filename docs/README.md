@@ -67,6 +67,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 48** — [Info](../metas/48_META_INFO.md) | [Status](../metas/48_META_STATUS.md) *(`bswap` e Contagem de Bits `popcnt` / `lzcnt` / `tzcnt`)*
   * **Meta 49** — [Info](../metas/49_META_INFO.md) | [Status](../metas/49_META_STATUS.md) *(Operações Atômicas e Troca `xchg` / `cmpxchg` / `lock`)*
   * **Meta 50** — [Info](../metas/50_META_INFO.md) | [Status](../metas/50_META_STATUS.md) *(Comparação Escalar SSE/SSE2 `ucomiss` / `ucomisd` / `comiss`)*
+  * **Meta 51** — [Info](../metas/51_META_INFO.md) | [Status](../metas/51_META_STATUS.md) *(Aritmética Double SSE2 `subsd`/`mulsd`/`divsd` e `movd`/`movq`)*
 
 ---
 Voltar ao [README principal](../README.md).

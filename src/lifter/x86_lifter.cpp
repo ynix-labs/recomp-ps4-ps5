@@ -632,6 +632,7 @@ after_lea:
 
         // SSE/SSE2 register-to-register instructions
         if ((op2 == 0x10 || op2 == 0x28 || op2 == 0x2A || op2 == 0x2C ||
+             op2 == 0x2E || op2 == 0x2F ||
              op2 == 0x57 || op2 == 0x58 || op2 == 0x59 || op2 == 0x5C ||
              op2 == 0x5E || op2 == 0xEF) && pos < max_len) {
             const uint8_t modrm = code[pos++];
@@ -645,6 +646,11 @@ after_lea:
 
                 if (op2 == 0x28 && !pfx_66 && !pfx_f2 && !pfx_f3) {
                     insn.kind = OpKind::MovapsRegReg; insn.raw_mnemonic = "movaps"; return insn;
+                }
+                if ((op2 == 0x2E || op2 == 0x2F) && !pfx_f2 && !pfx_f3) {
+                    insn.kind = pfx_66 ? OpKind::UcomisdXmmXmm : OpKind::UcomissXmmXmm;
+                    insn.raw_mnemonic = (op2 == 0x2E) ? (pfx_66 ? "ucomisd" : "ucomiss") : (pfx_66 ? "comisd" : "comiss");
+                    return insn;
                 }
                 if (op2 == 0x57 && !pfx_66 && !pfx_f2 && !pfx_f3) {
                     insn.kind = OpKind::XorpsRegReg; insn.raw_mnemonic = "xorps"; return insn;

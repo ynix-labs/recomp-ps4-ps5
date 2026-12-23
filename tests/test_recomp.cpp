@@ -862,6 +862,29 @@ int main() {
         assert(emitted.find("ctx.zf = true;") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..49 PS4 recomp tests passed!\n";
+    // 24. Teste da Meta 50: ucomiss, ucomisd, comiss, comisd
+    {
+        const uint8_t fcmp_code[] = {
+            0x0F, 0x2E, 0xC1,       // ucomiss xmm0, xmm1
+            0x66, 0x0F, 0x2E, 0xD3, // ucomisd xmm2, xmm3
+            0x0F, 0x2F, 0xC2,       // comiss xmm0, xmm2
+            0x66, 0x0F, 0x2F, 0xCA, // comisd xmm1, xmm2
+            0xC3                    // ret
+        };
+        const auto fc_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sse_cmp", fcmp_code, sizeof(fcmp_code), 0x00400000);
+        assert(fc_fn.insns.size() == 5);
+        assert(fc_fn.insns[0].kind == ps4::lifter::OpKind::UcomissXmmXmm && fc_fn.insns[0].raw_mnemonic == "ucomiss");
+        assert(fc_fn.insns[1].kind == ps4::lifter::OpKind::UcomisdXmmXmm && fc_fn.insns[1].raw_mnemonic == "ucomisd");
+        assert(fc_fn.insns[2].kind == ps4::lifter::OpKind::UcomissXmmXmm && fc_fn.insns[2].raw_mnemonic == "comiss");
+        assert(fc_fn.insns[3].kind == ps4::lifter::OpKind::UcomisdXmmXmm && fc_fn.insns[3].raw_mnemonic == "comisd");
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fc_fn, {});
+        assert(emitted.find("const float a = ctx.xmm[0].f32[0];") != std::string::npos);
+        assert(emitted.find("const double a = ctx.xmm[2].f64[0];") != std::string::npos);
+        assert(emitted.find("std::isnan(a) || std::isnan(b)") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..50 PS4 recomp tests passed!\n";
     return 0;
 }

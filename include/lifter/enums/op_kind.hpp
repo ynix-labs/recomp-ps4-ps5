@@ -86,6 +86,8 @@ enum class OpKind {
     Cvtsi2sdXmmReg,
     Cvttss2siRegXmm,
     Cvttsd2siRegXmm,
+    UcomissXmmXmm,
+    UcomisdXmmXmm,
     RepMovs,
     RepStos,
     Syscall,

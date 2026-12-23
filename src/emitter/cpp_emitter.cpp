@@ -539,6 +539,20 @@ std::string CppEmitter::emit_function_cpp(
                     << (insn.is_64bit ? "static_cast<uint64_t>(static_cast<int64_t>(" : "static_cast<uint32_t>(static_cast<int32_t>(")
                     << "ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[0]));\n";
                 break;
+            case OpKind::UcomissXmmXmm:
+            case OpKind::UcomisdXmmXmm: {
+                const bool is_dbl = (insn.kind == OpKind::UcomisdXmmXmm);
+                const char* ftype = is_dbl ? "double" : "float";
+                const char* field = is_dbl ? ".f64[0]" : ".f32[0]";
+                out << "    {\n";
+                out << "        const " << ftype << " a = ctx.xmm[" << static_cast<int>(insn.dst_reg) << "]" << field << ";\n";
+                out << "        const " << ftype << " b = ctx.xmm[" << static_cast<int>(insn.src_reg) << "]" << field << ";\n";
+                out << "        if (std::isnan(a) || std::isnan(b)) { ctx.zf = true; ctx.cf = true; }\n";
+                out << "        else { ctx.zf = (a == b); ctx.cf = (a < b); }\n";
+                out << "        ctx.sf = false;\n";
+                out << "    }\n";
+                break;
+            }
             case OpKind::RepMovs: {
                 const int64_t step = insn.imm > 0 ? insn.imm : 1;
                 out << "    {\n"
@@ -623,6 +637,7 @@ void CppEmitter::emit_project(
     cpp << "#include \"runtime/sync_manager.hpp\"\n";
     cpp << "#include \"runtime/vfs_device.hpp\"\n";
     cpp << "#include <bit>\n";
+    cpp << "#include <cmath>\n";
     cpp << "#include <filesystem>\n";
     cpp << "#include <iostream>\n\n";
 
