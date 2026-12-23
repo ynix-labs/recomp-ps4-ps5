@@ -354,6 +354,39 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             vex_pp = static_cast<uint8_t>(b2 & 0x03);
         }
         const uint8_t vop = code[pos++];
+        // VEXTRACTPS r32/m32, xmm, imm8.
+        if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x17 && vex_vvvv == 0 &&
+            (code[pos - 2] & 4) == 0 && pos + 2 <= max_len) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            insn.src_reg = reg;
+            if (mod == 3) {
+                insn.kind = OpKind::VexExtractpsReg;
+                insn.dst_reg = rm;
+            } else {
+                if (mod == 0 && (modrm & 7) == 5) {
+                    if (pos + 5 > max_len) return insn;
+                    const int32_t disp = read_i32(code + pos);
+                    pos += 4;
+                    insn.index_reg = 0xFF;
+                    insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos + 1) + disp);
+                } else {
+                    const auto mem = parse_mem_operand(code, max_len, pos, mod, rm, vex_b, vex_x);
+                    if (!mem.ok || pos >= max_len) return insn;
+                    insn.index_reg = mem.base;
+                    insn.mem_index = mem.index;
+                    insn.mem_scale = mem.scale;
+                    insn.mem_disp = mem.disp;
+                }
+                insn.kind = OpKind::VexExtractpsMem;
+            }
+            insn.imm = code[pos++] & 3;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "vextractps";
+            return insn;
+        }
         // VMOVD/VMOVQ between a general register and XMM (VEX.L=0).
         if (vex_mmmmm == 1 && vex_pp == 1 && (code[pos - 2] & 4) == 0 &&
             vex_vvvv == 0 && (vop == 0x6E || vop == 0x7E) && pos < max_len) {
@@ -1707,6 +1740,12 @@ after_lea:
             insn.length = static_cast<uint8_t>(pos);
             return insn;
         }
+        if (op2 == 0x0B) {
+            insn.kind = OpKind::Ud2;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "ud2";
+            return insn;
+        }
         if (op2 == 0x05) {
             insn.kind = OpKind::Syscall;
             insn.length = static_cast<uint8_t>(pos);
@@ -2301,7 +2340,7 @@ FunctionPreflight X86Lifter::preflight_function(const uint8_t* code, size_t size
             visited.insert(offset);
             ++result.instruction_count;
             offset += insn.length;
-            if (insn.kind == OpKind::Ret) break;
+            if (insn.kind == OpKind::Ret || insn.kind == OpKind::Ud2) break;
             if (insn.kind == OpKind::JmpReg || insn.kind == OpKind::JmpRipRelMem ||
                 insn.kind == OpKind::JmpMemDisp) { incomplete = true; break; }
             if (insn.kind == OpKind::JmpRel) { enqueue(insn.target_addr); break; }
@@ -2372,7 +2411,7 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
             offset += insn.length;
             total_insns++;
 
-            if (insn.kind == OpKind::Ret || insn.kind == OpKind::JmpReg ||
+            if (insn.kind == OpKind::Ret || insn.kind == OpKind::Ud2 || insn.kind == OpKind::JmpReg ||
                 insn.kind == OpKind::JmpRipRelMem || insn.kind == OpKind::JmpMemDisp) {
                 break;
             }

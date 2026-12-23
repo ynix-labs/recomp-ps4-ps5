@@ -122,6 +122,20 @@ std::string CppEmitter::emit_function_cpp(
         switch (insn.kind) {
             case OpKind::Nop:
                 break;
+            case OpKind::Ud2:
+                out << "    throw std::runtime_error(\"Guest UD2 at " << hex64(insn.address) << "\");\n";
+                break;
+            case OpKind::VexExtractpsReg:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.xmm["
+                    << static_cast<int>(insn.src_reg) << "].u32[" << (insn.imm & 3) << "];\n";
+                break;
+            case OpKind::VexExtractpsMem: {
+                const std::string addr = insn.index_reg == 0xFF ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.index_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    mem.write32(" << addr << ", ctx.xmm[" << static_cast<int>(insn.src_reg)
+                    << "].u32[" << (insn.imm & 3) << "]);\n";
+                break;
+            }
             case OpKind::Ret:
                 out << "    return;\n";
                 break;
@@ -1919,7 +1933,7 @@ void CppEmitter::emit_project(
             std::ostringstream unit;
             unit << "#include \"recompiled_functions.hpp\"\n"
                     "#include \"runtime/logger.hpp\"\n#include \"runtime/orbis_hle.hpp\"\n"
-                    "#include \"runtime/sync_manager.hpp\"\n#include <bit>\n#include <cmath>\n#include <cstring>\n\n";
+                    "#include \"runtime/sync_manager.hpp\"\n#include <bit>\n#include <cmath>\n#include <cstring>\n#include <stdexcept>\n\n";
             size_t count = 0;
             while (i < functions.size() && count < functions_per_file) {
                 unit << emit_function_cpp(functions[i++], call_targets) << "\n";
@@ -2012,6 +2026,7 @@ void CppEmitter::emit_project(
     if (!entry_fn.empty()) {
         cpp << "    try { " << entry_fn << "(ctx, mem); }\n";
         cpp << "    catch (const ps4::runtime::orbis::GuestProcessExit& e) { ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(e.code)); }\n";
+        cpp << "    catch (const std::exception& e) { std::cerr << \"[Runtime] \" << e.what() << \"\\n\"; return 1; }\n";
     }
     cpp << "    std::cout << \"[Runtime] Process exited with RAX=\" << ctx.rax() << \"\\n\";\n";
     cpp << "    return static_cast<int>(ctx.rax());\n";

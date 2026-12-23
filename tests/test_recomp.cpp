@@ -903,6 +903,21 @@ int main() {
         assert((three_byte_rep.unknown_0f38_next_bytes[0] == std::make_pair<uint8_t, size_t>(0x04, 1)));
     }
 
+    // Meta 226: VEXTRACTPS e caminho de exceção UD2.
+    {
+        const uint8_t code[] = {0xC4, 0xE3, 0x79, 0x17, 0x55, 0xD4, 0x02,
+                                0xC4, 0xE3, 0x79, 0x17, 0xD0, 0x03, 0x0F, 0x0B, 0x90};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("extract_trap", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexExtractpsMem && fn.insns[0].imm == 2);
+        assert(fn.insns[0].src_reg == 2 && fn.insns[0].index_reg == 5 && fn.insns[0].mem_disp == -44);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexExtractpsReg && fn.insns[1].dst_reg == 0);
+        assert(fn.insns[2].kind == ps4::lifter::OpKind::Ud2);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.write32(") != std::string::npos);
+        assert(emitted.find("Guest UD2 at 0x100D") != std::string::npos);
+    }
+
     // Meta 225: VMOVDQU de memória com base, índice e RIP.
     {
         const uint8_t code[] = {0xC5, 0xFA, 0x7F, 0x00,
