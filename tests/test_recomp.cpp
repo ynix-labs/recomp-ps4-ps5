@@ -1611,6 +1611,71 @@ int main() {
         assert(!resolver.resolve_symbol("sceAgcDriverSubmitCommandBuffers", ps4::loader::SdkProfile::OrbisPS4).has_value());
     }
 
-    std::cout << "All Meta 03..82 PS4/PS5 recomp tests passed!\n";
+    // 55. Teste da Meta 85: parsing de PT_DYNAMIC / DT_SCE_SYMTAB_SZ / DT_JMPREL sem section headers
+    {
+        std::vector<uint8_t> dyn_elf(0x3000, 0);
+        ps4::loader::Elf64_Ehdr eh{};
+        eh.e_ident[0] = 0x7F; eh.e_ident[1] = 'E'; eh.e_ident[2] = 'L'; eh.e_ident[3] = 'F';
+        eh.e_ident[4] = ps4::loader::ELFCLASS64; eh.e_ident[5] = 1; eh.e_ident[6] = 1;
+        eh.e_type = ps4::loader::ET_SCE_DYNEXEC;
+        eh.e_machine = ps4::loader::EM_X86_64;
+        eh.e_version = 1;
+        eh.e_entry = 0x1000;
+        eh.e_phoff = 0x40;
+        eh.e_ehsize = sizeof(ps4::loader::Elf64_Ehdr);
+        eh.e_phentsize = sizeof(ps4::loader::Elf64_Phdr);
+        eh.e_phnum = 2;
+        std::memcpy(dyn_elf.data(), &eh, sizeof(eh));
+
+        ps4::loader::Elf64_Phdr ph_load{};
+        ph_load.p_type = ps4::loader::PT_LOAD;
+        ph_load.p_flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        ph_load.p_offset = 0x1000;
+        ph_load.p_vaddr = 0x1000;
+        ph_load.p_filesz = 0x1000;
+        ph_load.p_memsz = 0x1000;
+        std::memcpy(dyn_elf.data() + 0x40, &ph_load, sizeof(ph_load));
+
+        ps4::loader::Elf64_Phdr ph_dyn{};
+        ph_dyn.p_type = ps4::loader::PT_DYNAMIC;
+        ph_dyn.p_offset = 0x2000;
+        ph_dyn.p_vaddr = 0x2000;
+        ph_dyn.p_filesz = 6 * sizeof(ps4::loader::Elf64_Dyn);
+        ph_dyn.p_memsz = ph_dyn.p_filesz;
+        std::memcpy(dyn_elf.data() + 0x40 + sizeof(ps4::loader::Elf64_Phdr), &ph_dyn, sizeof(ph_dyn));
+
+        // Segmento LOAD em 0x1000: strtab em +0x00, symtab em +0x40, jmprel em +0x100
+        const char str_data[] = "\0sceKernelOpen#libkernel#libkernel\0";
+        std::memcpy(dyn_elf.data() + 0x1000, str_data, sizeof(str_data));
+
+        ps4::loader::Elf64_Sym sym1{};
+        sym1.st_name = 1;
+        sym1.st_info = 0x12; // STB_GLOBAL | STT_FUNC
+        std::memcpy(dyn_elf.data() + 0x1040 + sizeof(ps4::loader::Elf64_Sym), &sym1, sizeof(sym1));
+
+        ps4::loader::Elf64_Rela rela{};
+        rela.r_offset = 0x1800;
+        rela.r_info = (1ULL << 32) | ps4::loader::R_X86_64_JUMP_SLOT;
+        std::memcpy(dyn_elf.data() + 0x1100, &rela, sizeof(rela));
+
+        ps4::loader::Elf64_Dyn dyns[6] = {
+            {ps4::loader::DT_STRTAB, 0x1000},
+            {ps4::loader::DT_SYMTAB, 0x1040},
+            {ps4::loader::DT_SCE_SYMTAB_SZ, 2 * sizeof(ps4::loader::Elf64_Sym)},
+            {ps4::loader::DT_JMPREL, 0x1100},
+            {ps4::loader::DT_PLTRELSZ, sizeof(ps4::loader::Elf64_Rela)},
+            {ps4::loader::DT_NULL, 0}
+        };
+        std::memcpy(dyn_elf.data() + 0x2000, dyns, sizeof(dyns));
+
+        const auto loaded = ps4::loader::BinaryLoader::load_from_bytes(dyn_elf, "test_dyn.bin");
+        assert(loaded.symbols.size() == 1);
+        assert(loaded.symbols[0].name == "sceKernelOpen#libkernel#libkernel");
+        assert(loaded.relocations.size() == 1);
+        assert(loaded.relocations[0].symbol_name == "sceKernelOpen#libkernel#libkernel");
+        assert(loaded.relocations[0].type == ps4::loader::R_X86_64_JUMP_SLOT);
+    }
+
+    std::cout << "All Meta 03..85 PS4/PS5 recomp tests passed!\n";
     return 0;
 }

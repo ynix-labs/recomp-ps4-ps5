@@ -102,7 +102,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 82** — [Info](../metas/82_META_INFO.md) | [Status](../metas/82_META_STATUS.md) *(Tabela de Stubs / NIDs Separada por SDK `Orbis` vs. `Prospero` — Concluída)*
   * **Meta 83** — [Info](../metas/83_META_INFO.md) | [Status](../metas/83_META_STATUS.md) *(Smoke Test Cross-Gen: Vampire Survivors PS4 vs. PS5 — Concluída)*
   * **Meta 84** — [Info](../metas/84_META_INFO.md) | [Status](../metas/84_META_STATUS.md) *(Camada de Descompressão/I/O Plugável `Kraken`/`Oodle` — Concluída)*
-  * **Meta 85** — [Info](../metas/85_META_INFO.md) | [Status](../metas/85_META_STATUS.md) *(Parser de `PT_SCE_DYNLIBDATA` `DT_SCE_*` no `BinaryLoader`)*
+  * **Meta 85** — [Info](../metas/85_META_INFO.md) | [Status](../metas/85_META_STATUS.md) *(Parser de `PT_SCE_DYNLIBDATA` `DT_SCE_*` no `BinaryLoader` — Concluída)*
+  * **Meta 86** — [Info](../metas/86_META_INFO.md) | [Status](../metas/86_META_STATUS.md) *(Expansão de NIDs Reais e Descoberta de Funções PS4/PS5)*
 
 ---
 Voltar ao [README principal](../README.md).

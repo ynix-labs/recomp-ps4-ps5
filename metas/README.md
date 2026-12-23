@@ -88,7 +88,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **82** | Tabela de Stubs / NIDs Separada por SDK (`Orbis` vs. `Prospero`) | [82_META_INFO](82_META_INFO.md) | [82_META_STATUS](82_META_STATUS.md) | Concluída (100%) |
 | **83** | Smoke Test Cross-Gen: *Vampire Survivors* (PS4 vs. PS5) | [83_META_INFO](83_META_INFO.md) | [83_META_STATUS](83_META_STATUS.md) | Concluída (100%) |
 | **84** | Camada de Descompressão/I/O Plugável (`Kraken`/`Oodle`) | [84_META_INFO](84_META_INFO.md) | [84_META_STATUS](84_META_STATUS.md) | Concluída (100%) |
-| **85** | Parser de `PT_SCE_DYNLIBDATA` (`DT_SCE_*`) no `BinaryLoader` | [85_META_INFO](85_META_INFO.md) | [85_META_STATUS](85_META_STATUS.md) | Pendente |
+| **85** | Parser de `PT_SCE_DYNLIBDATA` (`DT_SCE_*`) no `BinaryLoader` | [85_META_INFO](85_META_INFO.md) | [85_META_STATUS](85_META_STATUS.md) | Concluída (100%) |
+| **86** | Expansão de NIDs Reais e Descoberta de Funções (PS4/PS5) | [86_META_INFO](86_META_INFO.md) | [86_META_STATUS](86_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

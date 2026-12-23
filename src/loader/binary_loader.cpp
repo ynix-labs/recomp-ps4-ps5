@@ -171,6 +171,12 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         const size_t dyn_off = elf_offset + static_cast<size_t>(phdr.p_offset);
         const size_t dyn_count = static_cast<size_t>(phdr.p_filesz / sizeof(Elf64_Dyn));
         uint64_t strtab_vaddr = 0;
+        uint64_t symtab_vaddr = 0;
+        uint64_t symtab_sz = 0;
+        uint64_t jmprel_vaddr = 0;
+        uint64_t pltrelsz = 0;
+        uint64_t rela_vaddr = 0;
+        uint64_t relasz = 0;
         std::vector<uint64_t> needed_offsets;
         uint64_t soname_off = 0;
         bool has_soname = false;
@@ -181,10 +187,27 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
             Elf64_Dyn dyn{};
             std::memcpy(&dyn, bytes.data() + off, sizeof(Elf64_Dyn));
             if (dyn.d_tag == DT_NULL) break;
-            if (dyn.d_tag == DT_STRTAB) strtab_vaddr = dyn.d_val;
+            if (dyn.d_tag == DT_STRTAB || dyn.d_tag == DT_SCE_STRTAB) strtab_vaddr = dyn.d_val;
+            if (dyn.d_tag == DT_SYMTAB || dyn.d_tag == DT_SCE_SYMTAB) symtab_vaddr = dyn.d_val;
+            if (dyn.d_tag == DT_SCE_SYMTAB_SZ) symtab_sz = dyn.d_val;
+            if (dyn.d_tag == DT_JMPREL || dyn.d_tag == DT_SCE_JMPREL) jmprel_vaddr = dyn.d_val;
+            if (dyn.d_tag == DT_PLTRELSZ || dyn.d_tag == DT_SCE_PLTRELSZ) pltrelsz = dyn.d_val;
+            if (dyn.d_tag == DT_RELA) rela_vaddr = dyn.d_val;
+            if (dyn.d_tag == DT_RELASZ) relasz = dyn.d_val;
             if (dyn.d_tag == DT_NEEDED) needed_offsets.push_back(dyn.d_val);
             if (dyn.d_tag == DT_SONAME) { soname_off = dyn.d_val; has_soname = true; }
         }
+
+        auto read_dyn_bytes = [&](uint64_t vaddr, void* dst, size_t sz) -> bool {
+            if (const auto* seg = bin.find_segment_for_vaddr(vaddr)) {
+                const size_t rel = static_cast<size_t>(vaddr - seg->vaddr);
+                if (rel + sz <= seg->data.size()) {
+                    std::memcpy(dst, seg->data.data() + rel, sz);
+                    return true;
+                }
+            }
+            return false;
+        };
 
         if (strtab_vaddr != 0) {
             auto read_dyn_str = [&](uint64_t str_off) -> std::string {
@@ -202,6 +225,50 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
                 std::string mod = read_dyn_str(noff);
                 if (!mod.empty()) bin.dynamic_info.needed_modules.push_back(std::move(mod));
             }
+
+            std::vector<std::string> dyn_sym_names;
+            if (symtab_vaddr != 0) {
+                size_t sym_count = 0;
+                if (symtab_sz > 0) {
+                    sym_count = static_cast<size_t>(symtab_sz / sizeof(Elf64_Sym));
+                } else if (jmprel_vaddr > symtab_vaddr) {
+                    sym_count = static_cast<size_t>((jmprel_vaddr - symtab_vaddr) / sizeof(Elf64_Sym));
+                }
+                dyn_sym_names.resize(sym_count);
+                for (size_t s = 0; s < sym_count; ++s) {
+                    Elf64_Sym sym{};
+                    if (!read_dyn_bytes(symtab_vaddr + s * sizeof(Elf64_Sym), &sym, sizeof(Elf64_Sym))) break;
+                    if (sym.st_name == 0) continue;
+                    LoadedSymbol ls;
+                    ls.name = read_dyn_str(sym.st_name);
+                    ls.address = sym.st_value;
+                    ls.size = sym.st_size;
+                    ls.type = sym.st_info & 0x0F;
+                    ls.is_imported = (sym.st_shndx == 0);
+                    dyn_sym_names[s] = ls.name;
+                    bin.symbols.push_back(std::move(ls));
+                }
+            }
+
+            auto append_dyn_rela = [&](uint64_t table_vaddr, uint64_t table_sz) {
+                if (table_vaddr == 0 || table_sz == 0) return;
+                const size_t count = static_cast<size_t>(table_sz / sizeof(Elf64_Rela));
+                for (size_t r = 0; r < count; ++r) {
+                    Elf64_Rela rela{};
+                    if (!read_dyn_bytes(table_vaddr + r * sizeof(Elf64_Rela), &rela, sizeof(Elf64_Rela))) break;
+                    RelocationEntry re;
+                    re.offset = rela.r_offset;
+                    re.type = static_cast<uint32_t>(rela.r_info & 0xFFFFFFFFu);
+                    re.sym_index = static_cast<uint32_t>(rela.r_info >> 32);
+                    re.addend = rela.r_addend;
+                    if (re.sym_index < dyn_sym_names.size()) {
+                        re.symbol_name = dyn_sym_names[re.sym_index];
+                    }
+                    bin.relocations.push_back(std::move(re));
+                }
+            };
+            append_dyn_rela(jmprel_vaddr, pltrelsz);
+            append_dyn_rela(rela_vaddr, relasz);
         }
     }
 
