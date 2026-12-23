@@ -6,22 +6,39 @@
 #include "pkg/sfo_parser.hpp"
 #include "vfs/pak_archive.hpp"
 
+#include <cstdlib>
+#include <filesystem>
 #include <iostream>
 #include <string>
 #include <vector>
 
+namespace fs = std::filesystem;
+
 namespace {
 
 void print_usage() {
-    std::cout << "ps4recomp v0.3.0 - PS4 PKG, Encrypted PAK & ELF64 Static Recompiler\n"
+    std::cout << "ps4recomp v0.4.0 - PS4 PKG, Encrypted PAK & ELF64 Static Recompiler\n"
               << "Usage:\n"
               << "  ps4recomp --pkg-info <file.pkg>\n"
               << "  ps4recomp --pkg-extract <output_dir> <file.pkg>\n"
-              << "  ps4recomp --pkg-recomp <file.pkg> -o <output_dir>\n"
+              << "  ps4recomp --pkg-recomp <file.pkg> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n"
               << "  ps4recomp --pak-pack <input_dir> <out.pak> --key <passphrase>\n"
               << "  ps4recomp --pak-unpack <in.pak> <output_dir> --key <passphrase>\n"
               << "  ps4recomp --inspect <input.elf|eboot.bin>\n"
-              << "  ps4recomp <input.elf|eboot.bin> -o <output_dir>\n";
+              << "  ps4recomp <input.elf|eboot.bin> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n";
+}
+
+ps4::vfs::Key256 build_exe_pak_key(const std::string& project_name) {
+    static constexpr uint8_t kMask[32] = {
+        0xA3,0x19,0x7E,0x44,0x91,0xC2,0x0F,0x58,0x3B,0xE6,0x27,0x8D,0x12,0x6A,0xF4,0x99,
+        0x51,0x8C,0x3E,0xD5,0x70,0x2B,0xA8,0x61,0x9E,0x04,0x4D,0xB7,0xC9,0x32,0x85,0x1F
+    };
+    const auto derived = ps4::vfs::derive_key(project_name);
+    ps4::vfs::Key256 key{};
+    for (size_t i = 0; i < 32; ++i) {
+        key[i] = derived[i] ^ kMask[i];
+    }
+    return key;
 }
 
 int handle_pkg_info(const std::string& pkg_path) {
@@ -68,6 +85,9 @@ int handle_pkg_extract(const std::string& out_dir, const std::string& pkg_path) 
 
 int recompile_binary(const ps4::loader::Ps4Binary& bin,
                      const std::string& output_dir,
+                     const std::string& project_name,
+                     const std::string& pack_assets_dir,
+                     bool build_exe,
                      bool inspect_only) {
     const ps4::loader::NidResolver resolver;
 
@@ -109,8 +129,40 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
     }
 
     std::cout << "[Lifter] Discovered " << functions.size() << " function(s)\n";
-    ps4::emitter::CppEmitter::emit_project(bin, functions, resolver, output_dir);
+
+    ps4::emitter::EmitOptions opts;
+    opts.project_name = project_name;
+#ifdef PS4RECOMP_SOURCE_DIR
+    opts.recomp_root = PS4RECOMP_SOURCE_DIR;
+#endif
+    ps4::emitter::CppEmitter::emit_project(bin, functions, resolver, output_dir, opts);
     std::cout << "[Emitter] Recompiled C++20 project written to: " << output_dir << "\n";
+
+    if (!pack_assets_dir.empty()) {
+        const auto pak_path = (fs::path(output_dir) / "data.pak").string();
+        const auto key = build_exe_pak_key(opts.project_name);
+        ps4::vfs::PakWriter::pack_directory(pack_assets_dir, pak_path, key);
+        std::cout << "[PAK] Packed & encrypted assets into: " << pak_path << "\n";
+    }
+
+    if (build_exe) {
+        const fs::path out_p(output_dir);
+        const fs::path build_p = out_p / "build";
+        const std::string cfg_cmd = "cmake -S \"" + out_p.string() + "\" -B \"" + build_p.string() +
+                                    "\" -G \"MinGW Makefiles\" -DCMAKE_CXX_COMPILER=g++";
+        if (std::system(cfg_cmd.c_str()) != 0) {
+            throw std::runtime_error("CMake configure failed for emitted project");
+        }
+        const std::string bld_cmd = "cmake --build \"" + build_p.string() + "\"";
+        if (std::system(bld_cmd.c_str()) != 0) {
+            throw std::runtime_error("CMake build failed for emitted project");
+        }
+        const fs::path built_exe = build_p / (opts.project_name + ".exe");
+        if (fs::exists(built_exe)) {
+            fs::copy_file(built_exe, out_p / (opts.project_name + ".exe"), fs::copy_options::overwrite_existing);
+            std::cout << "[Build] Native executable ready: " << (out_p / (opts.project_name + ".exe")).string() << "\n";
+        }
+    }
     return 0;
 }
 
@@ -150,8 +202,11 @@ int main(int argc, char* argv[]) {
 
         bool pkg_recomp = false;
         bool inspect_only = false;
+        bool build_exe = false;
         std::string input_path;
         std::string output_dir = "recompiled_out";
+        std::string project_name = "RecompiledPs4App";
+        std::string pack_assets_dir;
 
         for (int i = 1; i < argc; ++i) {
             const std::string arg = argv[i];
@@ -159,8 +214,14 @@ int main(int argc, char* argv[]) {
                 pkg_recomp = true;
             } else if (arg == "--inspect") {
                 inspect_only = true;
+            } else if (arg == "--build-exe") {
+                build_exe = true;
             } else if (arg == "-o" && i + 1 < argc) {
                 output_dir = argv[++i];
+            } else if (arg == "--name" && i + 1 < argc) {
+                project_name = argv[++i];
+            } else if (arg == "--pack-assets" && i + 1 < argc) {
+                pack_assets_dir = argv[++i];
             } else if (input_path.empty()) {
                 input_path = arg;
             }
@@ -191,11 +252,11 @@ int main(int argc, char* argv[]) {
             }
             const auto bin = ps4::loader::BinaryLoader::load_from_bytes(
                 eboot_bytes, pkg.path() + "::eboot.bin");
-            return recompile_binary(bin, output_dir, inspect_only);
+            return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only);
         }
 
         const auto bin = ps4::loader::BinaryLoader::load_from_file(input_path);
-        return recompile_binary(bin, output_dir, inspect_only);
+        return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only);
     } catch (const std::exception& ex) {
         std::cerr << "[Error] " << ex.what() << "\n";
         return 1;

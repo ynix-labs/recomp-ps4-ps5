@@ -24,6 +24,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4**. Todas as 
   * **Meta 06** — [Info](../metas/06_META_INFO.md) | [Status](../metas/06_META_STATUS.md) *(Parser PFS Nativo & Extração Direta de `.pkg` Reais)*
   * **Meta 07** — [Info](../metas/07_META_INFO.md) | [Status](../metas/07_META_STATUS.md) *(Módulos Dinâmicos `.prx`/`.sprx` & Realocações ELF64)*
   * **Meta 08** — [Info](../metas/08_META_INFO.md) | [Status](../metas/08_META_STATUS.md) *(Pipeline Unificado `.exe` + `data.pak` Criptografado)*
+  * **Meta 09** — [Info](../metas/09_META_INFO.md) | [Status](../metas/09_META_STATUS.md) *(Parser Completo de SELF & Segmentos Comerciais do PS4)*
 
 ---
 Voltar ao [README principal](../README.md).

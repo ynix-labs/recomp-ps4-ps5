@@ -64,6 +64,9 @@ target_link_libraries(recomp_core PUBLIC pkg_archive vfs_pak)
 add_executable(ps4recomp
     src/cli/main.cpp
 )
+target_compile_definitions(ps4recomp PRIVATE
+    PS4RECOMP_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
 target_link_libraries(ps4recomp PRIVATE recomp_core)
 
 # 5. Automated Tests
@@ -84,3 +87,10 @@ add_test(NAME runtime_av_tests COMMAND test_runtime_av)
 add_executable(test_vfs_pak tests/test_vfs_pak.cpp)
 target_link_libraries(test_vfs_pak PRIVATE orbis_runtime vfs_pak)
 add_test(NAME vfs_pak_tests COMMAND test_vfs_pak)
+
+add_executable(test_e2e_pipeline tests/test_e2e_pipeline.cpp)
+target_compile_definitions(test_e2e_pipeline PRIVATE
+    PS4RECOMP_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
+)
+target_link_libraries(test_e2e_pipeline PRIVATE recomp_core orbis_runtime)
+add_test(NAME e2e_pipeline_tests COMMAND test_e2e_pipeline)

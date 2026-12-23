@@ -284,10 +284,10 @@ void CppEmitter::emit_project(
     cpp << "            0xA3,0x19,0x7E,0x44,0x91,0xC2,0x0F,0x58,0x3B,0xE6,0x27,0x8D,0x12,0x6A,0xF4,0x99,\n";
     cpp << "            0x51,0x8C,0x3E,0xD5,0x70,0x2B,0xA8,0x61,0x9E,0x04,0x4D,0xB7,0xC9,0x32,0x85,0x1F\n";
     cpp << "        };\n";
-    cpp << "        const auto derived = ps4::vfs::derive_key(\"" << bin.source_path << "\");\n";
+    cpp << "        const auto derived = ps4::vfs::derive_key(\"" << opts.project_name << "\");\n";
     cpp << "        ps4::vfs::Key256 key{};\n";
     cpp << "        for (size_t i = 0; i < 32; ++i) key[i] = derived[i] ^ kMask[i];\n";
-    cpp << "        (void)key;\n";
+    cpp << "        ps4::runtime::VfsDevice::instance().mount_pak(\"data.pak\", key);\n";
     cpp << "    }\n";
     cpp << "    ps4::runtime::CpuContext ctx{};\n";
     cpp << "    ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);\n";
@@ -305,10 +305,13 @@ void CppEmitter::emit_project(
     if (!cm) {
         throw std::runtime_error("Failed to create output CMakeLists.txt");
     }
+    const std::string root_path = opts.recomp_root.empty()
+        ? "${CMAKE_CURRENT_LIST_DIR}"
+        : fs::path(opts.recomp_root).generic_string();
     cm << "cmake_minimum_required(VERSION 3.20)\n";
     cm << "project(" << opts.project_name << " LANGUAGES CXX)\n";
     cm << "set(CMAKE_CXX_STANDARD 20)\n";
-    cm << "set(PS4RECOMP_ROOT \"${CMAKE_CURRENT_LIST_DIR}\" CACHE PATH \"Path to Ynix Recomp PS4 root\")\n";
+    cm << "set(PS4RECOMP_ROOT \"" << root_path << "\" CACHE PATH \"Path to PS4 Recomp root\")\n";
     cm << "add_executable(" << opts.project_name << "\n";
     cm << "    recompiled_main.cpp\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/runtime/cpu_context.cpp\"\n";
