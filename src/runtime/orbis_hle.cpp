@@ -34,6 +34,7 @@ std::mutex g_cxa_guard_mutex;
 std::condition_variable g_cxa_guard_cv;
 std::unordered_map<uint64_t, uint8_t> g_cxa_guard_states;
 std::array<std::recursive_mutex, 128> g_c_runtime_locks;
+std::mutex g_atomic_memory_mutex;
 
 std::string read_guest_string(MemorySpace& mem, uint64_t address, size_t limit = 65536) {
     std::string value;
@@ -821,6 +822,28 @@ void scec_unlocksyslock(CpuContext& ctx, MemorySpace& /*mem*/) {
     const uint64_t index = ctx.rdi();
     if (index < g_c_runtime_locks.size()) g_c_runtime_locks[static_cast<size_t>(index)].unlock();
     ctx.rax() = 0;
+}
+
+void scec_atomic_fetch_add4(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t address = ctx.rdi();
+    const uint32_t delta = static_cast<uint32_t>(ctx.rsi());
+    std::lock_guard<std::mutex> lock(g_atomic_memory_mutex);
+    uint32_t old_value = 0;
+    mem.read_bytes(address, &old_value, sizeof(old_value));
+    const uint32_t new_value = old_value + delta;
+    mem.write_bytes(address, &new_value, sizeof(new_value));
+    ctx.rax() = old_value;
+}
+
+void scec_atomic_fetch_sub4(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t address = ctx.rdi();
+    const uint32_t delta = static_cast<uint32_t>(ctx.rsi());
+    std::lock_guard<std::mutex> lock(g_atomic_memory_mutex);
+    uint32_t old_value = 0;
+    mem.read_bytes(address, &old_value, sizeof(old_value));
+    const uint32_t new_value = old_value - delta;
+    mem.write_bytes(address, &new_value, sizeof(new_value));
+    ctx.rax() = old_value;
 }
 
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {

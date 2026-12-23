@@ -1998,6 +1998,8 @@ int main() {
         assert(resolver.resolve_nid("hcuQgD53UxM")->symbol_name == "printf");
         assert(resolver.resolve_nid("kALvdgEv5ME")->hle_stub_name == "ps4::runtime::orbis::scec_locksyslock");
         assert(resolver.resolve_nid("9nf8joUTSaQ")->hle_stub_name == "ps4::runtime::orbis::scec_unlocksyslock");
+        assert(resolver.resolve_nid("iPBqs+YUUFw")->symbol_name == "_Atomic_fetch_add_4");
+        assert(resolver.resolve_nid("2HnmKiLmV6s")->symbol_name == "_Atomic_fetch_sub_4");
 
         ps4::loader::LoadedSymbol imported;
         imported.name = "XKRegsFpEpk#j#j";

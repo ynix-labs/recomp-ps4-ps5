@@ -1,9 +1,10 @@
 # Status — Meta 114
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Implementar fetch add/sub atômicos para guest memory.
-- [ ] Mapear os dois NIDs.
-- [ ] Testar valor retornado, memória e wraparound.
-- [ ] Rodar `ctest` e medir NIDs PS5.
+- [x] Implementar fetch add/sub atômicos de 32 bits para guest memory.
+- [x] Mapear os dois NIDs.
+- [x] Testar valor retornado, memória e wraparound.
+- [x] Build completo e `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 66/664 para 68/664.

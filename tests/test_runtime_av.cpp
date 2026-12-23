@@ -410,7 +410,7 @@ int main() {
 
     // Meta 109: memalign e reallocalign preservam alignment e conteúdo.
     {
-        ps4::runtime::MemorySpace aligned_mem(0x10000, 0x00400000);
+        ps4::runtime::MemorySpace aligned_mem(16 * 1024 * 1024, 0x00400000);
         ps4::runtime::CpuContext ctx;
         auto& heap = ps4::runtime::HeapAllocator::instance();
         heap.reset_for_tests();
@@ -426,7 +426,9 @@ int main() {
         ps4::runtime::orbis::scec_reallocalign(ctx, aligned_mem);
         const uint64_t p2 = ctx.rax();
         assert(p2 != 0 && p2 % 256 == 0 && p2 != p1);
-        assert(aligned_mem.read32(p2) == marker);
+        uint32_t copied_marker = 0;
+        aligned_mem.read_bytes(p2, &copied_marker, sizeof(copied_marker));
+        assert(copied_marker == marker);
 
         ctx.rdi() = 24; ctx.rsi() = 32;
         ps4::runtime::orbis::scec_memalign(ctx, aligned_mem);
@@ -491,6 +493,26 @@ int main() {
         ps4::runtime::orbis::scec_unlocksyslock(ctx, lock_mem);
         ps4::runtime::orbis::scec_unlocksyslock(ctx, lock_mem);
         assert(ctx.rax() == 0);
+    }
+
+    // Meta 114: fetch_add/sub retornam valor anterior e fazem wrap de 32 bits.
+    {
+        ps4::runtime::MemorySpace atomic_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        const uint64_t address = 0x00401000;
+        uint32_t value = 0xFFFFFFFE;
+        atomic_mem.write_bytes(address, &value, sizeof(value));
+        ctx.rdi() = address; ctx.rsi() = 3;
+        ps4::runtime::orbis::scec_atomic_fetch_add4(ctx, atomic_mem);
+        assert(static_cast<uint32_t>(ctx.rax()) == 0xFFFFFFFE);
+        atomic_mem.read_bytes(address, &value, sizeof(value));
+        assert(value == 1);
+
+        ctx.rsi() = 2;
+        ps4::runtime::orbis::scec_atomic_fetch_sub4(ctx, atomic_mem);
+        assert(static_cast<uint32_t>(ctx.rax()) == 1);
+        atomic_mem.read_bytes(address, &value, sizeof(value));
+        assert(value == 0xFFFFFFFF);
     }
 
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
