@@ -1944,6 +1944,20 @@ void scec_strtol(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = value;
 }
 
+void scec_strtoull(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t input = ctx.rdi();
+    const uint64_t endptr = ctx.rsi();
+    const int base = static_cast<int>(ctx.rdx());
+    const std::string text = read_guest_string(mem, input, 1u << 20);
+    char* parsed_end = nullptr;
+    const unsigned long long value = std::strtoull(text.c_str(), &parsed_end, base);
+    if (endptr != 0) {
+        const uint64_t final_address = input + static_cast<uint64_t>(parsed_end - text.c_str());
+        mem.write_bytes(endptr, &final_address, sizeof(final_address));
+    }
+    ctx.rax() = static_cast<uint64_t>(value);
+}
+
 void scec_qsort(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t base = ctx.rdi();
     const size_t count = static_cast<size_t>(ctx.rsi());

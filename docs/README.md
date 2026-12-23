@@ -210,6 +210,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 189** — [Info](../metas/189_META_INFO.md) | [Status](../metas/189_META_STATUS.md) *(HLE `sincos`/`sincosf` PS4/PS5 — Concluída)*
   * **Meta 190** — [Info](../metas/190_META_INFO.md) | [Status](../metas/190_META_STATUS.md) *(HLE `__isfinitef` PS4/PS5 — Concluída)*
   * **Meta 191** — [Info](../metas/191_META_INFO.md) | [Status](../metas/191_META_STATUS.md) *(HLE `__udivti3` PS4/PS5 — Concluída)*
+  * **Meta 192** — [Info](../metas/192_META_INFO.md) | [Status](../metas/192_META_STATUS.md) *(HLE `strtoull` PS4/PS5 — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

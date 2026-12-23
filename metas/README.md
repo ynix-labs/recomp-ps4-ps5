@@ -183,6 +183,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **189** | HLE `sincos`/`sincosf` PS4/PS5 | [189_META_INFO](189_META_INFO.md) | [189_META_STATUS](189_META_STATUS.md) | Concluída — PS4 e PS5 |
 | **190** | HLE `__isfinitef` PS4/PS5 | [190_META_INFO](190_META_INFO.md) | [190_META_STATUS](190_META_STATUS.md) | Concluída — PS4 e PS5 |
 | **191** | HLE `__udivti3` PS4/PS5 | [191_META_INFO](191_META_INFO.md) | [191_META_STATUS](191_META_STATUS.md) | Concluída — PS4 e PS5 |
+| **192** | HLE `strtoull` PS4/PS5 | [192_META_INFO](192_META_INFO.md) | [192_META_STATUS](192_META_STATUS.md) | Concluída — PS4 e PS5 |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
