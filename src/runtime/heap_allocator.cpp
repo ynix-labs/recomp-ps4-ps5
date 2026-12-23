@@ -12,6 +12,7 @@ HeapAllocator& HeapAllocator::instance() {
 uint64_t HeapAllocator::alloc(MemorySpace& mem, size_t size, size_t align) {
     if (size == 0) size = 1;
     if (align == 0) align = 16;
+    if ((align & (align - 1)) != 0) return 0;
 
     std::lock_guard<std::mutex> lk(mtx_);
 
@@ -76,6 +77,32 @@ uint64_t HeapAllocator::realloc(MemorySpace& mem, uint64_t old_vaddr, size_t new
     std::vector<uint8_t> tmp(old_size);
     mem.read_bytes(old_vaddr, tmp.data(), old_size);
     mem.write_bytes(next, tmp.data(), old_size);
+    free(old_vaddr);
+    return next;
+}
+
+uint64_t HeapAllocator::realloc_aligned(MemorySpace& mem, uint64_t old_vaddr, size_t new_size, size_t align) {
+    if (align == 0 || (align & (align - 1)) != 0) return 0;
+    if (old_vaddr == 0) return alloc(mem, new_size, align);
+    if (new_size == 0) { free(old_vaddr); return 0; }
+
+    size_t old_size = 0;
+    {
+        std::lock_guard<std::mutex> lk(mtx_);
+        const auto it = allocated_.find(old_vaddr);
+        if (it == allocated_.end()) return 0;
+        old_size = it->second;
+    }
+    if (new_size <= old_size && (old_vaddr % align) == 0) return old_vaddr;
+
+    const uint64_t next = alloc(mem, new_size, align);
+    if (next == 0) return 0;
+    const size_t copy_size = std::min(old_size, new_size);
+    if (copy_size != 0) {
+        std::vector<uint8_t> tmp(copy_size);
+        mem.read_bytes(old_vaddr, tmp.data(), copy_size);
+        mem.write_bytes(next, tmp.data(), copy_size);
+    }
     free(old_vaddr);
     return next;
 }

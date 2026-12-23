@@ -632,6 +632,19 @@ void scec_cxa_guard_release(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void scec_memalign(CpuContext& ctx, MemorySpace& mem) {
+    const size_t align = static_cast<size_t>(ctx.rdi());
+    const size_t size = static_cast<size_t>(ctx.rsi());
+    ctx.rax() = HeapAllocator::instance().alloc(mem, size, align);
+}
+
+void scec_reallocalign(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t old_ptr = ctx.rdi();
+    const size_t size = static_cast<size_t>(ctx.rsi());
+    const size_t align = static_cast<size_t>(ctx.rdx());
+    ctx.rax() = HeapAllocator::instance().realloc_aligned(mem, old_ptr, size, align);
+}
+
 void orbis_syscall(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t num = ctx.rax();
     switch (num) {

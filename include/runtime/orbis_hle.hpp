@@ -83,5 +83,7 @@ void scec_strncmp(CpuContext& ctx, MemorySpace& mem);
 void scec_strcpy(CpuContext& ctx, MemorySpace& mem);
 void scec_cxa_guard_acquire(CpuContext& ctx, MemorySpace& mem);
 void scec_cxa_guard_release(CpuContext& ctx, MemorySpace& mem);
+void scec_memalign(CpuContext& ctx, MemorySpace& mem);
+void scec_reallocalign(CpuContext& ctx, MemorySpace& mem);
 
 } // namespace ps4::runtime::orbis

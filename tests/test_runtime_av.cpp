@@ -407,6 +407,32 @@ int main() {
         assert(ctx.rax() == 0);
     }
 
+    // Meta 109: memalign e reallocalign preservam alignment e conteúdo.
+    {
+        ps4::runtime::MemorySpace aligned_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        auto& heap = ps4::runtime::HeapAllocator::instance();
+        heap.reset_for_tests();
+
+        ctx.rdi() = 64; ctx.rsi() = 32;
+        ps4::runtime::orbis::scec_memalign(ctx, aligned_mem);
+        const uint64_t p1 = ctx.rax();
+        assert(p1 != 0 && p1 % 64 == 0);
+        const uint32_t marker = 0xA1B2C3D4;
+        aligned_mem.write_bytes(p1, &marker, sizeof(marker));
+
+        ctx.rdi() = p1; ctx.rsi() = 128; ctx.rdx() = 256;
+        ps4::runtime::orbis::scec_reallocalign(ctx, aligned_mem);
+        const uint64_t p2 = ctx.rax();
+        assert(p2 != 0 && p2 % 256 == 0 && p2 != p1);
+        assert(aligned_mem.read32(p2) == marker);
+
+        ctx.rdi() = 24; ctx.rsi() = 32;
+        ps4::runtime::orbis::scec_memalign(ctx, aligned_mem);
+        assert(ctx.rax() == 0);
+        heap.reset_for_tests();
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

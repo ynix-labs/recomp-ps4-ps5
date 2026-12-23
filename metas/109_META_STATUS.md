@@ -1,9 +1,10 @@
 # Status — Meta 109
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Adicionar realocação alinhada com preservação dos bytes.
-- [ ] Implementar HLE de `memalign` e `reallocalign`.
-- [ ] Mapear os NIDs PS5 e testar alocação/alinhamento/cópia.
-- [ ] Rodar `ctest` e medir NIDs resolvidos.
+- [x] Adicionar realocação alinhada com preservação dos bytes.
+- [x] Implementar HLE de `memalign` e `reallocalign`.
+- [x] Mapear os NIDs PS5 e testar alinhamento, cópia e alinhamento inválido.
+- [x] Rodar `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: NIDs resolvidos subiram de 57/664 para 59/664.

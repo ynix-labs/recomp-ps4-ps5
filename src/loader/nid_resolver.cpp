@@ -127,6 +127,8 @@ NidResolver::NidResolver() {
     register_fn("4czppHBiriw", "libkernel", "sceKernelSignalSema", "ps4::runtime::orbis::sceKernelSignalSema");
     register_fn("R1Jvn8bSCW8", "libkernel", "sceKernelDeleteSema", "ps4::runtime::orbis::sceKernelDeleteSema");
     register_fn("QKd0qM58Qes", "libkernel", "sceKernelStopUnloadModule", "ps4::runtime::orbis::sceKernelStopUnloadModule");
+    register_fn("Ujf3KzMvRmI", "libc", "memalign", "ps4::runtime::orbis::scec_memalign");
+    register_fn("OGybVuPAhAY", "libc", "reallocalign", "ps4::runtime::orbis::scec_reallocalign");
 
     // libc
     register_fn("libc_puts",    "libc", "puts",    "ps4::runtime::orbis::scec_puts");

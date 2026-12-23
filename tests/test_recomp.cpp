@@ -1985,6 +1985,8 @@ int main() {
         assert(resolver.resolve_nid("1G3lF1Gg1k8")->symbol_name == "sceKernelOpen");
         assert(resolver.resolve_nid("U46NwOiJpys")->symbol_name == "sceVideoOutSubmitFlip");
         assert(resolver.resolve_nid("6UgtwV+0zb4")->symbol_name == "scePthreadCreate");
+        assert(resolver.resolve_nid("Ujf3KzMvRmI")->symbol_name == "memalign");
+        assert(resolver.resolve_nid("OGybVuPAhAY")->symbol_name == "reallocalign");
 
         ps4::loader::Ps4Binary syn;
         syn.entry_point = 0x1000;

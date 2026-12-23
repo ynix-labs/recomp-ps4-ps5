@@ -21,6 +21,7 @@ public:
 
     /// Redimensiona uma alocação existente preservando os bytes originais.
     uint64_t realloc(MemorySpace& mem, uint64_t old_vaddr, size_t new_size);
+    uint64_t realloc_aligned(MemorySpace& mem, uint64_t old_vaddr, size_t new_size, size_t align);
 
     /// Libera um bloco previamente alocado para reutilização futura.
     void free(uint64_t vaddr);
