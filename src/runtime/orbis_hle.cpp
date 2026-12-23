@@ -759,8 +759,11 @@ void scec_strdup(CpuContext& ctx, MemorySpace& mem) {
 void scec_fopen(CpuContext& ctx, MemorySpace& mem) {
     const std::string path = read_guest_string(mem, ctx.rdi());
     const std::string mode = read_guest_string(mem, ctx.rsi(), 16);
-    if (mode != "r" && mode != "rb") { ctx.rax() = 0; return; }
-    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(VfsDevice::instance().open(path)));
+    int32_t handle = -1;
+    if (mode == "r" || mode == "rb") handle = VfsDevice::instance().open(path);
+    else if (mode == "w" || mode == "wb") handle = VfsDevice::instance().open_write(path, false);
+    else if (mode == "a" || mode == "ab") handle = VfsDevice::instance().open_write(path, true);
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(handle));
 }
 
 void scec_fread(CpuContext& ctx, MemorySpace& mem) {
@@ -776,6 +779,22 @@ void scec_fread(CpuContext& ctx, MemorySpace& mem) {
     const int64_t bytes_read = VfsDevice::instance().read(fd, data, element_size * element_count);
     if (bytes_read > 0) mem.write_bytes(dst, data.data(), static_cast<size_t>(bytes_read));
     ctx.rax() = bytes_read > 0 ? static_cast<uint64_t>(bytes_read) / element_size : 0;
+}
+
+void scec_fwrite(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t src = ctx.rdi();
+    const size_t element_size = static_cast<size_t>(ctx.rsi());
+    const size_t element_count = static_cast<size_t>(ctx.rdx());
+    const int32_t fd = static_cast<int32_t>(ctx.rcx());
+    if (element_size == 0 || element_count == 0 || element_count > std::numeric_limits<size_t>::max() / element_size) {
+        ctx.rax() = 0;
+        return;
+    }
+    const size_t bytes = element_size * element_count;
+    std::vector<uint8_t> data(bytes);
+    mem.read_bytes(src, data.data(), bytes);
+    const int64_t written = VfsDevice::instance().write(fd, data);
+    ctx.rax() = written > 0 ? static_cast<uint64_t>(written) / element_size : 0;
 }
 
 void scec_fseek(CpuContext& ctx, MemorySpace& /*mem*/) {

@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <fstream>
+#include <limits>
 
 namespace fs = std::filesystem;
 
@@ -129,6 +130,41 @@ int32_t VfsDevice::open(const std::string& virtual_path) {
     return -1;
 }
 
+int32_t VfsDevice::open_write(const std::string& virtual_path, bool append) {
+    std::string backing_path;
+    if (savedata_mounted_ && is_savedata_path(virtual_path)) {
+        const std::string rel = strip_prefix_rel(virtual_path, "/savedata0/", "savedata0/");
+        if (rel.empty()) return -1;
+        backing_path = (fs::path(savedata_root_) / rel).string();
+    } else if (dir_mounted_) {
+        const std::string rel = strip_app0_prefix(virtual_path);
+        if (rel.empty()) return -1;
+        backing_path = (fs::path(local_root_) / rel).string();
+    } else {
+        return -1;
+    }
+    const fs::path path(backing_path);
+    std::error_code ec;
+    fs::create_directories(path.parent_path(), ec);
+    std::ofstream file(path, std::ios::binary | (append ? std::ios::app : std::ios::trunc));
+    if (!file) return -1;
+    OpenHandle handle;
+    handle.backing_path = backing_path;
+    handle.writable = true;
+    handle.append = append;
+    if (append && fs::exists(path)) {
+        std::ifstream input(path, std::ios::binary | std::ios::ate);
+        const auto size = static_cast<size_t>(input.tellg());
+        handle.decrypted_ram_data.resize(size);
+        input.seekg(0, std::ios::beg);
+        if (size > 0) input.read(reinterpret_cast<char*>(handle.decrypted_ram_data.data()), static_cast<std::streamsize>(size));
+        handle.cursor = size;
+    }
+    const int32_t fd = next_fd_++;
+    handles_[fd] = std::move(handle);
+    return fd;
+}
+
 int64_t VfsDevice::read(int32_t fd, std::vector<uint8_t>& out_buf, size_t max_bytes) {
     auto it = handles_.find(fd);
     if (it == handles_.end()) return -1;
@@ -144,6 +180,22 @@ int64_t VfsDevice::read(int32_t fd, std::vector<uint8_t>& out_buf, size_t max_by
                    h.decrypted_ram_data.begin() + static_cast<std::ptrdiff_t>(h.cursor + to_read));
     h.cursor += to_read;
     return static_cast<int64_t>(to_read);
+}
+
+int64_t VfsDevice::write(int32_t fd, const std::vector<uint8_t>& data) {
+    auto it = handles_.find(fd);
+    if (it == handles_.end() || !it->second.writable) return -1;
+    auto& handle = it->second;
+    if (handle.append) handle.cursor = handle.decrypted_ram_data.size();
+    if (data.size() > std::numeric_limits<size_t>::max() - handle.cursor) return -1;
+    const size_t end = handle.cursor + data.size();
+    if (end > handle.decrypted_ram_data.size()) handle.decrypted_ram_data.resize(end, 0);
+    if (!data.empty()) std::copy(data.begin(), data.end(), handle.decrypted_ram_data.begin() + static_cast<std::ptrdiff_t>(handle.cursor));
+    handle.cursor = end;
+    std::ofstream output(handle.backing_path, std::ios::binary | std::ios::trunc);
+    if (!output) return -1;
+    if (!handle.decrypted_ram_data.empty()) output.write(reinterpret_cast<const char*>(handle.decrypted_ram_data.data()), static_cast<std::streamsize>(handle.decrypted_ram_data.size()));
+    return output ? static_cast<int64_t>(data.size()) : -1;
 }
 
 int64_t VfsDevice::lseek(int32_t fd, int64_t offset, int32_t whence) {

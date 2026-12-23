@@ -143,7 +143,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **137** | HLEs matemáticos `fabs` / `floor` / `ceil` | [137_META_INFO](137_META_INFO.md) | [137_META_STATUS](137_META_STATUS.md) | Concluída (100%) |
 | **138** | HLE `modff` com saída float guest | [138_META_INFO](138_META_INFO.md) | [138_META_STATUS](138_META_STATUS.md) | Concluída (100%) |
 | **139** | HLE `__atomic_compare_exchange_4` | [139_META_INFO](139_META_INFO.md) | [139_META_STATUS](139_META_STATUS.md) | Concluída (100%) |
-| **140** | HLE stdio `fwrite` e abertura para escrita | [140_META_INFO](140_META_INFO.md) | [140_META_STATUS](140_META_STATUS.md) | Em Andamento |
+| **140** | HLE stdio `fwrite` e abertura para escrita | [140_META_INFO](140_META_INFO.md) | [140_META_STATUS](140_META_STATUS.md) | Concluída (100%) |
+| **141** | HLE stdio `fflush` | [141_META_INFO](141_META_INFO.md) | [141_META_STATUS](141_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
