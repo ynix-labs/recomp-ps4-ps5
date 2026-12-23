@@ -1,9 +1,10 @@
 # Status — Meta 101
 
-## Estado: Em Andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Contabilizar bytes seguintes a `0x48` em desconhecidos.
-- [ ] Exibir o top 16 em `--coverage`.
-- [ ] Adicionar teste unitário.
-- [ ] Rodar `ctest` e medir `PPSA21703/eboot.bin`.
+- [x] Contabilizar bytes seguintes a `0x48` em desconhecidos.
+- [x] Exibir o top 16 em `--coverage`.
+- [x] Adicionar teste unitário.
+- [x] Rodar `ctest`: 5/5 suítes aprovadas.
+- [x] Medir `PPSA21703/eboot.bin`: cobertura 91,8885%; 31.409 desconhecidas. Após `0x48`, `0x63` lidera com 567 ocorrências.

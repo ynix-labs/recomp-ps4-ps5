@@ -104,7 +104,9 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **98** | Prefixos de segmento ignorados em modo 64-bit | [98_META_INFO](98_META_INFO.md) | [98_META_STATUS](98_META_STATUS.md) | Concluída (100%) |
 | **99** | Distribuição do segundo byte nos desconhecidos `0x0F` | [99_META_INFO](99_META_INFO.md) | [99_META_STATUS](99_META_STATUS.md) | Concluída (100%) |
 | **100** | Saltos condicionais próximos `0F 80`–`0F 8F` no lifter | [100_META_INFO](100_META_INFO.md) | [100_META_STATUS](100_META_STATUS.md) | Concluída (100%) |
-| **101** | Distribuição do segundo byte em desconhecidos com prefixo REX.W `0x48` | [101_META_INFO](101_META_INFO.md) | [101_META_STATUS](101_META_STATUS.md) | Em Andamento |
+| **101** | Distribuição do segundo byte em desconhecidos com prefixo REX.W `0x48` | [101_META_INFO](101_META_INFO.md) | [101_META_STATUS](101_META_STATUS.md) | Concluída (100%) |
+| **102** | `MOVSXD` (`REX.W + 0x63`) no Lifter | [102_META_INFO](102_META_INFO.md) | [102_META_STATUS](102_META_STATUS.md) | Concluída (100%) |
+| **103** | `CMP r/m64, r64` (`REX.W + 0x39`) no Lifter | [103_META_INFO](103_META_INFO.md) | [103_META_STATUS](103_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

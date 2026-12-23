@@ -22,6 +22,8 @@ enum class OpKind {
     SetccReg,
     MovzxRegReg,
     MovsxRegReg,
+    MovsxRegMem,
+    MovsxRegRipMem,
     MovRegImm64,
     MovRegImm32,
     MovRegMemDisp,   // dst_reg = *(src_reg + imm)

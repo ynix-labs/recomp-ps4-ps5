@@ -693,19 +693,36 @@ after_lea:
         pos--;
     }
 
-    // MOVSXD r64, r32 (0x63 com REX.W)
+    // MOVSXD r64, r/m32 (0x63 com REX.W)
     if (op == 0x63 && pos < max_len) {
         const uint8_t modrm = code[pos++];
-        if ((modrm & 0xC0) == 0xC0) {
-            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
-            const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
-            insn.kind = OpKind::MovsxRegReg;
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+        const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if (rex_w) {
             insn.dst_reg = reg;
-            insn.src_reg = rm;
             insn.imm = 32;
-            insn.is_64bit = rex_w;
-            insn.length = static_cast<uint8_t>(pos);
+            insn.is_64bit = true;
             insn.raw_mnemonic = "movsxd";
+            if (mod == 3) {
+                insn.kind = OpKind::MovsxRegReg;
+                insn.src_reg = rm;
+            } else if (mod == 0 && (modrm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int64_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::MovsxRegRipMem;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok) return insn;
+                insn.kind = OpKind::MovsxRegMem;
+                insn.src_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.length = static_cast<uint8_t>(pos);
             return insn;
         }
     }
@@ -1796,6 +1813,7 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
     std::array<size_t, 8> ff_extensions{};
     std::array<size_t, 256> opcode_after_66{};
     std::array<size_t, 256> opcode_after_0f{};
+    std::array<size_t, 256> opcode_after_48{};
 
     for (const auto& fn : functions) {
         for (const auto& insn : fn.insns) {
@@ -1816,6 +1834,9 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
                         }
                         if (opcode == 0x0F && offset + 1 < seg->data.size()) {
                             ++opcode_after_0f[seg->data[static_cast<size_t>(offset + 1)]];
+                        }
+                        if (opcode == 0x48 && offset + 1 < seg->data.size()) {
+                            ++opcode_after_48[seg->data[static_cast<size_t>(offset + 1)]];
                         }
                     }
                 }
@@ -1858,6 +1879,15 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
         }
     }
     std::sort(rep.unknown_0f_next_bytes.begin(), rep.unknown_0f_next_bytes.end(),
+              [](const auto& lhs, const auto& rhs) {
+                  return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
+              });
+    for (size_t opcode = 0; opcode < opcode_after_48.size(); ++opcode) {
+        if (opcode_after_48[opcode] != 0) {
+            rep.unknown_48_next_bytes.emplace_back(static_cast<uint8_t>(opcode), opcode_after_48[opcode]);
+        }
+    }
+    std::sort(rep.unknown_48_next_bytes.begin(), rep.unknown_48_next_bytes.end(),
               [](const auto& lhs, const auto& rhs) {
                   return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
               });

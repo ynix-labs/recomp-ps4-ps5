@@ -119,6 +119,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 99** — [Info](../metas/99_META_INFO.md) | [Status](../metas/99_META_STATUS.md) *(Distribuição do segundo byte nos desconhecidos `0x0F` — Concluída)*
   * **Meta 100** — [Info](../metas/100_META_INFO.md) | [Status](../metas/100_META_STATUS.md) *(Saltos condicionais próximos `0F 80`–`0F 8F` no lifter — Concluída)*
   * **Meta 101** — [Info](../metas/101_META_INFO.md) | [Status](../metas/101_META_STATUS.md) *(Distribuição do segundo byte em desconhecidos com prefixo REX.W `0x48`)*
+  * **Meta 102** — [Info](../metas/102_META_INFO.md) | [Status](../metas/102_META_STATUS.md) *(MOVSXD `REX.W + 0x63` no lifter)*
+  * **Meta 103** — [Info](../metas/103_META_INFO.md) | [Status](../metas/103_META_STATUS.md) *(CMP `r/m64, r64` `REX.W + 0x39` no lifter)*
 
 ---
 Voltar ao [README principal](../README.md).

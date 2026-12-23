@@ -147,6 +147,16 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::MovsxRegMem:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(mem.read32("
+                    << mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << "))));\n";
+                break;
+            case OpKind::MovsxRegRipMem:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg)
+                    << "] = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int32_t>(mem.read32("
+                    << hex64(insn.target_addr) << "ULL))));\n";
+                break;
             case OpKind::MovRegImm64:
             case OpKind::MovRegImm32:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = " << static_cast<uint64_t>(insn.imm) << "ULL;\n";
