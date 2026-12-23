@@ -58,14 +58,27 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
     bin.source_path = name;
 
     size_t elf_offset = 0;
+    std::vector<SelfEntry> self_entries;
     if (magic == PS4_SELF_MAGIC) {
         if (bytes.size() < sizeof(SelfHeader)) {
             throw std::runtime_error("Truncated PS4 SELF header");
         }
+        SelfHeader self_hdr{};
+        std::memcpy(&self_hdr, bytes.data(), sizeof(SelfHeader));
         bin.is_self = true;
 
+        const size_t entries_off = sizeof(SelfHeader);
+        for (uint16_t e = 0; e < self_hdr.num_entries; ++e) {
+            const size_t off = entries_off + e * sizeof(SelfEntry);
+            if (off + sizeof(SelfEntry) > bytes.size()) break;
+            SelfEntry se{};
+            std::memcpy(&se, bytes.data() + off, sizeof(SelfEntry));
+            self_entries.push_back(se);
+        }
+
+        const size_t scan_start = entries_off + self_entries.size() * sizeof(SelfEntry);
         bool found_elf = false;
-        for (size_t pos = sizeof(SelfHeader); pos + sizeof(Elf64_Ehdr) <= bytes.size(); pos += 4) {
+        for (size_t pos = scan_start; pos + sizeof(Elf64_Ehdr) <= bytes.size(); pos += 4) {
             uint32_t candidate = 0;
             std::memcpy(&candidate, bytes.data() + pos, sizeof(candidate));
             if (candidate == ELF_MAGIC) {
@@ -112,10 +125,29 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
             seg.vaddr = phdr.p_vaddr;
             seg.memsz = phdr.p_memsz;
 
-            const size_t file_off = elf_offset + static_cast<size_t>(phdr.p_offset);
-            if (phdr.p_filesz > 0 && file_off + phdr.p_filesz <= bytes.size()) {
-                seg.data.assign(bytes.begin() + static_cast<std::ptrdiff_t>(file_off),
-                                bytes.begin() + static_cast<std::ptrdiff_t>(file_off + phdr.p_filesz));
+            // If SELF has explicit segment entries for this program header, prefer them
+            bool loaded_from_self = false;
+            if (bin.is_self && !self_entries.empty()) {
+                for (const auto& se : self_entries) {
+                    if (se.has_blocks() && se.segment_index() == i && !se.is_encrypted() && !se.is_compressed()) {
+                        const size_t se_off = static_cast<size_t>(se.offset);
+                        const size_t se_sz = static_cast<size_t>(se.uncompressed_size);
+                        if (se_sz > 0 && se_off + se_sz <= bytes.size()) {
+                            seg.data.assign(bytes.begin() + static_cast<std::ptrdiff_t>(se_off),
+                                            bytes.begin() + static_cast<std::ptrdiff_t>(se_off + se_sz));
+                            loaded_from_self = true;
+                        }
+                        break;
+                    }
+                }
+            }
+
+            if (!loaded_from_self) {
+                const size_t file_off = elf_offset + static_cast<size_t>(phdr.p_offset);
+                if (phdr.p_filesz > 0 && file_off + phdr.p_filesz <= bytes.size()) {
+                    seg.data.assign(bytes.begin() + static_cast<std::ptrdiff_t>(file_off),
+                                    bytes.begin() + static_cast<std::ptrdiff_t>(file_off + phdr.p_filesz));
+                }
             }
             bin.segments.push_back(std::move(seg));
         }

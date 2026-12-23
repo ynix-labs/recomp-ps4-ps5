@@ -12,7 +12,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **06** | Parser PFS Nativo & Extração Direta de `.pkg` Reais | [06_META_INFO](06_META_INFO.md) | [06_META_STATUS](06_META_STATUS.md) | Concluída |
 | **07** | Módulos Dinâmicos (`.prx`/`.sprx`) & Realocações ELF64 | [07_META_INFO](07_META_INFO.md) | [07_META_STATUS](07_META_STATUS.md) | Concluída |
 | **08** | Pipeline Unificado de Empacotamento Final (`.exe` + `data.pak`) | [08_META_INFO](08_META_INFO.md) | [08_META_STATUS](08_META_STATUS.md) | Concluída |
-| **09** | Parser Completo de SELF & Segmentos Comerciais do PS4 | [09_META_INFO](09_META_INFO.md) | [09_META_STATUS](09_META_STATUS.md) | Pendente |
+| **09** | Parser Completo de SELF & Segmentos Comerciais do PS4 | [09_META_INFO](09_META_INFO.md) | [09_META_STATUS](09_META_STATUS.md) | Concluída |
+| **10** | Decodificação x86-64 Avançada (`imul`, Shifts, Bitwise & SIB) | [10_META_INFO](10_META_INFO.md) | [10_META_STATUS](10_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

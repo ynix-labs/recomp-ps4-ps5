@@ -229,6 +229,71 @@ int main() {
         assert(dbin.relocations[1].symbol_name == "scePadInit");
     }
 
-    std::cout << "All Meta 03 & Meta 07 PS4 recomp tests passed!\n";
+    // 5. Test multi-segment PS4 SELF parsing via SelfHeader + SelfEntry table
+    {
+        const uint8_t seg0_code[] = { 0xB8, 0x07, 0x00, 0x00, 0x00, 0xC3 }; // mov eax, 7; ret
+        const char    seg1_data[] = "PS4_SELF_RODATA";
+
+        const size_t self_hdr_sz = sizeof(ps4::loader::SelfHeader);
+        const size_t self_ent_sz = 2 * sizeof(ps4::loader::SelfEntry);
+        const size_t elf_off     = self_hdr_sz + self_ent_sz;
+        const size_t ph_off      = sizeof(ps4::loader::Elf64_Ehdr);
+        const size_t seg0_off    = elf_off + ph_off + 2 * sizeof(ps4::loader::Elf64_Phdr);
+        const size_t seg1_off    = seg0_off + sizeof(seg0_code);
+        const size_t total_sz    = seg1_off + sizeof(seg1_data);
+
+        std::vector<uint8_t> self_buf(total_sz, 0);
+
+        ps4::loader::SelfHeader sh{};
+        sh.magic = ps4::loader::PS4_SELF_MAGIC;
+        sh.version = 1;
+        sh.num_entries = 2;
+        sh.header_size = static_cast<uint16_t>(elf_off);
+        std::memcpy(self_buf.data(), &sh, sizeof(sh));
+
+        ps4::loader::SelfEntry ses[2]{};
+        // Entry 0 -> segment_index = 0, has_blocks = 1 (0x800)
+        ses[0].flags = 0x800ULL | (0ULL << 20);
+        ses[0].offset = seg0_off;
+        ses[0].compressed_size = sizeof(seg0_code);
+        ses[0].uncompressed_size = sizeof(seg0_code);
+        // Entry 1 -> segment_index = 1, has_blocks = 1 (0x800)
+        ses[1].flags = 0x800ULL | (1ULL << 20);
+        ses[1].offset = seg1_off;
+        ses[1].compressed_size = sizeof(seg1_data);
+        ses[1].uncompressed_size = sizeof(seg1_data);
+        std::memcpy(self_buf.data() + self_hdr_sz, ses, sizeof(ses));
+
+        ps4::loader::Elf64_Ehdr eh{};
+        eh.e_ident[0] = 0x7F; eh.e_ident[1] = 'E'; eh.e_ident[2] = 'L'; eh.e_ident[3] = 'F';
+        eh.e_ident[4] = ps4::loader::ELFCLASS64; eh.e_ident[5] = 1; eh.e_ident[6] = 1;
+        eh.e_type = ps4::loader::ET_SCE_EXEC;
+        eh.e_machine = ps4::loader::EM_X86_64;
+        eh.e_version = 1;
+        eh.e_entry = 0x00400000;
+        eh.e_phoff = ph_off;
+        eh.e_ehsize = sizeof(ps4::loader::Elf64_Ehdr);
+        eh.e_phentsize = sizeof(ps4::loader::Elf64_Phdr);
+        eh.e_phnum = 2;
+        std::memcpy(self_buf.data() + elf_off, &eh, sizeof(eh));
+
+        ps4::loader::Elf64_Phdr phs[2]{};
+        phs[0].p_type = ps4::loader::PT_LOAD; phs[0].p_flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        phs[0].p_vaddr = 0x00400000; phs[0].p_filesz = sizeof(seg0_code); phs[0].p_memsz = sizeof(seg0_code);
+        phs[1].p_type = ps4::loader::PT_LOAD; phs[1].p_flags = ps4::loader::PF_R;
+        phs[1].p_vaddr = 0x00401000; phs[1].p_filesz = sizeof(seg1_data); phs[1].p_memsz = sizeof(seg1_data);
+        std::memcpy(self_buf.data() + elf_off + ph_off, phs, sizeof(phs));
+
+        std::memcpy(self_buf.data() + seg0_off, seg0_code, sizeof(seg0_code));
+        std::memcpy(self_buf.data() + seg1_off, seg1_data, sizeof(seg1_data));
+
+        const auto sbin = ps4::loader::BinaryLoader::load_from_bytes(self_buf, "eboot.bin");
+        assert(sbin.is_self);
+        assert(sbin.segments.size() == 2);
+        const auto ro = sbin.read_vaddr(0x00401000, 15);
+        assert(std::string(ro.begin(), ro.end()) == "PS4_SELF_RODATA");
+    }
+
+    std::cout << "All Meta 03, Meta 07 & Meta 09 PS4 recomp tests passed!\n";
     return 0;
 }
