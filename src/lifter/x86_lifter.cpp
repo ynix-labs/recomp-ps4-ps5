@@ -98,10 +98,37 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
     }
     if (op == 0x87 && pos < max_len) {
         const uint8_t modrm = code[pos++];
-        if ((modrm & 0xC0) == 0xC0) {
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+        const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+        if (mod == 3) {
             insn.kind = OpKind::XchgRegReg;
-            insn.dst_reg = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
-            insn.src_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+            insn.dst_reg = rm;
+            insn.src_reg = reg;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "xchg";
+            return insn;
+        }
+        if (!(mod == 0 && (rm & 7) == 5)) {
+            uint8_t base_reg = rm;
+            if ((rm & 7) == 4) {
+                if (pos >= max_len) return insn;
+                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
+            }
+            int64_t disp = 0;
+            if (mod == 1) {
+                if (pos + 1 > max_len) return insn;
+                disp = static_cast<int8_t>(code[pos++]);
+            } else if (mod == 2) {
+                if (pos + 4 > max_len) return insn;
+                disp = read_i32(code + pos);
+                pos += 4;
+            }
+            insn.kind = OpKind::XchgMemReg;
+            insn.dst_reg = base_reg;
+            insn.src_reg = reg;
+            insn.mem_disp = disp;
             insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "xchg";
@@ -863,10 +890,37 @@ after_lea:
         // CMPXCHG r/m, r (0x0F 0xB1)
         if (op2 == 0xB1 && pos < max_len) {
             const uint8_t modrm = code[pos++];
-            if ((modrm & 0xC0) == 0xC0) {
+            const uint8_t mod = (modrm >> 6) & 3;
+            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+            const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            if (mod == 3) {
                 insn.kind = OpKind::CmpxchgRegReg;
-                insn.dst_reg = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
-                insn.src_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+                insn.dst_reg = rm;
+                insn.src_reg = reg;
+                insn.is_64bit = rex_w;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "cmpxchg";
+                return insn;
+            }
+            if (!(mod == 0 && (rm & 7) == 5)) {
+                uint8_t base_reg = rm;
+                if ((rm & 7) == 4) {
+                    if (pos >= max_len) return insn;
+                    base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
+                }
+                int64_t disp = 0;
+                if (mod == 1) {
+                    if (pos + 1 > max_len) return insn;
+                    disp = static_cast<int8_t>(code[pos++]);
+                } else if (mod == 2) {
+                    if (pos + 4 > max_len) return insn;
+                    disp = read_i32(code + pos);
+                    pos += 4;
+                }
+                insn.kind = OpKind::CmpxchgMemReg;
+                insn.dst_reg = base_reg;
+                insn.src_reg = reg;
+                insn.mem_disp = disp;
                 insn.is_64bit = rex_w;
                 insn.length = static_cast<uint8_t>(pos);
                 insn.raw_mnemonic = "cmpxchg";

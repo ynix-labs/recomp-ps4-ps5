@@ -687,16 +687,45 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    }\n";
                 break;
             }
-            case OpKind::CmpxchgRegReg: {
+            case OpKind::XchgMemReg: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const int d = static_cast<int>(insn.dst_reg);
+                const int s = static_cast<int>(insn.src_reg);
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                out << "    {\n";
+                out << "        uint64_t raw = 0;\n";
+                out << "        mem.read_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                out << "        const " << utype << " old_val = static_cast<" << utype << ">(raw);\n";
+                out << "        const " << utype << " new_val = static_cast<" << utype << ">(ctx.regs[" << s << "]);\n";
+                out << "        mem.write_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &new_val, " << bytes << ");\n";
+                out << "        ctx.regs[" << s << "] = old_val;\n";
+                out << "    }\n";
+                break;
+            }
+            case OpKind::CmpxchgRegReg:
+            case OpKind::CmpxchgMemReg: {
+                const bool is_mem = (insn.kind == OpKind::CmpxchgMemReg);
+                const int bytes = insn.is_64bit ? 8 : 4;
                 const int d = static_cast<int>(insn.dst_reg);
                 const int s = static_cast<int>(insn.src_reg);
                 const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
                 out << "    {\n";
                 out << "        const " << utype << " acc = static_cast<" << utype << ">(ctx.rax());\n";
-                out << "        const " << utype << " dst = static_cast<" << utype << ">(ctx.regs[" << d << "]);\n";
+                if (is_mem) {
+                    out << "        uint64_t raw = 0;\n";
+                    out << "        mem.read_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &raw, " << bytes << ");\n";
+                    out << "        const " << utype << " dst = static_cast<" << utype << ">(raw);\n";
+                } else {
+                    out << "        const " << utype << " dst = static_cast<" << utype << ">(ctx.regs[" << d << "]);\n";
+                }
                 out << "        if (acc == dst) {\n";
                 out << "            ctx.zf = true;\n";
-                out << "            ctx.regs[" << d << "] = static_cast<" << utype << ">(ctx.regs[" << s << "]);\n";
+                if (is_mem) {
+                    out << "            const " << utype << " src_val = static_cast<" << utype << ">(ctx.regs[" << s << "]);\n";
+                    out << "            mem.write_bytes(ctx.regs[" << d << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &src_val, " << bytes << ");\n";
+                } else {
+                    out << "            ctx.regs[" << d << "] = static_cast<" << utype << ">(ctx.regs[" << s << "]);\n";
+                }
                 out << "        } else {\n";
                 out << "            ctx.zf = false;\n";
                 out << "            ctx.rax() = dst;\n";

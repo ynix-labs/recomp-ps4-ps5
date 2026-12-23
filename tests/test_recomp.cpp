@@ -1371,6 +1371,24 @@ int main() {
         assert(emitted.find("ctx.regs[1] = ctx.xmm[0].u32[0];") != std::string::npos);
     }
 
-    std::cout << "All Meta 03..70 PS4 recomp tests passed!\n";
+    // 45. Teste da Meta 71: cmpxchg e xchg em memória [base+disp]
+    {
+        const uint8_t m71_code[] = {
+            0xF0, 0x48, 0x0F, 0xB1, 0x57, 0x08, // lock cmpxchg qword ptr [rdi + 8], rdx
+            0x87, 0x46, 0x04,                   // xchg dword ptr [rsi + 4], eax
+            0xC3                                // ret
+        };
+        const auto m71_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_atomic_mem", m71_code, sizeof(m71_code), 0x00400000);
+        assert(m71_fn.insns.size() == 3);
+        assert(m71_fn.insns[0].kind == ps4::lifter::OpKind::CmpxchgMemReg && m71_fn.insns[0].is_64bit && m71_fn.insns[0].mem_disp == 8);
+        assert(m71_fn.insns[1].kind == ps4::lifter::OpKind::XchgMemReg && !m71_fn.insns[1].is_64bit && m71_fn.insns[1].mem_disp == 4);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m71_fn, {});
+        assert(emitted.find("mem.write_bytes(ctx.regs[7] + static_cast<int64_t>(8LL), &src_val, 8);") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.regs[6] + static_cast<int64_t>(4LL), &new_val, 4);") != std::string::npos);
+    }
+
+    std::cout << "All Meta 03..71 PS4 recomp tests passed!\n";
     return 0;
 }
