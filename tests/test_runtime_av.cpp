@@ -870,6 +870,40 @@ int main() {
         assert(std::isinf(ctx.xmm[0].f64[0]));
     }
 
+    // Meta 132: modf escreve parte integral guest e retorna fração assinada.
+    {
+        ps4::runtime::MemorySpace math_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        ctx.rdi() = 0x00401000;
+        ctx.xmm[0].f64[0] = -3.25;
+        ps4::runtime::orbis::scec_modf(ctx, math_mem);
+        assert(math_mem.read64(0x00401000) == std::bit_cast<uint64_t>(-3.0));
+        assert(std::abs(ctx.xmm[0].f64[0] + 0.25) < 1e-12);
+        ctx.xmm[0].f64[0] = 7.0;
+        ps4::runtime::orbis::scec_modf(ctx, math_mem);
+        assert(math_mem.read64(0x00401000) == std::bit_cast<uint64_t>(7.0));
+        assert(ctx.xmm[0].f64[0] == 0.0);
+    }
+
+    // Meta 133: sprintf_s termina saída válida e limpa em truncamento.
+    {
+        ps4::runtime::MemorySpace fmt_mem(0x10000, 0x00400000);
+        ps4::runtime::CpuContext ctx;
+        fmt_mem.write_bytes(0x00401000, "v=%d", 5);
+        ctx.rdi() = 0x00402000; ctx.rsi() = 16; ctx.rdx() = 0x00401000; ctx.regs[8] = 17;
+        ps4::runtime::orbis::scec_sprintf_s(ctx, fmt_mem);
+        assert(ctx.rax() == 4);
+        char output[16]{};
+        fmt_mem.read_bytes(0x00402000, output, sizeof(output));
+        assert(std::strcmp(output, "v=17") == 0);
+        ctx.rsi() = 3;
+        ps4::runtime::orbis::scec_sprintf_s(ctx, fmt_mem);
+        assert(ctx.rax() == static_cast<uint64_t>(-1ll));
+        uint8_t first = 0xFF;
+        fmt_mem.read_bytes(0x00402000, &first, 1);
+        assert(first == 0);
+    }
+
     // Meta 31: Sistema de Arquivos Orbis OS (sceKernelOpen/Read/Write/Lseek/Close/Stat/Fstat)
     {
         namespace fs = std::filesystem;

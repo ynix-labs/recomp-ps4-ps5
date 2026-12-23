@@ -149,7 +149,9 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 129** — [Info](../metas/129_META_INFO.md) | [Status](../metas/129_META_STATUS.md) *(HLE `strdup` — Concluída)*
   * **Meta 130** — [Info](../metas/130_META_INFO.md) | [Status](../metas/130_META_STATUS.md) *(HLEs stdio de leitura — Concluída)*
   * **Meta 131** — [Info](../metas/131_META_INFO.md) | [Status](../metas/131_META_STATUS.md) *(HLE `cbrt` / `cbrtf` — Concluída)*
-  * **Meta 132** — [Info](../metas/132_META_INFO.md) | [Status](../metas/132_META_STATUS.md) *(HLE `modf`)*
+  * **Meta 132** — [Info](../metas/132_META_INFO.md) | [Status](../metas/132_META_STATUS.md) *(HLE `modf` — Concluída)*
+  * **Meta 133** — [Info](../metas/133_META_INFO.md) | [Status](../metas/133_META_STATUS.md) *(HLE `sprintf_s` — Concluída)*
+  * **Meta 134** — [Info](../metas/134_META_INFO.md) | [Status](../metas/134_META_STATUS.md) *(HLE `time`)*
 
 ---
 Voltar ao [README principal](../README.md).

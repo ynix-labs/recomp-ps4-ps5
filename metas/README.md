@@ -135,7 +135,9 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **129** | HLE `strdup` com heap guest | [129_META_INFO](129_META_INFO.md) | [129_META_STATUS](129_META_STATUS.md) | Concluída (100%) |
 | **130** | HLEs stdio de leitura `fopen`/`fread`/`fseek`/`ftell`/`fclose` | [130_META_INFO](130_META_INFO.md) | [130_META_STATUS](130_META_STATUS.md) | Concluída (100%) |
 | **131** | HLE matemático `cbrt` / `cbrtf` | [131_META_INFO](131_META_INFO.md) | [131_META_STATUS](131_META_STATUS.md) | Concluída (100%) |
-| **132** | HLE `modf` com saída guest | [132_META_INFO](132_META_INFO.md) | [132_META_STATUS](132_META_STATUS.md) | Em Andamento |
+| **132** | HLE `modf` com saída guest | [132_META_INFO](132_META_INFO.md) | [132_META_STATUS](132_META_STATUS.md) | Concluída (100%) |
+| **133** | HLE seguro `sprintf_s` | [133_META_INFO](133_META_INFO.md) | [133_META_STATUS](133_META_STATUS.md) | Concluída (100%) |
+| **134** | HLE libc `time` | [134_META_INFO](134_META_INFO.md) | [134_META_STATUS](134_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

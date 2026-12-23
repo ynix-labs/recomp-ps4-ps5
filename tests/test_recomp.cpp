@@ -2031,6 +2031,8 @@ int main() {
         assert(resolver.resolve_nid("uodLYyUip20")->hle_stub_name == "ps4::runtime::orbis::scec_fclose");
         assert(resolver.resolve_nid("5ZkEP3Rq7As")->hle_stub_name == "ps4::runtime::orbis::scec_cbrt");
         assert(resolver.resolve_nid("GlelR9EEeck")->hle_stub_name == "ps4::runtime::orbis::scec_cbrtf");
+        assert(resolver.resolve_nid("0WMHDb5Dt94")->hle_stub_name == "ps4::runtime::orbis::scec_modf");
+        assert(resolver.resolve_nid("xEszJVGpybs")->hle_stub_name == "ps4::runtime::orbis::scec_sprintf_s");
 
         ps4::loader::LoadedSymbol imported;
         imported.name = "XKRegsFpEpk#j#j";

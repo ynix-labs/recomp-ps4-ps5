@@ -799,6 +799,32 @@ void scec_cbrtf(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.xmm[0].f32[0] = std::cbrt(ctx.xmm[0].f32[0]);
 }
 
+void scec_modf(CpuContext& ctx, MemorySpace& mem) {
+    double integral = 0.0;
+    const double fractional = std::modf(ctx.xmm[0].f64[0], &integral);
+    if (ctx.rdi() != 0) mem.write_bytes(ctx.rdi(), &integral, sizeof(integral));
+    ctx.xmm[0].f64[0] = fractional;
+}
+
+void scec_sprintf_s(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const size_t capacity = static_cast<size_t>(ctx.rsi());
+    GuestVarArgs args(ctx, mem, {ctx.regs[8], ctx.regs[9]});
+    const std::string result = format_guest_string(mem, read_guest_string(mem, ctx.rdx()), args);
+    if (dst == 0 || capacity == 0 || result.size() >= capacity) {
+        if (dst != 0 && capacity != 0) {
+            const uint8_t nul = 0;
+            mem.write_bytes(dst, &nul, 1);
+        }
+        ctx.rax() = static_cast<uint64_t>(-1ll);
+        return;
+    }
+    if (!result.empty()) mem.write_bytes(dst, result.data(), result.size());
+    const uint8_t nul = 0;
+    mem.write_bytes(dst + result.size(), &nul, 1);
+    ctx.rax() = result.size();
+}
+
 void scec_memset(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t dst = ctx.rdi();
     const uint8_t val = static_cast<uint8_t>(ctx.rsi() & 0xFF);
