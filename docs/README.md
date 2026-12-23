@@ -232,6 +232,7 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 211** — [Info](../metas/211_META_INFO.md) | [Status](../metas/211_META_STATUS.md) *(Inserção de pista VEX — Concluída)*
   * **Meta 212** — [Info](../metas/212_META_INFO.md) | [Status](../metas/212_META_STATUS.md) *(VINSERTF128 — Concluída)*
   * **Meta 213** — [Info](../metas/213_META_INFO.md) | [Status](../metas/213_META_STATUS.md) *(VSHUFPD YMM — Concluída)*
+  * **Meta 214** — [Info](../metas/214_META_INFO.md) | [Status](../metas/214_META_STATUS.md) *(Movimentos YMM — Concluída)*
 
 ---
 Voltar ao [README principal](../README.md).

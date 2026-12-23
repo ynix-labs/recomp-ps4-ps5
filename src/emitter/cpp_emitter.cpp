@@ -1563,6 +1563,26 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "].u64[1] " << op_str << " ctx.xmm[" << static_cast<int>(insn.src_reg) << "].u64[1];\n";
                 break;
             }
+            case OpKind::VexYmmMove:
+                out << "    ctx.xmm[" << static_cast<int>(insn.dst_reg) << "] = ctx.xmm[" << static_cast<int>(insn.src_reg)
+                    << "]; ctx.ymm_hi[" << static_cast<int>(insn.dst_reg) << "] = ctx.ymm_hi["
+                    << static_cast<int>(insn.src_reg) << "];\n";
+                break;
+            case OpKind::VexYmmLoad:
+            case OpKind::VexYmmStore: {
+                const bool load = insn.kind == OpKind::VexYmmLoad;
+                const int reg = load ? insn.dst_reg : insn.src_reg;
+                const std::string addr = insn.index_reg == 0xFF ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.index_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                if (load) {
+                    out << "    mem.read_bytes(" << addr << ", &ctx.xmm[" << reg << "], 16);\n";
+                    out << "    mem.read_bytes((" << addr << ") + 16, &ctx.ymm_hi[" << reg << "], 16);\n";
+                } else {
+                    out << "    mem.write_bytes(" << addr << ", &ctx.xmm[" << reg << "], 16);\n";
+                    out << "    mem.write_bytes((" << addr << ") + 16, &ctx.ymm_hi[" << reg << "], 16);\n";
+                }
+                break;
+            }
             case OpKind::VexShufpdRegImm: {
                 const int d = insn.dst_reg, a = insn.index_reg, b = insn.src_reg;
                 const unsigned mask = static_cast<unsigned>(insn.imm);

@@ -223,7 +223,10 @@ enum class OpKind {
     VexPackedFloatRipRel,
     VexInsertpsRegImm,
     VexInsertf128RegImm,
-    VexShufpdRegImm
+    VexShufpdRegImm,
+    VexYmmMove,
+    VexYmmLoad,
+    VexYmmStore
 };
 
 } // namespace ps4::lifter

@@ -1869,6 +1869,20 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x101DULL, &rhs, 4)") != std::string::npos);
     }
 
+    // Meta 214: VMOVUPD YMM preserva 32 bytes na memória.
+    {
+        const uint8_t code[] = {0xC5, 0xFD, 0x11, 0x45, 0xB4,
+                                0xC5, 0xFD, 0x10, 0x05, 0x10, 0, 0, 0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_ymmmov", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3 && fn.insns[0].kind == ps4::lifter::OpKind::VexYmmStore);
+        assert(fn.insns[0].index_reg == 5 && fn.insns[0].mem_disp == -76 && fn.insns[0].src_reg == 0);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexYmmLoad && fn.insns[1].target_addr == 0x101D);
+        assert(fn.insns[1].index_reg == 0xFF);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("&ctx.ymm_hi[0], 16)") != std::string::npos);
+        assert(emitted.find("ctx.regs[5] + static_cast<int64_t>(-76LL)") != std::string::npos);
+    }
+
     // Meta 213: VSHUFPD YMM seleciona cada par de doubles separadamente.
     {
         const uint8_t code[] = {0xC5, 0xFD, 0xC6, 0xC1, 0x02, 0xC3};

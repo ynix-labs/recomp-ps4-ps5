@@ -205,6 +205,7 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **211** | Inserção de pista VEX | [211_META_INFO](211_META_INFO.md) | [211_META_STATUS](211_META_STATUS.md) | Concluída |
 | **212** | VINSERTF128 | [212_META_INFO](212_META_INFO.md) | [212_META_STATUS](212_META_STATUS.md) | Concluída |
 | **213** | VSHUFPD YMM | [213_META_INFO](213_META_INFO.md) | [213_META_STATUS](213_META_STATUS.md) | Concluída |
+| **214** | Movimentos YMM | [214_META_INFO](214_META_INFO.md) | [214_META_STATUS](214_META_STATUS.md) | Concluída |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
