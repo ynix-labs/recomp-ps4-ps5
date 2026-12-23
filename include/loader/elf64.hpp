@@ -49,6 +49,26 @@ constexpr uint32_t SHT_STRTAB   = 3;
 constexpr uint32_t SHT_RELA     = 4;
 constexpr uint32_t SHT_DYNSYM   = 11;
 
+// x86-64 Relocation types
+constexpr uint32_t R_X86_64_NONE      = 0;
+constexpr uint32_t R_X86_64_64        = 1;
+constexpr uint32_t R_X86_64_GLOB_DAT  = 6;
+constexpr uint32_t R_X86_64_JUMP_SLOT = 7;
+constexpr uint32_t R_X86_64_RELATIVE  = 8;
+
+// Dynamic section tags
+constexpr int64_t DT_NULL     = 0;
+constexpr int64_t DT_NEEDED   = 1;
+constexpr int64_t DT_PLTRELSZ = 2;
+constexpr int64_t DT_PLTGOT   = 3;
+constexpr int64_t DT_STRTAB   = 5;
+constexpr int64_t DT_SYMTAB   = 6;
+constexpr int64_t DT_RELA     = 7;
+constexpr int64_t DT_RELASZ   = 8;
+constexpr int64_t DT_RELAENT  = 9;
+constexpr int64_t DT_SONAME   = 14;
+constexpr int64_t DT_JMPREL   = 23;
+
 #pragma pack(push, 1)
 struct Elf64_Ehdr {
     uint8_t  e_ident[16];
@@ -98,6 +118,17 @@ struct Elf64_Sym {
     uint16_t st_shndx;
     uint64_t st_value;
     uint64_t st_size;
+};
+
+struct Elf64_Rela {
+    uint64_t r_offset;
+    uint64_t r_info;
+    int64_t  r_addend;
+};
+
+struct Elf64_Dyn {
+    int64_t  d_tag;
+    uint64_t d_val;
 };
 
 struct SelfHeader {

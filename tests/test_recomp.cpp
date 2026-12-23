@@ -136,6 +136,99 @@ int main() {
     mem.read_bytes(0x00400300, &user_id, sizeof(user_id));
     assert(user_id == 1);
 
-    std::cout << "All Meta 03 PS4 recomp tests passed!\n";
+    // 4. Test Dynamic ELF64 (.prx/.sprx) PT_DYNAMIC & SHT_RELA relocations
+    {
+        // Build a minimal dynamic ELF64 with 1 PT_LOAD, 1 PT_DYNAMIC, .strtab, .dynsym, .rela
+        const char strtab_data[] = "\0libScePad.sprx\0scePadInit\0";
+        const size_t strtab_sz = sizeof(strtab_data);
+
+        const uint64_t base_vaddr = 0x00400000;
+        const size_t ph_count = 2;
+        const size_t hdr_area = sizeof(ps4::loader::Elf64_Ehdr) + ph_count * sizeof(ps4::loader::Elf64_Phdr);
+
+        // Layout inside single PT_LOAD: [strtab][dyn_table][dynsym][rela]
+        const size_t strtab_off = hdr_area;
+        const size_t dyn_off    = strtab_off + strtab_sz;
+        const size_t dyn_sz     = 3 * sizeof(ps4::loader::Elf64_Dyn);
+        const size_t dynsym_off = dyn_off + dyn_sz;
+        const size_t dynsym_sz  = 2 * sizeof(ps4::loader::Elf64_Sym);
+        const size_t rela_off   = dynsym_off + dynsym_sz;
+        const size_t rela_sz    = 2 * sizeof(ps4::loader::Elf64_Rela);
+        const size_t shdrs_off  = rela_off + rela_sz;
+        const size_t total_sz   = shdrs_off + 4 * sizeof(ps4::loader::Elf64_Shdr);
+
+        std::vector<uint8_t> dyn_elf(total_sz, 0);
+
+        ps4::loader::Elf64_Ehdr eh{};
+        eh.e_ident[0] = 0x7F; eh.e_ident[1] = 'E'; eh.e_ident[2] = 'L'; eh.e_ident[3] = 'F';
+        eh.e_ident[4] = ps4::loader::ELFCLASS64; eh.e_ident[5] = 1; eh.e_ident[6] = 1;
+        eh.e_type = ps4::loader::ET_SCE_DYNAMIC;
+        eh.e_machine = ps4::loader::EM_X86_64;
+        eh.e_version = 1;
+        eh.e_entry = base_vaddr + hdr_area;
+        eh.e_phoff = sizeof(ps4::loader::Elf64_Ehdr);
+        eh.e_shoff = shdrs_off;
+        eh.e_ehsize = sizeof(ps4::loader::Elf64_Ehdr);
+        eh.e_phentsize = sizeof(ps4::loader::Elf64_Phdr);
+        eh.e_phnum = ph_count;
+        eh.e_shentsize = sizeof(ps4::loader::Elf64_Shdr);
+        eh.e_shnum = 4;
+        std::memcpy(dyn_elf.data(), &eh, sizeof(eh));
+
+        ps4::loader::Elf64_Phdr ph_load{};
+        ph_load.p_type = ps4::loader::PT_LOAD;
+        ph_load.p_flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        ph_load.p_offset = hdr_area;
+        ph_load.p_vaddr = base_vaddr + hdr_area;
+        ph_load.p_filesz = shdrs_off - hdr_area;
+        ph_load.p_memsz = shdrs_off - hdr_area;
+        std::memcpy(dyn_elf.data() + sizeof(eh), &ph_load, sizeof(ph_load));
+
+        ps4::loader::Elf64_Phdr ph_dyn{};
+        ph_dyn.p_type = ps4::loader::PT_DYNAMIC;
+        ph_dyn.p_offset = dyn_off;
+        ph_dyn.p_vaddr = base_vaddr + dyn_off;
+        ph_dyn.p_filesz = dyn_sz;
+        ph_dyn.p_memsz = dyn_sz;
+        std::memcpy(dyn_elf.data() + sizeof(eh) + sizeof(ph_load), &ph_dyn, sizeof(ph_dyn));
+
+        std::memcpy(dyn_elf.data() + strtab_off, strtab_data, strtab_sz);
+
+        ps4::loader::Elf64_Dyn dyns[3] = {
+            {ps4::loader::DT_STRTAB, base_vaddr + strtab_off},
+            {ps4::loader::DT_NEEDED, 1}, // "libScePad.sprx"
+            {ps4::loader::DT_NULL,   0}
+        };
+        std::memcpy(dyn_elf.data() + dyn_off, dyns, sizeof(dyns));
+
+        ps4::loader::Elf64_Sym syms[2]{};
+        syms[1].st_name = 16; // "scePadInit"
+        std::memcpy(dyn_elf.data() + dynsym_off, syms, sizeof(syms));
+
+        ps4::loader::Elf64_Rela relas[2] = {
+            {0x00401000, ps4::loader::R_X86_64_RELATIVE, 0x1234},
+            {0x00401008, (1ULL << 32) | ps4::loader::R_X86_64_JUMP_SLOT, 0}
+        };
+        std::memcpy(dyn_elf.data() + rela_off, relas, sizeof(relas));
+
+        ps4::loader::Elf64_Shdr shs[4]{};
+        shs[1].sh_type = ps4::loader::SHT_STRTAB; shs[1].sh_offset = strtab_off; shs[1].sh_size = strtab_sz;
+        shs[2].sh_type = ps4::loader::SHT_DYNSYM; shs[2].sh_offset = dynsym_off; shs[2].sh_size = dynsym_sz;
+        shs[2].sh_entsize = sizeof(ps4::loader::Elf64_Sym); shs[2].sh_link = 1;
+        shs[3].sh_type = ps4::loader::SHT_RELA;   shs[3].sh_offset = rela_off;   shs[3].sh_size = rela_sz;
+        shs[3].sh_entsize = sizeof(ps4::loader::Elf64_Rela); shs[3].sh_link = 2;
+        std::memcpy(dyn_elf.data() + shdrs_off, shs, sizeof(shs));
+
+        const auto dbin = ps4::loader::BinaryLoader::load_from_bytes(dyn_elf, "test_module.prx");
+        assert(dbin.elf_type == ps4::loader::ET_SCE_DYNAMIC);
+        assert(dbin.dynamic_info.needed_modules.size() == 1);
+        assert(dbin.dynamic_info.needed_modules[0] == "libScePad.sprx");
+        assert(dbin.relocations.size() == 2);
+        assert(dbin.relocations[0].type == ps4::loader::R_X86_64_RELATIVE);
+        assert(dbin.relocations[1].type == ps4::loader::R_X86_64_JUMP_SLOT);
+        assert(dbin.relocations[1].symbol_name == "scePadInit");
+    }
+
+    std::cout << "All Meta 03 & Meta 07 PS4 recomp tests passed!\n";
     return 0;
 }

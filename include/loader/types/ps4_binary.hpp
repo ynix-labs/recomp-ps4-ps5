@@ -1,7 +1,9 @@
 #pragma once
 
+#include "loader/types/dynamic_module_info.hpp"
 #include "loader/types/loaded_segment.hpp"
 #include "loader/types/loaded_symbol.hpp"
+#include "loader/types/relocation_entry.hpp"
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -15,6 +17,8 @@ struct Ps4Binary {
     uint64_t entry_point = 0;
     std::vector<LoadedSegment> segments;
     std::vector<LoadedSymbol> symbols;
+    std::vector<RelocationEntry> relocations;
+    DynamicModuleInfo dynamic_info;
 
     const LoadedSegment* find_segment_for_vaddr(uint64_t vaddr) const;
     std::vector<uint8_t> read_vaddr(uint64_t vaddr, size_t size) const;

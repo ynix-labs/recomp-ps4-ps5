@@ -76,7 +76,12 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
               << "  ELF Type   : 0x" << std::hex << bin.elf_type << std::dec << "\n"
               << "  Entry Point: 0x" << std::hex << bin.entry_point << std::dec << "\n"
               << "  Segments   : " << bin.segments.size() << "\n"
-              << "  Symbols    : " << bin.symbols.size() << "\n";
+              << "  Symbols    : " << bin.symbols.size() << "\n"
+              << "  Relocations: " << bin.relocations.size() << "\n";
+
+    for (const auto& dep : bin.dynamic_info.needed_modules) {
+        std::cout << "    [PRX/Needed] " << dep << "\n";
+    }
 
     for (size_t i = 0; i < bin.segments.size(); ++i) {
         const auto& seg = bin.segments[i];

@@ -4,6 +4,7 @@
 #include <cstring>
 #include <fstream>
 #include <stdexcept>
+#include <unordered_map>
 
 namespace ps4::loader {
 
@@ -120,6 +121,51 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         }
     }
 
+    // Parse PT_DYNAMIC if present
+    for (uint16_t i = 0; i < ehdr.e_phnum; ++i) {
+        const size_t ph_off = elf_offset + static_cast<size_t>(ehdr.e_phoff) + i * sizeof(Elf64_Phdr);
+        if (ph_off + sizeof(Elf64_Phdr) > bytes.size()) break;
+        Elf64_Phdr phdr{};
+        std::memcpy(&phdr, bytes.data() + ph_off, sizeof(Elf64_Phdr));
+        if (phdr.p_type != PT_DYNAMIC) continue;
+
+        const size_t dyn_off = elf_offset + static_cast<size_t>(phdr.p_offset);
+        const size_t dyn_count = static_cast<size_t>(phdr.p_filesz / sizeof(Elf64_Dyn));
+        uint64_t strtab_vaddr = 0;
+        std::vector<uint64_t> needed_offsets;
+        uint64_t soname_off = 0;
+        bool has_soname = false;
+
+        for (size_t d = 0; d < dyn_count; ++d) {
+            const size_t off = dyn_off + d * sizeof(Elf64_Dyn);
+            if (off + sizeof(Elf64_Dyn) > bytes.size()) break;
+            Elf64_Dyn dyn{};
+            std::memcpy(&dyn, bytes.data() + off, sizeof(Elf64_Dyn));
+            if (dyn.d_tag == DT_NULL) break;
+            if (dyn.d_tag == DT_STRTAB) strtab_vaddr = dyn.d_val;
+            if (dyn.d_tag == DT_NEEDED) needed_offsets.push_back(dyn.d_val);
+            if (dyn.d_tag == DT_SONAME) { soname_off = dyn.d_val; has_soname = true; }
+        }
+
+        if (strtab_vaddr != 0) {
+            auto read_dyn_str = [&](uint64_t str_off) -> std::string {
+                if (const auto* seg = bin.find_segment_for_vaddr(strtab_vaddr + str_off)) {
+                    const size_t rel = static_cast<size_t>((strtab_vaddr + str_off) - seg->vaddr);
+                    if (rel < seg->data.size()) {
+                        const char* p = reinterpret_cast<const char*>(seg->data.data() + rel);
+                        return std::string(p, strnlen(p, seg->data.size() - rel));
+                    }
+                }
+                return "";
+            };
+            if (has_soname) bin.dynamic_info.soname = read_dyn_str(soname_off);
+            for (uint64_t noff : needed_offsets) {
+                std::string mod = read_dyn_str(noff);
+                if (!mod.empty()) bin.dynamic_info.needed_modules.push_back(std::move(mod));
+            }
+        }
+    }
+
     std::vector<Elf64_Shdr> shdrs;
     for (uint16_t i = 0; i < ehdr.e_shnum; ++i) {
         const size_t sh_off = elf_offset + static_cast<size_t>(ehdr.e_shoff) + i * sizeof(Elf64_Shdr);
@@ -131,7 +177,10 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         shdrs.push_back(shdr);
     }
 
-    for (const auto& shdr : shdrs) {
+    std::unordered_map<size_t, std::vector<std::string>> symtab_names;
+
+    for (size_t sh_idx = 0; sh_idx < shdrs.size(); ++sh_idx) {
+        const auto& shdr = shdrs[sh_idx];
         if ((shdr.sh_type != SHT_SYMTAB && shdr.sh_type != SHT_DYNSYM) ||
             shdr.sh_entsize < sizeof(Elf64_Sym) ||
             shdr.sh_link >= shdrs.size()) {
@@ -142,6 +191,8 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
         const size_t str_base = elf_offset + static_cast<size_t>(str_shdr.sh_offset);
         const size_t sym_base = elf_offset + static_cast<size_t>(shdr.sh_offset);
         const size_t count = static_cast<size_t>(shdr.sh_size / shdr.sh_entsize);
+        auto& names_vec = symtab_names[sh_idx];
+        names_vec.resize(count);
 
         for (size_t i = 0; i < count; ++i) {
             const size_t off = sym_base + i * static_cast<size_t>(shdr.sh_entsize);
@@ -163,7 +214,35 @@ Ps4Binary BinaryLoader::load_from_bytes(const std::vector<uint8_t>& bytes, const
             ls.size = sym.st_size;
             ls.type = sym.st_info & 0x0F;
             ls.is_imported = (sym.st_shndx == 0);
+            names_vec[i] = ls.name;
             bin.symbols.push_back(std::move(ls));
+        }
+    }
+
+    for (const auto& shdr : shdrs) {
+        if (shdr.sh_type != SHT_RELA || shdr.sh_entsize < sizeof(Elf64_Rela)) {
+            continue;
+        }
+        const size_t rela_base = elf_offset + static_cast<size_t>(shdr.sh_offset);
+        const size_t count = static_cast<size_t>(shdr.sh_size / shdr.sh_entsize);
+        const auto sym_it = symtab_names.find(shdr.sh_link);
+
+        for (size_t i = 0; i < count; ++i) {
+            const size_t off = rela_base + i * static_cast<size_t>(shdr.sh_entsize);
+            if (off + sizeof(Elf64_Rela) > bytes.size()) break;
+
+            Elf64_Rela rela{};
+            std::memcpy(&rela, bytes.data() + off, sizeof(Elf64_Rela));
+
+            RelocationEntry re;
+            re.offset = rela.r_offset;
+            re.type = static_cast<uint32_t>(rela.r_info & 0xFFFFFFFFu);
+            re.sym_index = static_cast<uint32_t>(rela.r_info >> 32);
+            re.addend = rela.r_addend;
+            if (sym_it != symtab_names.end() && re.sym_index < sym_it->second.size()) {
+                re.symbol_name = sym_it->second[re.sym_index];
+            }
+            bin.relocations.push_back(std::move(re));
         }
     }
 

@@ -267,6 +267,17 @@ void CppEmitter::emit_project(
     }
     cpp << "}\n\n";
 
+    cpp << "static void apply_relocations(ps4::runtime::MemorySpace& mem) {\n";
+    cpp << "    (void)mem;\n";
+    for (const auto& rel : bin.relocations) {
+        if (rel.type == loader::R_X86_64_RELATIVE) {
+            cpp << "    mem.write64(" << hex64(rel.offset) << "ULL, static_cast<uint64_t>(" << rel.addend << "LL));\n";
+        } else if (rel.type == loader::R_X86_64_JUMP_SLOT || rel.type == loader::R_X86_64_GLOB_DAT) {
+            cpp << "    // dynamic slot " << hex64(rel.offset) << " -> " << rel.symbol_name << "\n";
+        }
+    }
+    cpp << "}\n\n";
+
     cpp << "int main() {\n";
     cpp << "    if (std::filesystem::exists(\"data.pak\")) {\n";
     cpp << "        static constexpr uint8_t kMask[32] = {\n";
@@ -281,6 +292,7 @@ void CppEmitter::emit_project(
     cpp << "    ps4::runtime::CpuContext ctx{};\n";
     cpp << "    ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);\n";
     cpp << "    load_segments(mem);\n";
+    cpp << "    apply_relocations(mem);\n";
     cpp << "    ctx.rsp() = 0x00400000 + 15 * 1024 * 1024;\n";
     if (!entry_fn.empty()) {
         cpp << "    " << entry_fn << "(ctx, mem);\n";

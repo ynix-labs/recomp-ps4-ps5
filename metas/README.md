@@ -10,7 +10,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **04** | Backend Gráfico Vulkan (GNM/GNMX) & Input/Áudio | [04_META_INFO](04_META_INFO.md) | [04_META_STATUS](04_META_STATUS.md) | Concluída |
 | **05** | Empacotamento Compactado (`.pak`) & VFS Nativo | [05_META_INFO](05_META_INFO.md) | [05_META_STATUS](05_META_STATUS.md) | Concluída |
 | **06** | Parser PFS Nativo & Extração Direta de `.pkg` Reais | [06_META_INFO](06_META_INFO.md) | [06_META_STATUS](06_META_STATUS.md) | Concluída |
-| **07** | Módulos Dinâmicos (`.prx`/`.sprx`) & Realocações ELF64 | [07_META_INFO](07_META_INFO.md) | [07_META_STATUS](07_META_STATUS.md) | Pendente |
+| **07** | Módulos Dinâmicos (`.prx`/`.sprx`) & Realocações ELF64 | [07_META_INFO](07_META_INFO.md) | [07_META_STATUS](07_META_STATUS.md) | Concluída |
+| **08** | Pipeline Unificado de Empacotamento Final (`.exe` + `data.pak`) | [08_META_INFO](08_META_INFO.md) | [08_META_STATUS](08_META_STATUS.md) | Pendente |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
