@@ -205,6 +205,23 @@ bool VfsDevice::fstat(int32_t fd, uint64_t& out_size) const {
     return true;
 }
 
+std::vector<uint8_t> VfsDevice::read_decompressed(const std::string& virtual_path,
+                                                  vfs::CompressionCodec codec,
+                                                  size_t expected_size) {
+    const int32_t fd = open(virtual_path);
+    if (fd < 0) {
+        return {};
+    }
+    uint64_t sz = 0;
+    (void)fstat(fd, sz);
+    std::vector<uint8_t> raw;
+    if (sz > 0) {
+        read(fd, raw, static_cast<size_t>(sz));
+    }
+    close(fd);
+    return vfs::DecompressionManager::instance().decompress(codec, raw.data(), raw.size(), expected_size);
+}
+
 void VfsDevice::reset_for_tests() {
     handles_.clear();
     mounted_ = false;

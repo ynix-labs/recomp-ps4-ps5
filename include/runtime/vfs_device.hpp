@@ -1,5 +1,6 @@
 #pragma once
 
+#include "vfs/decompression_manager.hpp"
 #include "vfs/pak_archive.hpp"
 #include <cstdint>
 #include <string>
@@ -34,6 +35,11 @@ public:
     int32_t close(int32_t fd);
     bool stat(const std::string& virtual_path, uint64_t& out_size) const;
     bool fstat(int32_t fd, uint64_t& out_size) const;
+
+    /// Lê um arquivo virtual e aplica o codec de descompressão plugável configurado.
+    std::vector<uint8_t> read_decompressed(const std::string& virtual_path,
+                                           vfs::CompressionCodec codec,
+                                           size_t expected_size = 0);
 
     void reset_for_tests();
 

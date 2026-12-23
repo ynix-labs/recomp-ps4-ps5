@@ -135,7 +135,47 @@ int main() {
         ps4::runtime::VfsDevice::instance().reset_for_tests();
     }
 
+    // 6. Teste da Meta 84: Camada de Descompressão/I/O Plugável (Kraken/Oodle + VfsDevice)
+    {
+        auto& dm = ps4::vfs::DecompressionManager::instance();
+        dm.reset_for_tests();
+
+        const uint8_t kraken_hdr[4] = {0x8C, 0x06, 0x01, 0x02};
+        const uint8_t zlib_hdr[4]   = {0x78, 0x9C, 0x03, 0x00};
+        assert(ps4::vfs::DecompressionManager::detect_codec(kraken_hdr, 4) == ps4::vfs::CompressionCodec::OodleKraken);
+        assert(ps4::vfs::DecompressionManager::detect_codec(zlib_hdr, 4)   == ps4::vfs::CompressionCodec::Zlib);
+        assert(!dm.has_codec(ps4::vfs::CompressionCodec::OodleKraken));
+
+        class MockKrakenCodec final : public ps4::vfs::ICodecDecompressor {
+        public:
+            ps4::vfs::CompressionCodec codec() const override {
+                return ps4::vfs::CompressionCodec::OodleKraken;
+            }
+            std::vector<uint8_t> decompress(const uint8_t* data, size_t size, size_t /*expected*/) const override {
+                if (size < 2) return {};
+                return std::vector<uint8_t>(data + 2, data + size);
+            }
+        };
+        dm.register_codec(std::make_shared<MockKrakenCodec>());
+        assert(dm.has_codec(ps4::vfs::CompressionCodec::OodleKraken));
+
+        const fs::path dec_dir = tmp_dir / "dec_app0";
+        fs::create_directories(dec_dir);
+        {
+            std::ofstream f(dec_dir / "stream.bin", std::ios::binary);
+            const uint8_t payload[] = {0x8C, 0x06, 'O', 'K', '5'};
+            f.write(reinterpret_cast<const char*>(payload), sizeof(payload));
+        }
+        ps4::runtime::VfsDevice::instance().mount_directory(dec_dir.string());
+        const auto out = ps4::runtime::VfsDevice::instance().read_decompressed(
+            "/app0/stream.bin", ps4::vfs::CompressionCodec::OodleKraken, 3);
+        assert(out.size() == 3 && out[0] == 'O' && out[1] == 'K' && out[2] == '5');
+
+        ps4::runtime::VfsDevice::instance().reset_for_tests();
+        dm.reset_for_tests();
+    }
+
     fs::remove_all(tmp_dir);
-    std::cout << "All Meta 05 & Meta 15 VFS (Encrypted PAK + Dev Directory) tests passed!\n";
+    std::cout << "All Meta 05, 15 & 84 VFS (Encrypted PAK + Dev Directory + Pluggable Decompression) tests passed!\n";
     return 0;
 }

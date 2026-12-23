@@ -28,6 +28,7 @@ add_library(vfs_pak STATIC
     src/vfs/pak_crypto.cpp
     src/vfs/pak_archive.cpp
     src/vfs/pak_writer.cpp
+    src/vfs/decompression_manager.cpp
 )
 target_include_directories(vfs_pak PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR}/include
