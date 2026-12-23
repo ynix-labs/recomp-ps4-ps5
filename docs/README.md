@@ -112,7 +112,8 @@ Bem-vindo ao índice central da documentação do **Ynix Recomp PS4 & PS5** (foc
   * **Meta 92** — [Info](../metas/92_META_INFO.md) | [Status](../metas/92_META_STATUS.md) *(Instruções de adição byte `0x00` / `0x02` no lifter — Concluída)*
   * **Meta 93** — [Info](../metas/93_META_INFO.md) | [Status](../metas/93_META_STATUS.md) *(No-op multi-byte `0F 1F /0` no lifter — Concluída)*
   * **Meta 94** — [Info](../metas/94_META_INFO.md) | [Status](../metas/94_META_STATUS.md) *(PUSH `FF /6` com registrador e endereço SIB — Concluída)*
-  * **Meta 95** — [Info](../metas/95_META_INFO.md) | [Status](../metas/95_META_STATUS.md) *(Distribuição das extensões ModRM desconhecidas para opcode `0xFF`)*
+  * **Meta 95** — [Info](../metas/95_META_INFO.md) | [Status](../metas/95_META_STATUS.md) *(Distribuição das extensões ModRM desconhecidas para opcode `0xFF` — Concluída)*
+  * **Meta 96** — [Info](../metas/96_META_INFO.md) | [Status](../metas/96_META_STATUS.md) *(ADD `r/m32/64, r32/64` em memória no lifter)*
 
 ---
 Voltar ao [README principal](../README.md).

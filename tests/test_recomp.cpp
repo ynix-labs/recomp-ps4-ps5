@@ -474,6 +474,23 @@ int main() {
         assert(rep.missing_nids.size() == 1 && rep.missing_nids[0] == "unknownNid123");
     }
 
+    // Meta 95: distribuição das extensões ModRM das instruções FF desconhecidas.
+    {
+        ps4::loader::Ps4Binary cbin;
+        cbin.entry_point = 0x500000;
+        ps4::loader::LoadedSegment seg;
+        seg.type = ps4::loader::PT_LOAD;
+        seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        seg.vaddr = 0x500000;
+        seg.memsz = 5;
+        seg.data = {0xFF, 0xD8, 0xFF, 0xE8, 0xC3}; // /3, /5 e ret
+        cbin.segments.push_back(std::move(seg));
+        const auto rep = ps4::lifter::X86Lifter::analyze_coverage(cbin, resolver);
+        assert(rep.unknown_ff_extensions.size() >= 2);
+        assert((rep.unknown_ff_extensions[0] == std::make_pair<uint8_t, size_t>(3, 1)));
+        assert((rep.unknown_ff_extensions[1] == std::make_pair<uint8_t, size_t>(5, 1)));
+    }
+
     // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)
     // 14b. Meta 92: soma de 8 bits nos dois sentidos, inclusive SIB.
     {

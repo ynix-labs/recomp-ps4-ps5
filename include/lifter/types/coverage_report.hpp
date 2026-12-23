@@ -17,6 +17,7 @@ struct CoverageReport {
     size_t resolved_nids = 0;
     std::vector<std::string> missing_nids;
     std::vector<std::pair<uint8_t, size_t>> unknown_opcode_counts;
+    std::vector<std::pair<uint8_t, size_t>> unknown_ff_extensions;
 
     double insn_coverage_percent() const {
         if (total_insns == 0) return 0.0;

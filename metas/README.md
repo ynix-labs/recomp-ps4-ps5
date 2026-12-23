@@ -98,7 +98,8 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **92** | Instruções de adição byte `0x00` / `0x02` no lifter | [92_META_INFO](92_META_INFO.md) | [92_META_STATUS](92_META_STATUS.md) | Concluída (100%) |
 | **93** | No-op multi-byte `0F 1F /0` no lifter | [93_META_INFO](93_META_INFO.md) | [93_META_STATUS](93_META_STATUS.md) | Concluída (100%) |
 | **94** | PUSH `FF /6` com registrador e endereço SIB | [94_META_INFO](94_META_INFO.md) | [94_META_STATUS](94_META_STATUS.md) | Concluída (100%) |
-| **95** | Distribuição das extensões ModRM desconhecidas para opcode `0xFF` | [95_META_INFO](95_META_INFO.md) | [95_META_STATUS](95_META_STATUS.md) | Em Andamento |
+| **95** | Distribuição das extensões ModRM desconhecidas para opcode `0xFF` | [95_META_INFO](95_META_INFO.md) | [95_META_STATUS](95_META_STATUS.md) | Concluída (100%) |
+| **96** | ADD `r/m32/64, r32/64` em memória no lifter | [96_META_INFO](96_META_INFO.md) | [96_META_STATUS](96_META_STATUS.md) | Em Andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

@@ -1781,6 +1781,7 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
     const auto functions = lift_program(bin);
     rep.function_count = functions.size();
     std::array<size_t, 256> opcode_counts{};
+    std::array<size_t, 8> ff_extensions{};
 
     for (const auto& fn : functions) {
         for (const auto& insn : fn.insns) {
@@ -1791,7 +1792,11 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
                 if (seg && insn.address >= seg->vaddr) {
                     const uint64_t offset = insn.address - seg->vaddr;
                     if (offset < seg->data.size()) {
-                        ++opcode_counts[seg->data[static_cast<size_t>(offset)]];
+                        const uint8_t opcode = seg->data[static_cast<size_t>(offset)];
+                        ++opcode_counts[opcode];
+                        if (opcode == 0xFF && offset + 1 < seg->data.size()) {
+                            ++ff_extensions[(seg->data[static_cast<size_t>(offset + 1)] >> 3) & 7];
+                        }
                     }
                 }
             } else {
@@ -1806,6 +1811,15 @@ CoverageReport X86Lifter::analyze_coverage(const loader::Ps4Binary& bin,
         }
     }
     std::sort(rep.unknown_opcode_counts.begin(), rep.unknown_opcode_counts.end(),
+              [](const auto& lhs, const auto& rhs) {
+                  return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
+              });
+    for (size_t extension = 0; extension < ff_extensions.size(); ++extension) {
+        if (ff_extensions[extension] != 0) {
+            rep.unknown_ff_extensions.emplace_back(static_cast<uint8_t>(extension), ff_extensions[extension]);
+        }
+    }
+    std::sort(rep.unknown_ff_extensions.begin(), rep.unknown_ff_extensions.end(),
               [](const auto& lhs, const auto& rhs) {
                   return lhs.second != rhs.second ? lhs.second > rhs.second : lhs.first < rhs.first;
               });

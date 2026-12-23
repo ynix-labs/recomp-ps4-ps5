@@ -220,6 +220,12 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
                           << percent << "% of unknown)\n";
             }
         }
+        if (!cov.unknown_ff_extensions.empty()) {
+            std::cout << "  Unknown 0xFF ModRM extensions:\n";
+            for (const auto& [extension, occurrences] : cov.unknown_ff_extensions) {
+                std::cout << "    /" << static_cast<unsigned>(extension) << " : " << occurrences << "\n";
+            }
+        }
         for (const auto& miss : cov.missing_nids) {
             std::cout << "    [Missing NID] " << miss << "\n";
         }
