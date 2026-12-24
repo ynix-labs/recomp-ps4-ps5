@@ -12,6 +12,8 @@ enum class OpKind {
     VexExtractpsMem,
     VexPextrbRegImm,
     VexPextrbMemImm,
+    VexBextrReg,
+    VexBextrMem,
     PushReg,
     PopReg,
     PushMem,

@@ -149,6 +149,32 @@ std::string CppEmitter::emit_function_cpp(
                     << "].u8[" << (insn.imm & 0x0F) << "]);\n";
                 break;
             }
+            case OpKind::VexBextrReg:
+            case OpKind::VexBextrMem: {
+                const bool is64 = insn.is_64bit;
+                const int width = is64 ? 64 : 32;
+                const char* source_type = is64 ? "uint64_t" : "uint32_t";
+                out << "    { const " << source_type << " source = ";
+                if (insn.kind == OpKind::VexBextrReg) {
+                    out << "static_cast<" << source_type << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
+                } else {
+                    const std::string addr = insn.src_reg == 0xFF ? hex64(insn.target_addr) + "ULL"
+                        : mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                    out << "mem." << (is64 ? "read64" : "read32") << "(" << addr << ");\n";
+                }
+                out << "      const uint32_t control = static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.index_reg) << "]);\n";
+                out << "      const unsigned start = control & 0xFFU, length = (control >> 8) & 0xFFU;\n";
+                out << "      unsigned count = 0; uint64_t result = 0;\n";
+                out << "      if (start < " << width << "U && length) { count = std::min<unsigned>(length, " << width << "U - start);\n";
+                out << "        const uint64_t mask = count == 64 ? UINT64_MAX : ((uint64_t{1} << count) - 1);\n";
+                out << "        result = (static_cast<uint64_t>(source) >> start) & mask; }\n";
+                if (is64)
+                    out << "      ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = result;\n";
+                else
+                    out << "      ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint32_t>(result);\n";
+                out << "      ctx.zf = (result == 0); }\n";
+                break;
+            }
             case OpKind::Ret:
                 out << "    return;\n";
                 break;

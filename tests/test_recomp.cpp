@@ -2337,6 +2337,24 @@ int main() {
         const auto mem_emitted = ps4::emitter::CppEmitter::emit_function_cpp(mem_fn, {});
         assert(mem_emitted.find("mem.write8(0x201AULL, ctx.xmm[0].u8[2])") != std::string::npos);
     }
+    // Meta 251: BEXTR register and RIP-relative memory sources.
+    {
+        const uint8_t reg_code[] = {0xC4, 0xE2, 0x70, 0xF7, 0xC1, 0xC3};
+        const auto reg_fn = ps4::lifter::X86Lifter::lift_function("test_bextr_reg", reg_code, sizeof(reg_code), 0x3000);
+        assert(reg_fn.insns.size() == 2 && reg_fn.insns[0].kind == ps4::lifter::OpKind::VexBextrReg);
+        assert(reg_fn.insns[0].dst_reg == 0 && reg_fn.insns[0].src_reg == 1 && reg_fn.insns[0].index_reg == 1);
+        assert(!reg_fn.insns[0].is_64bit);
+        const auto reg_emitted = ps4::emitter::CppEmitter::emit_function_cpp(reg_fn, {});
+        assert(reg_emitted.find("const uint32_t control = static_cast<uint32_t>(ctx.regs[1])") != std::string::npos);
+        assert(reg_emitted.find("ctx.zf = (result == 0)") != std::string::npos);
+
+        const uint8_t mem_code[] = {0xC4, 0xE2, 0x70, 0xF7, 0x05, 0x10, 0, 0, 0, 0xC3};
+        const auto mem_fn = ps4::lifter::X86Lifter::lift_function("test_bextr_mem", mem_code, sizeof(mem_code), 0x2000);
+        assert(mem_fn.insns.size() == 2 && mem_fn.insns[0].kind == ps4::lifter::OpKind::VexBextrMem);
+        assert(mem_fn.insns[0].target_addr == 0x2019 && mem_fn.insns[0].src_reg == 0xFF);
+        const auto mem_emitted = ps4::emitter::CppEmitter::emit_function_cpp(mem_fn, {});
+        assert(mem_emitted.find("mem.read32(0x2019ULL)") != std::string::npos);
+    }
     {
         const uint8_t code[] = {0xC5, 0xF8, 0x11, 0x05, 0x10, 0, 0, 0, 0xC3};
         const auto fn = ps4::lifter::X86Lifter::lift_function("test_vex_store", code, sizeof(code), 0x1000);
