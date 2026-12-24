@@ -33,10 +33,15 @@ inline size_t link_static_module(Ps4Binary& consumer, Ps4Binary module) {
         if (value > UINT64_MAX - base) throw std::runtime_error("Module address overflow");
         return base + value;
     };
-    // A PRX may have a valid startup routine at virtual address zero.
+    // DT_INIT executa antes do ponto de entrada do PRX.
+    const auto* init = module.find_segment_for_vaddr(module.init_function);
+    if (module.init_function != 0 && init && init->is_executable())
+        consumer.startup_functions.push_back(rebase(module.init_function));
+    // A PRX pode ter um ponto de entrada válido no endereço virtual zero.
     const auto* startup = module.find_segment_for_vaddr(module.entry_point);
     if (startup && startup->is_executable())
-        consumer.startup_functions.push_back(rebase(module.entry_point));
+        if (module.entry_point != module.init_function)
+            consumer.startup_functions.push_back(rebase(module.entry_point));
     const auto key = module_key(module.source_path);
     struct Export { uint64_t address; bool executable; bool ambiguous; };
     std::unordered_map<std::string, Export> exports;

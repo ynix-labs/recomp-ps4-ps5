@@ -23,6 +23,8 @@ NidResolver::NidResolver() {
     register_fn("LwG8g3niqwA", "libkernel", "sceKernelDlsym",            "ps4::runtime::orbis::sceKernelDlsym");
     register_fn("rTXw65q90w8", "libkernel", "sceKernelAllocateDirectMemory", "ps4::runtime::orbis::sceKernelAllocateDirectMemory");
     register_fn("L-Q315I-0fM", "libkernel", "sceKernelMapDirectMemory", "ps4::runtime::orbis::sceKernelMapDirectMemory");
+    register_fn("2Tb92quprl0", "libkernel", "scePthreadCondInit", "ps4::runtime::orbis::scePthreadCondInit",
+                SdkProfile::OrbisPS4);
     register_fn("7H0wR2-0P1M", "libkernel", "scePthreadMutexInit", "ps4::runtime::orbis::scePthreadMutexInit");
     register_fn("9F0xM3-2Q4N", "libkernel", "scePthreadMutexLock", "ps4::runtime::orbis::scePthreadMutexLock");
     register_fn("2K8nP5-4R6S", "libkernel", "scePthreadMutexUnlock", "ps4::runtime::orbis::scePthreadMutexUnlock");

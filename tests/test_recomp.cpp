@@ -3264,6 +3264,9 @@ int main() {
         assert(resolver.resolve_nid("1G3lF1Gg1k8")->symbol_name == "sceKernelOpen");
         assert(resolver.resolve_nid("U46NwOiJpys")->symbol_name == "sceVideoOutSubmitFlip");
         assert(resolver.resolve_nid("6UgtwV+0zb4")->symbol_name == "scePthreadCreate");
+        assert(resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "scePthreadCondInit");
+        assert(resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::OrbisPS4)->module_name == "libkernel");
+        assert(!resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(resolver.resolve_nid("Ujf3KzMvRmI")->symbol_name == "memalign");
         assert(resolver.resolve_nid("OGybVuPAhAY")->symbol_name == "reallocalign");
         assert(resolver.resolve_nid("EH-x713A99c")->hle_stub_name == "ps4::runtime::orbis::scec_atan2f");
@@ -3407,6 +3410,7 @@ int main() {
         app_seg.vaddr = 0x1000; app_seg.memsz = 0x1000; app_seg.flags = PF_R | PF_X;
         mod_seg.vaddr = 0; mod_seg.memsz = 0x1000; mod_seg.flags = PF_R | PF_X;
         app.segments.push_back(app_seg); module.segments.push_back(mod_seg);
+        module.init_function = 0x200;
         app.dynamic_info.import_module_names[1] = "Example";
         LoadedSymbol imp, exp;
         imp.name = "abc#A#B"; imp.is_imported = true; imp.parse_import_context();
@@ -3423,7 +3427,8 @@ int main() {
         assert(app.relocations[0].type == R_X86_64_RELATIVE && app.relocations[0].addend == 0x8100);
         assert(app.relocations[1].offset == 0x8800 && app.relocations[1].addend == 0x8100);
         assert(app.additional_entry_points.size() == 1 && app.additional_entry_points[0] == 0x8100);
-        assert(app.startup_functions.size() == 1 && app.startup_functions[0] == 0x8000);
+        assert(app.startup_functions.size() == 2);
+        assert(app.startup_functions[0] == 0x8200 && app.startup_functions[1] == 0x8000);
     }
 
     // Explicit module linking resolves a unique NID when a PS5 ELF omits library names.

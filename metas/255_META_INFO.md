@@ -1,5 +1,5 @@
-# Meta 255 — Import PS4 e ponteiro inválido PS5
+# Meta 255 — Import PS4 e inicialização de módulo PS5
 
-- PS4: identificar e mapear o import ausente `2Tb92quprl0#p#n` reportado em `0x1C60908`, seguindo o módulo e a ABI do import para uma implementação HLE mínima e correta.
-- PS5: rastrear o acesso inválido `0x48535641e5890019` na função `sub_2b9da30` após o inicializador ultrapassar a falha de canário; corrigir a causa no estado de memória, registradores ou HLE que alimentar esse ponteiro.
-- Validar os dois caminhos com testes focados e CTest, regenerar e compilar PS5 e PS4 em sequência, executar cada alvo isoladamente e medir novamente a cobertura dos ELFs.
+- PS4: mapear o NID ausente `2Tb92quprl0#p#n` para `libkernel::scePthreadCondInit` e implementar o handler HLE compatível com a ABI do projeto.
+- PS5: executar o `DT_INIT` do módulo vinculado antes do ponto de entrada, inicializando suas tabelas estáticas e removendo o acesso à árvore nula em `sub_2b9da30`.
+- Validar cada alteração com teste focado, CTest 6/6 e builds/runtime PS5 e PS4 em sequência.

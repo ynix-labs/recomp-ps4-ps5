@@ -284,4 +284,5 @@ Voltar ao [README principal](../README.md).
 * [Meta 247](../metas/247_META_INFO.md) — Instruções na inicialização.
 * [Meta 253](../metas/253_META_INFO.md) — CMPXCHG16B no PS4 e correção AVX do inicializador PRX no PS5.
 * [Meta 254](../metas/254_META_INFO.md) — IMUL no PS4 e funções longas no PS5 — Concluída (100%).
-* [Meta 255](../metas/255_META_INFO.md) — Import PS4 e ponteiro inválido PS5.
+* [Meta 255](../metas/255_META_INFO.md) — Import PS4 e inicialização de módulo PS5 — Concluída (100%).
+* [Meta 256](../metas/256_META_INFO.md) — Próximos bloqueios de runtime PS4 e PS5.

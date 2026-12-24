@@ -1,21 +1,22 @@
 # Status — Meta 255
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
 ### PS4
 
-- [ ] Identificar o nome e a biblioteca do NID ausente `2Tb92quprl0#p#n` em `0x1C60908`.
-- [ ] Implementar e testar o handler HLE apropriado, mantendo build PS4 verde.
+- [x] Identificado `2Tb92quprl0#p#n` como `libkernel::scePthreadCondInit`.
+- [x] Registrado o NID no perfil PS4, implementado o handler e adicionados testes de resolução e criação de condição.
+- [x] PS4 regenerado e compilado. A execução passou pelo import e chegou ao aviso de vtable não registrada, seguido do novo acesso inválido `0xffffffffffffffd5`; esse bloqueio segue para a Meta 256.
 
 ### PS5
 
-- [ ] Isolar a origem de `0x48535641e5890019` no caminho `sub_16afd20` → `sub_1c31480` → `sub_2b96af0` → `sub_2b9da30`.
-- [ ] Corrigir a causa e validar que a execução ultrapassa o acesso inválido.
+- [x] Confirmado que `Il2cppUserAssemblies.prx` declara `DT_INIT=0x10`, rotina que percorre tabelas de inicialização.
+- [x] O linker agora registra `DT_INIT` antes do ponto de entrada do módulo e evita duplicação quando ambos os endereços coincidem.
+- [x] PS5 regenerado e compilado. A execução ultrapassou o acesso anterior em `sub_2b9da30`; o novo bloqueio observado é `0xffffffffffffff8f` e segue para a Meta 256.
 
-### Linha de base
+### Validação compartilhada
 
-- CTest: 6/6 aprovado após as alterações da Meta 254.
-- PS5: build compilado; execução saiu com código 1 após carregar PS5Util e Il2CppUserAssemblies.
-- PS4: build compilado; execução saiu com código 1 no import não resolvido.
-- Cobertura atual contra os snapshots: PS5 98,2183% (+2,9113 pontos); PS4 99,2941% (+4,1704 pontos).
-- Gate aprovado para a amostra PS4 `0x392e56` e sem regressão nos dois relatórios.
+- [x] Build raiz concluído.
+- [x] CTest: 6/6 aprovado após as mudanças.
+- [x] Builds de jogo PS5 e PS4 regenerados e compilados em sequência, sem builds simultâneos.
+- [x] Cobertura medida: PS4 44.412/6.291.135 bytes desconhecidos em 13.241 funções; PS5 171.922/9.649.200 em 20.480 funções.

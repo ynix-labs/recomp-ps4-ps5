@@ -750,6 +750,15 @@ void pthread_cond_timedwait(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = ctx.rax() == 0 ? 0 : ctx.rax() == 2 ? 110 : 22;
 }
 
+void scePthreadCondInit(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) {
+        ctx.rax() = 0x80020016;
+        return;
+    }
+    mem.write64(ctx.rdi(), SyncManager::instance().create_condition());
+    ctx.rax() = 0;
+}
+
 namespace {
 std::mutex guest_mutex_init_guard;
 

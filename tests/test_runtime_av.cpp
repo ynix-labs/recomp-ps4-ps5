@@ -129,6 +129,15 @@ int main() {
         assert(ctx.rax() == 0);
         orbis::pthread_cond_destroy(ctx, mem);
         assert(ctx.rax() == 0 && mem.read64(72) == 0);
+        ctx.rdi() = 0;
+        ctx.rsi() = 0;
+        ctx.rdx() = 0;
+        orbis::scePthreadCondInit(ctx, mem);
+        assert(ctx.rax() == 0x80020016);
+        ctx.rdi() = 80;
+        orbis::scePthreadCondInit(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(80) != 0);
+        assert(ps4::runtime::SyncManager::instance().destroy_condition(mem.read64(80)) == 0);
     }
     {
         ps4::runtime::MemorySpace mem(4096, 0);
