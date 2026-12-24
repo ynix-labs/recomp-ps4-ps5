@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <string>
 #include <vector>
 
 namespace {
@@ -52,6 +53,19 @@ uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
 } // namespace
 
 int main() {
+    {
+        ps4::runtime::MemorySpace mem(8, 0x1000);
+        uint8_t byte = 0;
+        bool diagnosed = false;
+        try {
+            mem.read_bytes(0x1008, &byte, 1);
+        } catch (const std::out_of_range& error) {
+            const std::string message = error.what();
+            diagnosed = message.find("read caller=") != std::string::npos &&
+                        message.find("size=1") != std::string::npos;
+        }
+        assert(diagnosed);
+    }
     {
         using namespace ps4::runtime;
         MemorySpace mem(4096, 0);

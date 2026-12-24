@@ -1,5 +1,11 @@
 #include "runtime/cpu_context.hpp"
 #include <string>
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 
 namespace ps4::runtime {
 
@@ -62,7 +68,18 @@ void MemorySpace::write_bytes(uint64_t vaddr, const void* src, size_t len) {
 }
 
 void MemorySpace::read_bytes(uint64_t vaddr, void* dst, size_t len) const {
-    const size_t off = translate(vaddr, len);
+    size_t off = 0;
+    try {
+        off = translate(vaddr, len);
+    } catch (const std::out_of_range& error) {
+        const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
+        uintptr_t caller_offset = caller;
+#ifdef _WIN32
+        caller_offset -= reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+#endif
+        throw std::out_of_range(std::string(error.what()) + " (read caller=" +
+                                std::to_string(caller_offset) + ", size=" + std::to_string(len) + ")");
+    }
     std::memcpy(dst, mem_.data() + off, len);
 }
 

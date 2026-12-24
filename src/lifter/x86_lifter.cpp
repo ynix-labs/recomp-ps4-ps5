@@ -165,6 +165,20 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         return insn;
     }
 
+    // TEST EAX/RAX, imm32 (o imediato é estendido com sinal em 64 bits).
+    if (op == 0xA9 && max_len - pos >= 4) {
+        uint32_t immediate = 0;
+        std::memcpy(&immediate, code + pos, sizeof(immediate));
+        pos += sizeof(immediate);
+        insn.kind = OpKind::TestRegImm;
+        insn.dst_reg = 0;
+        insn.is_64bit = rex_w;
+        insn.imm = rex_w ? static_cast<int32_t>(immediate) : static_cast<int64_t>(immediate);
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = rex_w ? "test rax" : "test eax";
+        return insn;
+    }
+
     // CMP r/m8, r8 ou CMP r8, r/m8, com operandos em registradores.
     if ((op == 0x38 || op == 0x3A) && pos < max_len) {
         const uint8_t modrm = code[pos++];

@@ -3625,6 +3625,23 @@ int main() {
         assert(fn.insns[0].length == 2 && fn.insns[0].dst_reg == 0 && fn.insns[0].imm == 1);
     }
     {
+        const uint8_t code[] = {0xa9, 0x00, 0x00, 0x02, 0x00, 0x75, 0x00, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_eax_imm32", code, sizeof(code), 0x1000);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::TestRegImm);
+        assert(fn.insns[0].length == 5 && fn.insns[0].dst_reg == 0);
+        assert(!fn.insns[0].is_64bit && fn.insns[0].imm == 0x20000);
+        assert(std::any_of(fn.insns.begin(), fn.insns.end(), [](const auto& insn) {
+            return insn.kind == ps4::lifter::OpKind::JneRel && insn.address == 0x1005 && insn.length == 2;
+        }));
+    }
+    {
+        const uint8_t code[] = {0x48, 0xa9, 0x00, 0x00, 0x00, 0x80, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_rax_imm32", code, sizeof(code), 0x1000);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::TestRegImm);
+        assert(fn.insns[0].length == 6 && fn.insns[0].is_64bit);
+        assert(fn.insns[0].imm == static_cast<int32_t>(0x80000000U));
+    }
+    {
         const uint8_t code[] = {0xf0, 0x48, 0xff, 0x0d, 0x10, 0, 0, 0, 0xc3};
         const auto fn = ps4::lifter::X86Lifter::lift_function("locked_dec", code, sizeof(code), 0x1000);
         assert(fn.insns[0].kind == ps4::lifter::OpKind::AluRipImm);
