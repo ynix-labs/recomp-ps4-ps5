@@ -765,8 +765,13 @@ uint64_t guest_mutex_handle(MemorySpace& mem, uint64_t address, bool initialize)
 }
 }
 
-void scec_stack_chk_fail(CpuContext& /*ctx*/, MemorySpace& /*mem*/) {
-    throw std::runtime_error("Guest stack canary check failed (__stack_chk_fail)");
+void scec_stack_chk_fail(CpuContext& ctx, MemorySpace& mem) {
+    uint64_t guard = 0, saved = 0;
+    try { guard = mem.read64(ctx.regs[12]); } catch (...) {}
+    try { saved = mem.read64(ctx.regs[5] - 40); } catch (...) {}
+    throw std::runtime_error("Guest stack canary check failed (__stack_chk_fail), R12=" +
+        std::to_string(ctx.regs[12]) + ", guard=" + std::to_string(guard) +
+        ", saved=" + std::to_string(saved) + ", RBP=" + std::to_string(ctx.regs[5]));
 }
 
 void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem) {

@@ -2739,6 +2739,35 @@ int main() {
         const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(emitted.find("mem.read64(0x1F4D388ULL)") != std::string::npos);
     }
+    {
+        const uint8_t code[] = {0x0F,0xAF,0x4D,0xB4,0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("imul_mem32", code, sizeof(code), 0x392E56);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::ImulRegMem);
+        assert(fn.insns[0].dst_reg == 1 && fn.insns[0].src_reg == 5 && fn.insns[0].mem_disp == -0x4C);
+        assert(!fn.insns[0].is_64bit && fn.insns[0].length == 4);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes(ctx.regs[5] + static_cast<int64_t>(-76LL), &raw, 4)") != std::string::npos);
+        assert(emitted.find("ctx.regs[1] = result; const bool overflow") != std::string::npos);
+    }
+    {
+        const uint8_t code[] = {0x48,0x05,0x01,0xF0,0xFF,0xFF,0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("add_rax_imm32", code, sizeof(code), 0x16AFE8F);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::AddRaxImm32);
+        assert(fn.insns[0].imm == -4095);
+        assert(fn.insns[0].length == 6);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("static_cast<int64_t>(-4095LL)") != std::string::npos);
+        assert(emitted.find("ctx.cf = res < lhs") != std::string::npos);
+    }
+    {
+        const uint8_t code[] = {0x44,0x28,0xF8,0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("sub_al_r15b", code, sizeof(code), 0xAEC835);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::SubByteRegReg);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].src_reg == 15 && fn.insns[0].length == 3);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[0] = (ctx.regs[0] & ~0xFFULL)") != std::string::npos);
+        assert(emitted.find("ctx.cf = lhs < rhs") != std::string::npos);
+    }
 
     // 46. Teste da Meta 72: inc/dec (0xFF /0 /1) e not/neg (0xF7 /2 /3) em memória [base+disp]
     {

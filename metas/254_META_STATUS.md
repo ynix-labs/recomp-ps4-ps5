@@ -4,17 +4,20 @@
 
 ### PS4
 
-- [ ] Implementar e testar `IMUL r, r/m` (`0F AF`) para operandos em registrador e memória.
-- [ ] Gerar, compilar e executar o PS4 em validação isolada.
+- [x] Implementado e testado `IMUL r, r/m` (`0F AF`) para registrador, memória e endereço RIP-relativo.
+- [x] Gerado e compilado o executável PS4. A execução de observação de 30 segundos não registrou exceção.
 
 ### PS5
 
-- [ ] Implementar e testar `ADD RAX, imm32` com prefixo `REX.W` no endereço observado `0x16afe8f`.
-- [ ] Gerar, compilar e executar o PS5 em validação isolada.
-- [ ] Verificar se a verificação de canário de pilha continua falhando e atualizar o diagnóstico.
+- [x] Implementado e testado `ADD RAX, imm32` com extensão de sinal e flags corretas.
+- [x] Implementado e testado `SUB AL, R15B` (`44 28 F8`) observado em `sub_aec730`.
+- [x] Gerado e compilado o executável PS5 em sequência, após o PS4.
+- [ ] Corrigir a sobrescrita do canário de pilha no retorno de `sub_16afd20`.
+
+O diagnóstico atual mostra o guard global válido (`0x9e3779b97f4a7c00`) e o slot local sobrescrito pelo valor `0xeaf3550`. O suporte às instruções identificadas não eliminou essa falha, então a meta permanece em andamento.
 
 ### Validação compartilhada
 
-- [ ] CTest 6/6.
-- [ ] Gate aprovado para PS4 e PS5.
+- [x] CTest 6/6.
+- [x] Gate aprovado para PS4 e PS5.
 - [ ] Push dos documentos e alterações da meta para `origin/main`.

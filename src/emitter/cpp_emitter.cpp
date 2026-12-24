@@ -345,6 +345,13 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";
                 out << "    }\n";
                 break;
+            case OpKind::AddRaxImm32:
+                out << "    { const uint64_t lhs = ctx.rax(); const uint64_t rhs = static_cast<uint64_t>(static_cast<int64_t>("
+                    << insn.imm << "LL)); const uint64_t res = lhs + rhs; ctx.rax() = res;\n"
+                    << "      ctx.cf = res < lhs; ctx.zf = res == 0; ctx.sf = (res >> 63) != 0;\n"
+                    << "      ctx.of = (((lhs ^ res) & (rhs ^ res) & 0x8000000000000000ULL) != 0);\n"
+                    << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 15)) & 1U) != 0; }\n";
+                break;
             case OpKind::AddRegReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
                 break;
@@ -718,10 +725,44 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::SubRegReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] -= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
                 break;
-            case OpKind::ImulRegReg:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint64_t>(static_cast<int64_t>(ctx.regs["
-                    << static_cast<int>(insn.dst_reg) << "]) * static_cast<int64_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]));\n";
+            case OpKind::SubByteRegReg: {
+                const int d = insn.dst_reg, s = insn.src_reg;
+                out << "    { const uint8_t lhs = static_cast<uint8_t>((ctx.regs[" << d << "] >> " << (insn.dst_byte_high ? 8 : 0) << ") & 0xFF);\n"
+                    << "      const uint8_t rhs = static_cast<uint8_t>((ctx.regs[" << s << "] >> " << (insn.src_byte_high ? 8 : 0) << ") & 0xFF);\n"
+                    << "      const uint8_t res = static_cast<uint8_t>(lhs - rhs); ctx.regs[" << d << "] = (ctx.regs[" << d << "] & ~0x"
+                    << (insn.dst_byte_high ? "FF00ULL" : "FFULL") << ") | (static_cast<uint64_t>(res)"
+                    << (insn.dst_byte_high ? " << 8" : "") << ");\n"
+                    << "      ctx.zf = res == 0; ctx.sf = (res & 0x80) != 0; ctx.cf = lhs < rhs;\n"
+                    << "      ctx.of = (((lhs ^ rhs) & (lhs ^ res) & 0x80) != 0); ctx.pf = ((0x9669U >> (res & 15)) & 1U) != 0; }\n";
                 break;
+            }
+            case OpKind::ImulRegReg:
+            case OpKind::ImulRegMem:
+            case OpKind::ImulRipMem: {
+                const bool is_reg = insn.kind == OpKind::ImulRegReg;
+                const bool is_mem = insn.kind == OpKind::ImulRegMem || insn.kind == OpKind::ImulRipMem;
+                const std::string address = insn.kind == OpKind::ImulRipMem ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                const int d = int(insn.dst_reg), s = int(insn.src_reg);
+                if (insn.is_64bit) {
+                    out << "    { const int64_t lhs = static_cast<int64_t>(ctx.regs[" << d << "]); int64_t rhs = ";
+                    if (is_reg) out << "static_cast<int64_t>(ctx.regs[" << s << "])";
+                    else out << "0";
+                    out << ";";
+                    if (is_mem) out << " uint64_t raw = 0; mem.read_bytes(" << address << ", &raw, 8); rhs = static_cast<int64_t>(raw);";
+                    out << " const __int128 full = static_cast<__int128>(lhs) * rhs; const uint64_t result = static_cast<uint64_t>(full);\n"
+                        << "      ctx.regs[" << d << "] = result; const bool overflow = full != static_cast<__int128>(static_cast<int64_t>(result)); ctx.cf = ctx.of = overflow; }\n";
+                } else {
+                    out << "    { const int32_t lhs = static_cast<int32_t>(ctx.regs[" << d << "]); int32_t rhs = ";
+                    if (is_reg) out << "static_cast<int32_t>(ctx.regs[" << s << "])";
+                    else out << "0";
+                    out << ";";
+                    if (is_mem) out << " uint32_t raw = 0; mem.read_bytes(" << address << ", &raw, 4); rhs = static_cast<int32_t>(raw);";
+                    out << " const int64_t full = static_cast<int64_t>(lhs) * rhs; const uint32_t result = static_cast<uint32_t>(full);\n"
+                        << "      ctx.regs[" << d << "] = result; const bool overflow = full != static_cast<int64_t>(static_cast<int32_t>(result)); ctx.cf = ctx.of = overflow; }\n";
+                }
+                break;
+            }
             case OpKind::ImulRegRegImm:
                 out << "    ctx.regs[" << int(insn.dst_reg) << "] = ";
                 if (!insn.is_64bit) out << "static_cast<uint32_t>(";
