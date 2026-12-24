@@ -19,7 +19,7 @@ def main():
     print(" ".join(f"{k}={v}" for k, v in sorted(Counter(x["status"] for x in rows).items())))
     for x in rows:
         if not a.status or x["status"] == a.status:
-        print(f"{x['status']:11} {x['symbol']} module={x.get('module', '')} name={x['name']} handler={x['handler']}")
+            print(f"{x['status']:11} {x['symbol']} module={x.get('module', '')} name={x['name']} handler={x['handler']}")
 
 
 if __name__ == "__main__":

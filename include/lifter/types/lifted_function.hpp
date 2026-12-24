@@ -12,6 +12,7 @@ namespace ps4::lifter {
 struct LiftedFunction {
     std::string name;
     uint64_t start_addr = 0;
+    bool truncated = false;
     std::vector<DecodedInsn> insns;
     std::vector<JumpTableInfo> jump_tables;
 };

@@ -94,6 +94,19 @@ std::string CppEmitter::emit_function_cpp(
     const lifter::LiftedFunction& fn,
     const std::unordered_map<uint64_t, std::string>& call_targets) {
 
+    if (fn.truncated) {
+        std::string addresses;
+        const size_t begin = fn.insns.size() > 8 ? fn.insns.size() - 8 : 0;
+        for (size_t i = begin; i < fn.insns.size(); ++i) {
+            addresses += (addresses.empty() ? "" : ",") + hex64(fn.insns[i].address);
+        }
+        throw std::runtime_error("Refusing to emit truncated lifted function " + fn.name +
+                                 " at " + hex64(fn.start_addr) + " (" +
+                                 std::to_string(fn.insns.size()) + " instructions, last=" +
+                                 (fn.insns.empty() ? std::string("none") :
+                                  hex64(fn.insns.back().address)) + ", tail=" + addresses + ")");
+    }
+
     using lifter::OpKind;
 
     std::unordered_set<uint64_t> local_labels;

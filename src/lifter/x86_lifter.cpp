@@ -2843,7 +2843,9 @@ FunctionPreflight X86Lifter::preflight_function(const uint8_t* code, size_t size
 std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
                                                         size_t max_len,
                                                         uint64_t start_addr,
-                                                        size_t max_insns) {
+                                                        size_t max_insns,
+                                                        bool* truncated,
+                                                        const std::unordered_set<uint64_t>* function_starts) {
     std::vector<BasicBlock> blocks;
     std::unordered_set<uint64_t> visited_insns;
     std::unordered_set<uint64_t> queued_blocks;
@@ -2854,6 +2856,7 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
     queued_blocks.insert(start_addr);
 
     size_t total_insns = 0;
+    bool limit_hit = false;
 
     auto is_cond_branch = [](OpKind k) {
         return k == OpKind::JeRel || k == OpKind::JneRel || k == OpKind::JlRel ||
@@ -2861,6 +2864,13 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
                k == OpKind::JbRel || k == OpKind::JaeRel || k == OpKind::JbeRel ||
                k == OpKind::JaRel || k == OpKind::JccRel || k == OpKind::JrcxzRel ||
                k == OpKind::LoopRel || k == OpKind::LoopeRel || k == OpKind::LoopneRel;
+    };
+    auto looks_like_frame_prologue = [&](uint64_t addr) {
+        if (addr < start_addr || addr - start_addr > max_len || max_len - (addr - start_addr) < 4)
+            return false;
+        const auto offset = static_cast<size_t>(addr - start_addr);
+        return code[offset] == 0x55 && code[offset + 1] == 0x48 &&
+               code[offset + 2] == 0x89 && code[offset + 3] == 0xE5;
     };
 
     while (!worklist.empty() && total_insns < max_insns) {
@@ -2870,6 +2880,13 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
         if (blk_start < start_addr || blk_start >= end_limit || visited_insns.count(blk_start)) {
             continue;
         }
+        // A basic block reached by fallthrough can be the start of an adjacent
+        // function. Do not absorb that function into this one.
+        if (blk_start != start_addr &&
+            ((function_starts && function_starts->count(blk_start)) ||
+             looks_like_frame_prologue(blk_start))) {
+            continue;
+        }
 
         BasicBlock blk;
         blk.start_addr = blk_start;
@@ -2877,6 +2894,7 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
 
         while (offset < max_len && total_insns < max_insns) {
             const uint64_t rip = start_addr + offset;
+            if (rip != start_addr && looks_like_frame_prologue(rip)) break;
             if (visited_insns.count(rip)) {
                 blk.successors.push_back(rip);
                 break;
@@ -2898,8 +2916,10 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
             }
             if (insn.kind == OpKind::JmpRel) {
                 if (insn.target_addr >= start_addr && insn.target_addr < end_limit) {
-                    blk.successors.push_back(insn.target_addr);
-                    if (!queued_blocks.count(insn.target_addr)) {
+                    const bool external_function = function_starts && insn.target_addr != start_addr &&
+                        function_starts->count(insn.target_addr) != 0;
+                    if (!external_function) blk.successors.push_back(insn.target_addr);
+                    if (!external_function && !queued_blocks.count(insn.target_addr)) {
                         queued_blocks.insert(insn.target_addr);
                         worklist.push(insn.target_addr);
                     }
@@ -2908,14 +2928,19 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
             }
             if (is_cond_branch(insn.kind)) {
                 const uint64_t fallthrough = start_addr + offset;
-                if (fallthrough < end_limit) {
+                const bool fallthrough_is_function = fallthrough != start_addr &&
+                    ((function_starts && function_starts->count(fallthrough) != 0) ||
+                     looks_like_frame_prologue(fallthrough));
+                if (fallthrough < end_limit && !fallthrough_is_function) {
                     blk.successors.push_back(fallthrough);
                     if (!queued_blocks.count(fallthrough)) {
                         queued_blocks.insert(fallthrough);
                         worklist.push(fallthrough);
                     }
                 }
-                if (insn.target_addr >= start_addr && insn.target_addr < end_limit) {
+                const bool external_function = function_starts && insn.target_addr != start_addr &&
+                    function_starts->count(insn.target_addr) != 0;
+                if (!external_function && insn.target_addr >= start_addr && insn.target_addr < end_limit) {
                     blk.successors.push_back(insn.target_addr);
                     if (!queued_blocks.count(insn.target_addr)) {
                         queued_blocks.insert(insn.target_addr);
@@ -2924,6 +2949,14 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
                 }
                 break;
             }
+        }
+
+        if (total_insns >= max_insns && !blk.insns.empty()) {
+            const auto kind = blk.insns.back().kind;
+            const bool terminal = kind == OpKind::Ret || kind == OpKind::JmpRel ||
+                kind == OpKind::JmpReg || kind == OpKind::JmpMemDisp ||
+                kind == OpKind::JmpRipRelMem;
+            limit_hit = limit_hit || !terminal;
         }
 
         blk.end_addr = start_addr + offset;
@@ -2935,6 +2968,21 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
     std::sort(blocks.begin(), blocks.end(), [](const BasicBlock& a, const BasicBlock& b) {
         return a.start_addr < b.start_addr;
     });
+    bool unfinished_blocks = false;
+    auto pending = worklist;
+    while (!pending.empty()) {
+        const auto addr = pending.front();
+        pending.pop();
+        const bool separate_function = addr != start_addr &&
+            ((function_starts && function_starts->count(addr) != 0) ||
+             looks_like_frame_prologue(addr));
+        if (!separate_function && addr >= start_addr && addr < end_limit &&
+            !visited_insns.count(addr)) {
+            unfinished_blocks = true;
+            break;
+        }
+    }
+    if (truncated) *truncated = limit_hit || unfinished_blocks;
     return blocks;
 }
 
@@ -2942,12 +2990,14 @@ LiftedFunction X86Lifter::lift_function(const std::string& name,
                                         const uint8_t* code,
                                         size_t max_len,
                                         uint64_t start_addr,
-                                        size_t max_insns) {
+                                        size_t max_insns,
+                                        const std::unordered_set<uint64_t>* function_starts) {
     LiftedFunction fn;
     fn.name = name;
     fn.start_addr = start_addr;
 
-    const auto blocks = recover_basic_blocks(code, max_len, start_addr, max_insns);
+    const auto blocks = recover_basic_blocks(code, max_len, start_addr, max_insns,
+                                             &fn.truncated, function_starts);
     for (const auto& blk : blocks) {
         fn.insns.insert(fn.insns.end(), blk.insns.begin(), blk.insns.end());
     }
@@ -3147,7 +3197,7 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
 
     std::vector<LiftedFunction> out;
     std::unordered_set<uint64_t> visited;
-    std::unordered_set<uint64_t> branch_seeds;
+    std::unordered_set<uint64_t> function_starts;
     std::queue<uint64_t> worklist;
     std::queue<uint64_t> pending_branches;
     std::unordered_set<uint64_t> queued_branches;
@@ -3162,13 +3212,21 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
     };
 
     const std::unordered_set<uint64_t> startups(bin.startup_functions.begin(), bin.startup_functions.end());
+    function_starts.insert(bin.entry_point);
+    function_starts.insert(bin.startup_functions.begin(), bin.startup_functions.end());
+    function_starts.insert(bin.additional_entry_points.begin(), bin.additional_entry_points.end());
+    for (const auto& symbol : bin.symbols) {
+        if (!symbol.is_imported && symbol.address != 0) function_starts.insert(symbol.address);
+    }
     std::unordered_map<uint64_t, uint64_t> startup_pointers;
     {
         for (const auto& rel : bin.relocations) {
             if (rel.type != loader::R_X86_64_RELATIVE || rel.addend <= 0) continue;
             const auto* target = bin.find_segment_for_vaddr(static_cast<uint64_t>(rel.addend));
-            if (target && target->is_executable())
+            if (target && target->is_executable()) {
                 startup_pointers.emplace(rel.offset, static_cast<uint64_t>(rel.addend));
+                function_starts.insert(static_cast<uint64_t>(rel.addend));
+            }
         }
     }
 
@@ -3202,7 +3260,6 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
             pending_branches.pop();
             if (!visited.count(branch)) {
                 push_seed(branch);
-                if (visited.count(branch)) branch_seeds.insert(branch);
             }
         }
         if (worklist.empty() && symbol_index < bin.symbols.size()) {
@@ -3240,8 +3297,15 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
             name = cpp_fn_name(name, addr);
         }
 
-        const size_t function_limit = branch_seeds.count(addr) ? 32 : 4096;
-        LiftedFunction fn = lift_function(name, seg->data.data() + off, seg->data.size() - off, addr, function_limit);
+        const size_t function_limit = 16384;
+        const auto* code = seg->data.data() + off;
+        const size_t code_size = seg->data.size() - off;
+        const auto probe = lift_function(name, code, code_size, addr,
+                                         std::min<size_t>(function_limit, 4096), &function_starts);
+        for (const auto& insn : probe.insns) {
+            if (insn.kind == OpKind::CallRel32) function_starts.insert(insn.target_addr);
+        }
+        LiftedFunction fn = lift_function(name, code, code_size, addr, function_limit, &function_starts);
         // Seed constructor tables referenced by code that calls through a register.
         // Both the start and one-past-the-end addresses occur in startup loops.
         const bool calls_indirectly = std::any_of(fn.insns.begin(), fn.insns.end(),
@@ -3307,7 +3371,10 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
                 const auto* target_seg = bin.find_segment_for_vaddr(insn.target_addr);
                 if (target_seg && target_seg->is_executable()) pending_branches.push(insn.target_addr);
             }
-            if (insn.kind == OpKind::CallRel32) push_seed(insn.target_addr);
+            if (insn.kind == OpKind::CallRel32) {
+                function_starts.insert(insn.target_addr);
+                push_seed(insn.target_addr);
+            }
         }
         out.push_back(std::move(fn));
     }

@@ -1,23 +1,22 @@
 # Status — Meta 254
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
 ### PS4
 
 - [x] Implementado e testado `IMUL r, r/m` (`0F AF`) para registrador, memória e endereço RIP-relativo.
-- [x] Gerado e compilado o executável PS4. A execução de observação de 30 segundos não registrou exceção.
+- [x] Regenerado e compilado o executável PS4. A execução avançou até o import não resolvido `2Tb92quprl0#p#n` em `0x1C60908`, registrado como próximo gargalo da Meta 255.
 
 ### PS5
 
-- [x] Implementado e testado `ADD RAX, imm32` com extensão de sinal e flags corretas.
-- [x] Implementado e testado `SUB AL, R15B` (`44 28 F8`) observado em `sub_aec730`.
-- [x] Gerado e compilado o executável PS5 em sequência, após o PS4.
-- [ ] Corrigir a sobrescrita do canário de pilha no retorno de `sub_16afd20`.
-
-O diagnóstico atual mostra o guard global válido (`0x9e3779b97f4a7c00`) e o slot local sobrescrito pelo valor `0xeaf3550`. O suporte às instruções identificadas não eliminou essa falha, então a meta permanece em andamento.
+- [x] Implementado e testado `ADD RAX, imm32` e `SUB AL, R15B` identificados no caminho inicial.
+- [x] Corrigido o corte de `sub_2b96af0`: o código foi regenerado sem truncamento, compilado, e a execução ultrapassou a falha de canário.
+- [x] A execução avançou pelos módulos e chegou ao acesso inválido em `sub_2b9da30`; o endereço observado foi `0x48535641e5890019`. Esse bloqueio passa para a Meta 255.
 
 ### Validação compartilhada
 
-- [x] CTest 6/6.
-- [x] Gate aprovado para PS4 e PS5.
-- [x] Push dos documentos e alterações parciais da meta para `origin/main`.
+- [x] CTest 6/6 após as alterações do lifter.
+- [x] PS5 gerado e compilado antes do PS4; PS4 também gerado e compilado depois, sem builds simultâneos.
+- [x] Cobertura medida: PS5 98,2183% (+2,9113 pontos) e PS4 99,2941% (+4,1704 pontos) contra os snapshots anteriores.
+- [x] Scanner adicional: PS5 20.480 funções / 171.922 instruções desconhecidas; PS4 13.241 funções / 44.412 instruções desconhecidas.
+- [x] `tools/list_imports.py` corrigido e validado ao identificar o NID ausente do PS4.

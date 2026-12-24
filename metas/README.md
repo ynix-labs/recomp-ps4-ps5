@@ -255,4 +255,5 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **251** | BEXTR no PS4 e no PRX PS5 | [INFO](251_META_INFO.md) | [STATUS](251_META_STATUS.md) | Concluída (100%) |
 | **252** | LOOP no PS4 e no PRX PS5 | [INFO](252_META_INFO.md) | [STATUS](252_META_STATUS.md) | Concluída (100%) |
 | **253** | CMPXCHG16B no PS4 e RSP do PRX PS5 | [INFO](253_META_INFO.md) | [STATUS](253_META_STATUS.md) | Concluída (100%) |
-| **254** | IMUL no PS4 e canário de pilha PS5 | [INFO](254_META_INFO.md) | [STATUS](254_META_STATUS.md) | Em andamento |
+| **254** | IMUL no PS4 e canário de pilha PS5 | [INFO](254_META_INFO.md) | [STATUS](254_META_STATUS.md) | Concluída (100%) |
+| **255** | Import PS4 e ponteiro inválido PS5 | [INFO](255_META_INFO.md) | [STATUS](255_META_STATUS.md) | Em andamento |

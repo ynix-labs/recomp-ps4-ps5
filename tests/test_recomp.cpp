@@ -22,7 +22,9 @@
 #include <iostream>
 #include <limits>
 #include <sstream>
+#include <stdexcept>
 #include <tuple>
+#include <unordered_set>
 #include <vector>
 
 namespace {
@@ -94,6 +96,48 @@ std::vector<uint8_t> build_multi_fn_ps4_elf() {
 } // namespace
 
 int main() {
+    {
+        std::vector<uint8_t> code(4100, 0x90);
+        code.push_back(0xC3);
+        const auto clipped = ps4::lifter::X86Lifter::lift_function("long_function", code.data(),
+                                                                   code.size(), 0x500000, 4096);
+        assert(clipped.truncated);
+        bool refused_truncated_emit = false;
+        try {
+            ps4::emitter::CppEmitter::emit_function_cpp(clipped, {});
+        } catch (const std::runtime_error&) {
+            refused_truncated_emit = true;
+        }
+        assert(refused_truncated_emit);
+        const auto complete = ps4::lifter::X86Lifter::lift_function("long_function", code.data(),
+                                                                    code.size(), 0x500000, 8192);
+        assert(!complete.truncated);
+        assert(!complete.insns.empty());
+        assert(complete.insns.back().kind == ps4::lifter::OpKind::Ret);
+
+        const uint8_t tail_jump[] = {0xE9, 0x00, 0x00, 0x00, 0x00, 0x90, 0xC3};
+        const std::unordered_set<uint64_t> other_function{0x500005};
+        const auto tail = ps4::lifter::X86Lifter::lift_function("tail_caller", tail_jump,
+            sizeof(tail_jump), 0x500000, 8192, &other_function);
+        assert(!tail.truncated);
+        assert(tail.insns.size() == 1);
+        assert(tail.insns.front().kind == ps4::lifter::OpKind::JmpRel);
+
+        const uint8_t adjacent_function[] = {0x74, 0x00, 0x55, 0x48, 0x89, 0xE5, 0xC3};
+        const auto bounded = ps4::lifter::X86Lifter::lift_function("conditional_fallthrough",
+            adjacent_function, sizeof(adjacent_function), 0x600000, 8192);
+        assert(!bounded.truncated);
+        assert(bounded.insns.size() == 1);
+        assert(bounded.insns.front().kind == ps4::lifter::OpKind::JeRel);
+
+        const uint8_t sequential_function[] = {0x90, 0x55, 0x48, 0x89, 0xE5, 0xC3};
+        const auto sequential = ps4::lifter::X86Lifter::lift_function("sequential_boundary",
+            sequential_function, sizeof(sequential_function), 0x700000, 8192);
+        assert(!sequential.truncated);
+        assert(sequential.insns.size() == 1);
+        assert(sequential.insns.front().kind == ps4::lifter::OpKind::Nop);
+    }
+
     const uint8_t mov_ah_imm8[] = {0xB4, 0x7F};
     const auto decoded_mov_ah_imm8 = ps4::lifter::X86Lifter::decode_one(
         mov_ah_imm8, sizeof(mov_ah_imm8), 0x0FF0);

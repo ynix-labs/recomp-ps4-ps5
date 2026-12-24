@@ -7,6 +7,7 @@
 #include "loader/nid_resolver.hpp"
 #include <cstdint>
 #include <string>
+#include <unordered_set>
 #include <vector>
 
 namespace ps4::lifter {
@@ -33,13 +34,16 @@ public:
     static std::vector<BasicBlock> recover_basic_blocks(const uint8_t* code,
                                                         size_t max_len,
                                                         uint64_t start_addr,
-                                                        size_t max_insns = 4096);
+                                                        size_t max_insns = 4096,
+                                                        bool* truncated = nullptr,
+                                                        const std::unordered_set<uint64_t>* function_starts = nullptr);
 
     static LiftedFunction lift_function(const std::string& name,
                                         const uint8_t* code,
                                         size_t max_len,
                                         uint64_t start_addr,
-                                        size_t max_insns = 4096);
+                                        size_t max_insns = 4096,
+                                        const std::unordered_set<uint64_t>* function_starts = nullptr);
 
     /// Lê entradas de uma jump table (endereços de 64 bits) em .rodata apontando para código executável.
     static JumpTableInfo resolve_jump_table(const loader::Ps4Binary& bin,
