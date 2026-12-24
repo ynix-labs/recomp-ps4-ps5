@@ -167,10 +167,17 @@ def run_game(platform, seconds):
 
 
 
-def trace_game(platform):
+def trace_game(platform, details=False):
     directory = ROOT / GAMES[platform]
     exe = directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe")
-    script = "set pagination off\nbreak __cxa_throw\nrun\nbt 12\nquit\n"
+    script = "set pagination off\n"
+    if details:
+        script += ("catch throw\nrun\nbt 12\nframe 3\ninfo frame\ninfo registers\n"
+                   "info symbol $pc\nx/12i $pc-0x30\nx/32gx $rbp-0x40\n")
+    else:
+        script += "break __cxa_throw\nrun\nbt 12\n"
+    if not script.endswith("quit\n"):
+        script += "quit\n"
     with tempfile.NamedTemporaryFile(mode="w", suffix=".gdb", encoding="ascii", dir=ROOT / "build",
                                      delete=False) as f:
         f.write(script)
@@ -178,7 +185,11 @@ def trace_game(platform):
     try:
         result = subprocess.run(["gdb", "-q", "-batch", "-x", name.relative_to(ROOT).as_posix(), "--args", exe.relative_to(ROOT).as_posix()],
                                 cwd=ROOT, capture_output=True, text=True, errors="replace", timeout=60)
-        lines = [line[:250] for line in (result.stdout + result.stderr).splitlines() if line.startswith("#")]
+        output_lines = (result.stdout + result.stderr).splitlines()
+        if details:
+            return [line[:250] for line in output_lines if line.strip() and
+                    not line.lstrip().startswith(("Reading symbols", "Starting program", "[Thread", "Breakpoint ", "warning:"))][:80]
+        lines = [line[:250] for line in output_lines if line.startswith("#")]
         if not lines:
             return ["Sem pilha disponível. " + result.stderr.strip()[:200]]
         return lines[:12]
@@ -225,6 +236,8 @@ def main():
     for name in ("build", "run", "status", "trace", "sample"):
         p = sub.add_parser(name)
         p.add_argument("platform", choices=(*GAMES, "both"))
+        if name == "trace":
+            p.add_argument("--details", action="store_true")
         if name == "build":
             p.add_argument("--generate", action="store_true")
             p.add_argument("--jobs", type=int, default=3)
@@ -264,7 +277,7 @@ def main():
             if a.command == "trace":
                 for platform in platforms:
                     print(platform)
-                    print("\n".join(trace_game(platform)))
+                    print("\n".join(trace_game(platform, a.details)))
                 return 0
             if a.command == "status":
                 for platform in platforms:

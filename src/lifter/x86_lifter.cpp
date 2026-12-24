@@ -2136,6 +2136,19 @@ after_lea:
         return insn;
     }
 
+    // AND EAX/RAX, imm32 (short accumulator encoding).
+    if (op == 0x25 && pos + 4 <= max_len) {
+        insn.kind = OpKind::AndRegImm32;
+        insn.dst_reg = 0;
+        insn.is_64bit = rex_w;
+        insn.imm = read_i32(code + pos);
+        if (!rex_w) insn.imm = static_cast<uint32_t>(insn.imm);
+        pos += 4;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = rex_w ? "and rax, imm32" : "and eax, imm32";
+        return insn;
+    }
+
     // Two-byte opcodes (0x0F ...)
     if (op == 0x0F && pos < max_len) {
         const uint8_t op2 = code[pos++];

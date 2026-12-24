@@ -1051,7 +1051,7 @@ int main() {
     {
         assert(resolver.resolve_symbol("F8bUHwAG284#p#n")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexattrInit");
         ps4::runtime::CpuContext ctx;
-        ps4::runtime::MemorySpace mem(0x400100000);
+        ps4::runtime::MemorySpace mem(0x400100);
         ctx.rdi() = 0x400100;
         ps4::runtime::orbis::scePthreadMutexattrInit(ctx, mem);
         assert(ctx.rax() == 0 && mem.read64(0x400100) != 0);
@@ -2799,6 +2799,23 @@ int main() {
         fn.insns.push_back(insn);
         const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(emitted.find("mem.atomic_compare_exchange128(0x1F756C0ULL") != std::string::npos);
+    }
+
+    // Meta 258: AND RAX, imm32 accumulator form must retain the following instruction boundary.
+    {
+        const uint8_t code[] = {
+            0x48,0x25,0x00,0xC0,0xFF,0xFF,
+            0x48,0x89,0x83,0x58,0x29,0x00,0x00,
+            0x48,0x63,0x8B,0x04,0x01,0x00,0x00,0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("and_rax_imm32", code, sizeof(code), 0x7C4EE0);
+        assert(fn.insns.size() >= 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::AndRegImm32);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].is_64bit);
+        assert(fn.insns[0].imm == -16384 && fn.insns[0].length == 6);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::MovMemDispReg && fn.insns[1].length == 7);
+        assert(fn.insns[2].address == 0x7C4EED);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[0] & static_cast<uint64_t>(-16384LL)") != std::string::npos);
     }
 
     // Meta 253: AVX das rotinas de inicialização do PRX preserva o fluxo de instruções e a pilha.
