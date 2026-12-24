@@ -280,3 +280,5 @@ Voltar ao [README principal](../README.md).
 * [Meta 245](../metas/245_META_INFO.md) — Diagnóstico dos acessos inválidos.
 
 * [Meta 246](../metas/246_META_INFO.md) — Progresso da inicialização real.
+
+* [Meta 247](../metas/247_META_INFO.md) — Instruções na inicialização.

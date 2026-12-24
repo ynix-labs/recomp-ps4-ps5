@@ -1,5 +1,7 @@
 """Consultas curtas ao código, documentação e C++ gerado do Ynix."""
 from concurrent.futures import ThreadPoolExecutor
+import hashlib
+import os
 import argparse
 import json
 import mmap
@@ -7,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import tempfile
+import time
 import sys
 
 from ynix_tools import ROOT, game_path, number
@@ -108,10 +111,33 @@ def search(area, platform, query, limit):
 
 
 
+
+def generated_fingerprints(directory):
+    paths = [directory / "recompiled_main.cpp", directory / "recompiled_functions.hpp",
+             directory / "CMakeLists.txt", *directory.glob("recompiled_part_*.cpp")]
+    result = {}
+    for path in paths:
+        if path.is_file():
+            stat = path.stat()
+            with path.open("rb") as f:
+                digest = hashlib.file_digest(f, "sha256").digest()
+            result[path] = (digest, stat.st_atime_ns, stat.st_mtime_ns)
+    return result
+
+
+def restore_unchanged_timestamps(fingerprints):
+    for path, (digest, atime, mtime) in fingerprints.items():
+        if path.is_file():
+            with path.open("rb") as f:
+                current = hashlib.file_digest(f, "sha256").digest()
+            if current == digest:
+                os.utime(path, ns=(atime, mtime))
+
 def build_game(platform, generate=False, jobs=3):
     directory = ROOT / GAMES[platform]
     directory.mkdir(parents=True, exist_ok=True)
     if generate:
+        fingerprints = generated_fingerprints(directory)
         command = [str(ROOT / "build/ps4recomp.exe"), str(game_path(platform))]
         if platform == "ps4":
             modules = sorted((ROOT / "work/PS4/CUSA47783_Vampire_Survivors/extraction/reference_tool_output")
@@ -124,6 +150,7 @@ def build_game(platform, generate=False, jobs=3):
             result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
         if result.returncode:
             return result.returncode
+        restore_unchanged_timestamps(fingerprints)
     with (directory / "build.log").open("w", encoding="utf-8") as log:
         result = subprocess.run(["cmake", "--build", str(directory / "cmake-mingw"), "-j", str(jobs)],
                                 cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
@@ -163,6 +190,32 @@ def trace_game(platform):
     finally:
         name.unlink(missing_ok=True)
 
+
+def sample_game(platform, seconds=3):
+    directory = ROOT / GAMES[platform]
+    exe = directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe")
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".gdb", encoding="ascii",
+                                     dir=ROOT / "build", delete=False) as f:
+        f.write("set pagination off\nthread 1\nbt 12\ndetach\nquit\n")
+        name = Path(f.name)
+    process = None
+    try:
+        with open(__import__("os").devnull, "wb") as sink:
+            process = subprocess.Popen([str(exe)], cwd=ROOT, stdout=sink, stderr=sink)
+            time.sleep(seconds)
+            if process.poll() is not None:
+                return [f"Processo encerrou com código {process.returncode}. Use trace."]
+            result = subprocess.run(["gdb", "-q", "-batch", "-p", str(process.pid),
+                                     "-x", name.relative_to(ROOT).as_posix()], cwd=ROOT,
+                                    capture_output=True, text=True, errors="replace", timeout=30)
+        return [line.strip()[:250] for line in (result.stdout + result.stderr).splitlines()
+                if line.strip().startswith("#")][:12] or ["Sem pilha disponível."]
+    finally:
+        if process is not None and process.poll() is None:
+            process.kill()
+            process.wait()
+        name.unlink(missing_ok=True)
+
 def log_tail(path, count=3):
     if not path.exists():
         return []
@@ -174,12 +227,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("paths")
-    for name in ("build", "run", "status", "trace"):
+    for name in ("build", "run", "status", "trace", "sample"):
         p = sub.add_parser(name)
         p.add_argument("platform", choices=(*GAMES, "both"))
         if name == "build":
             p.add_argument("--generate", action="store_true")
             p.add_argument("--jobs", type=int, default=3)
+        if name == "sample":
+            p.add_argument("--seconds", type=int, default=3)
         if name == "run":
             p.add_argument("--seconds", type=int, default=20)
 
@@ -202,8 +257,15 @@ def main():
         if a.command == "paths":
             for platform, path in GAMES.items():
                 print(f"{platform} build={ROOT / path} elf={game_path(platform)}")
-        elif a.command in ("build", "run", "status", "trace"):
+        elif a.command in ("build", "run", "status", "trace", "sample"):
             platforms = list(GAMES) if a.platform == "both" else [a.platform]
+            if a.command == "sample":
+                if a.seconds < 1:
+                    raise ValueError("--seconds deve ser positivo")
+                for platform in platforms:
+                    print(platform)
+                    print("\n".join(sample_game(platform, a.seconds)))
+                return 0
             if a.command == "trace":
                 for platform in platforms:
                     print(platform)

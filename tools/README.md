@@ -98,6 +98,7 @@ python tools/ynix_query.py build both --generate --jobs 3
 python tools/ynix_query.py build ps4
 python tools/ynix_query.py run both --seconds 90
 python tools/ynix_query.py status both
+python tools/ynix_query.py sample ps5 --seconds 3
 python tools/ynix_query.py function ps4 0x82dfd0 --from-address 0x82f076 --to-address 0x82f0ee --summary
 ```
 
@@ -105,6 +106,8 @@ Builds usam apenas cmake-mingw e sobrescrevem build.log de cada jogo.
 A execução limita o tempo e encerra somente os processos iniciados pela ferramenta.
 O código 124 indica que o processo continuava ativo no limite de tempo.
 Isso não comprova que o jogo esteja jogável. A geração é opcional.
+O comando `sample` inicia o jogo por alguns segundos e tenta capturar uma pilha
+com GDB sem anexar a processos que já estavam em execução.
 
 ```text
 python tools/ynix_query.py trace both

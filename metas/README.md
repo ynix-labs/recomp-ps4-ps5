@@ -248,3 +248,6 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **244** | Estado de registradores na inicialização | [244_META_INFO](244_META_INFO.md) | [244_META_STATUS](244_META_STATUS.md) | Concluída (100%) |
 | **245** | Diagnóstico dos acessos inválidos no runtime | [INFO](245_META_INFO.md) | [STATUS](245_META_STATUS.md) | Concluída (100%) |
 | **246** | Progresso da inicialização real | [INFO](246_META_INFO.md) | [STATUS](246_META_STATUS.md) | Concluída (100%) |
+| **247** | Instruções na inicialização dos dois jogos | [INFO](247_META_INFO.md) | [STATUS](247_META_STATUS.md) | Concluída (100%) |
+| **248** | VBROADCASTF128 nos dois jogos | [INFO](248_META_INFO.md) | [STATUS](248_META_STATUS.md) | Concluída (100%) |
+| **249** | Import IL2CPP no PS5 e progresso PS4 | [INFO](249_META_INFO.md) | [STATUS](249_META_STATUS.md) | Em andamento |

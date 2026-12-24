@@ -420,8 +420,16 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                            vex_mmmmm == 1 && vex_pp == 1 && vop == 0x76 ? 3 :
                            vex_mmmmm == 1 && vex_pp == 1 && vop == 0xD4 ? 4 :
                            vex_mmmmm == 1 && vex_pp == 1 && vop == 0xFB ? 5 :
-                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0xEF ? 6 : 0;
-        if ((vex_wide || int_op >= 3) && int_op && pos < max_len) {
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0xEF ? 6 :
+                           vex_mmmmm == 2 && vex_pp == 1 && vop == 0x00 ? 7 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0xFC ? 8 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0x6C ? 9 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0xDE ? 10 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0x74 ? 11 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0xEB ? 12 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0x64 ? 13 :
+                           vex_mmmmm == 1 && vex_pp == 1 && vop == 0xDB ? 14 : 0;
+        if ((vex_wide || int_op >= 3 || int_op == 1) && int_op && pos < max_len) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
@@ -443,6 +451,47 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "avx2_integer";
             return insn;
+        }
+        // VEX memory moves of a 64-bit half or integer scalar.
+        if (vex_mmmmm == 1 && pos < max_len && (code[pos] >> 6) != 3 &&
+            ((vex_pp == 0 && (vop == 0x12 || vop == 0x16) && !vex_wide) ||
+             (vex_pp == 1 && vop == 0x6E && vex_vvvv == 0))) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.scale = vop;
+            insn.src_reg = vex_vvvv;
+            insn.is_64bit = vex_w;
+            if (mod == 0 && (modrm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos); pos += 4;
+                insn.index_reg = 0xFF;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const auto mem = parse_mem_operand(code, max_len, pos, mod, rm, vex_b, vex_x);
+                if (!mem.ok) return insn;
+                insn.index_reg = mem.base; insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale; insn.mem_disp = mem.disp;
+            }
+            insn.kind = vop == 0x6E ? OpKind::VexMovIntLoad : OpKind::VexHalfPsLoad;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = vop == 0x6E ? "vmovd" : (vop == 0x16 ? "vmovhps" : "vmovlps");
+            return insn;
+        }
+        // VPSLLW/VPSRLW/VPSRAW xmm/ymm, xmm/ymm, imm8.
+        if (vex_mmmmm == 1 && vex_pp == 1 && vop == 0x71 && pos + 2 <= max_len &&
+            (code[pos] >> 6) == 3) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t subop = (modrm >> 3) & 7;
+            if (subop == 2 || subop == 4 || subop == 6) {
+                insn.kind = OpKind::VexShiftWordImm;
+                insn.dst_reg = vex_vvvv;
+                insn.src_reg = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+                insn.scale = subop; insn.imm = code[pos++]; insn.is_64bit = vex_wide;
+                insn.length = static_cast<uint8_t>(pos); insn.raw_mnemonic = "vpshiftw";
+                return insn;
+            }
         }
         // VEXTRACTPS r32/m32, xmm, imm8.
         if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x17 && vex_vvvv == 0 &&
@@ -683,7 +732,22 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             return insn;
         }
         // VBROADCASTSS xmm/ymm, xmm.
-        if (vex_mmmmm == 2 && vex_pp == 1 && vop == 0x18 && vex_vvvv == 0 &&
+        // VBROADCASTF128 ymm, m128 (VEX.256.66.0F38 1A /r).
+        if (vex_mmmmm == 2 && vex_pp == 1 && vop == 0x1A && vex_vvvv == 0 &&
+            (code[pos - 2] & 4) != 0 && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            if ((modrm & 0xC7) != 0x05 || pos + 4 > max_len) return insn;
+            const int32_t disp = read_i32(code + pos);
+            pos += 4;
+            insn.kind = OpKind::VexBroadcastF128RipRel;
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            insn.is_64bit = true;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "vbroadcastf128";
+            return insn;
+        }
+        if (vex_mmmmm == 2 && vex_pp == 1 && (vop == 0x18 || vop == 0x58) && vex_vvvv == 0 &&
             pos < max_len && (code[pos] >> 6) == 3) {
             const bool wide = (code[pos - 2] & 4) != 0;
             const uint8_t modrm = code[pos++];
@@ -696,13 +760,14 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             return insn;
         }
         // VBROADCASTSS xmm, m32 with RIP-relative addressing.
-        if (op == 0xC4 && vex_mmmmm == 2 && vex_pp == 1 && vop == 0x18 &&
-            (code[pos - 2] & 4) == 0 && vex_vvvv == 0 && pos < max_len) {
+        if (op == 0xC4 && vex_mmmmm == 2 && vex_pp == 1 && (vop == 0x18 || vop == 0x58) &&
+            vex_vvvv == 0 && pos < max_len) {
             const uint8_t modrm = code[pos++];
             if ((modrm & 0xC7) != 0x05 || pos + 4 > max_len) return insn;
             const int32_t disp = read_i32(code + pos);
             pos += 4;
             insn.kind = OpKind::VexBroadcastSsRipRel;
+            insn.is_64bit = vex_wide;
             insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
             insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
             insn.length = static_cast<uint8_t>(pos);

@@ -21,10 +21,7 @@ class QueryTests(unittest.TestCase):
             self.assertIn("sub_30", function_index("ps4", cache, [part]))
 
 
-if __name__ == "__main__":
-    unittest.main()
-from unittest.mock import patch
-from ynix_query import run_game, log_tail
+from ynix_query import log_tail
 
 class RuntimeQueryTests(unittest.TestCase):
     def test_tail_is_bounded(self):
@@ -35,3 +32,23 @@ class RuntimeQueryTests(unittest.TestCase):
             self.assertEqual(len(lines[0]), 240)
             self.assertEqual(lines[1], "last")
             self.assertEqual(log_tail(p.parent / "missing"), [])
+from ynix_query import generated_fingerprints, restore_unchanged_timestamps
+
+class FingerprintTests(unittest.TestCase):
+    def test_preserves_only_unchanged_files(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            a = root / "recompiled_part_0.cpp"
+            b = root / "recompiled_part_1.cpp"
+            a.write_text("one")
+            b.write_text("two")
+            before = generated_fingerprints(root)
+            a.write_text("one")
+            b.write_text("changed")
+            restore_unchanged_timestamps(before)
+            self.assertEqual(a.stat().st_mtime_ns, before[a][2])
+            self.assertEqual(b.read_text(), "changed")
+
+
+if __name__ == "__main__":
+    unittest.main()

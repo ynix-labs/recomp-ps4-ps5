@@ -2300,6 +2300,18 @@ int main() {
         const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(emitted.find("mem.read_bytes(0x1019ULL, &value, 4)") != std::string::npos);
     }
+    // Meta 248: VBROADCASTF128 ymm, [rip+disp32].
+    {
+        const uint8_t code[] = {0xC4, 0xE2, 0x7D, 0x1A, 0x05, 0x4F, 0x02, 0xB1, 0x01, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_broadcast_f128", code, sizeof(code), 0x2FDF88);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexBroadcastF128RipRel);
+        assert(fn.insns[0].length == 9 && fn.insns[0].dst_reg == 0);
+        assert(fn.insns[0].target_addr == 0x1E0E1E0 && fn.insns[0].is_64bit);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes(0x1E0E1E0ULL, &value, 16)") != std::string::npos);
+        assert(emitted.find("ctx.ymm_hi[0] = value") != std::string::npos);
+    }
     {
         const uint8_t code[] = {0xC5, 0xF8, 0x11, 0x05, 0x10, 0, 0, 0, 0xC3};
         const auto fn = ps4::lifter::X86Lifter::lift_function("test_vex_store", code, sizeof(code), 0x1000);
@@ -3424,6 +3436,37 @@ int main() {
         const uint8_t code[] = {0xc5, 0xf9, 0x00, 0xc0, 0xc3};
         const auto insn = ps4::lifter::X86Lifter::decode_one(code, sizeof(code), 0x1000);
         assert(insn.kind == ps4::lifter::OpKind::Unknown && insn.length > 0);
+    }
+    {
+        const uint8_t code[] = {
+            0xc4,0xe2,0x79,0x58,0x05,0x10,0,0,0,
+            0xc5,0xf9,0x6c,0x05,0x20,0,0,0,
+            0xc4,0xe2,0x79,0x00,0xc1, 0xc5,0xf9,0xfc,0xc1, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("vex_integer_init", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 5);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexBroadcastSsRipRel);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexInt128 && fn.insns[1].imm == 9);
+        assert(fn.insns[2].kind == ps4::lifter::OpKind::VexInt128 && fn.insns[2].imm == 7);
+        assert(fn.insns[3].kind == ps4::lifter::OpKind::VexInt128 && fn.insns[3].imm == 8);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("result[0]=lhs[0]; result[1]=rhs[0]") != std::string::npos);
+        assert(cpp.find("r[i]&0x80") != std::string::npos);
+    }
+    {
+        const uint8_t code[] = {
+            0xc5,0xf8,0x16,0x0d,0x10,0,0,0,
+            0xc5,0xf9,0x6e,0x15,0x20,0,0,0,
+            0xc5,0xf9,0xde,0xcb, 0xc5,0xf9,0x74,0xc1,
+            0xc5,0xf1,0x71,0xf1,0x07, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("vex_init_ops", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 6);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexHalfPsLoad);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexMovIntLoad);
+        assert(fn.insns[2].kind == ps4::lifter::OpKind::VexInt128 && fn.insns[2].imm == 10);
+        assert(fn.insns[3].kind == ps4::lifter::OpKind::VexInt128 && fn.insns[3].imm == 11);
+        assert(fn.insns[4].kind == ps4::lifter::OpKind::VexShiftWordImm && fn.insns[4].scale == 6);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("auto shift=") != std::string::npos);
     }
     std::cout << "All Meta 03..89 PS4/PS5 recomp tests passed!\n";
     {

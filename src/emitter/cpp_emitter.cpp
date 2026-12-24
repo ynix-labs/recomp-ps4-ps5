@@ -1729,7 +1729,15 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::VexBroadcastSsRipRel:
                 out << "    { uint32_t value = 0; mem.read_bytes(" << hex64(insn.target_addr)
                     << "ULL, &value, 4); for (auto& lane : ctx.xmm[" << static_cast<int>(insn.dst_reg)
-                    << "].u32) lane = value; }\n";
+                    << "].u32) lane = value; ";
+                if (insn.is_64bit)
+                    out << "for (auto& lane : ctx.ymm_hi[" << static_cast<int>(insn.dst_reg) << "].u32) lane = value; }\n";
+                else out << "ctx.ymm_hi[" << static_cast<int>(insn.dst_reg) << "] = {}; }\n";
+                break;
+            case OpKind::VexBroadcastF128RipRel:
+                out << "    { ps4::runtime::XmmReg value{}; mem.read_bytes(" << hex64(insn.target_addr)
+                    << "ULL, &value, 16); ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "] = value; ctx.ymm_hi[" << static_cast<int>(insn.dst_reg) << "] = value; }\n";
                 break;
             case OpKind::VexRipRelLoad:
                 out << "    mem.read_bytes(0x" << std::hex << insn.target_addr << std::dec
@@ -1817,7 +1825,7 @@ std::string CppEmitter::emit_function_cpp(
                     out << "      uint8_t bytes[4]{}; ";
                     if (insn.index_reg == 0xFE)
                         out << "for (int i=0;i<4;++i) bytes[i] = ctx.xmm[" << b << "].u8[i];\n";
-                    else out << "mem.read_bytes(" << addr << ", bytes, 4);\n";
+                    else out << "mem.read_bytes(" << addr << ", bytes, " << (insn.kind == OpKind::VexInt128 ? 2 : 4) << ");\n";
                     out << "      for (int i=0;i<4;++i) result[i] = static_cast<uint64_t>(static_cast<int64_t>(static_cast<int8_t>(bytes[i])));\n";
                 } else if (insn.imm == 2) {
                     if (insn.index_reg == 0xFE) out << "      rhs[0] = ctx.xmm[" << b << "].u64[0];\n";
@@ -1833,14 +1841,60 @@ std::string CppEmitter::emit_function_cpp(
                     if (insn.imm == 3)
                         out << "      for(int i=0;i<4;++i) { uint64_t lo=static_cast<uint32_t>(lhs[i])==static_cast<uint32_t>(rhs[i]) ? 0xffffffffULL : 0; "
                             << "uint64_t hi=(lhs[i]>>32)==(rhs[i]>>32) ? 0xffffffff00000000ULL : 0; result[i]=lo|hi; }\n";
-                    else {
-                        const char* op = insn.imm == 4 ? "+" : insn.imm == 5 ? "-" : "^";
+                    else if (insn.imm == 7) {
+                        out << "      { auto* l=reinterpret_cast<const uint8_t*>(lhs); auto* r=reinterpret_cast<const uint8_t*>(rhs); auto* o=reinterpret_cast<uint8_t*>(result); "
+                               "for(int i=0;i<32;++i) o[i]=(r[i]&0x80)?0:l[(i&~15)+(r[i]&15)]; }\n";
+                    } else if (insn.imm == 8) {
+                        out << "      { auto* l=reinterpret_cast<const uint8_t*>(lhs); auto* r=reinterpret_cast<const uint8_t*>(rhs); auto* o=reinterpret_cast<uint8_t*>(result); "
+                               "for(int i=0;i<32;++i) o[i]=static_cast<uint8_t>(l[i]+r[i]); }\n";
+                    } else if (insn.imm == 9) {
+                        out << "      result[0]=lhs[0]; result[1]=rhs[0]; result[2]=lhs[2]; result[3]=rhs[2];\n";
+                    } else if (insn.imm == 10 || insn.imm == 11 || insn.imm == 13) {
+                        out << "      { auto* l=reinterpret_cast<const uint8_t*>(lhs); auto* r=reinterpret_cast<const uint8_t*>(rhs); auto* o=reinterpret_cast<uint8_t*>(result); ";
+                        if (insn.imm == 10) out << "for(int i=0;i<32;++i) o[i]=l[i]>r[i]?l[i]:r[i];";
+                        else if (insn.imm == 11) out << "for(int i=0;i<32;++i) o[i]=l[i]==r[i]?255:0;";
+                        else out << "for(int i=0;i<32;++i) o[i]=static_cast<int8_t>(l[i])>static_cast<int8_t>(r[i])?255:0;";
+                        out << " }\n";
+                    } else {
+                        const char* op = insn.imm == 4 ? "+" : insn.imm == 5 ? "-" : insn.imm == 12 ? "|" : insn.imm == 14 ? "&" : "^";
                         out << "      for(int i=0;i<4;++i) result[i]=lhs[i]" << op << "rhs[i];\n";
                     }
                 }
                 if (insn.kind == OpKind::VexInt128) out << "      result[2]=0; result[3]=0;\n";
                 out << "      ctx.xmm[" << d << "].u64[0]=result[0]; ctx.xmm[" << d << "].u64[1]=result[1]; "
                     << "ctx.ymm_hi[" << d << "].u64[0]=result[2]; ctx.ymm_hi[" << d << "].u64[1]=result[3]; }\n";
+                break;
+            }
+            case OpKind::VexHalfPsLoad:
+            case OpKind::VexMovIntLoad: {
+                const std::string addr = insn.index_reg == 0xFF ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.index_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                const int d = insn.dst_reg;
+                if (insn.kind == OpKind::VexMovIntLoad) {
+                    out << "    { ctx.xmm[" << d << "] = {}; mem.read_bytes(" << addr
+                        << ", &ctx.xmm[" << d << "], " << (insn.is_64bit ? 8 : 4) << "); ctx.ymm_hi[" << d << "] = {}; }\n";
+                } else {
+                    out << "    { auto value = ctx.xmm[" << int(insn.src_reg) << "]; mem.read_bytes(" << addr
+                        << ", &value.u64[" << (insn.scale == 0x16 ? 1 : 0) << "], 8); ctx.xmm[" << d
+                        << "] = value; ctx.ymm_hi[" << d << "] = {}; }\n";
+                }
+                break;
+            }
+            case OpKind::VexShiftWordImm: {
+                const int d = insn.dst_reg, src = insn.src_reg;
+                out << "    { auto lo=ctx.xmm[" << src << "]; auto hi=ctx.ymm_hi[" << src << "]; "
+                    << "const unsigned n=" << (insn.imm & 255) << "; "
+                    << "for(int i=0;i<8;++i) { ";
+                const char* op = insn.scale == 6 ? "shl" : insn.scale == 2 ? "shr" : "sar";
+                out << "auto shift=[&](uint16_t x)->uint16_t { ";
+                if (insn.scale == 6) out << "return n>=16?0:static_cast<uint16_t>(x<<n);";
+                else if (insn.scale == 2) out << "return n>=16?0:static_cast<uint16_t>(x>>n);";
+                else out << "return static_cast<uint16_t>(static_cast<int16_t>(x) >> (n>=16?15:n));";
+                out << " }; lo.u16[i]=shift(lo.u16[i]); hi.u16[i]=shift(hi.u16[i]); } "
+                    << "ctx.xmm[" << d << "]=lo; ";
+                if (insn.is_64bit) out << "ctx.ymm_hi[" << d << "]=hi; }\n";
+                else out << "ctx.ymm_hi[" << d << "]={}; }\n";
+                (void)op;
                 break;
             }
             case OpKind::VexYmmMove:
