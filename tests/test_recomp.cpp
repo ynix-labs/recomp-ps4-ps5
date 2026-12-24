@@ -3396,6 +3396,21 @@ int main() {
         assert(emitted.find("mem.atomic_compare_exchange(0x400018ULL") != std::string::npos);
     }
 
+    {
+        const uint8_t code[] = {0xa8, 0x01, 0x75, 0x00, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_al", code, sizeof(code), 0x1000);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::TestRegImm8);
+        assert(fn.insns[0].length == 2 && fn.insns[0].dst_reg == 0 && fn.insns[0].imm == 1);
+    }
+    {
+        const uint8_t code[] = {0xf0, 0x48, 0xff, 0x0d, 0x10, 0, 0, 0, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("locked_dec", code, sizeof(code), 0x1000);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::AluRipImm);
+        assert(fn.insns[0].locked && fn.insns[0].target_addr == 0x1018 && fn.insns[0].scale == 5);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("mem.atomic_alu(0x1018ULL") != std::string::npos);
+        assert(cpp.find("ctx.cf = lhs < rhs") == std::string::npos);
+    }
     std::cout << "All Meta 03..89 PS4/PS5 recomp tests passed!\n";
     {
         const uint8_t code[] = {0x20, 0xc1, 0x80, 0xf9, 0x01, 0x80, 0xfc, 0x7f, 0x80, 0xe4, 0x0f, 0xc3};

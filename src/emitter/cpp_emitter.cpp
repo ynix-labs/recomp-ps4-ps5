@@ -631,7 +631,12 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        ctx.sf = (static_cast<" << stype << ">(res) < 0);\n";
                 out << "        const " << utype << " lhs = static_cast<" << utype << ">(raw), rhs = static_cast<" << utype
                     << ">(static_cast<int64_t>(" << insn.imm << "LL));\n";
-                if (insn.scale == 0) {
+                if (insn.raw_mnemonic == "inc" || insn.raw_mnemonic == "dec") {
+                    if (insn.raw_mnemonic == "inc")
+                        out << "        ctx.of = ((~(lhs ^ rhs) & (lhs ^ res)) & (uint64_t(1) << " << (bytes * 8 - 1) << ")) != 0;\n";
+                    else
+                        out << "        ctx.of = (((lhs ^ rhs) & (lhs ^ res)) & (uint64_t(1) << " << (bytes * 8 - 1) << ")) != 0;\n";
+                } else if (insn.scale == 0) {
                     out << "        ctx.cf = res < lhs; ctx.of = ((~(lhs ^ rhs) & (lhs ^ res)) & (uint64_t(1) << "
                         << (bytes * 8 - 1) << ")) != 0;\n";
                 } else if (insn.scale == 5) {

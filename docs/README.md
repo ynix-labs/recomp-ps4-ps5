@@ -276,3 +276,5 @@ Voltar ao [README principal](../README.md).
 * **Meta 242** — [Info](../metas/242_META_INFO.md) | [Status](../metas/242_META_STATUS.md) *(Inicialização pthread e operações de byte — Concluída (100%))*
 * **Meta 243** — [Info](../metas/243_META_INFO.md) | [Status](../metas/243_META_STATUS.md) *(Falha de mutex e ponteiro inválido — Concluída (100%))*
 * **Meta 244** — [Info](../metas/244_META_INFO.md) | [Status](../metas/244_META_STATUS.md) *(Estado de registradores na inicialização — Concluída (100%))*
+
+* [Meta 245](../metas/245_META_INFO.md) — Diagnóstico dos acessos inválidos.

@@ -155,6 +155,16 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
 
     const uint8_t op = code[pos++];
 
+    // TEST AL, imm8 (the accumulator encoding has no ModRM).
+    if (op == 0xA8 && pos < max_len) {
+        insn.kind = OpKind::TestRegImm8;
+        insn.dst_reg = 0;
+        insn.imm = code[pos++];
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "test al";
+        return insn;
+    }
+
     // CMP r/m8, r8 ou CMP r8, r/m8, com operandos em registradores.
     if ((op == 0x38 || op == 0x3A) && pos < max_len) {
         const uint8_t modrm = code[pos++];
@@ -1379,6 +1389,21 @@ after_lea:
         const uint8_t subop = (modrm >> 3) & 7;
         const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
 
+        // INC/DEC [RIP+disp32], including locked variants.
+        if (op == 0xFF && mod == 0 && (modrm & 7) == 5 &&
+            (subop == 0 || subop == 1) && pos + 4 <= max_len) {
+            const int64_t disp = read_i32(code + pos);
+            pos += 4;
+            insn.kind = OpKind::AluRipImm;
+            insn.locked = pfx_lock;
+            insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            insn.scale = subop == 0 ? 0 : 5;
+            insn.imm = 1;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = subop == 0 ? "inc" : "dec";
+            return insn;
+        }
         if (op == 0xFF && (modrm == 0x15 || modrm == 0x25) && pos + 4 <= max_len) {
             const bool is_call = (modrm == 0x15);
             const int32_t disp = read_i32(code + pos);
