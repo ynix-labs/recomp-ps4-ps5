@@ -45,7 +45,8 @@ bool is_branch(lifter::OpKind kind) {
            kind == OpKind::JlRel  || kind == OpKind::JgeRel || kind == OpKind::JleRel ||
            kind == OpKind::JgRel  || kind == OpKind::JbRel  || kind == OpKind::JaeRel ||
            kind == OpKind::JbeRel || kind == OpKind::JaRel || kind == OpKind::JccRel ||
-           kind == OpKind::JrcxzRel;
+           kind == OpKind::JrcxzRel || kind == OpKind::LoopRel ||
+           kind == OpKind::LoopeRel || kind == OpKind::LoopneRel;
 }
 
 const char* cond_expr(int64_t cc) {
@@ -1168,8 +1169,13 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::JbeRel:
             case OpKind::JaRel:
             case OpKind::JccRel:
-            case OpKind::JrcxzRel: {
+            case OpKind::JrcxzRel:
+            case OpKind::LoopRel:
+            case OpKind::LoopeRel:
+            case OpKind::LoopneRel: {
                 const char* cond = "false";
+                if (insn.kind == OpKind::LoopRel || insn.kind == OpKind::LoopeRel || insn.kind == OpKind::LoopneRel)
+                    out << "    --ctx.regs[1];\n";
                 switch (insn.kind) {
                     case OpKind::JeRel: cond = "ctx.zf"; break;
                     case OpKind::JneRel: cond = "!ctx.zf"; break;
@@ -1183,6 +1189,9 @@ std::string CppEmitter::emit_function_cpp(
                     case OpKind::JaRel: cond = "(!ctx.cf && !ctx.zf)"; break;
                     case OpKind::JccRel: cond = cond_expr(insn.imm); break;
                     case OpKind::JrcxzRel: cond = "(ctx.regs[1] == 0)"; break;
+                    case OpKind::LoopRel: cond = "(ctx.regs[1] != 0)"; break;
+                    case OpKind::LoopeRel: cond = "(ctx.regs[1] != 0 && ctx.zf)"; break;
+                    case OpKind::LoopneRel: cond = "(ctx.regs[1] != 0 && !ctx.zf)"; break;
                     default: break;
                 }
                 if (local_labels.count(insn.target_addr)) {

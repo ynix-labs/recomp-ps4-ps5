@@ -253,4 +253,5 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **249** | Import IL2CPP nos dois jogos | [INFO](249_META_INFO.md) | [STATUS](249_META_STATUS.md) | Concluída (100%) |
 | **250** | JRCXZ e VPEXTRB nos dois jogos | [INFO](250_META_INFO.md) | [STATUS](250_META_STATUS.md) | Concluída (100%) |
 | **251** | BEXTR no PS4 e no PRX PS5 | [INFO](251_META_INFO.md) | [STATUS](251_META_STATUS.md) | Concluída (100%) |
-| **252** | LOOP no PS4 e no PRX PS5 | [INFO](252_META_INFO.md) | [STATUS](252_META_STATUS.md) | Em andamento |
+| **252** | LOOP no PS4 e no PRX PS5 | [INFO](252_META_INFO.md) | [STATUS](252_META_STATUS.md) | Concluída (100%) |
+| **253** | CMPXCHG16B no PS4 e RSP do PRX PS5 | [INFO](253_META_INFO.md) | [STATUS](253_META_STATUS.md) | Em andamento |

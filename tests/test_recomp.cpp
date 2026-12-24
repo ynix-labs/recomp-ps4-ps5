@@ -2355,6 +2355,27 @@ int main() {
         const auto mem_emitted = ps4::emitter::CppEmitter::emit_function_cpp(mem_fn, {});
         assert(mem_emitted.find("mem.read32(0x2019ULL)") != std::string::npos);
     }
+    // Meta 252: LOOP, LOOPE and LOOPNE rel8 preserve arithmetic flags.
+    {
+        const uint8_t loop_bytes[] = {0xE2, 0xFC};
+        const uint8_t loope_bytes[] = {0xE1, 0x02};
+        const uint8_t loopne_bytes[] = {0xE0, 0xFE};
+        const auto loop = ps4::lifter::X86Lifter::decode_one(loop_bytes, sizeof(loop_bytes), 0x400000);
+        const auto loope = ps4::lifter::X86Lifter::decode_one(loope_bytes, sizeof(loope_bytes), 0x1000);
+        const auto loopne = ps4::lifter::X86Lifter::decode_one(loopne_bytes, sizeof(loopne_bytes), 0x1000);
+        assert(loop.kind == ps4::lifter::OpKind::LoopRel && loop.target_addr == 0x3FFFFE);
+        assert(loope.kind == ps4::lifter::OpKind::LoopeRel && loope.target_addr == 0x1004);
+        assert(loopne.kind == ps4::lifter::OpKind::LoopneRel && loopne.target_addr == 0x1000);
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "test_loop";
+        fn.insns.push_back(loop);
+        ps4::lifter::DecodedInsn ret;
+        ret.address = 0x3FFFFE; ret.kind = ps4::lifter::OpKind::Ret; ret.raw_mnemonic = "ret";
+        fn.insns.push_back(ret);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("--ctx.regs[1]") != std::string::npos);
+        assert(emitted.find("if ((ctx.regs[1] != 0)) goto loc_3ffffe;") != std::string::npos);
+    }
     {
         const uint8_t code[] = {0xC5, 0xF8, 0x11, 0x05, 0x10, 0, 0, 0, 0xC3};
         const auto fn = ps4::lifter::X86Lifter::lift_function("test_vex_store", code, sizeof(code), 0x1000);

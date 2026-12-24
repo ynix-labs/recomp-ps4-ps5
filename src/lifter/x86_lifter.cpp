@@ -2004,13 +2004,15 @@ after_lea:
         }
     }
 
-    // JRCXZ rel8 does not read or change flags.
-    if (op == 0xE3 && pos < max_len) {
+    // LOOP/LOOPE/LOOPNE and JRCXZ rel8.
+    if (op >= 0xE0 && op <= 0xE3 && pos < max_len) {
         const int8_t rel = static_cast<int8_t>(code[pos++]);
-        insn.kind = OpKind::JrcxzRel;
+        insn.kind = op == 0xE0 ? OpKind::LoopneRel : op == 0xE1 ? OpKind::LoopeRel
+            : op == 0xE2 ? OpKind::LoopRel : OpKind::JrcxzRel;
         insn.length = static_cast<uint8_t>(pos);
         insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + rel);
-        insn.raw_mnemonic = "jrcxz";
+        insn.raw_mnemonic = op == 0xE0 ? "loopne" : op == 0xE1 ? "loope"
+            : op == 0xE2 ? "loop" : "jrcxz";
         return insn;
     }
 
@@ -2738,7 +2740,8 @@ FunctionPreflight X86Lifter::preflight_function(const uint8_t* code, size_t size
             if (k == OpKind::JeRel || k == OpKind::JneRel || k == OpKind::JlRel ||
                 k == OpKind::JgeRel || k == OpKind::JleRel || k == OpKind::JgRel ||
                 k == OpKind::JbRel || k == OpKind::JaeRel || k == OpKind::JbeRel ||
-                k == OpKind::JaRel || k == OpKind::JccRel || k == OpKind::JrcxzRel) {
+                k == OpKind::JaRel || k == OpKind::JccRel || k == OpKind::JrcxzRel ||
+                k == OpKind::LoopRel || k == OpKind::LoopeRel || k == OpKind::LoopneRel) {
                 enqueue(insn.target_addr);
                 if (offset < size) pending.push(offset); else incomplete = true;
                 break;
@@ -2769,7 +2772,8 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
         return k == OpKind::JeRel || k == OpKind::JneRel || k == OpKind::JlRel ||
                k == OpKind::JgeRel || k == OpKind::JleRel || k == OpKind::JgRel ||
                k == OpKind::JbRel || k == OpKind::JaeRel || k == OpKind::JbeRel ||
-               k == OpKind::JaRel || k == OpKind::JccRel || k == OpKind::JrcxzRel;
+               k == OpKind::JaRel || k == OpKind::JccRel || k == OpKind::JrcxzRel ||
+               k == OpKind::LoopRel || k == OpKind::LoopeRel || k == OpKind::LoopneRel;
     };
 
     while (!worklist.empty() && total_insns < max_insns) {
@@ -3208,10 +3212,10 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
                         if (is_once_thunk(next.target_addr)) push_seed(insn.target_addr);
                         break;
                     }
-                    if (next.kind >= OpKind::JmpRel && next.kind <= OpKind::JrcxzRel) break;
+                    if (next.kind >= OpKind::JmpRel && next.kind <= OpKind::LoopneRel) break;
                 }
             }
-            const bool branch_target = insn.kind >= OpKind::JmpRel && insn.kind <= OpKind::JrcxzRel;
+            const bool branch_target = insn.kind >= OpKind::JmpRel && insn.kind <= OpKind::LoopneRel;
             if (branch_target && !visited.count(insn.target_addr) && queued_branches.insert(insn.target_addr).second) {
                 const auto* target_seg = bin.find_segment_for_vaddr(insn.target_addr);
                 if (target_seg && target_seg->is_executable()) pending_branches.push(insn.target_addr);
