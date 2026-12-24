@@ -73,3 +73,41 @@ Para inspecionar candidatos e ligar um PRX fornecido explicitamente,
 O PRX e carregado na imagem gerada. Imports de outros modulos continuam
 dependendo do HLE. A ligacao estatica ainda nao substitui o ciclo dinamico
 de carregamento e descarregamento de modulos.
+
+## Consultas rápidas do projeto
+
+```text
+python tools/ynix_query.py paths
+python tools/ynix_query.py search "guard_acquire" --area source --limit 10
+python tools/ynix_query.py search "Meta 246" --area docs
+python tools/ynix_query.py function ps4 0x82dfd0 --lines 40
+python tools/ynix_query.py edges ps5 0x10
+python tools/ynix_query.py inspect ps4 0xacd733 --lines 32
+```
+
+As consultas usam caminhos conhecidos e limitam a saída. O índice de funções
+é armazenado em build/ynix_function_index.json e invalidado quando as partes
+ativas mudam. Partes antigas fora do CMake são ignoradas. A busca de função
+aceita o endereço inicial exato. A consulta edges mostra saltos para trás e
+opcodes não reconhecidos no código gerado.
+
+### Builds e execução
+
+```text
+python tools/ynix_query.py build both --generate --jobs 3
+python tools/ynix_query.py build ps4
+python tools/ynix_query.py run both --seconds 90
+python tools/ynix_query.py status both
+python tools/ynix_query.py function ps4 0x82dfd0 --from-address 0x82f076 --to-address 0x82f0ee --summary
+```
+
+Builds usam apenas cmake-mingw e sobrescrevem build.log de cada jogo.
+A execução limita o tempo e encerra somente os processos iniciados pela ferramenta.
+O código 124 indica que o processo continuava ativo no limite de tempo.
+Isso não comprova que o jogo esteja jogável. A geração é opcional.
+
+```text
+python tools/ynix_query.py trace both
+```
+
+O rastreamento usa GDB e mostra até 12 quadros ao lançar uma exceção.

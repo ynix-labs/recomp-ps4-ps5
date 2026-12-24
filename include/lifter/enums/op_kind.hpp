@@ -254,6 +254,7 @@ enum class OpKind {
     MovsxSizedRipMem,
     CmpByteRegReg,
     VexInt256,
+    VexInt128,
     AndByteRegImm,
     XorByteRegImm
 };

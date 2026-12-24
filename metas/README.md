@@ -247,3 +247,4 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **243** | Falha de mutex e ponteiro inválido | [243_META_INFO](243_META_INFO.md) | [243_META_STATUS](243_META_STATUS.md) | Concluída (100%) |
 | **244** | Estado de registradores na inicialização | [244_META_INFO](244_META_INFO.md) | [244_META_STATUS](244_META_STATUS.md) | Concluída (100%) |
 | **245** | Diagnóstico dos acessos inválidos no runtime | [INFO](245_META_INFO.md) | [STATUS](245_META_STATUS.md) | Concluída (100%) |
+| **246** | Progresso da inicialização real | [INFO](246_META_INFO.md) | [STATUS](246_META_STATUS.md) | Concluída (100%) |

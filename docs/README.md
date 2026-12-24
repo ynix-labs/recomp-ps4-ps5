@@ -278,3 +278,5 @@ Voltar ao [README principal](../README.md).
 * **Meta 244** — [Info](../metas/244_META_INFO.md) | [Status](../metas/244_META_STATUS.md) *(Estado de registradores na inicialização — Concluída (100%))*
 
 * [Meta 245](../metas/245_META_INFO.md) — Diagnóstico dos acessos inválidos.
+
+* [Meta 246](../metas/246_META_INFO.md) — Progresso da inicialização real.

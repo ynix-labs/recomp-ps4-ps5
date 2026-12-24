@@ -3411,6 +3411,20 @@ int main() {
         assert(cpp.find("mem.atomic_alu(0x1018ULL") != std::string::npos);
         assert(cpp.find("ctx.cf = lhs < rhs") == std::string::npos);
     }
+    {
+        const uint8_t code[] = {0xc5, 0xf9, 0x76, 0xc0, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("vpcmpeqd_xmm", code, sizeof(code), 0x82e8a2);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexInt128 && fn.insns[0].length == 4);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::Ret);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("result[2]=0; result[3]=0") != std::string::npos);
+    }
+    {
+        const uint8_t code[] = {0xc5, 0xf9, 0x00, 0xc0, 0xc3};
+        const auto insn = ps4::lifter::X86Lifter::decode_one(code, sizeof(code), 0x1000);
+        assert(insn.kind == ps4::lifter::OpKind::Unknown && insn.length > 0);
+    }
     std::cout << "All Meta 03..89 PS4/PS5 recomp tests passed!\n";
     {
         const uint8_t code[] = {0x20, 0xc1, 0x80, 0xf9, 0x01, 0x80, 0xfc, 0x7f, 0x80, 0xe4, 0x0f, 0xc3};

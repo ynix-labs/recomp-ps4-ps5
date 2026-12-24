@@ -1807,6 +1807,7 @@ std::string CppEmitter::emit_function_cpp(
                 }
                 break;
             }
+            case OpKind::VexInt128:
             case OpKind::VexInt256: {
                 const int d = insn.dst_reg, a = insn.scale, b = insn.src_reg;
                 const std::string addr = insn.index_reg == 0xFF ? hex64(insn.target_addr) + "ULL"
@@ -1828,7 +1829,7 @@ std::string CppEmitter::emit_function_cpp(
                     if (insn.index_reg == 0xFE)
                         out << "      rhs[0]=ctx.xmm[" << b << "].u64[0]; rhs[1]=ctx.xmm[" << b << "].u64[1]; "
                             << "rhs[2]=ctx.ymm_hi[" << b << "].u64[0]; rhs[3]=ctx.ymm_hi[" << b << "].u64[1];\n";
-                    else out << "      mem.read_bytes(" << addr << ", rhs, 32);\n";
+                    else out << "      mem.read_bytes(" << addr << ", rhs, " << (insn.kind == OpKind::VexInt128 ? 16 : 32) << ");\n";
                     if (insn.imm == 3)
                         out << "      for(int i=0;i<4;++i) { uint64_t lo=static_cast<uint32_t>(lhs[i])==static_cast<uint32_t>(rhs[i]) ? 0xffffffffULL : 0; "
                             << "uint64_t hi=(lhs[i]>>32)==(rhs[i]>>32) ? 0xffffffff00000000ULL : 0; result[i]=lo|hi; }\n";
@@ -1837,6 +1838,7 @@ std::string CppEmitter::emit_function_cpp(
                         out << "      for(int i=0;i<4;++i) result[i]=lhs[i]" << op << "rhs[i];\n";
                     }
                 }
+                if (insn.kind == OpKind::VexInt128) out << "      result[2]=0; result[3]=0;\n";
                 out << "      ctx.xmm[" << d << "].u64[0]=result[0]; ctx.xmm[" << d << "].u64[1]=result[1]; "
                     << "ctx.ymm_hi[" << d << "].u64[0]=result[2]; ctx.ymm_hi[" << d << "].u64[1]=result[3]; }\n";
                 break;

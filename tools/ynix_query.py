@@ -1,0 +1,270 @@
+"""Consultas curtas ao código, documentação e C++ gerado do Ynix."""
+from concurrent.futures import ThreadPoolExecutor
+import argparse
+import json
+import mmap
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import sys
+
+from ynix_tools import ROOT, game_path, number
+
+GAMES = {
+    "ps4": Path("work/PS4/CUSA47783_Vampire_Survivors/build"),
+    "ps5": Path("work/PS5/PPSA21703_Vampire_Survivors/build"),
+}
+SOURCE = ("src", "include", "tests", "tools")
+CACHE = ROOT / "build/ynix_function_index.json"
+FUNCTION = re.compile(rb"(?m)^void (sub_[0-9a-fA-F]+)\(")
+
+
+def generated_parts(platform):
+    directory = ROOT / GAMES[platform]
+    cmake = directory / "CMakeLists.txt"
+    if not cmake.exists():
+        return []
+    # The emitter can leave older, unreferenced parts in the build directory.
+    # Only inspect translation units used by the current executable.
+    names = set(re.findall(r"\brecompiled_part_\d+\.cpp\b", cmake.read_text(encoding="utf-8-sig")))
+    return sorted(directory / name for name in names if (directory / name).is_file())
+
+
+def function_index(platform, cache=CACHE, parts=None):
+    parts = generated_parts(platform) if parts is None else parts
+    signature = [(str(p), p.stat().st_size, p.stat().st_mtime_ns) for p in parts]
+    try:
+        saved = json.loads(cache.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = {}
+    entry = saved.get(platform, {})
+    if entry.get("signature") == [list(x) for x in signature]:
+        return entry["functions"]
+    functions = {}
+    for p in parts:
+        if not p.stat().st_size:
+            continue
+        with p.open("rb") as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            for match in FUNCTION.finditer(data):
+                end = data.find(b"\n}", match.end())
+                if end >= 0:
+                    name = match.group(1).decode().lower()
+                    if name in functions:
+                        raise ValueError(f"Função duplicada em partes ativas: {name}")
+                    functions[name] = [str(p), match.start(), end + 2]
+    saved[platform] = {"signature": signature, "functions": functions}
+    cache.parent.mkdir(parents=True, exist_ok=True)
+    cache.write_text(json.dumps(saved, separators=(",", ":")), encoding="utf-8")
+    return functions
+
+
+def function_text(platform, name):
+    name = name.lower()
+    if name.startswith("0x"):
+        name = "sub_" + format(number(name), "x")
+    entry = function_index(platform).get(name)
+    if not entry:
+        raise ValueError(f"Função {name} não encontrada no C++ gerado de {platform}")
+    path, start, end = entry
+    with open(path, "rb") as f:
+        f.seek(start)
+        text = f.read(end - start).decode("utf-8", "replace")
+    return path, text
+
+
+def edges(text):
+    address = ""
+    for line in text.splitlines():
+        m = re.search(r"// 0x([0-9A-Fa-f]+):", line)
+        if m:
+            address = m.group(1).lower()
+        jump = re.search(r"goto loc_([0-9a-f]+)", line)
+        if jump and address and int(jump.group(1), 16) < int(address, 16):
+            yield f"0x{address} -> 0x{jump.group(1)}"
+        if "unhandled opcode" in line:
+            yield line.strip()
+
+
+def search_files(area, platform):
+    if area == "generated":
+        return generated_parts(platform)
+    roots = ("docs", "metas") if area == "docs" else SOURCE
+    return sorted(p for root in roots for p in (ROOT / root).rglob("*")
+                  if p.is_file() and p.suffix.lower() in (".cpp", ".hpp", ".h", ".py", ".md", ".cmake")
+                  and "__pycache__" not in p.parts)
+
+
+def search(area, platform, query, limit):
+    found = 0
+    for path in search_files(area, platform):
+        with path.open(encoding="utf-8", errors="replace") as f:
+            for n, line in enumerate(f, 1):
+                if query.lower() in line.lower():
+                    yield f"{path.relative_to(ROOT)}:{n}: {line.strip()[:220]}"
+                    found += 1
+                    if found >= limit:
+                        return
+
+
+
+def build_game(platform, generate=False, jobs=3):
+    directory = ROOT / GAMES[platform]
+    directory.mkdir(parents=True, exist_ok=True)
+    if generate:
+        command = [str(ROOT / "build/ps4recomp.exe"), str(game_path(platform))]
+        if platform == "ps4":
+            modules = sorted((ROOT / "work/PS4/CUSA47783_Vampire_Survivors/extraction/reference_tool_output")
+                             .rglob("Il2CppUserAssemblies.prx"))
+            if not modules:
+                raise ValueError("Il2CppUserAssemblies.prx não encontrado")
+            command += ["--module", str(modules[0])]
+        command += ["-o", str(directory), "--name", "VampireSurvivors" + platform.upper()]
+        with (directory / "generation.log").open("w", encoding="utf-8") as log:
+            result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+        if result.returncode:
+            return result.returncode
+    with (directory / "build.log").open("w", encoding="utf-8") as log:
+        result = subprocess.run(["cmake", "--build", str(directory / "cmake-mingw"), "-j", str(jobs)],
+                                cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
+    return result.returncode
+
+
+def run_game(platform, seconds):
+    directory = ROOT / GAMES[platform]
+    exe = directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe")
+    with (directory / "runtime.log").open("w", encoding="utf-8") as out, \
+         (directory / "runtime-error.log").open("w", encoding="utf-8") as err:
+        process = subprocess.Popen([str(exe)], cwd=ROOT, stdout=out, stderr=err)
+        try:
+            return process.wait(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait()
+            return 124
+
+
+
+def trace_game(platform):
+    directory = ROOT / GAMES[platform]
+    exe = directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe")
+    script = "set pagination off\nbreak __cxa_throw\nrun\nbt 12\nquit\n"
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".gdb", encoding="ascii", dir=ROOT / "build",
+                                     delete=False) as f:
+        f.write(script)
+        name = Path(f.name)
+    try:
+        result = subprocess.run(["gdb", "-q", "-batch", "-x", name.relative_to(ROOT).as_posix(), "--args", exe.relative_to(ROOT).as_posix()],
+                                cwd=ROOT, capture_output=True, text=True, errors="replace", timeout=60)
+        lines = [line[:250] for line in (result.stdout + result.stderr).splitlines() if line.startswith("#")]
+        if not lines:
+            return ["Sem pilha disponível. " + result.stderr.strip()[:200]]
+        return lines[:12]
+    finally:
+        name.unlink(missing_ok=True)
+
+def log_tail(path, count=3):
+    if not path.exists():
+        return []
+    with path.open("rb") as f:
+        f.seek(max(0, path.stat().st_size - 8192))
+        return [line[:240] for line in f.read().decode("utf-8", "replace").splitlines()[-count:]]
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("paths")
+    for name in ("build", "run", "status", "trace"):
+        p = sub.add_parser(name)
+        p.add_argument("platform", choices=(*GAMES, "both"))
+        if name == "build":
+            p.add_argument("--generate", action="store_true")
+            p.add_argument("--jobs", type=int, default=3)
+        if name == "run":
+            p.add_argument("--seconds", type=int, default=20)
+
+    s = sub.add_parser("search")
+    s.add_argument("query")
+    s.add_argument("--area", choices=("source", "docs", "generated"), default="source")
+    s.add_argument("--platform", choices=GAMES, default="ps4")
+    s.add_argument("--limit", type=int, default=15)
+    for name in ("function", "edges", "inspect"):
+        p = sub.add_parser(name)
+        p.add_argument("platform", choices=GAMES)
+        p.add_argument("address")
+        p.add_argument("--lines", type=int, default=50)
+        if name == "function":
+            p.add_argument("--from-address", type=number)
+            p.add_argument("--to-address", type=number)
+            p.add_argument("--summary", action="store_true", help="Mostrar apenas instruções e desvios")
+    a = parser.parse_args()
+    try:
+        if a.command == "paths":
+            for platform, path in GAMES.items():
+                print(f"{platform} build={ROOT / path} elf={game_path(platform)}")
+        elif a.command in ("build", "run", "status", "trace"):
+            platforms = list(GAMES) if a.platform == "both" else [a.platform]
+            if a.command == "trace":
+                for platform in platforms:
+                    print(platform)
+                    print("\n".join(trace_game(platform)))
+                return 0
+            if a.command == "status":
+                for platform in platforms:
+                    directory = ROOT / GAMES[platform]
+                    print(platform)
+                    for name in ("build.log", "runtime-error.log", "runtime.log"):
+                        print(f"  {name}: " + " | ".join(log_tail(directory / name)))
+                return 0
+            if a.command == "build":
+                if a.jobs < 1:
+                    raise ValueError("--jobs deve ser positivo")
+                operation = lambda p: build_game(p, a.generate, a.jobs)
+            else:
+                if a.seconds < 1:
+                    raise ValueError("--seconds deve ser positivo")
+                operation = lambda p: run_game(p, a.seconds)
+            with ThreadPoolExecutor(max_workers=len(platforms)) as pool:
+                codes = list(pool.map(operation, platforms))
+            for platform, code in zip(platforms, codes):
+                print(f"{platform}: {code}")
+            return 0 if all(c == 0 for c in codes) else 1
+        elif a.command == "search":
+            if a.limit < 1:
+                raise ValueError("--limit deve ser positivo")
+            for line in search(a.area, a.platform, a.query, a.limit):
+                print(line)
+        elif a.command == "inspect":
+            return subprocess.call([sys.executable, str(ROOT / "tools/inspect_addr.py"),
+                                    str(game_path(a.platform)), a.address,
+                                    "--size", str(min(256, max(1, a.lines)))])
+        else:
+            path, text = function_text(a.platform, a.address)
+            print(Path(path).relative_to(ROOT))
+            lines = edges(text) if a.command == "edges" else text.splitlines()
+            if a.command == "function":
+                original_lines = lines
+                def filtered():
+                    address = None
+                    for line in original_lines:
+                        match = re.search(r"// 0x([0-9A-Fa-f]+):", line)
+                        if match:
+                            address = int(match.group(1), 16)
+                        if a.from_address is not None and (address is None or address < a.from_address):
+                            continue
+                        if a.to_address is not None and address is not None and address > a.to_address:
+                            continue
+                        if not a.summary or match or "goto loc_" in line or re.search(r"^\s+sub_[0-9a-f]+\(", line):
+                            yield line
+                lines = filtered()
+            import itertools
+            for line in itertools.islice(lines, max(1, a.lines)):
+                print(line[:300])
+        return 0
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
+        print(f"Erro: {exc}", file=sys.stderr)
+        return 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

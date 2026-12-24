@@ -421,7 +421,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                            vex_mmmmm == 1 && vex_pp == 1 && vop == 0xD4 ? 4 :
                            vex_mmmmm == 1 && vex_pp == 1 && vop == 0xFB ? 5 :
                            vex_mmmmm == 1 && vex_pp == 1 && vop == 0xEF ? 6 : 0;
-        if (vex_wide && int_op && pos < max_len) {
+        if ((vex_wide || int_op >= 3) && int_op && pos < max_len) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
@@ -439,7 +439,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 insn.index_reg = mem.base; insn.mem_index = mem.index;
                 insn.mem_scale = mem.scale; insn.mem_disp = mem.disp;
             }
-            insn.kind = OpKind::VexInt256;
+            insn.kind = vex_wide ? OpKind::VexInt256 : OpKind::VexInt128;
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "avx2_integer";
             return insn;
@@ -966,6 +966,10 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 }
             }
         }
+        // Unsupported VEX instructions must remain visible to the CFG.
+        insn.kind = OpKind::Unknown;
+        insn.length = 1;
+        insn.raw_mnemonic = "db";
         return insn;
     }
 
