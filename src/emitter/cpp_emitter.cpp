@@ -1322,8 +1322,11 @@ std::string CppEmitter::emit_function_cpp(
                 out << "      if (!ctx.zf) ctx.rax() = dst; }\n";
                 break;
             }
-            case OpKind::Cmpxchg16bMem: {
-                const std::string address = mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+            case OpKind::Cmpxchg16bMem:
+            case OpKind::Cmpxchg16bRipRel: {
+                const std::string address = insn.kind == OpKind::Cmpxchg16bRipRel
+                    ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
                 out << "    { uint64_t expected_low = ctx.rax(); uint64_t expected_high = ctx.rdx();\n";
                 out << "      ctx.zf = mem.atomic_compare_exchange128(" << address
                     << ", expected_low, expected_high, ctx.rbx(), ctx.rcx());\n";

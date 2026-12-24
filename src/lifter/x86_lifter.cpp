@@ -2399,6 +2399,18 @@ after_lea:
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t subop = (modrm >> 3) & 7;
             const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            if (pfx_lock && rex_w && subop == 1 && mod == 0 && (modrm & 7) == 5) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::Cmpxchg16bRipRel;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                insn.locked = true;
+                insn.is_64bit = true;
+                insn.length = static_cast<uint8_t>(pos);
+                insn.raw_mnemonic = "cmpxchg16b";
+                return insn;
+            }
             if (pfx_lock && rex_w && subop == 1 && mod != 3 &&
                 !(mod == 0 && (modrm & 7) == 5)) {
                 const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);

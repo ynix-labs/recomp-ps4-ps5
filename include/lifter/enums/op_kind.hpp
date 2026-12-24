@@ -27,6 +27,7 @@ enum class OpKind {
     CmpxchgMemReg,
     CmpxchgRipReg,
     Cmpxchg16bMem,
+    Cmpxchg16bRipRel,
     CmovccRegReg,
     SetccReg,
     MovzxRegReg,

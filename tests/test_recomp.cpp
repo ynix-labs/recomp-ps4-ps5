@@ -2788,6 +2788,19 @@ int main() {
         assert(emitted.find("ctx.rax() = expected_low; ctx.rdx() = expected_high;") != std::string::npos);
     }
 
+    // Meta 258: CMPXCHG16B com operando relativo a RIP.
+    {
+        const uint8_t code[] = {0xF0, 0x48, 0x0F, 0xC7, 0x0D, 0x73, 0xA5, 0xCF, 0x00};
+        const auto insn = ps4::lifter::X86Lifter::decode_one(code, sizeof(code), 0x127B144);
+        assert(insn.kind == ps4::lifter::OpKind::Cmpxchg16bRipRel);
+        assert(insn.target_addr == 0x1F756C0 && insn.length == sizeof(code) && insn.locked);
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "cmpxchg16b_rip";
+        fn.insns.push_back(insn);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.atomic_compare_exchange128(0x1F756C0ULL") != std::string::npos);
+    }
+
     // Meta 253: AVX das rotinas de inicialização do PRX preserva o fluxo de instruções e a pilha.
     {
         const uint8_t code[] = {

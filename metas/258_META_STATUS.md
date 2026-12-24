@@ -9,10 +9,18 @@
 
 ### PS4
 
-- [ ] Identificar por que `sub_7a1c40` retorna `RAX=0` no caminho chamado por `sub_127ae70`.
-- [ ] Corrigir a causa e avançar além de `0x127B0F1`.
+- [x] Implementado `lock cmpxchg16b` RIP-relative em `0x127B144`, com teste de decodificação/emissão.
+- [x] Build PS4 passou e o runtime avançou além do erro anterior associado ao desvio em `sub_127ae70`.
+- [ ] Novo bloqueio observado em `sub_239a5b0`: leitura virtual inválida `825126681` (`0x3129D799`), caller host `1056742` (`0x102166`); falta mapear a instrução guest e corrigir a causa.
 
 ### PS5
 
-- [ ] Mapear a escrita inválida de `sub_7c3f20` ao endereço guest e aos registradores usados.
+- [x] Escrita inválida mapeada a `0x7C5154` em `sub_7c3f20`, com base em `R13` e índice derivado de `mem.read32(R13)`.
+- [ ] Identificar a origem do valor `R13=16` nesse caminho e corrigir a causa, sem mascarar o acesso.
 - [ ] Corrigir a origem do endereço e avançar além da escrita `0xffffffff2c4800c8`.
+
+### Validação parcial
+
+- `ctest --test-dir build --output-on-failure`: 6/6 testes passaram.
+- O executável PS4 existente foi recompilado e executado; o bloqueio antigo foi superado, mas surgiu o novo erro descrito acima.
+- O PS5 mantém o erro descrito na linha de base; a causa ainda está em investigação.
