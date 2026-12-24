@@ -58,9 +58,14 @@ inline size_t link_static_module(Ps4Binary& consumer, Ps4Binary module) {
         if (sep == std::string::npos || sep + 2 != rel.symbol_name.size()) continue;
         const auto symbol = std::find_if(consumer.symbols.begin(), consumer.symbols.end(),
             [&](const auto& s) { return s.is_imported && s.name == rel.symbol_name; });
-        if (symbol == consumer.symbols.end() || !symbol->has_import_context) continue;
-        const auto mod = consumer.dynamic_info.import_module_names.find(symbol->import_module_index);
-        if (mod == consumer.dynamic_info.import_module_names.end() || module_key(mod->second) != key) continue;
+        if (symbol == consumer.symbols.end()) continue;
+        // Some PS5 ELFs retain the import index but omit its library-name table.
+        // Since this linker is only called for an explicitly supplied PRX, a
+        // unique matching NID in that module can resolve the import.
+        if (symbol->has_import_context) {
+            const auto mod = consumer.dynamic_info.import_module_names.find(symbol->import_module_index);
+            if (mod != consumer.dynamic_info.import_module_names.end() && module_key(mod->second) != key) continue;
+        }
         const auto it = exports.find(rel.symbol_name.substr(0, rel.symbol_name.find('#')));
         if (it == exports.end() || it->second.ambiguous) continue;
         if (rel.addend < 0 && uint64_t(-(rel.addend + 1)) + 1 > it->second.address)

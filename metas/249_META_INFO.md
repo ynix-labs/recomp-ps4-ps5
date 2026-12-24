@@ -1,5 +1,6 @@
 # Meta 249 — Import IL2CPP no PS5 e progresso PS4
 
-- Investigar e corrigir a resolução de `cJ2Y4E-t258#A#B` no PS5, cuja execução chegou ao import em `0x20DB918` após o suporte a VBROADCASTF128.
-- Verificar o progresso do PS4 além do limite de execução, identificar uma falha concreta e corrigi-la sem regredir o avanço observado.
+- Preservar a ligação dos 26 imports do PRX PS4.
+- Resolver no PS5 o import `cJ2Y4E-t258#A#B` mesmo sem nome de biblioteca dinâmico no ELF, quando o NID existe sem ambiguidade no PRX explicitamente fornecido.
+- Validar CTest, cobertura, builds e execução limitada em ambos.
 - Rodar CTest, gate, builds dos dois jogos e execução limitada, registrando evidências.

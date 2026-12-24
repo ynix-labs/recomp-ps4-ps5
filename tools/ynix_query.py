@@ -12,7 +12,7 @@ import tempfile
 import time
 import sys
 
-from ynix_tools import ROOT, game_path, number
+from ynix_tools import ROOT, game_path, module_path, number
 
 GAMES = {
     "ps4": Path("work/PS4/CUSA47783_Vampire_Survivors/build"),
@@ -139,12 +139,7 @@ def build_game(platform, generate=False, jobs=3):
     if generate:
         fingerprints = generated_fingerprints(directory)
         command = [str(ROOT / "build/ps4recomp.exe"), str(game_path(platform))]
-        if platform == "ps4":
-            modules = sorted((ROOT / "work/PS4/CUSA47783_Vampire_Survivors/extraction/reference_tool_output")
-                             .rglob("Il2CppUserAssemblies.prx"))
-            if not modules:
-                raise ValueError("Il2CppUserAssemblies.prx não encontrado")
-            command += ["--module", str(modules[0])]
+        command += ["--module", str(module_path(platform))]
         command += ["-o", str(directory), "--name", "VampireSurvivors" + platform.upper()]
         with (directory / "generation.log").open("w", encoding="utf-8") as log:
             result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)

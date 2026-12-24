@@ -78,6 +78,7 @@ de carregamento e descarregamento de modulos.
 
 ```text
 python tools/ynix_query.py paths
+python tools/list_imports.py --platform ps5 --contains cJ2Y4E-t258
 python tools/ynix_query.py search "guard_acquire" --area source --limit 10
 python tools/ynix_query.py search "Meta 246" --area docs
 python tools/ynix_query.py function ps4 0x82dfd0 --lines 40
@@ -103,6 +104,7 @@ python tools/ynix_query.py function ps4 0x82dfd0 --from-address 0x82f076 --to-ad
 ```
 
 Builds usam apenas cmake-mingw e sobrescrevem build.log de cada jogo.
+A geração usa automaticamente o ELF e o PRX de referência de cada plataforma.
 A execução limita o tempo e encerra somente os processos iniciados pela ferramenta.
 O código 124 indica que o processo continuava ativo no limite de tempo.
 Isso não comprova que o jogo esteja jogável. A geração é opcional.

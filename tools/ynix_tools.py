@@ -24,6 +24,20 @@ def game_path(platform):
     return matches[0]
 
 
+def module_path(platform):
+    if platform == "ps4":
+        root = ROOT / "work/PS4/CUSA47783_Vampire_Survivors/extraction/reference_tool_output"
+        matches = sorted(root.rglob("Il2CppUserAssemblies.prx"))
+    elif platform == "ps5":
+        candidate = game_path("ps5").parent / "Media/Modules/Il2cppUserAssemblies.prx"
+        matches = [candidate] if candidate.is_file() else []
+    else:
+        raise ValueError(f"Unsupported platform: {platform}")
+    if len(matches) != 1:
+        raise ValueError(f"Expected one IL2CPP module for {platform}, found {len(matches)}")
+    return matches[0]
+
+
 def run_tool(*args):
     p = subprocess.run([str(TOOL), *map(str, args)], cwd=ROOT, capture_output=True,
                        text=True, encoding="utf-8", errors="replace", timeout=300)

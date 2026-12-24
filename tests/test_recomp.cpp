@@ -3242,6 +3242,27 @@ int main() {
         assert(app.startup_functions.size() == 1 && app.startup_functions[0] == 0x8000);
     }
 
+    // Explicit module linking resolves a unique NID when a PS5 ELF omits library names.
+    {
+        using namespace ps4::loader;
+        Ps4Binary app, module;
+        LoadedSegment app_seg, mod_seg;
+        app_seg.vaddr = 0x1000; app_seg.memsz = 0x1000; app_seg.flags = PF_R | PF_X;
+        mod_seg.vaddr = 0; mod_seg.memsz = 0x1000; mod_seg.flags = PF_R | PF_X;
+        app.segments.push_back(app_seg); module.segments.push_back(mod_seg);
+        LoadedSymbol imp, exp;
+        imp.name = "cJ2Y4E-t258#A#B"; imp.is_imported = true; imp.parse_import_context();
+        app.symbols.push_back(imp);
+        exp.name = "cJ2Y4E-t258#A#A"; exp.address = 0x200; module.symbols.push_back(exp);
+        module.source_path = "Il2cppUserAssemblies.prx";
+        RelocationEntry slot;
+        slot.offset = 0x1800; slot.type = R_X86_64_JUMP_SLOT; slot.symbol_name = imp.name;
+        app.relocations.push_back(slot);
+        assert(link_static_module(app, module) == 1);
+        assert(app.relocations[0].type == R_X86_64_RELATIVE);
+        assert(app.relocations[0].addend == 0x8200);
+    }
+
     {
         ps4::loader::Ps4Binary bin;
         bin.entry_point = 0x1000;

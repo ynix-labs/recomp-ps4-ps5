@@ -250,4 +250,5 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **246** | Progresso da inicialização real | [INFO](246_META_INFO.md) | [STATUS](246_META_STATUS.md) | Concluída (100%) |
 | **247** | Instruções na inicialização dos dois jogos | [INFO](247_META_INFO.md) | [STATUS](247_META_STATUS.md) | Concluída (100%) |
 | **248** | VBROADCASTF128 nos dois jogos | [INFO](248_META_INFO.md) | [STATUS](248_META_STATUS.md) | Concluída (100%) |
-| **249** | Import IL2CPP no PS5 e progresso PS4 | [INFO](249_META_INFO.md) | [STATUS](249_META_STATUS.md) | Em andamento |
+| **249** | Import IL2CPP nos dois jogos | [INFO](249_META_INFO.md) | [STATUS](249_META_STATUS.md) | Concluída (100%) |
+| **250** | Startup do PRX e acesso à memória | [INFO](250_META_INFO.md) | [STATUS](250_META_STATUS.md) | Em andamento |

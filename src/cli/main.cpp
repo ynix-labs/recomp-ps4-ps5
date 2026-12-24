@@ -373,6 +373,20 @@ int main(int argc, char* argv[]) {
                 std::cout << "[Candidate] " << match.import_name << " -> 0x"
                           << std::hex << match.export_address << std::dec
                           << (match.ambiguous ? " ambiguous" : "") << "\n";
+                const auto symbol = std::find_if(consumer.symbols.begin(), consumer.symbols.end(),
+                    [&](const auto& s) { return s.is_imported && s.name == match.import_name; });
+                if (symbol != consumer.symbols.end()) {
+                    std::cout << "[CandidateContext] " << match.import_name
+                              << " has_context=" << symbol->has_import_context;
+                    if (symbol->has_import_context) {
+                        const auto mod = consumer.dynamic_info.import_module_names.find(symbol->import_module_index);
+                        std::cout << " module=" << (mod == consumer.dynamic_info.import_module_names.end() ? "unknown" : mod->second);
+                    }
+                    bool relocated = false;
+                    for (const auto& rel : consumer.relocations)
+                        if (rel.symbol_name == match.import_name) { relocated = true; break; }
+                    std::cout << " relocated=" << relocated << "\n";
+                }
             }
             std::cout << "[Module] candidates=" << matches.size() << " ambiguous=" << ambiguous << "\n";
             return 0;
