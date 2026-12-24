@@ -20,4 +20,4 @@ O diagnóstico atual mostra o guard global válido (`0x9e3779b97f4a7c00`) e o sl
 
 - [x] CTest 6/6.
 - [x] Gate aprovado para PS4 e PS5.
-- [ ] Push dos documentos e alterações da meta para `origin/main`.
+- [x] Push dos documentos e alterações parciais da meta para `origin/main`.
