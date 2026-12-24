@@ -2312,6 +2312,31 @@ int main() {
         assert(emitted.find("mem.read_bytes(0x1E0E1E0ULL, &value, 16)") != std::string::npos);
         assert(emitted.find("ctx.ymm_hi[0] = value") != std::string::npos);
     }
+    // Meta 250: JRCXZ rel8 branches on RCX without consulting flags.
+    {
+        const uint8_t code[] = {0xE3, 0x02, 0x90, 0xC3, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_jrcxz", code, sizeof(code), 0x1000);
+        assert(!fn.insns.empty() && fn.insns[0].kind == ps4::lifter::OpKind::JrcxzRel);
+        assert(fn.insns[0].length == 2 && fn.insns[0].target_addr == 0x1004);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("if ((ctx.regs[1] == 0)) goto loc_1004;") != std::string::npos);
+    }
+    // Meta 250: VPEXTRB register and RIP-relative memory destinations.
+    {
+        const uint8_t reg_code[] = {0xC4, 0xE3, 0x79, 0x14, 0xC0, 0x03, 0xC3};
+        const auto reg_fn = ps4::lifter::X86Lifter::lift_function("test_vpextrb_reg", reg_code, sizeof(reg_code), 0x1000);
+        assert(reg_fn.insns.size() == 2 && reg_fn.insns[0].kind == ps4::lifter::OpKind::VexPextrbRegImm);
+        assert(reg_fn.insns[0].src_reg == 0 && reg_fn.insns[0].dst_reg == 0 && reg_fn.insns[0].imm == 3);
+        const auto reg_emitted = ps4::emitter::CppEmitter::emit_function_cpp(reg_fn, {});
+        assert(reg_emitted.find("ctx.regs[0] = ctx.xmm[0].u8[3]") != std::string::npos);
+
+        const uint8_t mem_code[] = {0xC4, 0xE3, 0x79, 0x14, 0x05, 0x10, 0, 0, 0, 0x02, 0xC3};
+        const auto mem_fn = ps4::lifter::X86Lifter::lift_function("test_vpextrb_mem", mem_code, sizeof(mem_code), 0x2000);
+        assert(mem_fn.insns.size() == 2 && mem_fn.insns[0].kind == ps4::lifter::OpKind::VexPextrbMemImm);
+        assert(mem_fn.insns[0].target_addr == 0x201A && mem_fn.insns[0].imm == 2);
+        const auto mem_emitted = ps4::emitter::CppEmitter::emit_function_cpp(mem_fn, {});
+        assert(mem_emitted.find("mem.write8(0x201AULL, ctx.xmm[0].u8[2])") != std::string::npos);
+    }
     {
         const uint8_t code[] = {0xC5, 0xF8, 0x11, 0x05, 0x10, 0, 0, 0, 0xC3};
         const auto fn = ps4::lifter::X86Lifter::lift_function("test_vex_store", code, sizeof(code), 0x1000);

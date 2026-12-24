@@ -493,6 +493,38 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 return insn;
             }
         }
+        // VPEXTRB r32/m8, xmm, imm8.
+        if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x14 && vex_vvvv == 0 &&
+            (code[pos - 2] & 4) == 0 && pos + 2 <= max_len) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            insn.src_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            if (mod == 3) {
+                insn.kind = OpKind::VexPextrbRegImm;
+                insn.dst_reg = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            } else {
+                if (mod == 0 && (modrm & 7) == 5) {
+                    if (pos + 5 > max_len) return insn;
+                    const int32_t disp = read_i32(code + pos);
+                    pos += 4;
+                    insn.index_reg = 0xFF;
+                    insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos + 1) + disp);
+                } else {
+                    const auto mem = parse_mem_operand(code, max_len, pos, mod, modrm & 7, vex_b, vex_x);
+                    if (!mem.ok || pos >= max_len) return insn;
+                    insn.index_reg = mem.base;
+                    insn.mem_index = mem.index;
+                    insn.mem_scale = mem.scale;
+                    insn.mem_disp = mem.disp;
+                }
+                insn.kind = OpKind::VexPextrbMemImm;
+            }
+            if (pos >= max_len) return insn;
+            insn.imm = code[pos++];
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "vpextrb";
+            return insn;
+        }
         // VEXTRACTPS r32/m32, xmm, imm8.
         if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x17 && vex_vvvv == 0 &&
             (code[pos - 2] & 4) == 0 && pos + 2 <= max_len) {
@@ -1940,6 +1972,16 @@ after_lea:
         }
     }
 
+    // JRCXZ rel8 does not read or change flags.
+    if (op == 0xE3 && pos < max_len) {
+        const int8_t rel = static_cast<int8_t>(code[pos++]);
+        insn.kind = OpKind::JrcxzRel;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + rel);
+        insn.raw_mnemonic = "jrcxz";
+        return insn;
+    }
+
     // Short jumps (rel8)
     if ((op == 0xEB || (op >= 0x70 && op <= 0x7F)) &&
         pos + 1 <= max_len) {
@@ -2664,7 +2706,7 @@ FunctionPreflight X86Lifter::preflight_function(const uint8_t* code, size_t size
             if (k == OpKind::JeRel || k == OpKind::JneRel || k == OpKind::JlRel ||
                 k == OpKind::JgeRel || k == OpKind::JleRel || k == OpKind::JgRel ||
                 k == OpKind::JbRel || k == OpKind::JaeRel || k == OpKind::JbeRel ||
-                k == OpKind::JaRel || k == OpKind::JccRel) {
+                k == OpKind::JaRel || k == OpKind::JccRel || k == OpKind::JrcxzRel) {
                 enqueue(insn.target_addr);
                 if (offset < size) pending.push(offset); else incomplete = true;
                 break;
@@ -2695,7 +2737,7 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
         return k == OpKind::JeRel || k == OpKind::JneRel || k == OpKind::JlRel ||
                k == OpKind::JgeRel || k == OpKind::JleRel || k == OpKind::JgRel ||
                k == OpKind::JbRel || k == OpKind::JaeRel || k == OpKind::JbeRel ||
-               k == OpKind::JaRel || k == OpKind::JccRel;
+               k == OpKind::JaRel || k == OpKind::JccRel || k == OpKind::JrcxzRel;
     };
 
     while (!worklist.empty() && total_insns < max_insns) {
@@ -3134,10 +3176,10 @@ std::vector<LiftedFunction> X86Lifter::lift_program(const loader::Ps4Binary& bin
                         if (is_once_thunk(next.target_addr)) push_seed(insn.target_addr);
                         break;
                     }
-                    if (next.kind >= OpKind::JmpRel && next.kind <= OpKind::JccRel) break;
+                    if (next.kind >= OpKind::JmpRel && next.kind <= OpKind::JrcxzRel) break;
                 }
             }
-            const bool branch_target = insn.kind >= OpKind::JmpRel && insn.kind <= OpKind::JccRel;
+            const bool branch_target = insn.kind >= OpKind::JmpRel && insn.kind <= OpKind::JrcxzRel;
             if (branch_target && !visited.count(insn.target_addr) && queued_branches.insert(insn.target_addr).second) {
                 const auto* target_seg = bin.find_segment_for_vaddr(insn.target_addr);
                 if (target_seg && target_seg->is_executable()) pending_branches.push(insn.target_addr);

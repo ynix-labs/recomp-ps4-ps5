@@ -1,5 +1,6 @@
-# Meta 250 — Startup do PRX e acesso à memória
+# Meta 250 — JRCXZ e VPEXTRB nos dois jogos
 
-- PS5: investigar a falha de leitura em `sub_2c46050` após a ligação do PRX e corrigir a tradução ou estado de chamada que leva ao endereço inválido.
-- PS4: inspecionar o caminho ativo em `sub_c7d1f0`, validar os acessos de memória observados e corrigir a primeira falha concreta se houver uma.
+- PS4: implementar `JRCXZ rel8`, que aparece 783 vezes entre as instruções desconhecidas.
+- PS5: implementar `VPEXTRB` para destino em registrador e memória RIP-relative, a segunda família mais frequente no relatório de instruções desconhecidas, com 1408 ocorrências.
+- Reexecutar os dois ELFs e verificar cobertura, compilação e execução.
 - Repetir CTest, gate, geração, compilação e execução limitada nos dois alvos.

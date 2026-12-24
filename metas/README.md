@@ -251,4 +251,5 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **247** | Instruções na inicialização dos dois jogos | [INFO](247_META_INFO.md) | [STATUS](247_META_STATUS.md) | Concluída (100%) |
 | **248** | VBROADCASTF128 nos dois jogos | [INFO](248_META_INFO.md) | [STATUS](248_META_STATUS.md) | Concluída (100%) |
 | **249** | Import IL2CPP nos dois jogos | [INFO](249_META_INFO.md) | [STATUS](249_META_STATUS.md) | Concluída (100%) |
-| **250** | Startup do PRX e acesso à memória | [INFO](250_META_INFO.md) | [STATUS](250_META_STATUS.md) | Em andamento |
+| **250** | JRCXZ e VPEXTRB nos dois jogos | [INFO](250_META_INFO.md) | [STATUS](250_META_STATUS.md) | Concluída (100%) |
+| **251** | BEXTR no PS4 e startup do PRX PS5 | [INFO](251_META_INFO.md) | [STATUS](251_META_STATUS.md) | Em andamento |

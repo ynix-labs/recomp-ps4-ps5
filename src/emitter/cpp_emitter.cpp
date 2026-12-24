@@ -44,7 +44,8 @@ bool is_branch(lifter::OpKind kind) {
     return kind == OpKind::JmpRel || kind == OpKind::JeRel || kind == OpKind::JneRel ||
            kind == OpKind::JlRel  || kind == OpKind::JgeRel || kind == OpKind::JleRel ||
            kind == OpKind::JgRel  || kind == OpKind::JbRel  || kind == OpKind::JaeRel ||
-           kind == OpKind::JbeRel || kind == OpKind::JaRel || kind == OpKind::JccRel;
+           kind == OpKind::JbeRel || kind == OpKind::JaRel || kind == OpKind::JccRel ||
+           kind == OpKind::JrcxzRel;
 }
 
 const char* cond_expr(int64_t cc) {
@@ -135,6 +136,17 @@ std::string CppEmitter::emit_function_cpp(
                     : mem_addr_expr(insn.index_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
                 out << "    mem.write32(" << addr << ", ctx.xmm[" << static_cast<int>(insn.src_reg)
                     << "].u32[" << (insn.imm & 3) << "]);\n";
+                break;
+            }
+            case OpKind::VexPextrbRegImm:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.xmm["
+                    << static_cast<int>(insn.src_reg) << "].u8[" << (insn.imm & 0x0F) << "];\n";
+                break;
+            case OpKind::VexPextrbMemImm: {
+                const std::string addr = insn.index_reg == 0xFF ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.index_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    mem.write8(" << addr << ", ctx.xmm[" << static_cast<int>(insn.src_reg)
+                    << "].u8[" << (insn.imm & 0x0F) << "]);\n";
                 break;
             }
             case OpKind::Ret:
@@ -1129,7 +1141,8 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::JaeRel:
             case OpKind::JbeRel:
             case OpKind::JaRel:
-            case OpKind::JccRel: {
+            case OpKind::JccRel:
+            case OpKind::JrcxzRel: {
                 const char* cond = "false";
                 switch (insn.kind) {
                     case OpKind::JeRel: cond = "ctx.zf"; break;
@@ -1143,6 +1156,7 @@ std::string CppEmitter::emit_function_cpp(
                     case OpKind::JbeRel: cond = "(ctx.cf || ctx.zf)"; break;
                     case OpKind::JaRel: cond = "(!ctx.cf && !ctx.zf)"; break;
                     case OpKind::JccRel: cond = cond_expr(insn.imm); break;
+                    case OpKind::JrcxzRel: cond = "(ctx.regs[1] == 0)"; break;
                     default: break;
                 }
                 if (local_labels.count(insn.target_addr)) {
