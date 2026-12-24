@@ -245,6 +245,12 @@ void sceKernelGetOperationMode(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void sceKernelIsNeoMode(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceKernelIsNeoMode");
+    // The current runtime models the base PS4 mode; PS4 Pro mode is not enabled.
+    ctx.rax() = 0;
+}
+
 void sceKernelGetProcessTime(CpuContext& ctx, MemorySpace& /*mem*/) {
     const auto now = std::chrono::steady_clock::now().time_since_epoch();
     ctx.rax() = static_cast<uint64_t>(

@@ -286,4 +286,5 @@ Voltar ao [README principal](../README.md).
 * [Meta 254](../metas/254_META_INFO.md) — IMUL no PS4 e funções longas no PS5 — Concluída (100%).
 * [Meta 255](../metas/255_META_INFO.md) — Import PS4 e inicialização de módulo PS5 — Concluída (100%).
 * [Meta 256](../metas/256_META_INFO.md) — `VANDPS` relativo a RIP no PS4 e preservação dos registradores ABI em chamadas PS5 — Concluída (100%).
-* [Meta 257](../metas/257_META_INFO.md) — Import PS4 e acesso inválido PS5.
+* [Meta 257](../metas/257_META_INFO.md) — Import PS4 e comparação RIP-relative PS5 — Concluída (100%).
+* [Meta 258](../metas/258_META_INFO.md) — Retorno nulo no PS4 e escrita inválida PS5.

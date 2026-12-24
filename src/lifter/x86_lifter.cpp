@@ -1968,7 +1968,7 @@ after_lea:
             insn.raw_mnemonic = "cmp";
             return insn;
         }
-        if (op == 0x83 && rex_w && subop == 7 && mod == 0 && (modrm & 7) == 5) {
+        if (op == 0x83 && subop == 7 && mod == 0 && (modrm & 7) == 5) {
             if (pos + 5 > max_len) return insn;
             const int64_t disp = read_i32(code + pos);
             pos += 4;
@@ -1976,7 +1976,7 @@ after_lea:
             insn.kind = OpKind::CmpRipImm;
             insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
             insn.imm = imm;
-            insn.is_64bit = true;
+            insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "cmp";
             return insn;

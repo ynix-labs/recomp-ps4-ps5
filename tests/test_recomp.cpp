@@ -980,6 +980,14 @@ int main() {
         ps4::runtime::orbis::sceFiosTerminate(ctx, mem);
     }
 
+    // Meta 257: libkernel sceKernelIsNeoMode.
+    {
+        const auto resolved = resolver.resolve_symbol("WslcK1FQcGI#p#n");
+        assert(resolved.has_value());
+        assert(resolved->symbol_name == "sceKernelIsNeoMode");
+        assert(resolved->hle_stub_name == "ps4::runtime::orbis::sceKernelIsNeoMode");
+    }
+
     // Meta 232: semáforos pthread e VANDPS de memória.
     {
         ps4::runtime::CpuContext ctx;
@@ -1287,6 +1295,21 @@ int main() {
         assert(emitted.find("mem.read64(0x570018ULL)") != std::string::npos);
         assert(emitted.find("ctx.cf = (lhs < rhs)") != std::string::npos);
         assert(emitted.find("mem.write") == std::string::npos);
+    }
+
+    // Meta 257: CMP dword ptr [RIP+disp32], imm8 without REX.W.
+    {
+        const uint8_t bytes[] = {0x83, 0x3D, 0x10, 0x00, 0x00, 0x00, 0x00};
+        const auto insn = ps4::lifter::X86Lifter::decode_one(bytes, sizeof(bytes), 0x571000);
+        assert(insn.kind == ps4::lifter::OpKind::CmpRipImm);
+        assert(!insn.is_64bit && insn.target_addr == 0x571017 && insn.imm == 0);
+        assert(insn.length == sizeof(bytes));
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "cmp_rip_imm8_32";
+        fn.insns.push_back(insn);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read32(0x571017ULL)") != std::string::npos);
+        assert(emitted.find("0x80000000U") != std::string::npos);
     }
 
     // Meta 106: OR byte em registrador, high-byte e memória SIB/RIP.

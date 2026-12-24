@@ -571,12 +571,21 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             }
             case OpKind::CmpRipImm: {
-                out << "    { const uint64_t lhs = mem.read64(" << hex64(insn.target_addr) << "ULL);\n"
-                    << "      const uint64_t rhs = static_cast<uint64_t>(static_cast<int64_t>(" << insn.imm << "LL));\n"
-                    << "      const uint64_t res = lhs - rhs;\n"
-                    << "      ctx.zf = (res == 0); ctx.cf = (lhs < rhs); ctx.sf = (res >> 63) != 0;\n"
-                    << "      ctx.of = (((lhs ^ rhs) & (lhs ^ res) & 0x8000000000000000ULL) != 0);\n"
-                    << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                if (insn.is_64bit) {
+                    out << "    { const uint64_t lhs = mem.read64(" << hex64(insn.target_addr) << "ULL);\n"
+                        << "      const uint64_t rhs = static_cast<uint64_t>(static_cast<int64_t>(" << insn.imm << "LL));\n"
+                        << "      const uint64_t res = lhs - rhs;\n"
+                        << "      ctx.zf = (res == 0); ctx.cf = (lhs < rhs); ctx.sf = (res >> 63) != 0;\n"
+                        << "      ctx.of = (((lhs ^ rhs) & (lhs ^ res) & 0x8000000000000000ULL) != 0);\n"
+                        << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                } else {
+                    out << "    { const uint32_t lhs = mem.read32(" << hex64(insn.target_addr) << "ULL);\n"
+                        << "      const uint32_t rhs = static_cast<uint32_t>(static_cast<int32_t>(" << insn.imm << "LL));\n"
+                        << "      const uint32_t res = lhs - rhs;\n"
+                        << "      ctx.zf = (res == 0); ctx.cf = (lhs < rhs); ctx.sf = (res >> 31) != 0;\n"
+                        << "      ctx.of = (((lhs ^ rhs) & (lhs ^ res) & 0x80000000U) != 0);\n"
+                        << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                }
                 break;
             }
             case OpKind::XorByteRegImm: {

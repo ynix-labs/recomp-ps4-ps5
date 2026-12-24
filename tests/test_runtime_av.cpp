@@ -196,6 +196,14 @@ int main() {
     }
 
     {
+        ps4::runtime::CpuContext ctx{};
+        ps4::runtime::MemorySpace mem(4096, 0);
+        ctx.rax() = 0xBAD;
+        ps4::runtime::orbis::sceKernelIsNeoMode(ctx, mem);
+        assert(ctx.rax() == 0);
+    }
+
+    {
         using namespace ps4::runtime;
         CpuContext ctx{};
         MemorySpace mem(4096, 0);

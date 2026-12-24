@@ -258,4 +258,5 @@ Voltar ao [Índice da Documentação](../docs/README.md).
 | **254** | IMUL no PS4 e canário de pilha PS5 | [INFO](254_META_INFO.md) | [STATUS](254_META_STATUS.md) | Concluída (100%) |
 | **255** | Import PS4 e inicialização de módulo PS5 | [INFO](255_META_INFO.md) | [STATUS](255_META_STATUS.md) | Concluída (100%) |
 | **256** | `VANDPS` PS4 e preservação ABI em chamadas PS5 | [INFO](256_META_INFO.md) | [STATUS](256_META_STATUS.md) | Concluída (100%) |
-| **257** | Import PS4 e acesso inválido PS5 | [INFO](257_META_INFO.md) | [STATUS](257_META_STATUS.md) | Em andamento |
+| **257** | Import PS4 e comparação RIP-relative PS5 | [INFO](257_META_INFO.md) | [STATUS](257_META_STATUS.md) | Concluída (100%) |
+| **258** | Retorno nulo no PS4 e escrita inválida PS5 | [INFO](258_META_INFO.md) | [STATUS](258_META_STATUS.md) | Em andamento |
