@@ -2693,6 +2693,53 @@ int main() {
         assert(emitted.find("mem.write_bytes(ctx.regs[6] + static_cast<int64_t>(4LL), &new_val, 4);") != std::string::npos);
     }
 
+    // Meta 253: CMPXCHG16B com endereço em registrador estendido.
+    {
+        const uint8_t code[] = {0xF0, 0x49, 0x0F, 0xC7, 0x08, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("cmpxchg16b", code, sizeof(code), 0x400000);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::Cmpxchg16bMem);
+        assert(fn.insns[0].dst_reg == 8 && fn.insns[0].locked && fn.insns[0].length == 5);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.atomic_compare_exchange128(ctx.regs[8]") != std::string::npos);
+        assert(emitted.find("ctx.rax() = expected_low; ctx.rdx() = expected_high;") != std::string::npos);
+    }
+
+    // Meta 253: AVX das rotinas de inicialização do PRX preserva o fluxo de instruções e a pilha.
+    {
+        const uint8_t code[] = {
+            0xC5,0xFA,0x7E,0x0D,0x68,0x65,0xA6,0x08,
+            0xC5,0xF9,0x10,0x15,0x60,0x57,0xA6,0x08,
+            0xC4,0xE1,0xF9,0x6E,0xC0, 0xC4,0xE1,0xF9,0x6E,0xE2,
+            0x48,0x89,0x05,0xA7,0xEB,0x33,0x0A, 0x48,0x89,0x15,0xA8,0xEB,0x33,0x0A,
+            0xC5,0xF9,0x62,0xC1, 0xC5,0xD9,0x62,0xC9,
+            0xC5,0xF9,0x5C,0xC2, 0xC5,0xF1,0x5C,0xCA,
+            0xC5,0xF9,0xC6,0xD8,0x01, 0xC5,0xF1,0xC6,0xD1,0x01,
+            0xC5,0xE3,0x58,0xC0, 0xC5,0xEB,0x58,0xC9,
+            0xC5,0xFB,0x5E,0xC1, 0xC5,0xFB,0x11,0x05,0x82,0xEB,0x33,0x0A,
+            0x5D,0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function("ps5_prx_avx_init", code, sizeof(code), 0x2C46060);
+        assert(fn.insns.front().kind == ps4::lifter::OpKind::VexMovIntLoad && fn.insns.front().length == 8);
+        assert(std::none_of(fn.insns.begin(), fn.insns.end(), [](const auto& insn) {
+            return insn.kind == ps4::lifter::OpKind::Unknown;
+        }));
+        assert(std::any_of(fn.insns.begin(), fn.insns.end(), [](const auto& insn) {
+            return insn.kind == ps4::lifter::OpKind::VexUnpackLowDword;
+        }));
+        assert(std::count_if(fn.insns.begin(), fn.insns.end(), [](const auto& insn) {
+            return insn.kind == ps4::lifter::OpKind::VexPackedFloat3Op && insn.is_64bit;
+        }) == 2);
+    }
+    {
+        const uint8_t code[] = {0xC4,0xE2,0x7D,0x19,0x05,0xCF,0xDF,0xD6,0x00,0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("vbroadcastsd_rip", code, sizeof(code), 0x11DF3B0);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexBroadcastSdRipRel);
+        assert(fn.insns[0].length == 9 && fn.insns[0].dst_reg == 0);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read64(0x1F4D388ULL)") != std::string::npos);
+    }
+
     // 46. Teste da Meta 72: inc/dec (0xFF /0 /1) e not/neg (0xF7 /2 /3) em memória [base+disp]
     {
         const uint8_t m72_code[] = {

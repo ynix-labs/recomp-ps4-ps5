@@ -1,5 +1,7 @@
 # Runtime Orbis OS HLE
 
+`MemorySpace` oferece operações atômicas para compare-and-exchange escalar e de 128 bits. O `LOCK CMPXCHG16B` compara os pares `RDX:RAX` e grava `RCX:RBX` quando iguais. Em caso de falha, carrega a dupla observada de volta em `RDX:RAX` e atualiza `ZF`.
+
 > Índice: [Documentação](README.md) | Anterior: [Lifter & Emissor](LIFTER_AND_EMITTER.md)
 
 O módulo `runtime` (`ps4::runtime`) fornece o ambiente de execução nativo para o código C++20 gerado pelo recompilador.

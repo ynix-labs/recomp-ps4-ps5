@@ -138,6 +138,17 @@ int main() {
         assert(mem.atomic_alu(64, 0xff, 1, 6) == 9 && mem.read64(64) == 246);
         assert(mem.atomic_compare_exchange(64, 246, 42, 4) == 246 && mem.read64(64) == 42);
         assert(mem.atomic_compare_exchange(64, 7, 99, 4) == 42 && mem.read64(64) == 42);
+        uint64_t expected_low = 0x1122334455667788ULL;
+        uint64_t expected_high = 0x99AABBCCDDEEFF00ULL;
+        mem.write64(80, expected_low);
+        mem.write64(88, expected_high);
+        assert(mem.atomic_compare_exchange128(80, expected_low, expected_high,
+                                               0x0102030405060708ULL, 0x1112131415161718ULL));
+        assert(mem.read64(80) == 0x0102030405060708ULL && mem.read64(88) == 0x1112131415161718ULL);
+        expected_low = 7;
+        expected_high = 9;
+        assert(!mem.atomic_compare_exchange128(80, expected_low, expected_high, 1, 2));
+        assert(expected_low == 0x0102030405060708ULL && expected_high == 0x1112131415161718ULL);
     }
     {
         ps4::runtime::MemorySpace mem(16 * 1024 * 1024, 0x00400000);

@@ -28,6 +28,8 @@ public:
     void read_bytes(uint64_t vaddr, void* dst, size_t len) const;
     uint64_t atomic_alu(uint64_t vaddr, uint64_t value, size_t width, unsigned operation);
     uint64_t atomic_compare_exchange(uint64_t vaddr, uint64_t expected, uint64_t desired, size_t width);
+    bool atomic_compare_exchange128(uint64_t vaddr, uint64_t& expected_low, uint64_t& expected_high,
+                                    uint64_t desired_low, uint64_t desired_high);
 
     uint64_t read64(uint64_t vaddr) const {
         uint64_t v = 0;

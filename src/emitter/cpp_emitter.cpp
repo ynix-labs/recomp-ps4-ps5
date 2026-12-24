@@ -1259,6 +1259,14 @@ std::string CppEmitter::emit_function_cpp(
                 out << "      if (!ctx.zf) ctx.rax() = dst; }\n";
                 break;
             }
+            case OpKind::Cmpxchg16bMem: {
+                const std::string address = mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    { uint64_t expected_low = ctx.rax(); uint64_t expected_high = ctx.rdx();\n";
+                out << "      ctx.zf = mem.atomic_compare_exchange128(" << address
+                    << ", expected_low, expected_high, ctx.rbx(), ctx.rcx());\n";
+                out << "      if (!ctx.zf) { ctx.rax() = expected_low; ctx.rdx() = expected_high; } }\n";
+                break;
+            }
             case OpKind::XaddRegReg:
             case OpKind::XaddMemReg: {
                 const bool is_mem = (insn.kind == OpKind::XaddMemReg);
@@ -1683,6 +1691,14 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::VexPackedFloatRipRel: {
                 const bool rip = insn.kind == OpKind::VexPackedFloatRipRel;
                 const char* op = insn.scale == 0x58 ? "+" : insn.scale == 0x59 ? "*" : insn.scale == 0x5C ? "-" : "/";
+                if (insn.is_64bit) {
+                    out << "    { for (int i = 0; i < 2; ++i) ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                        << "].f64[i] = ctx.xmm[" << static_cast<int>(insn.index_reg) << "].f64[i] " << op << " ";
+                    if (rip) out << "mem.read64(" << hex64(insn.target_addr) << "ULL + i * 8)";
+                    else out << "ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f64[i]";
+                    out << "; }\n";
+                    break;
+                }
                 out << "    {\n";
                 if (rip) out << "        float rhs[4]{}; mem.read_bytes(" << hex64(insn.target_addr) << "ULL, rhs, 16);\n";
                 out << "        for (int i = 0; i < 4; ++i) ctx.xmm[" << static_cast<int>(insn.dst_reg)
@@ -1788,6 +1804,12 @@ std::string CppEmitter::emit_function_cpp(
                     << "ULL, &value, 16); ctx.xmm[" << static_cast<int>(insn.dst_reg)
                     << "] = value; ctx.ymm_hi[" << static_cast<int>(insn.dst_reg) << "] = value; }\n";
                 break;
+            case OpKind::VexBroadcastSdRipRel:
+                out << "    { const uint64_t value = mem.read64(" << hex64(insn.target_addr)
+                    << "ULL); for (auto& lane : ctx.xmm[" << static_cast<int>(insn.dst_reg)
+                    << "].u64) lane = value; for (auto& lane : ctx.ymm_hi["
+                    << static_cast<int>(insn.dst_reg) << "].u64) lane = value; }\n";
+                break;
             case OpKind::VexRipRelLoad:
                 out << "    mem.read_bytes(0x" << std::hex << insn.target_addr << std::dec
                     << "ULL, &ctx.xmm[" << static_cast<int>(insn.dst_reg) << "], "
@@ -1865,12 +1887,17 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             }
             case OpKind::VexInt128:
+            case OpKind::VexUnpackLowDword:
             case OpKind::VexInt256: {
                 const int d = insn.dst_reg, a = insn.scale, b = insn.src_reg;
                 const std::string addr = insn.index_reg == 0xFF ? hex64(insn.target_addr) + "ULL"
                     : mem_addr_expr(insn.index_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
                 out << "    { uint64_t lhs[4]{}, rhs[4]{}, result[4]{};\n";
-                if (insn.imm == 1) {
+                if (insn.kind == OpKind::VexUnpackLowDword) {
+                    out << "      { const auto* l=reinterpret_cast<const uint32_t*>(&ctx.xmm[" << a
+                        << "]); const auto* r=reinterpret_cast<const uint32_t*>(&ctx.xmm[" << b
+                        << "]); auto* o=reinterpret_cast<uint32_t*>(result); o[0]=l[0]; o[1]=r[0]; o[2]=l[1]; o[3]=r[1]; }\n";
+                } else if (insn.imm == 1) {
                     out << "      uint8_t bytes[4]{}; ";
                     if (insn.index_reg == 0xFE)
                         out << "for (int i=0;i<4;++i) bytes[i] = ctx.xmm[" << b << "].u8[i];\n";
@@ -1909,7 +1936,7 @@ std::string CppEmitter::emit_function_cpp(
                         out << "      for(int i=0;i<4;++i) result[i]=lhs[i]" << op << "rhs[i];\n";
                     }
                 }
-                if (insn.kind == OpKind::VexInt128) out << "      result[2]=0; result[3]=0;\n";
+                if (insn.kind == OpKind::VexInt128 || insn.kind == OpKind::VexUnpackLowDword) out << "      result[2]=0; result[3]=0;\n";
                 out << "      ctx.xmm[" << d << "].u64[0]=result[0]; ctx.xmm[" << d << "].u64[1]=result[1]; "
                     << "ctx.ymm_hi[" << d << "].u64[0]=result[2]; ctx.ymm_hi[" << d << "].u64[1]=result[3]; }\n";
                 break;

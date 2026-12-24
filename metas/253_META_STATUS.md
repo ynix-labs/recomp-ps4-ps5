@@ -1,7 +1,18 @@
 # Status — Meta 253
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
-O PS4 tem uma lacuna reproduzível em `LOCK CMPXCHG16B [r8]` na instrução de endereço `0x93d673`.
+### PS4
 
-O PS5 continua encerrando durante `sub_2c46050` ao ler da pilha o endereço inválido `0xCCCCCCCCCCCCCCCC`. O stack trace passa por `MemorySpace::pop64` e pela inicialização do PRX.
+- [x] Implementado e testado `LOCK CMPXCHG16B [r/m]`, incluindo `[r8]`.
+- [x] Adicionado compare-and-exchange atômico de 128 bits ao `MemorySpace`.
+- [x] O executável foi gerado e compilado. A execução de observação por 30 segundos terminou por timeout, sem registrar exceção.
+
+### PS5
+
+- [x] Identificadas instruções AVX não decodificadas no inicializador do PRX, que causavam interpretação incorreta dos bytes seguintes como `pop rsp`.
+- [x] Implementados `vmovq` de memória, `vpunpckldq`, operações vetoriais `vsubpd` e `vbroadcastsd` necessários ao trecho observado.
+- [x] O executável foi gerado e compilado. A falha de RSP em `sub_2c46050` foi superada e os módulos PS5 carregaram.
+- [x] CTest passou 6/6 e o gate passou para PS4 e PS5.
+
+O PS5 agora avança até uma verificação posterior de canário de pilha em `sub_16afd20`. O primeiro frame ainda não foi alcançado. Essa falha posterior foi registrada na Meta 254.

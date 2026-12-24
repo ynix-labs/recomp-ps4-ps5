@@ -282,3 +282,5 @@ Voltar ao [README principal](../README.md).
 * [Meta 246](../metas/246_META_INFO.md) — Progresso da inicialização real.
 
 * [Meta 247](../metas/247_META_INFO.md) — Instruções na inicialização.
+* [Meta 253](../metas/253_META_INFO.md) — CMPXCHG16B no PS4 e correção AVX do inicializador PRX no PS5.
+* [Meta 254](../metas/254_META_INFO.md) — IMUL no PS4 e canário de pilha PS5.

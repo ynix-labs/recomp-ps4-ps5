@@ -94,6 +94,21 @@ uint64_t MemorySpace::atomic_compare_exchange(uint64_t vaddr, uint64_t expected,
     return old;
 }
 
+bool MemorySpace::atomic_compare_exchange128(uint64_t vaddr, uint64_t& expected_low, uint64_t& expected_high,
+                                              uint64_t desired_low, uint64_t desired_high) {
+    std::lock_guard<std::mutex> lock(atomic_mutex_);
+    uint64_t actual[2]{};
+    read_bytes(vaddr, actual, sizeof(actual));
+    if (actual[0] == expected_low && actual[1] == expected_high) {
+        const uint64_t desired[2]{desired_low, desired_high};
+        write_bytes(vaddr, desired, sizeof(desired));
+        return true;
+    }
+    expected_low = actual[0];
+    expected_high = actual[1];
+    return false;
+}
+
 void MemorySpace::push64(CpuContext& ctx, uint64_t value) {
     ctx.rsp() -= 8;
     write_bytes(ctx.rsp(), &value, sizeof(value));
