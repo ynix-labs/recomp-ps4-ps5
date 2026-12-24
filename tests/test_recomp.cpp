@@ -1002,6 +1002,20 @@ int main() {
         assert(fn.insns[0].dst_reg == 3 && fn.insns[0].index_reg == 3 && fn.insns[0].mem_disp == -160);
     }
 
+    // Meta 256: VANDPS com operando relativo a RIP preserva o alvo e a instrução seguinte.
+    {
+        const uint8_t code[] = {0xC5, 0xF0, 0x54, 0x1D, 0x10, 0, 0, 0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_vandps_rip", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexBitwise3OpRipRel);
+        assert(fn.insns[0].dst_reg == 3 && fn.insns[0].index_reg == 1);
+        assert(fn.insns[0].target_addr == 0x1018 && fn.insns[0].length == 8);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes(0x1018ULL, b, 16)") != std::string::npos);
+        assert(emitted.find("a.u64[i] & b[i]") != std::string::npos);
+        assert(emitted.find("ctx.xmm[3].u64[i] = a.u64[i]") != std::string::npos);
+    }
+
     // Meta 231: protocolo preservado ao alterar o tipo e VSQRTPS.
     {
         ps4::runtime::CpuContext ctx;
@@ -2437,9 +2451,11 @@ int main() {
         assert(emitted.find("mem.push64(ctx, 0x1005ULL)") != std::string::npos);
         assert(emitted.find("mem.push64(ctx, 0x1007ULL)") != std::string::npos);
         assert(emitted.find("mem.push64(ctx, 0x100AULL)") != std::string::npos);
-        size_t pops = 0, pos = 0;
-        while ((pos = emitted.find("(void)mem.pop64(ctx)", pos)) != std::string::npos) { ++pops; ++pos; }
-        assert(pops == 2); // Indirect calls restore the saved stack pointer.
+        assert(emitted.find("const uint64_t saved[] = {ctx.regs[3], ctx.regs[4], ctx.regs[5], ctx.regs[12], ctx.regs[13], ctx.regs[14], ctx.regs[15]};") != std::string::npos);
+        assert(emitted.find("ctx.regs[registers[i]] = saved[i]") != std::string::npos);
+        size_t saves = 0, pos = 0;
+        while ((pos = emitted.find("const uint64_t saved[]", pos)) != std::string::npos) { ++saves; ++pos; }
+        assert(saves == 3); // Chamadas diretas e indiretas preservam os registradores do ABI.
     }
 
     // Meta 198: MOV loads and stores using RIP-relative addressing.

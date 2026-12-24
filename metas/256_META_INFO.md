@@ -1,5 +1,5 @@
-# Meta 256 — Próximos bloqueios de runtime PS4 e PS5
+# Meta 256 — Continuidade de execução cross-gen
 
-- PS4: rastrear o aviso de vtable não registrada e a leitura fora do mapa em `0xffffffffffffffd5`; identificar o alvo esperado e corrigir o despacho ou estado que produz o ponteiro inválido.
-- PS5: implementar `TEST EAX/RAX, imm32` (`A9`) em `sub_1793f70`, evitando que o imediato seja decodificado como instruções e corrompa o ponteiro usado na leitura `0xffffffffffffff8f`.
-- Cobrir as causas em testes focados, manter CTest verde e regenerar/compilar/executar PS4 e PS5 um alvo por vez.
+- **PS4:** decodificar e emitir `VANDPS xmm, xmm, [rip+disp32]` em `0xA01826`, preservando o alinhamento e o destino de memória; recompilar e medir o novo bloqueio de runtime.
+- **PS5:** preservar `RSP`, `RBX`, `RBP` e `R12`–`R15` ao retornar de chamadas estáticas diretas e indiretas por memória, evitando corrupção do contexto em cadeias de retorno/jump; recompilar e medir o novo bloqueio de runtime.
+- Cobrir os dois comportamentos com testes, manter build principal e CTest verdes e validar os jogos um por vez nos diretórios `work/PS4/.../build` e `work/PS5/.../build` existentes.

@@ -1364,9 +1364,11 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::CallRipRelMem: {
                 auto it = call_targets.find(insn.target_addr);
                 if (it != call_targets.end()) {
+                    out << "    { const uint64_t saved[] = {ctx.regs[3], ctx.regs[4], ctx.regs[5], ctx.regs[12], ctx.regs[13], ctx.regs[14], ctx.regs[15]};\n";
                     out << "    mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
                     out << "    " << it->second << "(ctx, mem);\n";
-                    out << "    (void)mem.pop64(ctx);\n";
+                    out << "    const int registers[] = {3, 4, 5, 12, 13, 14, 15};\n";
+                    out << "    for (int i = 0; i < 7; ++i) ctx.regs[registers[i]] = saved[i]; }\n";
                 } else {
                     out << "    throw std::runtime_error(\"Unresolved call " << hex64(insn.target_addr) << "\");\n";
                 }
@@ -1417,9 +1419,15 @@ std::string CppEmitter::emit_function_cpp(
                 const bool is_jmp = (insn.kind == OpKind::JmpMemDisp);
                 out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(mem.read64("
                     << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << "))) {\n";
-                if (!is_jmp) out << "        mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
+                if (!is_jmp) {
+                    out << "        const uint64_t saved[] = {ctx.regs[3], ctx.regs[4], ctx.regs[5], ctx.regs[12], ctx.regs[13], ctx.regs[14], ctx.regs[15]};\n";
+                    out << "        mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
+                }
                 out << "        fn_ptr(ctx, mem);\n";
-                if (!is_jmp) out << "        (void)mem.pop64(ctx);\n";
+                if (!is_jmp) {
+                    out << "        const int registers[] = {3, 4, 5, 12, 13, 14, 15};\n";
+                    out << "        for (int i = 0; i < 7; ++i) ctx.regs[registers[i]] = saved[i];\n";
+                }
                 out << "    } else {\n";
                 out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"Vtable\", \"Alvo de vtable não registrado\");\n";
                 out << "    }\n";
@@ -1739,6 +1747,21 @@ std::string CppEmitter::emit_function_cpp(
                 const char* op_str = (insn.scale == 0x54) ? "&" : ((insn.scale == 0x56) ? "|" : "^");
                 out << "    for (int i = 0; i < 2; ++i) ctx.xmm[" << d << "].u64[i] = ctx.xmm[" << v
                     << "].u64[i] " << op_str << " ctx.xmm[" << s << "].u64[i];\n";
+                break;
+            }
+            case OpKind::VexBitwise3OpRipRel: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int a = static_cast<int>(insn.index_reg);
+                const char* op = insn.scale == 0x54 ? "&" : insn.scale == 0x56 ? "|" : "^";
+                out << "    { const auto a = ctx.xmm[" << a << "];";
+                if (insn.is_64bit) out << " const auto ah = ctx.ymm_hi[" << a << "];";
+                out << " uint64_t b[2]; mem.read_bytes(" << hex64(insn.target_addr) << "ULL, b, 16);\n";
+                out << "      for (int i = 0; i < 2; ++i) ctx.xmm[" << d << "].u64[i] = a.u64[i] " << op << " b[i];\n";
+                if (insn.is_64bit) {
+                    out << "      mem.read_bytes(" << hex64(insn.target_addr + 16) << "ULL, b, 16);\n";
+                    out << "      for (int i = 0; i < 2; ++i) ctx.ymm_hi[" << d << "].u64[i] = ah.u64[i] " << op << " b[i];\n";
+                } else out << "      ctx.ymm_hi[" << d << "] = {};\n";
+                out << "    }\n";
                 break;
             }
             case OpKind::VexPackedFloat3Op:

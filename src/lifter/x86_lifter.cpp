@@ -985,6 +985,17 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 const int32_t disp = read_i32(code + pos);
                 pos += 4;
                 const uint64_t taddr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                if (vex_pp == 0 && (vop == 0x54 || vop == 0x56 || vop == 0x57)) {
+                    insn.kind = OpKind::VexBitwise3OpRipRel;
+                    insn.dst_reg = reg;
+                    insn.index_reg = vex_vvvv;
+                    insn.scale = vop;
+                    insn.is_64bit = vex_wide;
+                    insn.target_addr = taddr;
+                    insn.length = static_cast<uint8_t>(pos);
+                    insn.raw_mnemonic = "vbitwise";
+                    return insn;
+                }
                 if ((vop == 0x12 && vex_pp == 3) || (vop == 0x14 && vex_pp == 1)) {
                     insn.kind = vop == 0x12 ? OpKind::VexMovddupRipRel : OpKind::VexUnpcklpdRipRel;
                     insn.dst_reg = reg;
