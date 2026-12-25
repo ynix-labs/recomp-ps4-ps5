@@ -15,7 +15,7 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Projeto compilado; `Limbo.exe` gerado com 51.679.356 bytes. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | O Limbo passa por `0x19304B`; a depuração identificou que `sub_189720` lê a tabela a partir de base zero e transforma bytes `/libexec` em argumento inválido para `scec_strlen`. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | O Limbo passa por `0x19304B`; GDB mostrou que `sub_184da0` deixa vazia a lista derivada de `Config`, e `sub_188720` usa índice zero sem validar a lista, levando a leitura de VA 0 como ponteiro `/libexec`. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
