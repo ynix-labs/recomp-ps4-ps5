@@ -4,6 +4,7 @@
 #include "pkg/types/pfs_file_entry.hpp"
 #include <array>
 #include <cstdint>
+#include <filesystem>
 #include <optional>
 #include <string>
 #include <vector>
@@ -29,6 +30,7 @@ public:
 
     const PfsFileEntry* find_file(const std::string& virtual_path) const;
     std::vector<uint8_t> read_file(const PfsFileEntry& entry) const;
+    size_t extract_all(const std::filesystem::path& output_dir) const;
 
 private:
     static PfsImage parse_impl(std::ifstream* ifs,

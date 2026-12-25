@@ -15,6 +15,7 @@
 #include <algorithm>
 #include <array>
 #include <charconv>
+#include <cstring>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
@@ -41,6 +42,7 @@ void print_usage() {
               << "Usage:\n"
               << "  ps4recomp --pkg-info <file.pkg> [--passcode <32_chars> | --ekpfs <64_hex>]\n"
               << "  ps4recomp --pkg-extract <output_dir> <file.pkg> [--passcode <32_chars> | --ekpfs <64_hex>]\n"
+              << "  ps4recomp --pfs-extract <pfs_file> <output_dir> [--content-id <id> --passcode <32_chars> | --ekpfs <64_hex>]\n"
               << "  ps4recomp --pkg-recomp <file.pkg> -o <output_dir> [--passcode <32_chars> | --ekpfs <64_hex>] [--name <App>] [--pack-assets <dir>] [--build-exe]\n"
               << "  ps4recomp --dir-info <game_dir>\n"
               << "  ps4recomp --dir-recomp <game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n"
@@ -202,6 +204,18 @@ int handle_pkg_extract(const std::string& out_dir,
                 ofs.write(reinterpret_cast<const char*>(data.data()), static_cast<std::streamsize>(data.size()));
             }
             pfs_count++;
+            if (fs::path(rel).filename() == "pfs_image.dat" && data.size() >= 4 &&
+                std::memcmp(data.data(), "PFSC", 4) == 0) {
+                const auto inner_bytes = ps4::loader::ZlibInflate::decompress_pfsc(
+                    data.data(), data.size());
+                const auto inner_pfs = ps4::pkg::PfsImage::open_from_bytes(inner_bytes, ekpfs);
+                if (inner_pfs.is_encrypted() && !inner_pfs.keys_valid()) {
+                    throw std::runtime_error("Inner PFS is encrypted: " + inner_pfs.key_diagnostic());
+                }
+                const size_t inner_count = inner_pfs.extract_all(dst.parent_path());
+                std::cout << "[PFS] Extracted " << inner_count
+                          << " nested game files to: " << dst.parent_path().string() << "\n";
+            }
         }
         std::cout << "[PFS] Extracted " << pfs_count << " game files to: " << out_dir << "\n";
     }
@@ -376,8 +390,7 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
         }
         const fs::path built_exe = build_p / (opts.project_name + ".exe");
         if (fs::exists(built_exe)) {
-            fs::copy_file(built_exe, out_p / (opts.project_name + ".exe"), fs::copy_options::overwrite_existing);
-            std::cout << "[Build] Native executable ready: " << (out_p / (opts.project_name + ".exe")).string() << "\n";
+            std::cout << "[Build] Native executable ready: " << built_exe.string() << "\n";
         }
     }
     return 0;
@@ -493,6 +506,7 @@ int main(int argc, char* argv[]) {
             }
         }
         const bool pkg_command = first == "--pkg-info" || first == "--pkg-extract" ||
+            first == "--pfs-extract" ||
             std::find_if(argv + 1, argv + argc, [](const char* arg) {
                 return std::string(arg) == "--pkg-recomp";
             }) != argv + argc;
@@ -507,6 +521,27 @@ int main(int argc, char* argv[]) {
         }
         if (first == "--pkg-extract" && argc >= 4) {
             return handle_pkg_extract(argv[2], argv[3], passcode, ekpfs);
+        }
+        if (first == "--pfs-extract" && argc >= 4) {
+            std::string content_id;
+            for (int i = 4; i < argc; ++i) {
+                if (std::string(argv[i]) == "--content-id" && i + 1 < argc) {
+                    content_id = argv[++i];
+                }
+            }
+            if (!ekpfs && !content_id.empty()) {
+                if (passcode.size() != 32) {
+                    throw std::runtime_error("--passcode must contain exactly 32 characters");
+                }
+                ekpfs = ps4::pkg::PfsCrypto::derive_ekpfs(content_id, passcode);
+            }
+            const auto pfs = ps4::pkg::PfsImage::open_from_file(argv[2], 0, ekpfs);
+            if (pfs.is_encrypted() && !pfs.keys_valid()) {
+                throw std::runtime_error("PFS is encrypted: " + pfs.key_diagnostic());
+            }
+            const size_t count = pfs.extract_all(argv[3]);
+            std::cout << "[PFS] Extracted " << count << " game files to: " << argv[3] << "\n";
+            return 0;
         }
         if (first == "--pak-pack" && argc >= 6 && std::string(argv[4]) == "--key") {
             const auto key = ps4::vfs::derive_key(argv[5]);

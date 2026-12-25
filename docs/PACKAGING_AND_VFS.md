@@ -7,9 +7,12 @@ Na recompilação nativa para PC, o objetivo **não** é gerar um executável gi
 ## Estrutura da Pasta Final do Jogo
 ```text
 MeuJogo_PC/
-├── MeuJogo.exe        # Código C++20 recompilado + runtime Orbis HLE + chave vinculada
+├── build/
+│   └── MeuJogo.exe    # Código C++20 recompilado + runtime Orbis HLE + chave vinculada
 └── data.pak           # Container compactado e criptografado (AEAD)
 ```
+
+O CLI grava o executável em `build/<Nome>.exe` e mantém o `data.pak` na pasta do projeto. Execute o binário com o diretório de trabalho apontando para a pasta do projeto, para que o VFS encontre o pacote.
 
 ## Modelo de Proteção do `.pak`
 O container `.pak` só pode ser descriptografado **pelo autor (via CLI/chave mestre)** ou **pelo próprio `MeuJogo.exe`**:

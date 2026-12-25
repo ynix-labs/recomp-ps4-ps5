@@ -452,4 +452,41 @@ std::vector<uint8_t> PfsImage::read_file(const PfsFileEntry& entry) const {
     return read_dinode_data(&ifs, nullptr, base_offset_, block_size_, d, encrypted_, xts_keys_);
 }
 
+size_t PfsImage::extract_all(const std::filesystem::path& output_dir) const {
+    size_t extracted = 0;
+    for (const auto& entry : entries_) {
+        auto relative = std::filesystem::path(entry.path).lexically_normal();
+        while (relative.has_root_path()) relative = relative.relative_path();
+        if (relative.empty() || relative == ".") continue;
+        for (const auto& component : relative) {
+            if (component == "..") {
+                throw std::runtime_error("PFS path escapes extraction directory: " + entry.path);
+            }
+        }
+
+        const auto destination = output_dir / relative;
+        if (entry.is_directory) {
+            std::filesystem::create_directories(destination);
+            continue;
+        }
+        if (destination.has_parent_path()) {
+            std::filesystem::create_directories(destination.parent_path());
+        }
+        const auto bytes = read_file(entry);
+        std::ofstream output(destination, std::ios::binary);
+        if (!output) {
+            throw std::runtime_error("Failed to write PFS file: " + destination.string());
+        }
+        if (!bytes.empty()) {
+            output.write(reinterpret_cast<const char*>(bytes.data()),
+                         static_cast<std::streamsize>(bytes.size()));
+        }
+        if (!output) {
+            throw std::runtime_error("Failed while writing PFS file: " + destination.string());
+        }
+        ++extracted;
+    }
+    return extracted;
+}
+
 } // namespace ps4::pkg

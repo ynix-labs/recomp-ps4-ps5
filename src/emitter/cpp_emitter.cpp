@@ -354,8 +354,8 @@ std::string CppEmitter::emit_function_cpp(
                 if (insn.target_addr != 0) {
                     out << hex64(insn.target_addr) << "ULL";
                 } else {
-                    out << "ctx.regs[" << static_cast<int>(insn.dst_reg)
-                        << "] + static_cast<int64_t>(" << insn.mem_disp << "LL)";
+                    out << mem_addr_expr(insn.dst_reg, insn.mem_index,
+                                         insn.mem_scale, insn.mem_disp);
                 }
                 out << ", &val, " << sz << "); }\n";
                 break;

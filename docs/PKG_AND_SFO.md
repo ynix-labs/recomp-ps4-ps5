@@ -18,6 +18,7 @@ O módulo `pkg` (`ps4::pkg`) implementa suporte nativo a arquivos `.pkg` do Play
 ```powershell
 ps4recomp --pkg-info jogo.pkg
 ps4recomp --pkg-extract ./saida jogo.pkg
+ps4recomp --pfs-extract ./pfs_image.raw ./assets --content-id <id> --passcode <32_chars>
 ps4recomp --pkg-recomp jogo.pkg -o ./projeto_nativo
 ```
 
@@ -30,6 +31,8 @@ ps4recomp --pkg-recomp jogo.pkg -o ./projeto_nativo --ekpfs <64_hex> --build-exe
 ```
 
 A EKPFS informada tem precedência sobre a derivação via passcode. O programa não grava nem imprime o valor da chave; não inclua chaves reais na documentação, no código ou no repositório.
+
+`--pkg-extract` também extrai arquivos do PFS interno quando encontra `uroot/pfs_image.dat` no contêiner PFSC. `--pfs-extract` serve para um PFS já expandido; use o content ID e a passcode para derivar a EKPFS, ou forneça a EKPFS diretamente.
 
 ---
 Relacionado: [Meta 01 Status](../metas/01_META_STATUS.md) • [Runtime Orbis OS HLE](ORBIS_RUNTIME.md)

@@ -2680,6 +2680,21 @@ int main() {
         assert(emitted.find("const int64_t val = static_cast<int64_t>(-1LL); mem.write_bytes(ctx.regs[4] + static_cast<int64_t>(16LL), &val, 8);") != std::string::npos);
     }
 
+    // Meta 272: MOV byte immediate through SIB must preserve base + index.
+    {
+        const uint8_t sib_imm_code[] = {0xC6, 0x04, 0x08, 0x00, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_mov_byte_sib_imm", sib_imm_code, sizeof(sib_imm_code), 0x00400000);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::MovMemImm);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].mem_index == 1);
+        assert(fn.insns[0].mem_scale == 1 && fn.insns[0].mem_disp == 0);
+        assert(fn.insns[0].scale == 1 && fn.insns[0].imm == 0 && fn.insns[0].length == 4);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[0] + ctx.regs[1] * 1ULL") != std::string::npos);
+        assert(emitted.find("mem.write_bytes(ctx.regs[0] + static_cast<int64_t>(0LL), &val, 1)") == std::string::npos);
+    }
+
     // 36. Teste da Meta 62: push [base+disp] e pop [base+disp]
     {
         const uint8_t stackmem_code[] = {

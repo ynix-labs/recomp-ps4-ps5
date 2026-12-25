@@ -1541,20 +1541,9 @@ after_lea:
             return insn;
         }
         if (subop == 0 && mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
-            uint8_t base_reg = rm;
-            if ((rm & 7) == 4) {
-                if (pos >= max_len) return insn;
-                base_reg = static_cast<uint8_t>((code[pos++] & 7) | (rex_b ? 8 : 0));
-            }
-            int64_t disp = 0;
-            if (mod == 1) {
-                if (pos + 1 > max_len) return insn;
-                disp = static_cast<int8_t>(code[pos++]);
-            } else if (mod == 2) {
-                if (pos + 4 > max_len) return insn;
-                disp = read_i32(code + pos);
-                pos += 4;
-            }
+            const MemOperand mem = parse_mem_operand(
+                code, max_len, pos, mod, static_cast<uint8_t>(modrm & 7), rex_b, rex_x);
+            if (!mem.ok) return insn;
             int64_t imm = 0;
             if (op == 0xC6) {
                 if (pos + 1 > max_len) return insn;
@@ -1566,8 +1555,10 @@ after_lea:
                 pos += imm_size;
             }
             insn.kind = OpKind::MovMemImm;
-            insn.dst_reg = base_reg;
-            insn.mem_disp = disp;
+            insn.dst_reg = mem.base;
+            insn.mem_index = mem.index;
+            insn.mem_scale = mem.scale;
+            insn.mem_disp = mem.disp;
             insn.imm = imm;
             insn.is_64bit = (op == 0xC7) && rex_w;
             insn.scale = (op == 0xC6) ? 1 : (rex_w ? 8 : (pfx_66 ? 2 : 4));

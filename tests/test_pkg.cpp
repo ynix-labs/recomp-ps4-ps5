@@ -353,6 +353,13 @@ int main() {
         const auto inner_data = mounted.read_file(*inner_eboot);
         assert(inner_data.size() == 4 && inner_data[0] == 0x7F && inner_data[1] == 'E');
 
+        const fs::path nested_extract = tmp_dir / "nested_pfs_extract";
+        assert(mounted.extract_all(nested_extract) == 1);
+        std::ifstream extracted_eboot(nested_extract / "eboot.bin", std::ios::binary);
+        std::vector<uint8_t> extracted_bytes((std::istreambuf_iterator<char>(extracted_eboot)),
+                                             std::istreambuf_iterator<char>());
+        assert(extracted_bytes == inner_data);
+
     }
 
     // 5. Teste da Meta 80: parser de param.json (PS5 Prospero OS)
