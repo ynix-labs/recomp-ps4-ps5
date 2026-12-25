@@ -10,4 +10,4 @@
 - [x] CTest passou 6/6; geração e compilação do Limbo PS4 concluídas.
 - [ ] Confirmar no runtime a correção do ponteiro e obter avanço até uma janela gráfica.
 
-O ensaio de 90 s terminou sem stderr fatal, mas sem primeiro frame. A pilha do processo ficou no bootstrap em `sub_2ed090`; o rastreamento continua na Meta 276.
+O processo não encerrou com erro fatal, mas também não exibiu primeiro frame. A pilha permaneceu no bootstrap em `sub_2ed090`; o rastreamento continua na Meta 276.
