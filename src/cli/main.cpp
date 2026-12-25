@@ -3,6 +3,7 @@
 #include "lifter/x86_lifter.hpp"
 #include "loader/binary_loader.hpp"
 #include "loader/nid_resolver.hpp"
+#include "loader/zlib_inflate.hpp"
 #include "loader/module_exports.hpp"
 #include "loader/module_linker.hpp"
 #include "pkg/param_json_parser.hpp"
@@ -12,11 +13,13 @@
 #include "vfs/pak_writer.hpp"
 
 #include <algorithm>
+#include <array>
 #include <charconv>
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -24,12 +27,21 @@ namespace fs = std::filesystem;
 
 namespace {
 
+const ps4::pkg::PfsFileEntry* find_named_file(const ps4::pkg::PfsImage& pfs, const std::string& name) {
+    for (const auto& entry : pfs.entries()) {
+        if (!entry.is_directory && fs::path(entry.path).filename().string() == name) {
+            return &entry;
+        }
+    }
+    return nullptr;
+}
+
 void print_usage() {
     std::cout << "ps4recomp v0.5.0 - PS4 & PS5 (PKG / Directory / ELF64) Static Recompiler\n"
               << "Usage:\n"
-              << "  ps4recomp --pkg-info <file.pkg> [--passcode <32_chars>]\n"
-              << "  ps4recomp --pkg-extract <output_dir> <file.pkg> [--passcode <32_chars>]\n"
-              << "  ps4recomp --pkg-recomp <file.pkg> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n"
+              << "  ps4recomp --pkg-info <file.pkg> [--passcode <32_chars> | --ekpfs <64_hex>]\n"
+              << "  ps4recomp --pkg-extract <output_dir> <file.pkg> [--passcode <32_chars> | --ekpfs <64_hex>]\n"
+              << "  ps4recomp --pkg-recomp <file.pkg> -o <output_dir> [--passcode <32_chars> | --ekpfs <64_hex>] [--name <App>] [--pack-assets <dir>] [--build-exe]\n"
               << "  ps4recomp --dir-info <game_dir>\n"
               << "  ps4recomp --dir-recomp <game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n"
               << "  ps4recomp --pak-pack <input_dir> <out.pak> --key <passphrase>\n"
@@ -103,7 +115,26 @@ ps4::vfs::Key256 build_exe_pak_key(const std::string& project_name) {
     return key;
 }
 
-int handle_pkg_info(const std::string& pkg_path, const std::string& passcode) {
+std::array<uint8_t, 32> parse_ekpfs_hex(const std::string& hex) {
+    if (hex.size() != 64) {
+        throw std::runtime_error("EKPFS must contain exactly 64 hexadecimal characters");
+    }
+    std::array<uint8_t, 32> key{};
+    for (size_t i = 0; i < key.size(); ++i) {
+        unsigned int value = 0;
+        const char* begin = hex.data() + i * 2;
+        const auto parsed = std::from_chars(begin, begin + 2, value, 16);
+        if (parsed.ec != std::errc{} || parsed.ptr != begin + 2 || value > 0xFF) {
+            throw std::runtime_error("EKPFS contains a non-hexadecimal byte");
+        }
+        key[i] = static_cast<uint8_t>(value);
+    }
+    return key;
+}
+
+int handle_pkg_info(const std::string& pkg_path,
+                    const std::string& passcode,
+                    const std::optional<std::array<uint8_t, 32>>& ekpfs) {
     const auto pkg = ps4::pkg::PkgArchive::open(pkg_path);
     const auto& h = pkg.header();
     std::cout << "[PKG] File       : " << pkg.path() << "\n"
@@ -128,10 +159,13 @@ int handle_pkg_info(const std::string& pkg_path, const std::string& passcode) {
                   << (e.is_encrypted() ? ", encrypted" : "") << ")\n";
     }
     if (pkg.find_pfs_offset().has_value()) {
-        const auto pfs = pkg.open_pfs(passcode);
+        const auto pfs = pkg.open_pfs(passcode, ekpfs);
         std::cout << "  PFS Files      : " << pfs.entries().size() << "\n";
         if (pfs.is_encrypted() && !pfs.keys_valid()) {
-            std::cout << "  PFS Status     : Encrypted (passcode/EKPFS mismatch; provide --passcode <32_chars> or decrypted dump)\n";
+            std::cout << "  PFS Status     : Encrypted (provide the correct --passcode or --ekpfs <64_hex>)\n";
+            if (!pfs.key_diagnostic().empty()) {
+                std::cout << "  PFS Diagnostic : " << pfs.key_diagnostic() << "\n";
+            }
         }
         for (const auto& pe : pfs.entries()) {
             std::cout << "    [PFS] " << pe.path << (pe.is_directory ? " <DIR>" : "")
@@ -141,12 +175,15 @@ int handle_pkg_info(const std::string& pkg_path, const std::string& passcode) {
     return 0;
 }
 
-int handle_pkg_extract(const std::string& out_dir, const std::string& pkg_path, const std::string& passcode) {
+int handle_pkg_extract(const std::string& out_dir,
+                       const std::string& pkg_path,
+                       const std::string& passcode,
+                       const std::optional<std::array<uint8_t, 32>>& ekpfs) {
     const auto pkg = ps4::pkg::PkgArchive::open(pkg_path);
     const size_t extracted = pkg.extract_all(out_dir);
     std::cout << "[PKG] Extracted " << extracted << " entries to: " << out_dir << "\n";
     if (pkg.find_pfs_offset().has_value()) {
-        const auto pfs = pkg.open_pfs(passcode);
+        const auto pfs = pkg.open_pfs(passcode, ekpfs);
         size_t pfs_count = 0;
         for (const auto& pe : pfs.entries()) {
             std::string rel = pe.path;
@@ -438,19 +475,38 @@ int main(int argc, char* argv[]) {
             return result.status == Status::Decoded ? 0 : result.status == Status::UnknownInstruction ? 2 : 3;
         }
         std::string passcode(32, '0');
-        for (int i = 1; i + 1 < argc; ++i) {
-            if (std::string(argv[i]) == "--passcode") {
+        std::optional<std::array<uint8_t, 32>> ekpfs;
+        for (int i = 1; i < argc; ++i) {
+            const std::string arg = argv[i];
+            if (arg == "--passcode") {
+                if (i + 1 >= argc) {
+                    throw std::runtime_error("--passcode requires a 32-character value");
+                }
                 passcode = argv[i + 1];
+                ++i;
+            } else if (arg == "--ekpfs") {
+                if (i + 1 >= argc) {
+                    throw std::runtime_error("--ekpfs requires a 64-character hexadecimal value");
+                }
+                ekpfs = parse_ekpfs_hex(argv[i + 1]);
+                ++i;
             }
         }
+        const bool pkg_command = first == "--pkg-info" || first == "--pkg-extract" ||
+            std::find_if(argv + 1, argv + argc, [](const char* arg) {
+                return std::string(arg) == "--pkg-recomp";
+            }) != argv + argc;
+        if (pkg_command && passcode.size() != 32) {
+            throw std::runtime_error("--passcode must contain exactly 32 characters");
+        }
         if (first == "--pkg-info" && argc >= 3) {
-            return handle_pkg_info(argv[2], passcode);
+            return handle_pkg_info(argv[2], passcode, ekpfs);
         }
         if (first == "--dir-info" && argc >= 3) {
             return handle_dir_info(argv[2]);
         }
         if (first == "--pkg-extract" && argc >= 4) {
-            return handle_pkg_extract(argv[2], argv[3], passcode);
+            return handle_pkg_extract(argv[2], argv[3], passcode, ekpfs);
         }
         if (first == "--pak-pack" && argc >= 6 && std::string(argv[4]) == "--key") {
             const auto key = ps4::vfs::derive_key(argv[5]);
@@ -497,6 +553,8 @@ int main(int argc, char* argv[]) {
                 project_name = argv[++i];
             } else if (arg == "--pack-assets" && i + 1 < argc) {
                 pack_assets_dir = argv[++i];
+            } else if ((arg == "--passcode" || arg == "--ekpfs") && i + 1 < argc) {
+                ++i;
             } else if (input_path.empty()) {
                 input_path = arg;
             }
@@ -516,12 +574,23 @@ int main(int argc, char* argv[]) {
                 }
                 eboot_bytes = pkg.read_entry(*eboot);
             } else if (pkg.find_pfs_offset().has_value()) {
-                const auto pfs = pkg.open_pfs();
-                const auto* pe = pfs.find_file("/eboot.bin");
-                if (!pe) {
-                    throw std::runtime_error("eboot.bin not found inside PKG PFS image");
+                const auto pfs = pkg.open_pfs(passcode, ekpfs);
+                const auto* pe = find_named_file(pfs, "eboot.bin");
+                if (pe) {
+                    eboot_bytes = pfs.read_file(*pe);
+                } else if (const auto* pfsc = find_named_file(pfs, "pfs_image.dat")) {
+                    const auto packed = pfs.read_file(*pfsc);
+                    const auto inner_bytes = ps4::loader::ZlibInflate::decompress_pfsc(
+                        packed.data(), packed.size());
+                    const auto inner_pfs = ps4::pkg::PfsImage::open_from_bytes(inner_bytes, ekpfs);
+                    const auto* inner_eboot = find_named_file(inner_pfs, "eboot.bin");
+                    if (!inner_eboot) {
+                        throw std::runtime_error("eboot.bin not found in PFSC inner PFS");
+                    }
+                    eboot_bytes = inner_pfs.read_file(*inner_eboot);
+                } else {
+                    throw std::runtime_error("eboot.bin or pfs_image.dat not found inside PKG PFS image");
                 }
-                eboot_bytes = pfs.read_file(*pe);
             } else {
                 throw std::runtime_error("eboot.bin not found inside PKG (CNT or unencrypted PFS)");
             }

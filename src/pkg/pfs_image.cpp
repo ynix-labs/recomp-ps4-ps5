@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstring>
 #include <fstream>
+#include <sstream>
 #include <stdexcept>
 
 namespace ps4::pkg {
@@ -40,7 +41,11 @@ constexpr size_t kDinodeS32Size = 0x2C8; // 712 bytes (assinado, mode & 0x01)
 struct DinodeInfo {
     uint16_t mode = 0;
     uint64_t size = 0;
+    uint32_t block_count = 0;
+    bool signed_inode = false;
+    bool contiguous = false;
     std::vector<uint32_t> blocks;
+    std::vector<uint32_t> indirect_blocks;
     bool is_dir() const { return (mode & 0x4000) != 0; }
 };
 
@@ -48,27 +53,40 @@ DinodeInfo parse_dinode32(const uint8_t* p) {
     DinodeInfo d;
     d.mode = read_le16(p + 0x00);
     d.size = read_le64(p + 0x08);
-    const uint32_t blk_count = read_le32(p + 0x40);
+    const uint32_t blk_count = read_le32(p + 0x60);
+    d.block_count = blk_count;
+    d.contiguous = blk_count > 1 && read_le32(p + 0x68) == 0xFFFFFFFFU;
     for (uint32_t i = 0; i < 12 && i < blk_count; ++i) {
-        const uint32_t b = read_le32(p + 0x44 + i * 4);
-        if (b != 0) {
+        const uint32_t b = read_le32(p + 0x64 + i * 4);
+        if (b != 0 && b != 0xFFFFFFFFU) {
             d.blocks.push_back(b);
         }
+    }
+    for (uint32_t i = 0; i < 5; ++i) {
+        const uint32_t b = read_le32(p + 0x94 + i * 4);
+        if (b != 0 && b != 0xFFFFFFFFU) d.indirect_blocks.push_back(b);
     }
     return d;
 }
 
 DinodeInfo parse_dinodeS32(const uint8_t* p) {
     DinodeInfo d;
+    d.signed_inode = true;
     d.mode = read_le16(p + 0x00);
     d.size = read_le64(p + 0x08);
-    const uint32_t blk_count = read_le32(p + 0x24);
-    // Em dinodeS32, os 12 ponteiros diretos (sig[32] + int32 block = 36 bytes) iniciam em 0x60.
+    const uint32_t blk_count = read_le32(p + 0x60);
+    d.block_count = blk_count;
+    d.contiguous = blk_count > 1 && read_le32(p + 0x64 + 36 + 32) == 0xFFFFFFFFU;
+    // Em dinodeS32, os ponteiros iniciam em 0x64 e cada um ocupa 32 bytes de assinatura e 4 de bloco.
     for (uint32_t i = 0; i < 12 && i < blk_count; ++i) {
-        const uint32_t b = read_le32(p + 0x60 + i * 36 + 32);
-        if (b != 0) {
+        const uint32_t b = read_le32(p + 0x64 + i * 36 + 32);
+        if (b != 0 && b != 0xFFFFFFFFU) {
             d.blocks.push_back(b);
         }
+    }
+    for (uint32_t i = 0; i < 5; ++i) {
+        const uint32_t b = read_le32(p + 0x64 + 12 * 36 + i * 36 + 32);
+        if (b != 0 && b != 0xFFFFFFFFU) d.indirect_blocks.push_back(b);
     }
     return d;
 }
@@ -100,6 +118,66 @@ std::vector<uint8_t> read_pfs_block_src(std::ifstream* ifs,
     return buf;
 }
 
+std::vector<uint32_t> resolve_dinode_blocks(std::ifstream* ifs,
+                                            const std::vector<uint8_t>* mem,
+                                            uint64_t base_offset,
+                                            uint32_t block_size,
+                                            const DinodeInfo& d,
+                                            bool encrypted,
+                                            const PfsXtsKeys& xts_keys) {
+    std::vector<uint32_t> blocks = d.blocks;
+    if (d.contiguous && !blocks.empty()) {
+        blocks.resize(d.block_count);
+        for (uint32_t i = 0; i < d.block_count; ++i) blocks[i] = d.blocks[0] + i;
+        return blocks;
+    }
+    if (blocks.size() >= d.block_count) {
+        blocks.resize(d.block_count);
+        return blocks;
+    }
+    const uint32_t stride = d.signed_inode ? 36 : 4;
+    const uint32_t pointers_per_block = block_size / stride;
+    if (pointers_per_block == 0 || d.indirect_blocks.empty()) {
+        throw std::runtime_error("PFS inode has incomplete indirect block map");
+    }
+    const auto read_indirect_pointer = [&](const std::vector<uint8_t>& buf, uint32_t index) {
+        const size_t offset = static_cast<size_t>(index) * stride + (stride == 36 ? 32 : 0);
+        return read_le32(buf.data() + offset);
+    };
+    uint32_t remaining = d.block_count - static_cast<uint32_t>(blocks.size());
+    const auto first_indirect = read_pfs_block_src(ifs, mem, base_offset, block_size,
+                                                   d.indirect_blocks[0], encrypted, xts_keys);
+    for (uint32_t i = 0; i < pointers_per_block && remaining > 0; ++i) {
+        const uint32_t block = read_indirect_pointer(first_indirect, i);
+        if (block == 0 || block == 0xFFFFFFFFU) break;
+        blocks.push_back(block);
+        --remaining;
+    }
+    if (remaining == 0) return blocks;
+    if (d.indirect_blocks.size() < 2) {
+        throw std::runtime_error("PFS inode needs a double-indirect block map");
+    }
+
+    const auto second_indirect = read_pfs_block_src(ifs, mem, base_offset, block_size,
+                                                    d.indirect_blocks[1], encrypted, xts_keys);
+    for (uint32_t i = 0; i < pointers_per_block && remaining > 0; ++i) {
+        const uint32_t pointer_block = read_indirect_pointer(second_indirect, i);
+        if (pointer_block == 0 || pointer_block == 0xFFFFFFFFU) break;
+        const auto pointer_data = read_pfs_block_src(ifs, mem, base_offset, block_size,
+                                                     pointer_block, encrypted, xts_keys);
+        for (uint32_t j = 0; j < pointers_per_block && remaining > 0; ++j) {
+            const uint32_t block = read_indirect_pointer(pointer_data, j);
+            if (block == 0 || block == 0xFFFFFFFFU) break;
+            blocks.push_back(block);
+            --remaining;
+        }
+    }
+    if (remaining != 0) {
+        throw std::runtime_error("PFS inode block map is incomplete");
+    }
+    return blocks;
+}
+
 std::vector<uint8_t> read_dinode_data(std::ifstream* ifs,
                                       const std::vector<uint8_t>* mem,
                                       uint64_t base_offset,
@@ -111,12 +189,17 @@ std::vector<uint8_t> read_dinode_data(std::ifstream* ifs,
     out.reserve(static_cast<size_t>(d.size));
     uint64_t remaining = d.size;
 
-    for (uint32_t blk : d.blocks) {
+    const auto blocks = resolve_dinode_blocks(ifs, mem, base_offset, block_size, d,
+                                               encrypted, xts_keys);
+    for (uint32_t blk : blocks) {
         if (remaining == 0) break;
         const auto blk_buf = read_pfs_block_src(ifs, mem, base_offset, block_size, blk, encrypted, xts_keys);
         const size_t to_copy = static_cast<size_t>(std::min<uint64_t>(remaining, block_size));
         out.insert(out.end(), blk_buf.begin(), blk_buf.begin() + static_cast<std::ptrdiff_t>(to_copy));
         remaining -= to_copy;
+    }
+    if (remaining != 0) {
+        throw std::runtime_error("PFS inode data is shorter than its declared size");
     }
     return out;
 }
@@ -126,8 +209,12 @@ bool has_valid_directory_entries(const std::vector<uint8_t>& bytes, uint64_t din
     size_t valid_entries = 0;
     while (pos + 16 <= bytes.size()) {
         const uint32_t ino = read_le32(bytes.data() + pos);
+        const uint32_t type = read_le32(bytes.data() + pos + 4);
         const uint32_t name_len = read_le32(bytes.data() + pos + 8);
         const uint32_t entry_size = read_le32(bytes.data() + pos + 12);
+        if (ino == 0 && type == 0 && name_len == 0 && entry_size == 0) {
+            return valid_entries != 0;
+        }
         if (entry_size < 16 || entry_size > bytes.size() - pos ||
             name_len > entry_size - 16 || name_len > 255 ||
             (ino != 0 && ino >= dinode_count)) {
@@ -149,7 +236,7 @@ bool has_valid_directory_entries(const std::vector<uint8_t>& bytes, uint64_t din
         }
         pos += entry_size;
     }
-    return pos == bytes.size() || bytes.size() - pos < 16 ? valid_entries != 0 : false;
+    return valid_entries != 0 && (pos == bytes.size() || bytes.size() - pos < 16);
 }
 
 void traverse_dir(std::ifstream* ifs,
@@ -196,7 +283,8 @@ void traverse_dir(std::ifstream* ifs,
         entry.size = child.size;
         entry.is_directory = child.is_dir();
         entry.path = full_path;
-        entry.direct_blocks = child.blocks;
+        entry.direct_blocks = resolve_dinode_blocks(ifs, mem, base_offset, block_size,
+                                                    child, encrypted, xts_keys);
         out_entries.push_back(std::move(entry));
 
         if (child.is_dir()) {
@@ -214,7 +302,7 @@ PfsImage PfsImage::parse_impl(std::ifstream* ifs,
                               uint64_t total_size,
                               std::optional<std::array<uint8_t, 32>> ekpfs) {
     if (base_offset + 0x50 > total_size) {
-        throw std::runtime_error("File too small for PFS superblock");
+        throw std::runtime_error("File too small for PFS superblock: " + std::to_string(total_size) + " bytes");
     }
 
     const size_t sb_read_sz = static_cast<size_t>(std::min<uint64_t>(0x380, total_size - base_offset));
@@ -252,32 +340,44 @@ PfsImage PfsImage::parse_impl(std::ifstream* ifs,
     const size_t dinode_sz = is_signed ? kDinodeS32Size : kDinode32Size;
     if (is_encrypted) {
         if (!ekpfs.has_value() || sb.size() < 0x380) {
+            img.key_diagnostic_ = "EKPFS indisponível ou superbloco sem crypt seed";
             return img;
         }
         std::array<uint8_t, 16> seed{};
         std::memcpy(seed.data(), sb.data() + 0x370, 16);
 
+        std::ostringstream diagnostics;
         for (bool try_new_crypt : {false, true}) {
             const auto candidate_keys = PfsCrypto::derive_pfs_xts_keys(*ekpfs, seed, try_new_crypt);
             auto test_buf = read_pfs_block_src(ifs, mem_ptr, base_offset, img.block_size_, 1, true, candidate_keys);
+            diagnostics << (try_new_crypt ? "newCrypt" : "standard") << ": ";
             if (superroot_ino * dinode_sz + dinode_sz <= test_buf.size()) {
                 const uint8_t* sptr = test_buf.data() + superroot_ino * dinode_sz;
                 const DinodeInfo snode = is_signed ? parse_dinodeS32(sptr) : parse_dinode32(sptr);
+                diagnostics << "superroot=" << superroot_ino
+                            << " mode=0x" << std::hex << snode.mode << std::dec
+                            << " size=" << snode.size << " blocks=" << snode.block_count;
                 if (snode.is_dir() && snode.size > 0 && snode.size < 0x1000000ULL &&
                     !snode.blocks.empty()) {
                     const auto root_data = read_dinode_data(ifs, mem_ptr, base_offset,
                                                             img.block_size_, snode, true,
                                                             candidate_keys);
                     if (!has_valid_directory_entries(root_data, img.ndinode_)) {
+                        diagnostics << " dirents=invalid; ";
                         continue;
                     }
                     img.xts_keys_ = candidate_keys;
                     img.keys_valid_ = true;
+                    diagnostics << " dirents=valid";
                     break;
                 }
+                diagnostics << " root=invalid; ";
+            } else {
+                diagnostics << "superroot inode out of block; ";
             }
         }
         if (!img.keys_valid_) {
+            img.key_diagnostic_ = diagnostics.str();
             return img;
         }
     } else {
@@ -341,6 +441,7 @@ std::vector<uint8_t> PfsImage::read_file(const PfsFileEntry& entry) const {
     DinodeInfo d;
     d.size = entry.size;
     d.blocks = entry.direct_blocks;
+    d.block_count = static_cast<uint32_t>(entry.direct_blocks.size());
     if (!memory_image_.empty()) {
         return read_dinode_data(nullptr, &memory_image_, base_offset_, block_size_, d, encrypted_, xts_keys_);
     }

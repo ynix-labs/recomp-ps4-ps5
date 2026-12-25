@@ -4,6 +4,7 @@
 #include "pkg/pkg_archive.hpp"
 #include "pkg/sfo_parser.hpp"
 
+#include <algorithm>
 #include <cassert>
 #include <cstring>
 #include <filesystem>
@@ -193,14 +194,14 @@ int main() {
         uint8_t* d0 = pfs.data() + blk_sz;
         write_le16(d0 + 0x00, 0x4000); // S_IFDIR
         write_le64(d0 + 0x08, 32);     // 1 dirent (32 bytes)
-        write_le32(d0 + 0x40, 1);      // 1 block
-        write_le32(d0 + 0x44, 2);      // block 2
+        write_le32(d0 + 0x60, 1);      // 1 block
+        write_le32(d0 + 0x64, 2);      // block 2
 
         uint8_t* d1 = pfs.data() + blk_sz + 0xA8;
         write_le16(d1 + 0x00, 0x8000); // S_IFREG
         write_le64(d1 + 0x08, 4);      // 4 bytes
-        write_le32(d1 + 0x40, 1);      // 1 block
-        write_le32(d1 + 0x44, 3);      // block 3
+        write_le32(d1 + 0x60, 1);      // 1 block
+        write_le32(d1 + 0x64, 3);      // block 3
 
         // Root dir dirent at block 2: inode=1, type=2, name="eboot.bin" (9 chars), entsize=32
         uint8_t* dir = pfs.data() + 2 * blk_sz;
@@ -241,10 +242,26 @@ int main() {
         const auto keys2 = ps4::pkg::PfsCrypto::derive_pfs_xts_keys(ekpfs, seed, true);
         assert(keys1.data_key != keys2.data_key);
 
+        // Meta 261: vetor XTS conhecido, independente do round-trip local.
+        ps4::pkg::PfsXtsKeys known_xts{};
+        known_xts.data_key = {0x27,0x18,0x28,0x18,0x28,0x45,0x90,0x45,
+                              0x23,0x53,0x60,0x28,0x74,0x71,0x35,0x26};
+        known_xts.tweak_key = {0x31,0x41,0x59,0x26,0x53,0x58,0x97,0x93,
+                               0x23,0x84,0x62,0x64,0x33,0x83,0x27,0x95};
+        std::array<uint8_t, 32> expected_xts = {
+            0x27,0xa7,0x47,0x9b,0xef,0xa1,0xd4,0x76,0x48,0x9f,0x30,0x8c,0xd4,0xcf,0xa6,0xe2,
+            0xa9,0x6e,0x4b,0xbe,0x32,0x08,0xff,0x25,0x28,0x7d,0xd3,0x81,0x96,0x16,0xe8,0x9c};
+        std::vector<uint8_t> xts_vector(0x1000, 0);
+        for (size_t i = 0; i < 32; ++i) xts_vector[i] = static_cast<uint8_t>(i);
+        ps4::pkg::PfsCrypto::xts_encrypt_sectors(known_xts, 0, xts_vector.data(), xts_vector.size());
+        assert(std::equal(expected_xts.begin(), expected_xts.end(), xts_vector.begin()));
+        ps4::pkg::PfsCrypto::xts_decrypt_sectors(known_xts, 0, xts_vector.data(), xts_vector.size());
+        for (size_t i = 0; i < expected_xts.size(); ++i) assert(xts_vector[i] == i);
+
         // Meta 43: PFS externo criptografado com AES-128-XTS contendo pfs_image.dat interno com eboot.bin
         const uint32_t blk_sz = 4096;
         // Constrói PFS interno (4 blocos) com /eboot.bin = "\x7FELF"
-        std::vector<uint8_t> inner_pfs(4 * blk_sz, 0);
+        std::vector<uint8_t> inner_pfs(13 * blk_sz, 0);
         write_le64(inner_pfs.data() + 0x00, 1);
         write_le64(inner_pfs.data() + 0x08, ps4::pkg::PFS_MAGIC);
         write_le32(inner_pfs.data() + 0x20, blk_sz);
@@ -252,12 +269,12 @@ int main() {
         write_le64(inner_pfs.data() + 0x48, 0);
         write_le16(inner_pfs.data() + blk_sz + 0x00, 0x4000);
         write_le64(inner_pfs.data() + blk_sz + 0x08, 32);
-        write_le32(inner_pfs.data() + blk_sz + 0x40, 1);
-        write_le32(inner_pfs.data() + blk_sz + 0x44, 2);
+        write_le32(inner_pfs.data() + blk_sz + 0x60, 1);
+        write_le32(inner_pfs.data() + blk_sz + 0x64, 2);
         write_le16(inner_pfs.data() + blk_sz + 0xA8 + 0x00, 0x8000);
         write_le64(inner_pfs.data() + blk_sz + 0xA8 + 0x08, 4);
-        write_le32(inner_pfs.data() + blk_sz + 0xA8 + 0x40, 1);
-        write_le32(inner_pfs.data() + blk_sz + 0xA8 + 0x44, 3);
+        write_le32(inner_pfs.data() + blk_sz + 0xA8 + 0x60, 1);
+        write_le32(inner_pfs.data() + blk_sz + 0xA8 + 0x64, 3);
         write_le32(inner_pfs.data() + 2 * blk_sz + 0x00, 1);
         write_le32(inner_pfs.data() + 2 * blk_sz + 0x04, 2);
         write_le32(inner_pfs.data() + 2 * blk_sz + 0x08, 9);
@@ -266,26 +283,28 @@ int main() {
         inner_pfs[3 * blk_sz + 0] = 0x7F; inner_pfs[3 * blk_sz + 1] = 'E';
         inner_pfs[3 * blk_sz + 2] = 'L';  inner_pfs[3 * blk_sz + 3] = 'F';
 
-        // Constrói PFS externo (7 blocos: 0=sb, 1=dinodes, 2=rootdir, 3..6=pfs_image.dat) criptografado (mode=0x0C)
-        std::vector<uint8_t> outer_pfs(7 * blk_sz, 0);
+        // Constrói PFS externo assinado e criptografado (mode=0x0D).
+        std::vector<uint8_t> outer_pfs(18 * blk_sz, 0);
         write_le64(outer_pfs.data() + 0x00, 1);
         write_le64(outer_pfs.data() + 0x08, ps4::pkg::PFS_MAGIC);
-        write_le32(outer_pfs.data() + 0x1C, 0x0C); // encrypted | newCrypt
+        write_le32(outer_pfs.data() + 0x1C, 0x0D); // signed | encrypted | newCrypt
         write_le32(outer_pfs.data() + 0x20, blk_sz);
         write_le64(outer_pfs.data() + 0x30, 2);
         write_le64(outer_pfs.data() + 0x48, 0);
         std::memcpy(outer_pfs.data() + 0x370, seed.data(), seed.size());
 
         write_le16(outer_pfs.data() + blk_sz + 0x00, 0x4000);
-        write_le64(outer_pfs.data() + blk_sz + 0x08, 32);
-        write_le32(outer_pfs.data() + blk_sz + 0x40, 1);
-        write_le32(outer_pfs.data() + blk_sz + 0x44, 2);
-        write_le16(outer_pfs.data() + blk_sz + 0xA8 + 0x00, 0x8000);
-        write_le64(outer_pfs.data() + blk_sz + 0xA8 + 0x08, inner_pfs.size());
-        write_le32(outer_pfs.data() + blk_sz + 0xA8 + 0x40, 4);
-        for (uint32_t b = 0; b < 4; ++b) {
-            write_le32(outer_pfs.data() + blk_sz + 0xA8 + 0x44 + b * 4, 3 + b);
+        write_le64(outer_pfs.data() + blk_sz + 0x08, blk_sz);
+        write_le32(outer_pfs.data() + blk_sz + 0x60, 1);
+        write_le32(outer_pfs.data() + blk_sz + 0x64 + 32, 2);
+        write_le16(outer_pfs.data() + blk_sz + 0x2C8 + 0x00, 0x8000);
+        write_le64(outer_pfs.data() + blk_sz + 0x2C8 + 0x08, inner_pfs.size());
+        write_le32(outer_pfs.data() + blk_sz + 0x2C8 + 0x60, 13);
+        for (uint32_t b = 0; b < 12; ++b) {
+            write_le32(outer_pfs.data() + blk_sz + 0x2C8 + 0x64 + b * 36 + 32, 3 + b);
         }
+        write_le32(outer_pfs.data() + blk_sz + 0x2C8 + 0x64 + 12 * 36 + 32, 16);
+        write_le32(outer_pfs.data() + 16 * blk_sz + 32, 15);
         write_le32(outer_pfs.data() + 2 * blk_sz + 0x00, 1);
         write_le32(outer_pfs.data() + 2 * blk_sz + 0x04, 2);
         write_le32(outer_pfs.data() + 2 * blk_sz + 0x08, 13);
@@ -294,7 +313,7 @@ int main() {
         std::memcpy(outer_pfs.data() + 3 * blk_sz, inner_pfs.data(), inner_pfs.size());
 
         // Criptografa blocos 1..6 com XTS (setores 1..6)
-        ps4::pkg::PfsCrypto::xts_encrypt_sectors(keys2, 1, outer_pfs.data() + blk_sz, 6 * blk_sz);
+        ps4::pkg::PfsCrypto::xts_encrypt_sectors(keys2, 1, outer_pfs.data() + blk_sz, 17 * blk_sz);
 
         // Uma EKPFS incorreta deve falhar na validação das chaves, sem lançar erro
         // de superbloco: use o PFS válido acima, mas criptografado com outra EKPFS.
@@ -302,6 +321,30 @@ int main() {
         wrong_ekpfs.fill(0xAA);
         const auto rejected = ps4::pkg::PfsImage::open_from_bytes(outer_pfs, wrong_ekpfs);
         assert(rejected.is_encrypted() && !rejected.keys_valid());
+        assert(!rejected.key_diagnostic().empty());
+
+        // Meta 260: PkgArchive usa EKPFS externa sem armazená-la no pacote.
+        fs::create_directories(tmp_dir);
+        const fs::path encrypted_pkg_path = tmp_dir / "encrypted_pfs.pkg";
+        constexpr size_t pfs_offset = 0x420;
+        std::vector<uint8_t> encrypted_pkg(pfs_offset + outer_pfs.size(), 0);
+        write_be32(encrypted_pkg.data(), ps4::pkg::PKG_MAGIC);
+        const char* content_id = "UP2054-CUSA01664_00-PLAYDEADD11LIMBO";
+        std::memcpy(encrypted_pkg.data() + 0x40, content_id, std::strlen(content_id));
+        write_be64(encrypted_pkg.data() + 0x410, pfs_offset);
+        write_be64(encrypted_pkg.data() + 0x418, outer_pfs.size());
+        std::memcpy(encrypted_pkg.data() + pfs_offset, outer_pfs.data(), outer_pfs.size());
+        {
+            std::ofstream out(encrypted_pkg_path, std::ios::binary);
+            out.write(reinterpret_cast<const char*>(encrypted_pkg.data()),
+                      static_cast<std::streamsize>(encrypted_pkg.size()));
+        }
+        const auto encrypted_pkg_archive = ps4::pkg::PkgArchive::open(encrypted_pkg_path.string());
+        const auto rejected_pkg_key = encrypted_pkg_archive.open_pfs({}, wrong_ekpfs);
+        assert(rejected_pkg_key.is_encrypted() && !rejected_pkg_key.keys_valid());
+        const auto opened_with_external_key = encrypted_pkg_archive.open_pfs({}, ekpfs);
+        assert(opened_with_external_key.keys_valid());
+        assert(opened_with_external_key.find_file("/eboot.bin") != nullptr);
 
         const auto mounted = ps4::pkg::PfsImage::open_from_bytes(std::move(outer_pfs), ekpfs);
         assert(!mounted.is_encrypted() && mounted.keys_valid());

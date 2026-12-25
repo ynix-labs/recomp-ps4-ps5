@@ -21,5 +21,15 @@ ps4recomp --pkg-extract ./saida jogo.pkg
 ps4recomp --pkg-recomp jogo.pkg -o ./projeto_nativo
 ```
 
+Para PFS criptografado, a CLI aceita uma passcode de 32 caracteres ou uma EKPFS fornecida externamente como 64 dígitos hexadecimais:
+
+```powershell
+ps4recomp --pkg-info jogo.pkg --passcode <32_chars>
+ps4recomp --pkg-extract ./saida jogo.pkg --ekpfs <64_hex>
+ps4recomp --pkg-recomp jogo.pkg -o ./projeto_nativo --ekpfs <64_hex> --build-exe
+```
+
+A EKPFS informada tem precedência sobre a derivação via passcode. O programa não grava nem imprime o valor da chave; não inclua chaves reais na documentação, no código ou no repositório.
+
 ---
 Relacionado: [Meta 01 Status](../metas/01_META_STATUS.md) • [Runtime Orbis OS HLE](ORBIS_RUNTIME.md)

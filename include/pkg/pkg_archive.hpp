@@ -4,6 +4,7 @@
 #include "pkg/types/pkg_entry.hpp"
 #include "pkg/types/pkg_header.hpp"
 #include "pkg/pfs_image.hpp"
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -33,7 +34,8 @@ public:
 
     /// Returns the offset of an embedded unencrypted PFS image if present.
     std::optional<uint64_t> find_pfs_offset() const;
-    PfsImage open_pfs(const std::string& passcode = std::string(32, '0')) const;
+    PfsImage open_pfs(const std::string& passcode = std::string(32, '0'),
+                      std::optional<std::array<uint8_t, 32>> provided_ekpfs = std::nullopt) const;
 
     static std::string well_known_name(uint32_t id);
 

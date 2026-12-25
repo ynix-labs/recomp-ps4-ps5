@@ -1,37 +1,37 @@
 # Metas do Projeto — Ynix Recomp PS4
 
-Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO** (escopo e objetivos) e **STATUS** (progresso atual e entregas).
+Índice único das metas do projeto. Cada meta tem um arquivo INFO para o escopo e um arquivo STATUS para evidências e progresso.
 
 | Meta | Título | Info | Status | Estado Atual |
 | :--- | :--- | :--- | :--- | :--- |
-| **01** | Fundação Modular, PKG/SFO & Loader ELF64 | [01_META_INFO](01_META_INFO.md) | [01_META_STATUS](01_META_STATUS.md) | Concluída |
-| **02** | Lifter x86-64, CFG Multi-Função & Emissor C++20 | [02_META_INFO](02_META_INFO.md) | [02_META_STATUS](02_META_STATUS.md) | Concluída |
-| **03** | SSE/AVX, Jump Tables & Expansão Orbis OS | [03_META_INFO](03_META_INFO.md) | [03_META_STATUS](03_META_STATUS.md) | Concluída |
-| **04** | Backend Gráfico Vulkan (GNM/GNMX) & Input/Áudio | [04_META_INFO](04_META_INFO.md) | [04_META_STATUS](04_META_STATUS.md) | Concluída |
-| **05** | Empacotamento Compactado (`.pak`) & VFS Nativo | [05_META_INFO](05_META_INFO.md) | [05_META_STATUS](05_META_STATUS.md) | Concluída |
-| **06** | Parser PFS Nativo & Extração Direta de `.pkg` Reais | [06_META_INFO](06_META_INFO.md) | [06_META_STATUS](06_META_STATUS.md) | Concluída |
-| **07** | Módulos Dinâmicos (`.prx`/`.sprx`) & Realocações ELF64 | [07_META_INFO](07_META_INFO.md) | [07_META_STATUS](07_META_STATUS.md) | Concluída |
-| **08** | Pipeline Unificado de Empacotamento Final (`.exe` + `data.pak`) | [08_META_INFO](08_META_INFO.md) | [08_META_STATUS](08_META_STATUS.md) | Concluída |
-| **09** | Parser Completo de SELF & Segmentos Comerciais do PS4 | [09_META_INFO](09_META_INFO.md) | [09_META_STATUS](09_META_STATUS.md) | Concluída |
-| **10** | Decodificação x86-64 Avançada (`imul`, Shifts, Bitwise & SIB) | [10_META_INFO](10_META_INFO.md) | [10_META_STATUS](10_META_STATUS.md) | Concluída |
-| **11** | Registradores de Contexto GPU (PM4) & Memória Gráfica | [11_META_INFO](11_META_INFO.md) | [11_META_STATUS](11_META_STATUS.md) | Concluída |
-| **12** | Decodificador de Shaders GCN/PSSL & Emissão SPIR-V | [12_META_INFO](12_META_INFO.md) | [12_META_STATUS](12_META_STATUS.md) | Concluída |
-| **13** | Primitivas de Threading & Sincronização Orbis OS | [13_META_INFO](13_META_INFO.md) | [13_META_STATUS](13_META_STATUS.md) | Concluída |
-| **14** | Sistema de Logs, Diagnóstico & Perfilamento do Runtime | [14_META_INFO](14_META_INFO.md) | [14_META_STATUS](14_META_STATUS.md) | Concluída |
-| **15** | Modo Dev no VFS (Sem Criptografia) & Threads Reais (`scePthreadCreate`) | [15_META_INFO](15_META_INFO.md) | [15_META_STATUS](15_META_STATUS.md) | Concluída |
-| **16** | Tradução Real de Instruções GCN → SPIR-V (Shader Pipeline) | [16_META_INFO](16_META_INFO.md) | [16_META_STATUS](16_META_STATUS.md) | Concluída |
-| **17** | Tabela de Saltos (*Jump Tables*) & Blocos Básicos no Lifter | [17_META_INFO](17_META_INFO.md) | [17_META_STATUS](17_META_STATUS.md) | Concluída |
-| **18** | Resolução de *Jump Tables* & Dados `.rodata` no Lifter | [18_META_INFO](18_META_INFO.md) | [18_META_STATUS](18_META_STATUS.md) | Concluída |
-| **19** | Chamadas `call [rip+disp32]` (GOT/PLT) & Stubs Orbis OS | [19_META_INFO](19_META_INFO.md) | [19_META_STATUS](19_META_STATUS.md) | Concluída |
-| **20** | Diagnóstico de Cobertura de Instruções & NIDs na CLI (`--coverage`) | [20_META_INFO](20_META_INFO.md) | [20_META_STATUS](20_META_STATUS.md) | Concluída |
-| **21** | Descompactação Deflate/Zlib Nativa para Segmentos SELF | [21_META_INFO](21_META_INFO.md) | [21_META_STATUS](21_META_STATUS.md) | Concluída |
-| **22** | Endereçamento de Pilha (`lea [rsp/rbp+disp]`) & Lifter | [22_META_INFO](22_META_INFO.md) | [22_META_STATUS](22_META_STATUS.md) | Concluída |
-| **23** | Despacho de Funções por Endereço em `scePthreadCreate` | [23_META_INFO](23_META_INFO.md) | [23_META_STATUS](23_META_STATUS.md) | Concluída |
-| **24** | Despacho Dinâmico em `call reg` via Tabela de Funções | [24_META_INFO](24_META_INFO.md) | [24_META_STATUS](24_META_STATUS.md) | Concluída |
-| **25** | Semântica de 32 bits (*Zero-Extension*) & Flags `CF` | [25_META_INFO](25_META_INFO.md) | [25_META_STATUS](25_META_STATUS.md) | Concluída |
-| **26** | Suporte a `movzx` / `movsx` & Extensões de Sinal/Zero | [26_META_INFO](26_META_INFO.md) | [26_META_STATUS](26_META_STATUS.md) | Concluída |
-| **27** | Despacho de `syscall` Orbis OS & `sceKernelClockGettime` | [27_META_INFO](27_META_INFO.md) | [27_META_STATUS](27_META_STATUS.md) | Concluída |
-| **28** | Alocador de Heap (`malloc`/`free`/`calloc`/`realloc`) | [28_META_INFO](28_META_INFO.md) | [28_META_STATUS](28_META_STATUS.md) | Concluída |
+| **01** | Fundação Modular, PKG/SFO & Loader ELF64 | [01_META_INFO](01_META_INFO.md) | [01_META_STATUS](01_META_STATUS.md) | Concluída (100%) |
+| **02** | Lifter x86-64, CFG Multi-Função & Emissor C++20 | [02_META_INFO](02_META_INFO.md) | [02_META_STATUS](02_META_STATUS.md) | Concluída (100%) |
+| **03** | SSE/AVX, Jump Tables & Expansão Orbis OS | [03_META_INFO](03_META_INFO.md) | [03_META_STATUS](03_META_STATUS.md) | Concluída (100%) |
+| **04** | Backend Gráfico Vulkan (GNM/GNMX) & Input/Áudio | [04_META_INFO](04_META_INFO.md) | [04_META_STATUS](04_META_STATUS.md) | Concluída (100%) |
+| **05** | Empacotamento Compactado (`.pak`) & VFS Nativo | [05_META_INFO](05_META_INFO.md) | [05_META_STATUS](05_META_STATUS.md) | Concluída (100%) |
+| **06** | Parser PFS Nativo & Extração Direta de `.pkg` Reais | [06_META_INFO](06_META_INFO.md) | [06_META_STATUS](06_META_STATUS.md) | Concluída (100%) |
+| **07** | Módulos Dinâmicos (`.prx`/`.sprx`) & Realocações ELF64 | [07_META_INFO](07_META_INFO.md) | [07_META_STATUS](07_META_STATUS.md) | Concluída (100%) |
+| **08** | Pipeline Unificado de Empacotamento Final (`.exe` + `data.pak`) | [08_META_INFO](08_META_INFO.md) | [08_META_STATUS](08_META_STATUS.md) | Concluída (100%) |
+| **09** | Parser Completo de SELF & Segmentos Comerciais do PS4 | [09_META_INFO](09_META_INFO.md) | [09_META_STATUS](09_META_STATUS.md) | Concluída (100%) |
+| **10** | Decodificação x86-64 Avançada (`imul`, Shifts, Bitwise & SIB) | [10_META_INFO](10_META_INFO.md) | [10_META_STATUS](10_META_STATUS.md) | Concluída (100%) |
+| **11** | Registradores de Contexto GPU (PM4) & Memória Gráfica | [11_META_INFO](11_META_INFO.md) | [11_META_STATUS](11_META_STATUS.md) | Concluída (100%) |
+| **12** | Decodificador de Shaders GCN/PSSL & Emissão SPIR-V | [12_META_INFO](12_META_INFO.md) | [12_META_STATUS](12_META_STATUS.md) | Concluída (100%) |
+| **13** | Primitivas de Threading & Sincronização Orbis OS | [13_META_INFO](13_META_INFO.md) | [13_META_STATUS](13_META_STATUS.md) | Concluída (100%) |
+| **14** | Sistema de Logs, Diagnóstico & Perfilamento do Runtime | [14_META_INFO](14_META_INFO.md) | [14_META_STATUS](14_META_STATUS.md) | Concluída (100%) |
+| **15** | Modo Dev no VFS (Sem Criptografia) & Threads Reais (`scePthreadCreate`) | [15_META_INFO](15_META_INFO.md) | [15_META_STATUS](15_META_STATUS.md) | Concluída (100%) |
+| **16** | Tradução Real de Instruções GCN → SPIR-V (Shader Pipeline) | [16_META_INFO](16_META_INFO.md) | [16_META_STATUS](16_META_STATUS.md) | Concluída (100%) |
+| **17** | Tabela de Saltos (*Jump Tables*) & Blocos Básicos no Lifter | [17_META_INFO](17_META_INFO.md) | [17_META_STATUS](17_META_STATUS.md) | Concluída (100%) |
+| **18** | Resolução de *Jump Tables* & Dados `.rodata` no Lifter | [18_META_INFO](18_META_INFO.md) | [18_META_STATUS](18_META_STATUS.md) | Concluída (100%) |
+| **19** | Chamadas `call [rip+disp32]` (GOT/PLT) & Stubs Orbis OS | [19_META_INFO](19_META_INFO.md) | [19_META_STATUS](19_META_STATUS.md) | Concluída (100%) |
+| **20** | Diagnóstico de Cobertura de Instruções & NIDs na CLI (`--coverage`) | [20_META_INFO](20_META_INFO.md) | [20_META_STATUS](20_META_STATUS.md) | Concluída (100%) |
+| **21** | Descompactação Deflate/Zlib Nativa para Segmentos SELF | [21_META_INFO](21_META_INFO.md) | [21_META_STATUS](21_META_STATUS.md) | Concluída (100%) |
+| **22** | Endereçamento de Pilha (`lea [rsp/rbp+disp]`) & Lifter | [22_META_INFO](22_META_INFO.md) | [22_META_STATUS](22_META_STATUS.md) | Concluída (100%) |
+| **23** | Despacho de Funções por Endereço em `scePthreadCreate` | [23_META_INFO](23_META_INFO.md) | [23_META_STATUS](23_META_STATUS.md) | Concluída (100%) |
+| **24** | Despacho Dinâmico em `call reg` via Tabela de Funções | [24_META_INFO](24_META_INFO.md) | [24_META_STATUS](24_META_STATUS.md) | Concluída (100%) |
+| **25** | Semântica de 32 bits (*Zero-Extension*) & Flags `CF` | [25_META_INFO](25_META_INFO.md) | [25_META_STATUS](25_META_STATUS.md) | Concluída (100%) |
+| **26** | Suporte a `movzx` / `movsx` & Extensões de Sinal/Zero | [26_META_INFO](26_META_INFO.md) | [26_META_STATUS](26_META_STATUS.md) | Concluída (100%) |
+| **27** | Despacho de `syscall` Orbis OS & `sceKernelClockGettime` | [27_META_INFO](27_META_INFO.md) | [27_META_STATUS](27_META_STATUS.md) | Concluída (100%) |
+| **28** | Alocador de Heap (`malloc`/`free`/`calloc`/`realloc`) | [28_META_INFO](28_META_INFO.md) | [28_META_STATUS](28_META_STATUS.md) | Concluída (100%) |
 | **29** | Funções `libc` Essenciais (`memcpy`/`memset`/`memcmp`/`strcmp`) | [29_META_INFO](29_META_INFO.md) | [29_META_STATUS](29_META_STATUS.md) | Concluída (100%) |
 | **30** | Operações de String x86-64 (`rep movsb`/`rep stosb`) no Lifter | [30_META_INFO](30_META_INFO.md) | [30_META_STATUS](30_META_STATUS.md) | Concluída (100%) |
 | **31** | Sistema de Arquivos Orbis OS (`sceKernelOpen`/`Read`/`Lseek`/`Close`/`Stat`) | [31_META_INFO](31_META_INFO.md) | [31_META_STATUS](31_META_STATUS.md) | Concluída (100%) |
@@ -186,77 +186,75 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **192** | HLE `strtoull` PS4/PS5 | [192_META_INFO](192_META_INFO.md) | [192_META_STATUS](192_META_STATUS.md) | Concluída — PS4 e PS5 |
 | **193** | HLE `std::locale::facet::_Register` PS4/PS5 | [193_META_INFO](193_META_INFO.md) | [193_META_STATUS](193_META_STATUS.md) | Concluída — PS4 e PS5 |
 | **194** | `std::locale` global PS4/PS5 | [194_META_INFO](194_META_INFO.md) | [194_META_STATUS](194_META_STATUS.md) | Concluída — PS4 e PS5 |
-| **195** | Mapeamento da imagem gerada PS4/PS5 | [195_META_INFO](195_META_INFO.md) | [195_META_STATUS](195_META_STATUS.md) | Concluída |
-| **196** | CMP relativo a RIP | [196_META_INFO](196_META_INFO.md) | [196_META_STATUS](196_META_STATUS.md) | Concluída |
-| **197** | MOV imediato de 16 bits relativo a RIP | [197_META_INFO](197_META_INFO.md) | [197_META_STATUS](197_META_STATUS.md) | Concluída |
-| **198** | MOV relativo a RIP | [198_META_INFO](198_META_INFO.md) | [198_META_STATUS](198_META_STATUS.md) | Concluída |
-| **199** | Pilha de chamadas convidadas | [199_META_INFO](199_META_INFO.md) | [199_META_STATUS](199_META_STATUS.md) | Concluída |
-| **200** | Argumentos de inicialização convidados | [200_META_INFO](200_META_INFO.md) | [200_META_STATUS](200_META_STATUS.md) | Concluída |
-| **201** | Operações VEX relativas a RIP | [201_META_INFO](201_META_INFO.md) | [201_META_STATUS](201_META_STATUS.md) | Concluída |
-| **202** | MOVZX relativo a RIP | [202_META_INFO](202_META_INFO.md) | [202_META_STATUS](202_META_STATUS.md) | Concluída |
-| **203** | Chamadas diretas a thunks PLT | [203_META_INFO](203_META_INFO.md) | [203_META_STATUS](203_META_STATUS.md) | Concluída |
-| **204** | Decodificação do inicializador | [204_META_INFO](204_META_INFO.md) | [204_META_STATUS](204_META_STATUS.md) | Concluída |
-| **205** | VMOVLPS relativo a RIP | [205_META_INFO](205_META_INFO.md) | [205_META_STATUS](205_META_STATUS.md) | Concluída |
-| **206** | VSHUFPS entre registradores | [206_META_INFO](206_META_INFO.md) | [206_META_STATUS](206_META_STATUS.md) | Concluída |
-| **207** | VDPPS entre registradores | [207_META_INFO](207_META_INFO.md) | [207_META_STATUS](207_META_STATUS.md) | Concluída |
-| **208** | Comparação flutuante relativa a RIP | [208_META_INFO](208_META_INFO.md) | [208_META_STATUS](208_META_STATUS.md) | Concluída |
-| **209** | Aritmética VEX empacotada | [209_META_INFO](209_META_INFO.md) | [209_META_STATUS](209_META_STATUS.md) | Concluída |
-| **210** | Verificação rápida de função | [210_META_INFO](210_META_INFO.md) | [210_META_STATUS](210_META_STATUS.md) | Concluída |
-| **211** | Inserção de pista VEX | [211_META_INFO](211_META_INFO.md) | [211_META_STATUS](211_META_STATUS.md) | Concluída |
-| **212** | VINSERTF128 | [212_META_INFO](212_META_INFO.md) | [212_META_STATUS](212_META_STATUS.md) | Concluída |
-| **213** | VSHUFPD YMM | [213_META_INFO](213_META_INFO.md) | [213_META_STATUS](213_META_STATUS.md) | Concluída |
-| **214** | Movimentos YMM | [214_META_INFO](214_META_INFO.md) | [214_META_STATUS](214_META_STATUS.md) | Concluída |
-| **215** | Registro de saída da libc | [215_META_INFO](215_META_INFO.md) | [215_META_STATUS](215_META_STATUS.md) | Concluída |
-| **216** | Ferramentas de diagnóstico rápido | [216_META_INFO](216_META_INFO.md) | [216_META_STATUS](216_META_STATUS.md) | Concluída |
-| **217** | Encerramento da libc guest | [217_META_INFO](217_META_INFO.md) | [217_META_STATUS](217_META_STATUS.md) | Concluída |
-| **218** | VMOVDQU YMM no PS4 | [218_META_INFO](218_META_INFO.md) | [218_META_STATUS](218_META_STATUS.md) | Concluída |
-| **219** | CMP AL imediato | [219_META_INFO](219_META_INFO.md) | [219_META_STATUS](219_META_STATUS.md) | Concluída |
-| **220** | MOVSX de memória | [220_META_INFO](220_META_INFO.md) | [220_META_STATUS](220_META_STATUS.md) | Concluída |
-| **221** | CMP de registradores de 8 bits | [221_META_INFO](221_META_INFO.md) | [221_META_STATUS](221_META_STATUS.md) | Concluída |
-| **222** | Saltos condicionais curtos | [222_META_INFO](222_META_INFO.md) | [222_META_STATUS](222_META_STATUS.md) | Concluída |
-| **223** | VMOVD e VMOVQ | [223_META_INFO](223_META_INFO.md) | [223_META_STATUS](223_META_STATUS.md) | Concluída |
-| **224** | VPSHUFD | [224_META_INFO](224_META_INFO.md) | [224_META_STATUS](224_META_STATUS.md) | Concluída |
-| **225** | VMOVDQU de memória | [225_META_INFO](225_META_INFO.md) | [225_META_STATUS](225_META_STATUS.md) | Concluída |
-| **226** | VEXTRACTPS e UD2 | [226_META_INFO](226_META_INFO.md) | [226_META_STATUS](226_META_STATUS.md) | Concluída |
-| **227** | Callbacks e VBROADCASTSS | [227_META_INFO](227_META_INFO.md) | [227_META_STATUS](227_META_STATUS.md) | Concluída |
-| **228** | VUNPCKLPS e geração PS4 | [228_META_INFO](228_META_INFO.md) | [228_META_STATUS](228_META_STATUS.md) | Concluída |
-| **229** | Thunks de importação | [229_META_INFO](229_META_INFO.md) | [229_META_STATUS](229_META_STATUS.md) | Concluída |
-| **230** | Atributos de mutex e VMOVLHPS | [230_META_INFO](230_META_INFO.md) | [230_META_STATUS](230_META_STATUS.md) | Concluída |
-| **231** | Protocolo de mutex e VSQRTPS | [231_META_INFO](231_META_INFO.md) | [231_META_STATUS](231_META_STATUS.md) | Concluída |
-| **232** | Semáforos pthread e VANDPS | [232_META_INFO](232_META_INFO.md) | [232_META_STATUS](232_META_STATUS.md) | Concluída |
-| **233** | Canário PS4 e mutex PS5 | [233_META_INFO](233_META_INFO.md) | [233_META_STATUS](233_META_STATUS.md) | Concluída |
-
----
-Voltar ao [Índice da Documentação](../docs/README.md).
-
-| **234** | Afinidade PS4 e importação PS5 | [234_META_INFO](234_META_INFO.md) | [234_META_STATUS](234_META_STATUS.md) | Concluída |
-
-| **235** | Prioridade PS4 e consulta virtual PS5 | [235_META_INFO](235_META_INFO.md) | [235_META_STATUS](235_META_STATUS.md) | Concluída |
-
-| **236** | Pasta de dados PS4 e memória direta PS5 | [236_META_INFO](236_META_INFO.md) | [236_META_STATUS](236_META_STATUS.md) | Concluída |
-
-| **237** | Metadados SELF e memória direta | [237_META_INFO](237_META_INFO.md) | [237_META_STATUS](237_META_STATUS.md) | Concluída |
-
-| **238** | Chamadas internas e exports IL2CPP | [238_META_INFO](238_META_INFO.md) | [238_META_STATUS](238_META_STATUS.md) | Concluída |
-
-| **239** | Ligação estática de módulo e import PS5 | [239_META_INFO](239_META_INFO.md) | [239_META_STATUS](239_META_STATUS.md) | Concluída |
-
+| **195** | Mapeamento da imagem gerada PS4/PS5 | [195_META_INFO](195_META_INFO.md) | [195_META_STATUS](195_META_STATUS.md) | Concluída (100%) |
+| **196** | CMP relativo a RIP | [196_META_INFO](196_META_INFO.md) | [196_META_STATUS](196_META_STATUS.md) | Concluída (100%) |
+| **197** | MOV imediato de 16 bits relativo a RIP | [197_META_INFO](197_META_INFO.md) | [197_META_STATUS](197_META_STATUS.md) | Concluída (100%) |
+| **198** | MOV relativo a RIP | [198_META_INFO](198_META_INFO.md) | [198_META_STATUS](198_META_STATUS.md) | Concluída (100%) |
+| **199** | Pilha de chamadas convidadas | [199_META_INFO](199_META_INFO.md) | [199_META_STATUS](199_META_STATUS.md) | Concluída (100%) |
+| **200** | Argumentos de inicialização convidados | [200_META_INFO](200_META_INFO.md) | [200_META_STATUS](200_META_STATUS.md) | Concluída (100%) |
+| **201** | Operações VEX relativas a RIP | [201_META_INFO](201_META_INFO.md) | [201_META_STATUS](201_META_STATUS.md) | Concluída (100%) |
+| **202** | MOVZX relativo a RIP | [202_META_INFO](202_META_INFO.md) | [202_META_STATUS](202_META_STATUS.md) | Concluída (100%) |
+| **203** | Chamadas diretas a thunks PLT | [203_META_INFO](203_META_INFO.md) | [203_META_STATUS](203_META_STATUS.md) | Concluída (100%) |
+| **204** | Decodificação do inicializador | [204_META_INFO](204_META_INFO.md) | [204_META_STATUS](204_META_STATUS.md) | Concluída (100%) |
+| **205** | VMOVLPS relativo a RIP | [205_META_INFO](205_META_INFO.md) | [205_META_STATUS](205_META_STATUS.md) | Concluída (100%) |
+| **206** | VSHUFPS entre registradores | [206_META_INFO](206_META_INFO.md) | [206_META_STATUS](206_META_STATUS.md) | Concluída (100%) |
+| **207** | VDPPS entre registradores | [207_META_INFO](207_META_INFO.md) | [207_META_STATUS](207_META_STATUS.md) | Concluída (100%) |
+| **208** | Comparação flutuante relativa a RIP | [208_META_INFO](208_META_INFO.md) | [208_META_STATUS](208_META_STATUS.md) | Concluída (100%) |
+| **209** | Aritmética VEX empacotada | [209_META_INFO](209_META_INFO.md) | [209_META_STATUS](209_META_STATUS.md) | Concluída (100%) |
+| **210** | Verificação rápida de função | [210_META_INFO](210_META_INFO.md) | [210_META_STATUS](210_META_STATUS.md) | Concluída (100%) |
+| **211** | Inserção de pista VEX | [211_META_INFO](211_META_INFO.md) | [211_META_STATUS](211_META_STATUS.md) | Concluída (100%) |
+| **212** | VINSERTF128 | [212_META_INFO](212_META_INFO.md) | [212_META_STATUS](212_META_STATUS.md) | Concluída (100%) |
+| **213** | VSHUFPD YMM | [213_META_INFO](213_META_INFO.md) | [213_META_STATUS](213_META_STATUS.md) | Concluída (100%) |
+| **214** | Movimentos YMM | [214_META_INFO](214_META_INFO.md) | [214_META_STATUS](214_META_STATUS.md) | Concluída (100%) |
+| **215** | Registro de saída da libc | [215_META_INFO](215_META_INFO.md) | [215_META_STATUS](215_META_STATUS.md) | Concluída (100%) |
+| **216** | Ferramentas de diagnóstico rápido | [216_META_INFO](216_META_INFO.md) | [216_META_STATUS](216_META_STATUS.md) | Concluída (100%) |
+| **217** | Encerramento da libc guest | [217_META_INFO](217_META_INFO.md) | [217_META_STATUS](217_META_STATUS.md) | Concluída (100%) |
+| **218** | VMOVDQU YMM no PS4 | [218_META_INFO](218_META_INFO.md) | [218_META_STATUS](218_META_STATUS.md) | Concluída (100%) |
+| **219** | CMP AL imediato | [219_META_INFO](219_META_INFO.md) | [219_META_STATUS](219_META_STATUS.md) | Concluída (100%) |
+| **220** | MOVSX de memória | [220_META_INFO](220_META_INFO.md) | [220_META_STATUS](220_META_STATUS.md) | Concluída (100%) |
+| **221** | CMP de registradores de 8 bits | [221_META_INFO](221_META_INFO.md) | [221_META_STATUS](221_META_STATUS.md) | Concluída (100%) |
+| **222** | Saltos condicionais curtos | [222_META_INFO](222_META_INFO.md) | [222_META_STATUS](222_META_STATUS.md) | Concluída (100%) |
+| **223** | VMOVD e VMOVQ | [223_META_INFO](223_META_INFO.md) | [223_META_STATUS](223_META_STATUS.md) | Concluída (100%) |
+| **224** | VPSHUFD | [224_META_INFO](224_META_INFO.md) | [224_META_STATUS](224_META_STATUS.md) | Concluída (100%) |
+| **225** | VMOVDQU de memória | [225_META_INFO](225_META_INFO.md) | [225_META_STATUS](225_META_STATUS.md) | Concluída (100%) |
+| **226** | VEXTRACTPS e UD2 | [226_META_INFO](226_META_INFO.md) | [226_META_STATUS](226_META_STATUS.md) | Concluída (100%) |
+| **227** | Callbacks e VBROADCASTSS | [227_META_INFO](227_META_INFO.md) | [227_META_STATUS](227_META_STATUS.md) | Concluída (100%) |
+| **228** | VUNPCKLPS e geração PS4 | [228_META_INFO](228_META_INFO.md) | [228_META_STATUS](228_META_STATUS.md) | Concluída (100%) |
+| **229** | Thunks de importação | [229_META_INFO](229_META_INFO.md) | [229_META_STATUS](229_META_STATUS.md) | Concluída (100%) |
+| **230** | Atributos de mutex e VMOVLHPS | [230_META_INFO](230_META_INFO.md) | [230_META_STATUS](230_META_STATUS.md) | Concluída (100%) |
+| **231** | Protocolo de mutex e VSQRTPS | [231_META_INFO](231_META_INFO.md) | [231_META_STATUS](231_META_STATUS.md) | Concluída (100%) |
+| **232** | Semáforos pthread e VANDPS | [232_META_INFO](232_META_INFO.md) | [232_META_STATUS](232_META_STATUS.md) | Concluída (100%) |
+| **233** | Canário PS4 e mutex PS5 | [233_META_INFO](233_META_INFO.md) | [233_META_STATUS](233_META_STATUS.md) | Concluída (100%) |
+| **234** | Afinidade PS4 e importação PS5 | [234_META_INFO](234_META_INFO.md) | [234_META_STATUS](234_META_STATUS.md) | Concluída (100%) |
+| **235** | Prioridade PS4 e consulta virtual PS5 | [235_META_INFO](235_META_INFO.md) | [235_META_STATUS](235_META_STATUS.md) | Concluída (100%) |
+| **236** | Pasta de dados PS4 e memória direta PS5 | [236_META_INFO](236_META_INFO.md) | [236_META_STATUS](236_META_STATUS.md) | Concluída (100%) |
+| **237** | Metadados SELF e memória direta | [237_META_INFO](237_META_INFO.md) | [237_META_STATUS](237_META_STATUS.md) | Concluída (100%) |
+| **238** | Chamadas internas e exports IL2CPP | [238_META_INFO](238_META_INFO.md) | [238_META_STATUS](238_META_STATUS.md) | Concluída (100%) |
+| **239** | Ligação estática de módulo e import PS5 | [239_META_INFO](239_META_INFO.md) | [239_META_STATUS](239_META_STATUS.md) | Concluída (100%) |
 | **240** | Alocação C++ e memória PS5 | [240_META_INFO](240_META_INFO.md) | [240_META_STATUS](240_META_STATUS.md) | Concluída (100%) |
 | **241** | Origem dos ponteiros inválidos | [241_META_INFO](241_META_INFO.md) | [241_META_STATUS](241_META_STATUS.md) | Concluída (100%) |
 | **242** | Inicialização pthread e operações de byte | [242_META_INFO](242_META_INFO.md) | [242_META_STATUS](242_META_STATUS.md) | Concluída (100%) |
 | **243** | Falha de mutex e ponteiro inválido | [243_META_INFO](243_META_INFO.md) | [243_META_STATUS](243_META_STATUS.md) | Concluída (100%) |
 | **244** | Estado de registradores na inicialização | [244_META_INFO](244_META_INFO.md) | [244_META_STATUS](244_META_STATUS.md) | Concluída (100%) |
-| **245** | Diagnóstico dos acessos inválidos no runtime | [INFO](245_META_INFO.md) | [STATUS](245_META_STATUS.md) | Concluída (100%) |
-| **246** | Progresso da inicialização real | [INFO](246_META_INFO.md) | [STATUS](246_META_STATUS.md) | Concluída (100%) |
-| **247** | Instruções na inicialização dos dois jogos | [INFO](247_META_INFO.md) | [STATUS](247_META_STATUS.md) | Concluída (100%) |
-| **248** | VBROADCASTF128 nos dois jogos | [INFO](248_META_INFO.md) | [STATUS](248_META_STATUS.md) | Concluída (100%) |
-| **249** | Import IL2CPP nos dois jogos | [INFO](249_META_INFO.md) | [STATUS](249_META_STATUS.md) | Concluída (100%) |
-| **250** | JRCXZ e VPEXTRB nos dois jogos | [INFO](250_META_INFO.md) | [STATUS](250_META_STATUS.md) | Concluída (100%) |
-| **251** | BEXTR no PS4 e no PRX PS5 | [INFO](251_META_INFO.md) | [STATUS](251_META_STATUS.md) | Concluída (100%) |
-| **252** | LOOP no PS4 e no PRX PS5 | [INFO](252_META_INFO.md) | [STATUS](252_META_STATUS.md) | Concluída (100%) |
-| **253** | CMPXCHG16B no PS4 e RSP do PRX PS5 | [INFO](253_META_INFO.md) | [STATUS](253_META_STATUS.md) | Concluída (100%) |
-| **254** | IMUL no PS4 e canário de pilha PS5 | [INFO](254_META_INFO.md) | [STATUS](254_META_STATUS.md) | Concluída (100%) |
-| **255** | Import PS4 e inicialização de módulo PS5 | [INFO](255_META_INFO.md) | [STATUS](255_META_STATUS.md) | Concluída (100%) |
-| **256** | `VANDPS` PS4 e preservação ABI em chamadas PS5 | [INFO](256_META_INFO.md) | [STATUS](256_META_STATUS.md) | Concluída (100%) |
-| **257** | Import PS4 e comparação RIP-relative PS5 | [INFO](257_META_INFO.md) | [STATUS](257_META_STATUS.md) | Concluída (100%) |
-| **258** | Retorno nulo no PS4 e escrita inválida PS5 | [INFO](258_META_INFO.md) | [STATUS](258_META_STATUS.md) | Em andamento |
+| **245** | Diagnóstico dos acessos inválidos no runtime | [245_META_INFO](245_META_INFO.md) | [245_META_STATUS](245_META_STATUS.md) | Concluída (100%) |
+| **246** | Progresso da inicialização real | [246_META_INFO](246_META_INFO.md) | [246_META_STATUS](246_META_STATUS.md) | Concluída (100%) |
+| **247** | Instruções na inicialização dos dois jogos | [247_META_INFO](247_META_INFO.md) | [247_META_STATUS](247_META_STATUS.md) | Concluída (100%) |
+| **248** | VBROADCASTF128 nos dois jogos | [248_META_INFO](248_META_INFO.md) | [248_META_STATUS](248_META_STATUS.md) | Concluída (100%) |
+| **249** | Import IL2CPP nos dois jogos | [249_META_INFO](249_META_INFO.md) | [249_META_STATUS](249_META_STATUS.md) | Concluída (100%) |
+| **250** | JRCXZ e VPEXTRB nos dois jogos | [250_META_INFO](250_META_INFO.md) | [250_META_STATUS](250_META_STATUS.md) | Concluída (100%) |
+| **251** | BEXTR no PS4 e no PRX PS5 | [251_META_INFO](251_META_INFO.md) | [251_META_STATUS](251_META_STATUS.md) | Concluída (100%) |
+| **252** | LOOP no PS4 e no PRX PS5 | [252_META_INFO](252_META_INFO.md) | [252_META_STATUS](252_META_STATUS.md) | Concluída (100%) |
+| **253** | CMPXCHG16B no PS4 e RSP do PRX PS5 | [253_META_INFO](253_META_INFO.md) | [253_META_STATUS](253_META_STATUS.md) | Concluída (100%) |
+| **254** | IMUL no PS4 e canário de pilha PS5 | [254_META_INFO](254_META_INFO.md) | [254_META_STATUS](254_META_STATUS.md) | Concluída (100%) |
+| **255** | Import PS4 e inicialização de módulo PS5 | [255_META_INFO](255_META_INFO.md) | [255_META_STATUS](255_META_STATUS.md) | Concluída (100%) |
+| **256** | VANDPS PS4 e preservação ABI em chamadas PS5 | [256_META_INFO](256_META_INFO.md) | [256_META_STATUS](256_META_STATUS.md) | Concluída (100%) |
+| **257** | Import PS4 e comparação RIP-relative PS5 | [257_META_INFO](257_META_INFO.md) | [257_META_STATUS](257_META_STATUS.md) | Concluída (100%) |
+| **258** | CMPXCHG16B RIP-relative PS4 e AND RAX, imm32 PS5 | [258_META_INFO](258_META_INFO.md) | [258_META_STATUS](258_META_STATUS.md) | Concluída (100%) |
+| **259** | Falha de ponteiro PS4 e escrita inválida PS5 | [259_META_INFO](259_META_INFO.md) | [259_META_STATUS](259_META_STATUS.md) | Em andamento |
+| **260** | EKPFS externa para abrir o PKG do Limbo | [260_META_INFO](260_META_INFO.md) | [260_META_STATUS](260_META_STATUS.md) | Concluída (100%) |
+| **261** | Descriptografia e extração do PFS real do Limbo | [261_META_INFO](261_META_INFO.md) | [261_META_STATUS](261_META_STATUS.md) | Concluída (100%) |
+| **262** | XOR registrador/imediato e inicialização do Limbo | [262_META_INFO](262_META_INFO.md) | [262_META_STATUS](262_META_STATUS.md) | Concluída (100%) |
+| **263** | Origem do endereço virtual inválido no Limbo | [263_META_INFO](263_META_INFO.md) | [263_META_STATUS](263_META_STATUS.md) | Em andamento |
+
+---
+Voltar ao [Índice da Documentação](../docs/README.md).

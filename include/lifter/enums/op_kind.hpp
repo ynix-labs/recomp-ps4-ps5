@@ -29,6 +29,8 @@ enum class OpKind {
     Cmpxchg16bMem,
     Cmpxchg16bRipRel,
     CmovccRegReg,
+    CmovccRegMem,
+    CmovccRegRipMem,
     SetccReg,
     MovzxRegReg,
     MovsxRegReg,
@@ -38,6 +40,7 @@ enum class OpKind {
     MovRegImm32,
     MovRegImm8,
     MovRegMemDisp,   // dst_reg = *(src_reg + imm)
+    MovRegFsZero,    // dst_reg = guest FS:[0] (thread control block self pointer)
     MovMemDispReg,   // *(dst_reg + imm) = src_reg
     MovRegMemSib,    // dst_reg = *(src_reg + index_reg*scale + imm)
     MovMemSibReg,    // *(dst_reg + index_reg*scale + imm) = src_reg
@@ -69,6 +72,7 @@ enum class OpKind {
     OrByteRegRipMem,
     OrByteRipMemReg,
     SubRegImm32,
+    XorRegImm32,
     SubRegReg,
     SubByteRegReg,
     SubRegMem,
@@ -123,6 +127,7 @@ enum class OpKind {
     LzcntRegReg,
     TzcntRegReg,
     CmpRegImm32,
+    CmpRegImm16,
     CmpRegImm8,
     CmpRegReg,
     CmpRegMem,

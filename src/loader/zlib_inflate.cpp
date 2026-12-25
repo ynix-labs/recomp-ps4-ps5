@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstring>
+#include <limits>
 #include <stdexcept>
 
 namespace ps4::loader {
@@ -250,6 +252,63 @@ std::vector<uint8_t> ZlibInflate::decompress_zlib(const uint8_t* data, size_t si
         throw std::runtime_error("Fluxo Zlib truncado");
     }
     return decompress_raw(data + offset, size - offset);
+}
+
+std::vector<uint8_t> ZlibInflate::decompress_pfsc(const uint8_t* data, size_t size) {
+    const auto read_le32 = [](const uint8_t* p) {
+        return static_cast<uint32_t>(p[0]) |
+               (static_cast<uint32_t>(p[1]) << 8) |
+               (static_cast<uint32_t>(p[2]) << 16) |
+               (static_cast<uint32_t>(p[3]) << 24);
+    };
+    const auto read_le64 = [&](const uint8_t* p) {
+        return static_cast<uint64_t>(read_le32(p)) |
+               (static_cast<uint64_t>(read_le32(p + 4)) << 32);
+    };
+    if (data == nullptr || size < 0x30 || std::memcmp(data, "PFSC", 4) != 0) {
+        throw std::runtime_error("Cabeçalho PFSC inválido");
+    }
+    const uint32_t block_size = read_le32(data + 0x0C);
+    const uint64_t logical_block_size = read_le64(data + 0x10);
+    const uint64_t offsets_pos = read_le64(data + 0x18);
+    const uint64_t data_length = read_le64(data + 0x28);
+    if (block_size == 0 || logical_block_size != block_size || data_length == 0 ||
+        data_length > std::numeric_limits<size_t>::max()) {
+        throw std::runtime_error("Dimensões PFSC inválidas");
+    }
+    const uint64_t block_count = (data_length + logical_block_size - 1) / logical_block_size;
+    if (block_count > (std::numeric_limits<size_t>::max() / sizeof(uint64_t)) - 1 ||
+        offsets_pos > size || (block_count + 1) * sizeof(uint64_t) > size - offsets_pos) {
+        throw std::runtime_error("Tabela de offsets PFSC fora dos limites");
+    }
+
+    std::vector<uint8_t> output(static_cast<size_t>(data_length), 0);
+    for (uint64_t i = 0; i < block_count; ++i) {
+        const uint64_t start = read_le64(data + offsets_pos + i * 8);
+        const uint64_t end = read_le64(data + offsets_pos + (i + 1) * 8);
+        if (end < start || end > size) {
+            throw std::runtime_error("Bloco PFSC fora dos limites");
+        }
+        const uint64_t stored_size = end - start;
+        const size_t output_offset = static_cast<size_t>(i * logical_block_size);
+        const size_t output_size = static_cast<size_t>(std::min<uint64_t>(
+            logical_block_size, data_length - output_offset));
+        if (stored_size == logical_block_size) {
+            std::memcpy(output.data() + output_offset, data + start, output_size);
+        } else if (stored_size > logical_block_size) {
+            std::fill_n(output.data() + output_offset, output_size, 0);
+        } else {
+            if (stored_size <= 2) {
+                throw std::runtime_error("Bloco PFSC comprimido truncado");
+            }
+            const auto unpacked = decompress_raw(data + start + 2, static_cast<size_t>(stored_size - 2));
+            if (unpacked.size() < output_size || unpacked.size() > logical_block_size) {
+                throw std::runtime_error("Tamanho descompactado do bloco PFSC inválido");
+            }
+            std::memcpy(output.data() + output_offset, unpacked.data(), output_size);
+        }
+    }
+    return output;
 }
 
 } // namespace ps4::loader

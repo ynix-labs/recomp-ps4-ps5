@@ -24,6 +24,7 @@ public:
     uint64_t dinode_count() const { return ndinode_; }
     bool is_encrypted() const { return encrypted_; }
     bool keys_valid() const { return keys_valid_; }
+    const std::string& key_diagnostic() const { return key_diagnostic_; }
     const std::vector<PfsFileEntry>& entries() const { return entries_; }
 
     const PfsFileEntry* find_file(const std::string& virtual_path) const;
@@ -43,6 +44,7 @@ private:
     uint64_t ndinode_ = 0;
     bool encrypted_ = false;
     bool keys_valid_ = false;
+    std::string key_diagnostic_;
     PfsXtsKeys xts_keys_{};
     std::vector<uint8_t> memory_image_;
     std::vector<PfsFileEntry> entries_;

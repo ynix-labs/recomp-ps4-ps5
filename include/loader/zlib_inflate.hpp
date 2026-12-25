@@ -13,6 +13,9 @@ public:
 
     /// Descompacta um fluxo Zlib completo (cabeçalho CMF/FLG + Deflate).
     static std::vector<uint8_t> decompress_zlib(const uint8_t* data, size_t size);
+
+    /// Descompacta uma imagem PFS em contêiner PFSC.
+    static std::vector<uint8_t> decompress_pfsc(const uint8_t* data, size_t size);
 };
 
 } // namespace ps4::loader

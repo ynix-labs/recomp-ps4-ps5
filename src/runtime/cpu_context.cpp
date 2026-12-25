@@ -57,13 +57,28 @@ size_t MemorySpace::translate(uint64_t vaddr, size_t len) const {
     }
     const uint64_t offset = vaddr - base_vaddr_;
     if (offset > mem_.size() || len > mem_.size() - static_cast<size_t>(offset)) {
-        throw std::out_of_range("Virtual address exceeds mapped memory size: " + std::to_string(vaddr));
+        throw std::out_of_range("Virtual address exceeds mapped memory size: " + std::to_string(vaddr) +
+                                " (base=" + std::to_string(base_vaddr_) +
+                                ", size=" + std::to_string(mem_.size()) +
+                                ", offset=" + std::to_string(offset) +
+                                ", access_size=" + std::to_string(len) + ")");
     }
     return static_cast<size_t>(offset);
 }
 
 void MemorySpace::write_bytes(uint64_t vaddr, const void* src, size_t len) {
-    const size_t off = translate(vaddr, len);
+    size_t off = 0;
+    try {
+        off = translate(vaddr, len);
+    } catch (const std::out_of_range& error) {
+        const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
+        uintptr_t caller_offset = caller;
+#ifdef _WIN32
+        caller_offset -= reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
+#endif
+        throw std::out_of_range(std::string(error.what()) + " (write caller=" +
+                                std::to_string(caller_offset) + ", size=" + std::to_string(len) + ")");
+    }
     std::memcpy(mem_.data() + off, src, len);
 }
 

@@ -111,10 +111,22 @@ std::string CppEmitter::emit_function_cpp(
 
     std::unordered_set<uint64_t> local_labels;
     std::unordered_set<uint64_t> instruction_addresses;
-    for (const auto& insn : fn.insns) instruction_addresses.insert(insn.address);
+    std::unordered_map<uint64_t, uint64_t> next_instruction_addresses;
+    for (size_t i = 0; i < fn.insns.size(); ++i) {
+        instruction_addresses.insert(fn.insns[i].address);
+        if (i + 1 < fn.insns.size())
+            next_instruction_addresses[fn.insns[i].address] = fn.insns[i + 1].address;
+    }
     for (const auto& insn : fn.insns) {
         if (is_branch(insn.kind) && instruction_addresses.count(insn.target_addr)) {
             local_labels.insert(insn.target_addr);
+        }
+        const bool conditional = insn.kind != lifter::OpKind::JmpRel && is_branch(insn.kind);
+        const uint64_t fallthrough = insn.address + insn.length;
+        const auto next = next_instruction_addresses.find(insn.address);
+        if (conditional && instruction_addresses.count(fallthrough) &&
+            next != next_instruction_addresses.end() && next->second != fallthrough) {
+            local_labels.insert(fallthrough);
         }
     }
     std::unordered_map<uint64_t, const lifter::JumpTableInfo*> jt_by_addr;
@@ -269,6 +281,9 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::MovRegMemDisp:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.read64(ctx.regs["
                     << static_cast<int>(insn.src_reg) << "] + static_cast<int64_t>(" << insn.imm << "LL));\n";
+                break;
+            case OpKind::MovRegFsZero:
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.fs_base; // guest FS:[0]\n";
                 break;
             case OpKind::MovMemDispReg:
                 out << "    mem.write64(ctx.regs[" << static_cast<int>(insn.dst_reg)
@@ -536,9 +551,9 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::CmpMemImm:
             case OpKind::CmpMemImm8: {
                 const bool is_8bit = (insn.kind == OpKind::CmpMemImm8);
-                const int bytes = is_8bit ? 1 : (insn.is_64bit ? 8 : 4);
-                const char* utype = is_8bit ? "uint8_t" : (insn.is_64bit ? "uint64_t" : "uint32_t");
-                const char* stype = is_8bit ? "int8_t"  : (insn.is_64bit ? "int64_t"  : "int32_t");
+                const int bytes = is_8bit ? 1 : (insn.scale == 2 ? 2 : (insn.is_64bit ? 8 : 4));
+                const char* utype = is_8bit ? "uint8_t" : (insn.scale == 2 ? "uint16_t" : (insn.is_64bit ? "uint64_t" : "uint32_t"));
+                const char* stype = is_8bit ? "int8_t"  : (insn.scale == 2 ? "int16_t" : (insn.is_64bit ? "int64_t" : "int32_t"));
                 out << "    {\n";
                 out << "        uint64_t raw = 0;\n";
                 const std::string address = insn.target_addr != 0
@@ -806,6 +821,17 @@ std::string CppEmitter::emit_function_cpp(
                 out << "      const uint64_t result = ctx.regs[" << d << "]; ctx.zf = result == 0; ctx.sf = (result & "
                     << (insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000ULL")
                     << ") != 0; ctx.cf = false; ctx.of = false; ctx.pf = ((0x9669U >> (static_cast<uint8_t>(result) & 15)) & 1U) != 0; }\n";
+                break;
+            }
+            case OpKind::XorRegImm32: {
+                const int d = insn.dst_reg;
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* signbit = insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000U";
+                out << "    { const " << utype << " lhs = static_cast<" << utype << ">(ctx.regs[" << d << "]);\n"
+                    << "      const " << utype << " rhs = static_cast<" << utype << ">(static_cast<int64_t>(" << insn.imm << "LL));\n"
+                    << "      const " << utype << " res = lhs ^ rhs; ctx.regs[" << d << "] = res;\n"
+                    << "      ctx.zf = (res == 0); ctx.sf = (res & " << signbit << ") != 0; ctx.cf = false; ctx.of = false;\n"
+                    << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 15)) & 1U) != 0; }\n";
                 break;
             }
             case OpKind::ShlRegImm:
@@ -1166,6 +1192,15 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";
                 out << "    }\n";
                 break;
+            case OpKind::CmpRegImm16:
+                out << "    { const uint16_t lhs = static_cast<uint16_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n"
+                    << "      const uint16_t rhs = static_cast<uint16_t>(" << insn.imm << "LL);\n"
+                    << "      const uint16_t res = static_cast<uint16_t>(lhs - rhs);\n"
+                    << "      ctx.zf = (res == 0); ctx.cf = (lhs < rhs);\n"
+                    << "      ctx.sf = (res & 0x8000U) != 0;\n"
+                    << "      ctx.of = (((lhs ^ rhs) & (lhs ^ res) & 0x8000U) != 0);\n"
+                    << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                break;
             case OpKind::CmpRegReg:
                 out << "    {\n";
                 out << "        const uint64_t lhs = " << (insn.is_64bit ? "ctx.regs[" : "static_cast<uint32_t>(ctx.regs[")
@@ -1263,6 +1298,12 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    if (" << cond << ") {\n";
                     out << "        if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(" << hex64(insn.target_addr) << "ULL)) fn_ptr(ctx, mem);\n";
                     out << "        return;\n    }\n";
+                }
+                const uint64_t fallthrough = insn.address + insn.length;
+                const auto next = next_instruction_addresses.find(insn.address);
+                if (instruction_addresses.count(fallthrough) &&
+                    next != next_instruction_addresses.end() && next->second != fallthrough) {
+                    out << "    goto " << label_for(fallthrough) << ";\n";
                 }
                 break;
             }
@@ -1368,6 +1409,28 @@ std::string CppEmitter::emit_function_cpp(
                     << "ctx.regs[" << static_cast<int>(insn.src_reg) << "]"
                     << (insn.is_64bit ? "" : ")") << ";\n";
                 break;
+            case OpKind::CmovccRegMem:
+            case OpKind::CmovccRegRipMem: {
+                const unsigned width = insn.scale ? insn.scale : (insn.is_64bit ? 8U : 4U);
+                const char* value_type = width == 2 ? "uint16_t" : (width == 8 ? "uint64_t" : "uint32_t");
+                out << "    { " << value_type << " source = 0;\n";
+                if (insn.kind == OpKind::CmovccRegRipMem) {
+                    out << "      mem.read_bytes(" << hex64(insn.target_addr) << "ULL, &source, " << width << ");\n";
+                } else {
+                    out << "      mem.read_bytes(" << mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
+                        << ", &source, " << width << ");\n";
+                }
+                out << "      if (" << cond_expr(insn.imm) << ") ";
+                if (width == 2) {
+                    out << "ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = (ctx.regs["
+                        << static_cast<int>(insn.dst_reg) << "] & ~0xFFFFULL) | source;\n";
+                } else {
+                    out << "ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = "
+                        << (width == 8 ? "source" : "static_cast<uint32_t>(source)") << ";\n";
+                }
+                out << "    }\n";
+                break;
+            }
             case OpKind::SetccReg:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = (ctx.regs["
                     << static_cast<int>(insn.dst_reg) << "] & ~0xFFULL) | (" << cond_expr(insn.imm) << " ? 1ULL : 0ULL);\n";
@@ -1407,10 +1470,17 @@ std::string CppEmitter::emit_function_cpp(
                     for (uint64_t t : jt_it->second->targets) {
                         out << "        case " << hex64(t) << "ULL: goto " << label_for(t) << ";\n";
                     }
-                    out << "        default: return;\n";
+                    out << "        default:\n";
+                    out << "            if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(ctx.regs["
+                        << static_cast<int>(insn.dst_reg) << "])) fn_ptr(ctx, mem);\n";
+                    out << "            else ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"JmpReg\", \"Alvo indireto não registrado\");\n";
+                    out << "            return;\n";
                     out << "    }\n";
                 } else {
                     out << "    // salto indireto via reg[" << static_cast<int>(insn.dst_reg) << "]\n";
+                    out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(ctx.regs["
+                        << static_cast<int>(insn.dst_reg) << "])) fn_ptr(ctx, mem);\n";
+                    out << "    else ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"JmpReg\", \"Alvo indireto não registrado\");\n";
                     out << "    return;\n";
                 }
                 break;
@@ -2523,6 +2593,9 @@ void CppEmitter::emit_project(
     cpp << "    mem.add_region({" << hex64(heap_begin) << "ULL, " << hex64(heap_end) << "ULL, 0, 3, 0, 0x11});\n";
     cpp << "    mem.add_region({" << hex64(map_end) << "ULL, " << hex64(image_end + runtime_reserve) << "ULL, 0, 3, 0, 0x14});\n";
     cpp << "    mem.configure_dynamic_range(" << hex64(heap_end) << "ULL, " << hex64(map_end) << "ULL);\n";
+    cpp << "    const uint64_t tls_allocation = mem.map_dynamic(0x1000ULL, 0x1000ULL, 3, 0);\n";
+    cpp << "    if (!tls_allocation) { std::cerr << \"[Runtime] Failed to allocate guest TLS block\\n\"; return 1; }\n";
+    cpp << "    ctx.fs_base = tls_allocation + 0x800ULL;\n";
     cpp << "    apply_relocations(mem);\n";
     cpp << "    ctx.rsp() = " << (image_end + runtime_reserve - 4096) << "ULL;\n";
     cpp << "    const uint64_t args = ctx.rsp() + 256;\n";
@@ -2537,7 +2610,7 @@ void CppEmitter::emit_project(
     if (!entry_fn.empty()) {
         cpp << "    try {\n";
         for (const auto& name : startup_fns) {
-            cpp << "        { const auto entry_ctx = ctx; ctx = ps4::runtime::CpuContext{}; ctx.rsp() = entry_ctx.regs[4];\n";
+            cpp << "        { const auto entry_ctx = ctx; ctx = ps4::runtime::CpuContext{}; ctx.rsp() = entry_ctx.regs[4]; ctx.fs_base = entry_ctx.fs_base;\n";
             cpp << "          mem.push64(ctx, 0); " << name << "(ctx, mem); (void)mem.pop64(ctx); ctx = entry_ctx; }\n";
         }
         cpp << "        " << entry_fn << "(ctx, mem);\n    }\n";

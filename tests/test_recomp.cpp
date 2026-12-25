@@ -97,6 +97,20 @@ std::vector<uint8_t> build_multi_fn_ps4_elf() {
 
 int main() {
     {
+        const uint8_t xor_edx_imm8[] = {0x83, 0xF2, 0x20, 0xC3};
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(
+            xor_edx_imm8, sizeof(xor_edx_imm8), 0x19925B);
+        assert(decoded.kind == ps4::lifter::OpKind::XorRegImm32);
+        assert(decoded.dst_reg == 2 && decoded.imm == 0x20 && decoded.length == 3);
+        const auto lifted = ps4::lifter::X86Lifter::lift_function(
+            "xor_edx_imm8", xor_edx_imm8, sizeof(xor_edx_imm8), 0x19925B);
+        assert(!lifted.truncated && lifted.insns.front().kind == ps4::lifter::OpKind::XorRegImm32);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(lifted, {});
+        assert(emitted.find("ctx.regs[2] = res") != std::string::npos);
+        assert(emitted.find("ctx.cf = false; ctx.of = false") != std::string::npos);
+    }
+
+    {
         std::vector<uint8_t> code(4100, 0x90);
         code.push_back(0xC3);
         const auto clipped = ps4::lifter::X86Lifter::lift_function("long_function", code.data(),
@@ -150,6 +164,18 @@ int main() {
     assert(decoded_mov_r8b_imm8.kind == ps4::lifter::OpKind::MovRegImm8);
     assert(decoded_mov_r8b_imm8.dst_reg == 8 && !decoded_mov_r8b_imm8.dst_byte_high);
     assert(decoded_mov_r8b_imm8.imm == 0x22 && decoded_mov_r8b_imm8.length == sizeof(mov_r8b_imm8));
+
+    const uint8_t mov_fs_zero[] = {0x66, 0x66, 0x66, 0x64, 0x48, 0x8B, 0x04, 0x25,
+                                   0x00, 0x00, 0x00, 0x00};
+    const auto decoded_mov_fs_zero = ps4::lifter::X86Lifter::decode_one(
+        mov_fs_zero, sizeof(mov_fs_zero), 0x7C2005);
+    assert(decoded_mov_fs_zero.kind == ps4::lifter::OpKind::MovRegFsZero);
+    assert(decoded_mov_fs_zero.dst_reg == 0 && decoded_mov_fs_zero.length == sizeof(mov_fs_zero));
+    ps4::lifter::LiftedFunction fs_zero_fn;
+    fs_zero_fn.name = "fs_canary_load";
+    fs_zero_fn.insns.push_back(decoded_mov_fs_zero);
+    const auto fs_zero_cpp = ps4::emitter::CppEmitter::emit_function_cpp(fs_zero_fn, {});
+    assert(fs_zero_cpp.find("ctx.regs[0] = ctx.fs_base") != std::string::npos);
 
     const uint8_t mov_reg_imm64[] = {0x48, 0xC7, 0xC0, 0x78, 0x56, 0x34, 0x12};
     const auto decoded_mov_reg_imm64 = ps4::lifter::X86Lifter::decode_one(
@@ -1266,7 +1292,7 @@ int main() {
         assert(emitted.find("mem.write") == std::string::npos);
     }
 
-    // Meta 104: extensões ModRM para instruções desconhecidas 48 83.
+    // Meta 104/262: extensão /6 de 48 83 agora é XOR reg, imm8.
     {
         ps4::loader::Ps4Binary cbin;
         cbin.entry_point = 0x560000;
@@ -1275,11 +1301,11 @@ int main() {
         seg.flags = ps4::loader::PF_R | ps4::loader::PF_X;
         seg.vaddr = 0x560000;
         seg.memsz = 5;
-        seg.data = {0x48, 0x83, 0xF0, 0x01, 0xC3}; // extensão /6 não suportada
+        seg.data = {0x48, 0x83, 0xF0, 0x01, 0xC3};
         cbin.segments.push_back(std::move(seg));
         const auto rep = ps4::lifter::X86Lifter::analyze_coverage(cbin, resolver);
-        assert(!rep.unknown_48_83_extensions.empty());
-        assert((rep.unknown_48_83_extensions[0] == std::make_pair<uint8_t, size_t>(6, 1)));
+        assert(rep.unknown_48_83_extensions.empty());
+        assert(rep.unknown_insns == 0 && rep.decoded_insns == 2);
     }
 
     // Meta 105: CMP qword ptr [RIP+disp32], imm8.
@@ -1314,6 +1340,18 @@ int main() {
 
     // Meta 106: OR byte em registrador, high-byte e memória SIB/RIP.
     {
+        const uint8_t or_al_imm[] = {0x0C, 0x40}; // or al, 0x40
+        const auto immediate = ps4::lifter::X86Lifter::decode_one(or_al_imm, sizeof(or_al_imm), 0x580000);
+        assert(immediate.kind == ps4::lifter::OpKind::AluByteRegImm);
+        assert(immediate.dst_reg == 0 && immediate.imm == 0x40 && immediate.scale == 1);
+        assert(immediate.length == sizeof(or_al_imm));
+        ps4::lifter::LiftedFunction immediate_fn;
+        immediate_fn.name = "or_al_imm8";
+        immediate_fn.insns.push_back(immediate);
+        const auto immediate_cpp = ps4::emitter::CppEmitter::emit_function_cpp(immediate_fn, {});
+        assert(immediate_cpp.find("lhs | rhs") != std::string::npos);
+        assert(immediate_cpp.find("ctx.regs[0]") != std::string::npos);
+
         const uint8_t reg_bytes[] = {0x08, 0xE0}; // or al, ah
         const auto reg = ps4::lifter::X86Lifter::decode_one(reg_bytes, sizeof(reg_bytes), 0x580000);
         assert(reg.kind == ps4::lifter::OpKind::OrByteRegReg && reg.dst_reg == 0 && reg.src_reg == 0);
@@ -1635,6 +1673,46 @@ int main() {
         assert(emitted.find("if (!ctx.zf) ctx.regs[1] = static_cast<uint32_t>(ctx.regs[2]);") != std::string::npos);
         assert(emitted.find("ctx.regs[0] = (ctx.regs[0] & ~0xFFULL) | (ctx.zf ? 1ULL : 0ULL);") != std::string::npos);
         assert(emitted.find("ctx.regs[2] = (ctx.regs[2] & ~0xFFULL) | ((ctx.sf != ctx.of) ? 1ULL : 0ULL);") != std::string::npos);
+    }
+
+    // CMOVcc com operando em memória, usado pelo alocador do PS5.
+    {
+        const uint8_t cmov_mem_code[] = {
+            0x48, 0x0F, 0x45, 0x85, 0xC0, 0xFC, 0xFF, 0xFF, // cmovne rax, [rbp-0x340]
+            0x0F, 0x44, 0x05, 0x10, 0x00, 0x00, 0x00,       // cmove eax, [rip+0x10]
+            0xC3
+        };
+        const auto cmov_mem_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_cmov_memory", cmov_mem_code, sizeof(cmov_mem_code), 0x00400000);
+        assert(cmov_mem_fn.insns.size() == 3);
+        assert(cmov_mem_fn.insns[0].kind == ps4::lifter::OpKind::CmovccRegMem);
+        assert(cmov_mem_fn.insns[0].length == 8 && cmov_mem_fn.insns[0].dst_reg == 0);
+        assert(cmov_mem_fn.insns[0].src_reg == 5 && cmov_mem_fn.insns[0].mem_disp == -0x340);
+        assert(cmov_mem_fn.insns[1].kind == ps4::lifter::OpKind::CmovccRegRipMem);
+        assert(cmov_mem_fn.insns[1].length == 7 && cmov_mem_fn.insns[1].scale == 4);
+        assert(cmov_mem_fn.insns[1].target_addr == 0x00400000 + 8 + 7 + 0x10);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(cmov_mem_fn, {});
+        assert(emitted.find("mem.read_bytes(ctx.regs[5] + static_cast<int64_t>(-832LL), &source, 8);") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(0x40001FULL, &source, 4);") != std::string::npos);
+    }
+
+    // CMP r16, imm16 precisa consumir apenas dois bytes de imediato.
+    {
+        const uint8_t cmp16_code[] = {
+            0x66, 0x41, 0x81, 0xFF, 0xA6, 0x00, // cmp r15w, 0xA6
+            0x0F, 0x87, 0xA3, 0x00, 0x00, 0x00, // ja 0xA3 adiante
+            0xC3
+        };
+        const auto cmp16_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_cmp_reg_imm16", cmp16_code, sizeof(cmp16_code), 0x007C21F9);
+        assert(cmp16_fn.insns.size() == 3);
+        assert(cmp16_fn.insns[0].kind == ps4::lifter::OpKind::CmpRegImm16);
+        assert(cmp16_fn.insns[0].dst_reg == 15 && cmp16_fn.insns[0].imm == 0xA6);
+        assert(cmp16_fn.insns[0].length == 6);
+        assert(cmp16_fn.insns[1].length == 6 && cmp16_fn.insns[1].target_addr == 0x007C22A8);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(cmp16_fn, {});
+        assert(emitted.find("const uint16_t lhs = static_cast<uint16_t>(ctx.regs[15]);") != std::string::npos);
+        assert(emitted.find("const uint16_t rhs = static_cast<uint16_t>(166LL);") != std::string::npos);
     }
 
     // 17. Teste da Meta 36: endereçamento SIB [base + index*scale + disp]
@@ -2816,6 +2894,40 @@ int main() {
         assert(fn.insns[2].address == 0x7C4EED);
         const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(emitted.find("ctx.regs[0] & static_cast<uint64_t>(-16384LL)") != std::string::npos);
+    }
+
+    // Meta 259: conditional fallthrough must skip overlapping decoded instructions.
+    {
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "overlapping_jcc_fallthrough";
+        ps4::lifter::DecodedInsn branch;
+        branch.address = 0x1000;
+        branch.length = 6;
+        branch.kind = ps4::lifter::OpKind::JeRel;
+        branch.target_addr = 0x1010;
+        fn.insns.push_back(branch);
+        ps4::lifter::DecodedInsn overlap;
+        overlap.address = 0x1001;
+        overlap.length = 1;
+        overlap.kind = ps4::lifter::OpKind::Nop;
+        overlap.raw_mnemonic = "nop";
+        fn.insns.push_back(overlap);
+        ps4::lifter::DecodedInsn fallthrough;
+        fallthrough.address = 0x1006;
+        fallthrough.length = 1;
+        fallthrough.kind = ps4::lifter::OpKind::Ret;
+        fallthrough.raw_mnemonic = "ret";
+        fn.insns.push_back(fallthrough);
+        ps4::lifter::DecodedInsn target;
+        target.address = 0x1010;
+        target.length = 1;
+        target.kind = ps4::lifter::OpKind::Ret;
+        target.raw_mnemonic = "ret";
+        fn.insns.push_back(target);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("if (ctx.zf) goto loc_1010;") != std::string::npos);
+        assert(emitted.find("goto loc_1006;") != std::string::npos);
+        assert(emitted.find("loc_1006:\n") != std::string::npos);
     }
 
     // Meta 253: AVX das rotinas de inicialização do PRX preserva o fluxo de instruções e a pilha.
