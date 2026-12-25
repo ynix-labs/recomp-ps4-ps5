@@ -44,9 +44,9 @@ Acompanhamento estruturado por marcos (`01` a `04`), cada um dividido em **INFO*
 | **38** | Operações Unárias e Extensão de Sinal (`neg`/`not`/`inc`/`dec`/`cdq`/`cqo`) | [38_META_INFO](38_META_INFO.md) | [38_META_STATUS](38_META_STATUS.md) | Concluída (100%) |
 | **39** | Divisão Inteira x86-64 (`div` / `idiv`) no Lifter | [39_META_INFO](39_META_INFO.md) | [39_META_STATUS](39_META_STATUS.md) | Concluída (100%) |
 | **40** | Conversões SSE2 (`cvtsi2ss`/`cvtsi2sd`/`cvttss2si`/`cvttsd2si`) | [40_META_INFO](40_META_INFO.md) | [40_META_STATUS](40_META_STATUS.md) | Concluída (100%) |
-| **41** | Extração e Análise Real do `Limbo.pkg` (`standalone`) | [41_META_INFO](41_META_INFO.md) | [41_META_STATUS](41_META_STATUS.md) | Concluída (100%) |
+| **41** | Extração e Análise Real do `Limbo.pkg` (`standalone`) | [41_META_INFO](41_META_INFO.md) | [41_META_STATUS](41_META_STATUS.md) | Parcial (PFS interno bloqueado) |
 | **42** | PFS Assinado/Criptografado (`dinodeS32` + EKPFS/AES-XTS) | [42_META_INFO](42_META_INFO.md) | [42_META_STATUS](42_META_STATUS.md) | Concluída (100%) |
-| **43** | `--passcode` e Montagem de `pfs_image.dat` Interno | [43_META_INFO](43_META_INFO.md) | [43_META_STATUS](43_META_STATUS.md) | Concluída (100%) |
+| **43** | `--passcode`, chaves do PKG e Montagem de `pfs_image.dat` Interno | [43_META_INFO](43_META_INFO.md) | [43_META_STATUS](43_META_STATUS.md) | Parcial (reaberta na análise do Limbo) |
 | **44** | Janela Nativa Win32 + Vulkan Swapchain no `GpuBackend` | [44_META_INFO](44_META_INFO.md) | [44_META_STATUS](44_META_STATUS.md) | Concluída (100%) |
 | **45** | Backend de Áudio Nativo (`AudioOutDevice`) no `orbis_runtime` | [45_META_INFO](45_META_INFO.md) | [45_META_STATUS](45_META_STATUS.md) | Concluída (100%) |
 | **46** | Entrada de Controle Nativa (`PadDevice` + Teclado Win32) | [46_META_INFO](46_META_INFO.md) | [46_META_STATUS](46_META_STATUS.md) | Concluída (100%) |
