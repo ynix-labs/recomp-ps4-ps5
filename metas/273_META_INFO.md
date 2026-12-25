@@ -16,3 +16,6 @@ Rastrear e corrigir o bloqueio de memória direta que impede o bootstrap do Limb
 
 ## Critério de conclusão
 O acesso inválido identificado deixa de ocorrer, os testes passam e a execução do Limbo avança além do ponto atual. O primeiro frame permanece como objetivo global.
+
+## Resultado
+O `MOV` de `0x184E01` usava o endereço `[R15+8]`, mas o lifter ignorava `REX.B` e emitia `[RDI+8]`. Isso apagava quatro bytes de `Config`, deixava o vetor de componentes vazio e levava `sub_189720` a tratar os bytes do literal `/libexec` como ponteiro. A extensão REX.B foi preservada; o teste unitário, 6/6 CTest e o build do Limbo passaram. A execução avançou até o import não resolvido `_Znam` (`hdm0YfMa7TQ#o#n`), acompanhado na Meta 274.

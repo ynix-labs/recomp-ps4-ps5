@@ -4,6 +4,7 @@ namespace ps4::loader {
 
 NidResolver::NidResolver() {
     register_fn("fJnpuVVBbKk", "libc", "_Znwm", "ps4::runtime::orbis::scec_operator_new");
+    register_fn("hdm0YfMa7TQ", "libc", "_Znam", "ps4::runtime::orbis::scec_operator_new");
     register_fn("z+P+xCnWLBk", "libc", "_ZdlPv", "ps4::runtime::orbis::scec_free");
     // libkernel
     register_fn("WslcK1FQcGI", "libkernel", "sceKernelIsNeoMode", "ps4::runtime::orbis::sceKernelIsNeoMode");

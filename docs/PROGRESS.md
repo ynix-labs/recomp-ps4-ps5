@@ -15,7 +15,7 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | `games/build/standalone/Limbo/build/Limbo.exe` compilado com 54.297.456 bytes; `data.pak` contém os assets locais do PFS interno. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Meta 272 corrigiu a emissão SIB em `0x18580B`, passou 6/6 CTest e regenerou o executável com assets. Ainda sem primeiro frame: execução sem GDB reporta leitura inválida `/libexec`; GDB também capturou um throw em `MemorySpace::write_bytes` durante `sub_199180`. A análise segue na Meta 273. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Metas 272–273 corrigiram SIB em `0x18580B` e `REX.B` em `0x184E01`, passaram 6/6 CTest e eliminaram a leitura inválida `/libexec`. Meta 274 resolveu `_Znam`; agora GDB aponta para um ponteiro inválido `/ld-elf.` em `strcmp`, registrado na Meta 275. Ainda sem primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
@@ -30,6 +30,8 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 - A cobertura medida do SELF é 98,7277% (594.483/602.144 instruções), com 131/547 NIDs resolvidos. A Meta 269 ampliou a recuperação de funções de 9.787 para 10.366 e decodificou o `MOV AL` do fallthrough.
 - A Meta 271 extraiu 35 arquivos do PFS interno (163.750.996 bytes) e gerou `games/build/standalone/Limbo/data.pak` (159.093.770 bytes). Os assets estão presentes; ainda não há primeiro frame.
 - A Meta 272 preservou o índice de `C6 04 08 00` em `0x18580B`; testes e build passaram. O runtime ainda não chega ao primeiro frame, então a Meta 273 rastreia o bootstrap de memória direta.
+- A Meta 273 também encontrou o `REX.B` perdido em `0x184E01` (`41 C7 47 08 ...`), corrigiu o alvo `[R15+8]` e fez o Limbo avançar além da falha `/libexec`. O próximo bloqueio é `_Znam`, Meta 274.
+- A Meta 274 mapeou `hdm0YfMa7TQ#o#n` para `_Znam` usando o alocador existente; CTest ficou 6/6 e o Limbo foi recompilado. O novo bloqueio é um argumento inválido em `strcmp`, sob análise na Meta 275.
 - O único local de saída configurado para um executável nativo é `games/build/standalone/Limbo/build/Limbo.exe`. A extração atual ainda deixou uma cópia histórica na raiz; o CLI foi ajustado para não criar outra cópia em builds futuros.
 
 ## Critério de 100%

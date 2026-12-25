@@ -71,7 +71,10 @@ MemOperand parse_mem_operand(const uint8_t* code,
                              bool rex_b,
                              bool rex_x) {
     MemOperand m;
+    // Callers may pass either the raw ModRM r/m field or a register index
+    // with REX.B already applied. Apply it once for non-SIB base registers.
     m.base = rm;
+    if (rex_b && (m.base & 0x08) == 0) m.base = static_cast<uint8_t>(m.base | 0x08);
     if ((rm & 7) == 4) {
         if (pos >= max_len) return m;
         const uint8_t sib = code[pos++];

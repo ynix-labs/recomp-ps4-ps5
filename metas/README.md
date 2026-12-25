@@ -264,7 +264,9 @@
 | **270** | Diagnóstico do ponteiro inválido de Config no Limbo | [270_META_INFO](270_META_INFO.md) | [270_META_STATUS](270_META_STATUS.md) | Concluída (100%) |
 | **271** | Extração dos recursos do PFS interno do Limbo | [271_META_INFO](271_META_INFO.md) | [271_META_STATUS](271_META_STATUS.md) | Concluída (100%) |
 | **272** | Endereçamento SIB de MOV imediato no Limbo | [272_META_INFO](272_META_INFO.md) | [272_META_STATUS](272_META_STATUS.md) | Concluída (100%) |
-| **273** | Inicialização de memória direta do Limbo | [273_META_INFO](273_META_INFO.md) | [273_META_STATUS](273_META_STATUS.md) | Em andamento |
+| **273** | REX.B em MOV imediato e string Config no Limbo | [273_META_INFO](273_META_INFO.md) | [273_META_STATUS](273_META_STATUS.md) | Concluída (100%) |
+| **274** | Import `operator new[]` do Limbo | [274_META_INFO](274_META_INFO.md) | [274_META_STATUS](274_META_STATUS.md) | Concluída (100%) |
+| **275** | Ponteiro de string em `strcmp` no bootstrap do Limbo | [275_META_INFO](275_META_INFO.md) | [275_META_STATUS](275_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

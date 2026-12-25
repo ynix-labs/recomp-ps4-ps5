@@ -111,6 +111,10 @@ int main() {
         assert(wide_init.has_value());
         assert(wide_init->symbol_name == "_ZNSt6_WinitC1Ev");
         assert(wide_init->hle_stub_name == "ps4::runtime::orbis::scec_ios_base_init");
+        const auto array_new = resolver.resolve_symbol("hdm0YfMa7TQ#o#n", ps4::loader::SdkProfile::OrbisPS4);
+        assert(array_new.has_value());
+        assert(array_new->symbol_name == "_Znam");
+        assert(array_new->hle_stub_name == "ps4::runtime::orbis::scec_operator_new");
     }
 
     {
@@ -2693,6 +2697,21 @@ int main() {
         const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(emitted.find("ctx.regs[0] + ctx.regs[1] * 1ULL") != std::string::npos);
         assert(emitted.find("mem.write_bytes(ctx.regs[0] + static_cast<int64_t>(0LL), &val, 1)") == std::string::npos);
+    }
+
+    // Meta 273: REX.B extends the base register for MOV r/m, imm32.
+    {
+        const uint8_t rex_b_mov_imm_code[] = {
+            0x41, 0xC7, 0x47, 0x08, 0x00, 0x00, 0x00, 0x00, 0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_mov_r15_imm32", rex_b_mov_imm_code, sizeof(rex_b_mov_imm_code), 0x00400000);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::MovMemImm);
+        assert(fn.insns[0].dst_reg == 15 && fn.insns[0].mem_disp == 8);
+        assert(fn.insns[0].imm == 0 && fn.insns[0].length == 8);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.write_bytes(ctx.regs[15] + static_cast<int64_t>(8LL), &val, 4)") != std::string::npos);
     }
 
     // 36. Teste da Meta 62: push [base+disp] e pop [base+disp]

@@ -1,11 +1,11 @@
 # Status — Meta 273
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
 ## Checklist
 - [x] Reexecutar o Limbo compilado com os assets locais.
 - [x] Confirmar o mapeamento esparso de `[0, 0x40000000)` e a escrita `0x3FFFFFF0`, tamanho 8, em `sub_199180`.
-- [ ] Capturar o endereço exato associado ao throw seguinte em `sub_199180`.
-- [ ] Corrigir a causa raiz com teste regressivo.
-- [ ] Passar CTest e recompilar o Limbo.
-- [ ] Executar novamente e registrar o novo ponto de avanço.
+- [x] Rastrear a string inválida até o vetor vazio passado por `sub_189720`.
+- [x] Corrigir `REX.B` em `MOV r/m, imm32` e adicionar teste para `41 C7 47 08 ...`.
+- [x] Passar CTest (6/6) e recompilar o executável do Limbo.
+- [x] Executar novamente: o erro de `/libexec` foi eliminado; o runtime avançou até um import libc pendente.
