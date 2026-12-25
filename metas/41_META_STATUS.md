@@ -13,6 +13,7 @@
 
 - O PKG disponível em Downloads foi identificado como `UP2054-CUSA01664_00-PLAYDEADD11LIMBO`, título `LIMBO`, CUSA01664, versão 01.00.
 - `ps4recomp --pkg-extract games/build/standalone/Limbo <Limbo.pkg> --passcode 00000000000000000000000000000000` extraiu as 25 entradas externas, mas 0 arquivos do PFS interno.
+- `ps4recomp --pkg-recomp <Limbo.pkg> -o games/build/standalone/Limbo --name Limbo --build-exe` falhou com `eboot.bin not found inside PKG PFS image`; não gerou executável do jogo.
 - `ps4recomp --dir-info games/build/standalone/Limbo` confirmou `eboot.bin: missing`; o jogo ainda não foi compilado nem executado nesta retomada.
 - O histórico do repositório contém somente o teste com passcode de 32 zeros; não foi encontrada uma passcode válida em texto claro.
 - [ ] Descriptografar e extrair o PFS interno para obter `eboot.bin`; ainda bloqueado pela abertura de `entry_keys.bin` / `image_key.bin`.
