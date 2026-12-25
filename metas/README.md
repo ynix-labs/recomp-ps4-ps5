@@ -254,7 +254,14 @@
 | **260** | EKPFS externa para abrir o PKG do Limbo | [260_META_INFO](260_META_INFO.md) | [260_META_STATUS](260_META_STATUS.md) | Concluída (100%) |
 | **261** | Descriptografia e extração do PFS real do Limbo | [261_META_INFO](261_META_INFO.md) | [261_META_STATUS](261_META_STATUS.md) | Concluída (100%) |
 | **262** | XOR registrador/imediato e inicialização do Limbo | [262_META_INFO](262_META_INFO.md) | [262_META_STATUS](262_META_STATUS.md) | Concluída (100%) |
-| **263** | Origem do endereço virtual inválido no Limbo | [263_META_INFO](263_META_INFO.md) | [263_META_STATUS](263_META_STATUS.md) | Em andamento |
+| **263** | Origem do endereço virtual inválido no Limbo | [263_META_INFO](263_META_INFO.md) | [263_META_STATUS](263_META_STATUS.md) | Concluída (100%) |
+| **264** | Import `sceKernelReadTsc` do Limbo | [264_META_INFO](264_META_INFO.md) | [264_META_STATUS](264_META_STATUS.md) | Concluída (100%) |
+| **265** | Inicialização de `std::ios_base` no Limbo | [265_META_INFO](265_META_INFO.md) | [265_META_STATUS](265_META_STATUS.md) | Concluída (100%) |
+| **266** | Inicialização de `_Winit` no Limbo | [266_META_INFO](266_META_INFO.md) | [266_META_STATUS](266_META_STATUS.md) | Concluída (100%) |
+| **267** | `ADD` RIP-relative em `sub_193020` | [267_META_INFO](267_META_INFO.md) | [267_META_STATUS](267_META_STATUS.md) | Concluída (100%) |
+| **268** | Leitura correta de `FS:[0]` no bootstrap do Limbo | [268_META_INFO](268_META_INFO.md) | [268_META_STATUS](268_META_STATUS.md) | Concluída (100%) |
+| **269** | `MOV AL, [RIP+disp32]` no fallthrough do Limbo | [269_META_INFO](269_META_INFO.md) | [269_META_STATUS](269_META_STATUS.md) | Concluída (100%) |
+| **270** | Ponteiro de string inválido no startup do Limbo | [270_META_INFO](270_META_INFO.md) | [270_META_STATUS](270_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

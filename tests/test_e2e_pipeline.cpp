@@ -3,6 +3,7 @@
 #include "loader/binary_loader.hpp"
 #include "loader/elf64.hpp"
 #include "loader/nid_resolver.hpp"
+#include "loader/zlib_inflate.hpp"
 #include "vfs/pak_archive.hpp"
 #include "vfs/pak_crypto.hpp"
 #include "vfs/pak_writer.hpp"
@@ -89,6 +90,27 @@ ps4::vfs::Key256 derive_exe_key(const std::string& project_name) {
 } // namespace
 
 int main() {
+    {
+        std::vector<uint8_t> pfsc(0x68, 0);
+        const auto put32 = [&](size_t off, uint32_t value) {
+            for (size_t i = 0; i < 4; ++i) pfsc[off + i] = static_cast<uint8_t>(value >> (i * 8));
+        };
+        const auto put64 = [&](size_t off, uint64_t value) {
+            for (size_t i = 0; i < 8; ++i) pfsc[off + i] = static_cast<uint8_t>(value >> (i * 8));
+        };
+        std::memcpy(pfsc.data(), "PFSC", 4);
+        put32(0x0C, 4);
+        put64(0x10, 4);
+        put64(0x18, 0x40);
+        put64(0x28, 8);
+        put64(0x40, 0x60);
+        put64(0x48, 0x64);
+        put64(0x50, 0x68);
+        std::memcpy(pfsc.data() + 0x60, "ABCDEFGH", 8);
+        const auto unpacked = ps4::loader::ZlibInflate::decompress_pfsc(pfsc.data(), pfsc.size());
+        assert(std::string(unpacked.begin(), unpacked.end()) == "ABCDEFGH");
+    }
+
     const fs::path tmp_dir = fs::temp_directory_path() / "ps4_e2e_pipeline_test";
     fs::remove_all(tmp_dir);
     fs::create_directories(tmp_dir);
@@ -129,6 +151,18 @@ int main() {
         assert(source.find("mem.write64(args + 8, name)") != std::string::npos);
         assert(source.find("mem.write64(args + 16, 0)") != std::string::npos);
         assert(source.find("ctx.rdi() = args") != std::string::npos);
+        assert(source.find("mem.map_dynamic(0x1000ULL, 0x1000ULL, 3, 0)") != std::string::npos);
+        assert(source.find("ctx.fs_base = tls_allocation + 0x800ULL") != std::string::npos);
+        assert(source.find("mem.write64(ctx.fs_base, ctx.fs_base)") != std::string::npos);
+    }
+    {
+        auto startup_bin = bin;
+        startup_bin.startup_functions.push_back(0x1020);
+        const auto fixture = tmp_dir / "startup_tls_fixture";
+        ps4::emitter::CppEmitter::emit_project(startup_bin, functions, resolver, fixture.string(), opts);
+        std::ifstream generated(fixture / "recompiled_main.cpp");
+        const std::string source((std::istreambuf_iterator<char>(generated)), std::istreambuf_iterator<char>());
+        assert(source.find("ctx.fs_base = entry_ctx.fs_base") != std::string::npos);
     }
 
     // 2. Pack encrypted data.pak alongside emitted project

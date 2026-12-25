@@ -97,6 +97,23 @@ std::vector<uint8_t> build_multi_fn_ps4_elf() {
 
 int main() {
     {
+        const ps4::loader::NidResolver resolver;
+        const auto read_tsc = resolver.resolve_symbol("-2IRUCO--PM#n#l", ps4::loader::SdkProfile::OrbisPS4);
+        assert(read_tsc.has_value());
+        assert(read_tsc->module_name == "libkernel");
+        assert(read_tsc->symbol_name == "sceKernelReadTsc");
+        assert(read_tsc->hle_stub_name == "ps4::runtime::orbis::sceKernelReadTsc");
+        const auto ios_init = resolver.resolve_symbol("sqWytnhYdEg#o#n", ps4::loader::SdkProfile::OrbisPS4);
+        assert(ios_init.has_value());
+        assert(ios_init->symbol_name == "_ZNSt8ios_base4InitC1Ev");
+        assert(ios_init->hle_stub_name == "ps4::runtime::orbis::scec_ios_base_init");
+        const auto wide_init = resolver.resolve_symbol("-Bl9-SZ2noc#o#n", ps4::loader::SdkProfile::OrbisPS4);
+        assert(wide_init.has_value());
+        assert(wide_init->symbol_name == "_ZNSt6_WinitC1Ev");
+        assert(wide_init->hle_stub_name == "ps4::runtime::orbis::scec_ios_base_init");
+    }
+
+    {
         const uint8_t xor_edx_imm8[] = {0x83, 0xF2, 0x20, 0xC3};
         const auto decoded = ps4::lifter::X86Lifter::decode_one(
             xor_edx_imm8, sizeof(xor_edx_imm8), 0x19925B);
@@ -108,6 +125,40 @@ int main() {
         const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(lifted, {});
         assert(emitted.find("ctx.regs[2] = res") != std::string::npos);
         assert(emitted.find("ctx.cf = false; ctx.of = false") != std::string::npos);
+    }
+
+    {
+        const uint8_t add_rax_rip[] = {0x48, 0x03, 0x05, 0x9D, 0xDA, 0x37, 0x00};
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(
+            add_rax_rip, sizeof(add_rax_rip), 0x19303C);
+        assert(decoded.kind == ps4::lifter::OpKind::AddRegRipMem);
+        assert(decoded.dst_reg == 0 && decoded.is_64bit && decoded.length == sizeof(add_rax_rip));
+        assert(decoded.target_addr == 0x19303CULL + sizeof(add_rax_rip) + 0x37DA9DULL);
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "add_rax_rip_memory";
+        fn.insns.push_back(decoded);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        std::ostringstream expected_read;
+        expected_read << "mem.read_bytes(0x" << std::hex << std::uppercase
+                      << decoded.target_addr << "ULL, &rhs, 8);";
+        assert(emitted.find(expected_read.str()) != std::string::npos);
+        assert(emitted.find("static_cast<uint64_t>(ctx.regs[0]) + static_cast<uint64_t>(rhs)") != std::string::npos);
+    }
+
+    {
+        const uint8_t mov_al_rip[] = {0x8A, 0x05, 0xE7, 0x8F, 0x3D, 0x00};
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(
+            mov_al_rip, sizeof(mov_al_rip), 0x19304B);
+        assert(decoded.kind == ps4::lifter::OpKind::MovByteRegRipMem);
+        assert(decoded.dst_reg == 0 && !decoded.dst_byte_high && decoded.scale == 1);
+        assert(decoded.length == sizeof(mov_al_rip));
+        assert(decoded.target_addr == 0x19304BULL + sizeof(mov_al_rip) + 0x3D8FE7ULL);
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "mov_al_rip_memory";
+        fn.insns.push_back(decoded);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes(0x") != std::string::npos);
+        assert(emitted.find("&tmp, 1); ctx.regs[0] = (ctx.regs[0] & ~0xFFULL)") != std::string::npos);
     }
 
     {
@@ -175,7 +226,7 @@ int main() {
     fs_zero_fn.name = "fs_canary_load";
     fs_zero_fn.insns.push_back(decoded_mov_fs_zero);
     const auto fs_zero_cpp = ps4::emitter::CppEmitter::emit_function_cpp(fs_zero_fn, {});
-    assert(fs_zero_cpp.find("ctx.regs[0] = ctx.fs_base") != std::string::npos);
+    assert(fs_zero_cpp.find("ctx.regs[0] = mem.read64(ctx.fs_base)") != std::string::npos);
 
     const uint8_t mov_reg_imm64[] = {0x48, 0xC7, 0xC0, 0x78, 0x56, 0x34, 0x12};
     const auto decoded_mov_reg_imm64 = ps4::lifter::X86Lifter::decode_one(
@@ -724,6 +775,20 @@ int main() {
         assert(emitted.find("<<= 2;") != std::string::npos);
         assert(emitted.find(">>= 1;") != std::string::npos);
         assert(emitted.find("* static_cast<uint64_t>(3LL)") != std::string::npos);
+    }
+
+    {
+        const uint8_t branch_code[] = {0x75, 0x02, 0x90, 0x90, 0xC3};
+        const std::unordered_set<uint64_t> function_starts = {0x1000, 0x1002, 0x1004};
+        const auto blocks = ps4::lifter::X86Lifter::recover_basic_blocks(
+            branch_code, sizeof(branch_code), 0x1000, 64, nullptr, &function_starts);
+        bool found_fallthrough = false;
+        for (const auto& block : blocks) {
+            for (const auto& insn : block.insns) {
+                found_fallthrough = found_fallthrough || insn.address == 0x1002;
+            }
+        }
+        assert(found_fallthrough);
     }
 
     // 7. Teste da Meta 17: recuperação de múltiplos blocos básicos com ret intermediário

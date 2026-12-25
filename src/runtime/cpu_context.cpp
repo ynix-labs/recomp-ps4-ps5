@@ -1,4 +1,5 @@
 #include "runtime/cpu_context.hpp"
+#include <algorithm>
 #include <string>
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -29,7 +30,80 @@ bool MemorySpace::query_region(uint64_t address, Region& region) const {
     for (auto it = regions_.rbegin(); it != regions_.rend(); ++it) {
         if (address >= it->start && address < it->end) { region = *it; return true; }
     }
+    for (auto it = sparse_regions_.rbegin(); it != sparse_regions_.rend(); ++it) {
+        if (address >= it->start && address < it->end) { region = *it; return true; }
+    }
     return false;
+}
+
+bool MemorySpace::map_sparse_region(uint64_t start, uint64_t size, uint32_t protection, uint64_t physical) {
+    if (!size || start > UINT64_MAX - size) return false;
+    const uint64_t end = start + size;
+    std::lock_guard<std::mutex> lock(regions_mutex_);
+    for (const auto& region : sparse_regions_) {
+        if (start < region.end && region.start < end) {
+            return region.start == start && region.end == end && region.offset == physical;
+        }
+    }
+    sparse_regions_.push_back({start, end, physical, protection, 0, 0x13});
+    return true;
+}
+
+namespace {
+constexpr uint64_t kSparsePageSize = 4096;
+}
+
+static bool sparse_range_contains(const std::vector<MemorySpace::Region>& regions,
+                                  uint64_t address, size_t len) {
+    for (auto it = regions.rbegin(); it != regions.rend(); ++it) {
+        if (address >= it->start && address < it->end &&
+            static_cast<uint64_t>(len) <= it->end - address) return true;
+    }
+    return false;
+}
+
+static void sparse_read(std::mutex& mutex,
+                        const std::vector<MemorySpace::Region>& regions,
+                        const std::unordered_map<uint64_t, std::array<uint8_t, 4096>>& pages,
+                        uint64_t address, void* dst, size_t len) {
+    if (!sparse_range_contains(regions, address, len)) {
+        throw std::out_of_range("Virtual address is not inside a sparse mapped region: " + std::to_string(address));
+    }
+    auto* out = static_cast<uint8_t*>(dst);
+    std::lock_guard<std::mutex> lock(mutex);
+    while (len) {
+        const uint64_t page = address / kSparsePageSize;
+        const size_t page_offset = static_cast<size_t>(address % kSparsePageSize);
+        const size_t count = std::min(len, static_cast<size_t>(kSparsePageSize) - page_offset);
+        const auto it = pages.find(page);
+        if (it == pages.end()) std::memset(out, 0, count);
+        else std::memcpy(out, it->second.data() + page_offset, count);
+        address += count;
+        out += count;
+        len -= count;
+    }
+}
+
+static void sparse_write(std::mutex& mutex,
+                         const std::vector<MemorySpace::Region>& regions,
+                         std::unordered_map<uint64_t, std::array<uint8_t, 4096>>& pages,
+                         uint64_t address, const void* src, size_t len) {
+    if (!sparse_range_contains(regions, address, len)) {
+        throw std::out_of_range("Virtual address is not inside a sparse mapped region: " + std::to_string(address));
+    }
+    const auto* in = static_cast<const uint8_t*>(src);
+    std::lock_guard<std::mutex> lock(mutex);
+    while (len) {
+        const uint64_t page = address / kSparsePageSize;
+        const size_t page_offset = static_cast<size_t>(address % kSparsePageSize);
+        const size_t count = std::min(len, static_cast<size_t>(kSparsePageSize) - page_offset);
+        auto [it, inserted] = pages.try_emplace(page);
+        if (inserted) it->second.fill(0);
+        std::memcpy(it->second.data() + page_offset, in, count);
+        address += count;
+        in += count;
+        len -= count;
+    }
 }
 
 void MemorySpace::configure_dynamic_range(uint64_t begin, uint64_t end) {
@@ -67,10 +141,18 @@ size_t MemorySpace::translate(uint64_t vaddr, size_t len) const {
 }
 
 void MemorySpace::write_bytes(uint64_t vaddr, const void* src, size_t len) {
+    if (len == 0) return;
     size_t off = 0;
     try {
         off = translate(vaddr, len);
     } catch (const std::out_of_range& error) {
+        if (vaddr >= base_vaddr_ + mem_.size()) {
+            try {
+                sparse_write(sparse_mutex_, sparse_regions_, sparse_pages_, vaddr, src, len);
+                return;
+            } catch (const std::out_of_range&) {
+            }
+        }
         const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
         uintptr_t caller_offset = caller;
 #ifdef _WIN32
@@ -83,10 +165,18 @@ void MemorySpace::write_bytes(uint64_t vaddr, const void* src, size_t len) {
 }
 
 void MemorySpace::read_bytes(uint64_t vaddr, void* dst, size_t len) const {
+    if (len == 0) return;
     size_t off = 0;
     try {
         off = translate(vaddr, len);
     } catch (const std::out_of_range& error) {
+        if (vaddr >= base_vaddr_ + mem_.size()) {
+            try {
+                sparse_read(sparse_mutex_, sparse_regions_, sparse_pages_, vaddr, dst, len);
+                return;
+            } catch (const std::out_of_range&) {
+            }
+        }
         const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
         uintptr_t caller_offset = caller;
 #ifdef _WIN32

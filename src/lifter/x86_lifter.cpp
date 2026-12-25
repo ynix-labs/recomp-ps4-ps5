@@ -1432,17 +1432,23 @@ after_lea:
         }
 
         if (mod == 0 || mod == 1 || mod == 2) {
-            if (mod == 0 && (modrm & 7) == 5 && (op == 0x88 || op == 0x89 || op == 0x8B)) {
+            if (mod == 0 && (modrm & 7) == 5 &&
+                (op == 0x88 || op == 0x89 || op == 0x8A || op == 0x8B)) {
                 if (pos + 4 > max_len) return insn;
                 const int64_t disp = read_i32(code + pos);
                 pos += 4;
-                insn.kind = op == 0x8B ? OpKind::MovRegRipMem : OpKind::MovRipMemReg;
+                insn.kind = op == 0x8B ? OpKind::MovRegRipMem
+                    : op == 0x8A ? OpKind::MovByteRegRipMem : OpKind::MovRipMemReg;
                 insn.dst_reg = reg;
+                if (op == 0x8A && !rex_present && reg >= 4 && reg <= 7) {
+                    insn.dst_reg = static_cast<uint8_t>(reg - 4);
+                    insn.dst_byte_high = true;
+                }
                 if (op == 0x88 && !rex_present && reg >= 4 && reg <= 7) {
                     insn.dst_reg = static_cast<uint8_t>(reg - 4);
                     insn.src_byte_high = true;
                 }
-                insn.scale = op == 0x88 ? 1 : (rex_w ? 8 : (pfx_66 ? 2 : 4));
+                insn.scale = (op == 0x88 || op == 0x8A) ? 1 : (rex_w ? 8 : (pfx_66 ? 2 : 4));
                 insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
                 insn.length = static_cast<uint8_t>(pos);
                 insn.raw_mnemonic = "mov";
@@ -1791,6 +1797,18 @@ after_lea:
             insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "cmp";
+            return insn;
+        }
+        if (op == 0x03 && mod == 0 && (modrm & 7) == 5) {
+            if (pos + 4 > max_len) return insn;
+            const int64_t disp = read_i32(code + pos);
+            pos += 4;
+            insn.kind = OpKind::AddRegRipMem;
+            insn.dst_reg = reg;
+            insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "add";
             return insn;
         }
         if (mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
@@ -2970,6 +2988,7 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
     std::vector<BasicBlock> blocks;
     std::unordered_set<uint64_t> visited_insns;
     std::unordered_set<uint64_t> queued_blocks;
+    std::unordered_set<uint64_t> forced_fallthroughs;
     std::queue<uint64_t> worklist;
 
     const uint64_t end_limit = start_addr + max_len;
@@ -3005,7 +3024,8 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
         // function. Do not absorb that function into this one.
         if (blk_start != start_addr &&
             ((function_starts && function_starts->count(blk_start)) ||
-             looks_like_frame_prologue(blk_start))) {
+             looks_like_frame_prologue(blk_start)) &&
+            !forced_fallthroughs.count(blk_start)) {
             continue;
         }
 
@@ -3015,7 +3035,7 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
 
         while (offset < max_len && total_insns < max_insns) {
             const uint64_t rip = start_addr + offset;
-            if (rip != start_addr && looks_like_frame_prologue(rip)) break;
+            if (rip != blk_start && looks_like_frame_prologue(rip)) break;
             if (visited_insns.count(rip)) {
                 blk.successors.push_back(rip);
                 break;
@@ -3052,9 +3072,15 @@ std::vector<BasicBlock> X86Lifter::recover_basic_blocks(const uint8_t* code,
                 const bool fallthrough_is_function = fallthrough != start_addr &&
                     ((function_starts && function_starts->count(fallthrough) != 0) ||
                      looks_like_frame_prologue(fallthrough));
-                if (fallthrough < end_limit && !fallthrough_is_function) {
+                const bool fallthrough_is_known_start = function_starts &&
+                    function_starts->count(fallthrough) != 0;
+                if (fallthrough < end_limit &&
+                    (!fallthrough_is_function || fallthrough_is_known_start)) {
                     blk.successors.push_back(fallthrough);
-                    if (!queued_blocks.count(fallthrough)) {
+                    if (fallthrough_is_known_start) {
+                        forced_fallthroughs.insert(fallthrough);
+                        worklist.push(fallthrough);
+                    } else if (!queued_blocks.count(fallthrough)) {
                         queued_blocks.insert(fallthrough);
                         worklist.push(fallthrough);
                     }

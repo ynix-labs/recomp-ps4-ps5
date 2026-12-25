@@ -283,7 +283,7 @@ std::string CppEmitter::emit_function_cpp(
                     << static_cast<int>(insn.src_reg) << "] + static_cast<int64_t>(" << insn.imm << "LL));\n";
                 break;
             case OpKind::MovRegFsZero:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.fs_base; // guest FS:[0]\n";
+                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = mem.read64(ctx.fs_base); // guest FS:[0]\n";
                 break;
             case OpKind::MovMemDispReg:
                 out << "    mem.write64(ctx.regs[" << static_cast<int>(insn.dst_reg)
@@ -296,6 +296,13 @@ std::string CppEmitter::emit_function_cpp(
                 if (insn.scale == 2) out << "(ctx.regs[" << static_cast<int>(insn.dst_reg) << "] & ~0xFFFFULL) | tmp";
                 else out << "tmp";
                 out << "; }\n";
+                break;
+            case OpKind::MovByteRegRipMem:
+                out << "    { uint8_t tmp = 0; mem.read_bytes(" << hex64(insn.target_addr)
+                    << "ULL, &tmp, 1); ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = (ctx.regs["
+                    << static_cast<int>(insn.dst_reg) << "] & ~0x"
+                    << (insn.dst_byte_high ? "FF00ULL" : "FFULL") << ") | (static_cast<uint64_t>(tmp)"
+                    << (insn.dst_byte_high ? " << 8" : "") << "); }\n";
                 break;
             case OpKind::MovRipMemReg:
                 out << "    { const uint64_t tmp = ctx.regs[" << static_cast<int>(insn.dst_reg)
@@ -512,6 +519,7 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             }
             case OpKind::AddRegMem:
+            case OpKind::AddRegRipMem:
             case OpKind::SubRegMem:
             case OpKind::CmpRegMem:
             case OpKind::CmpRegRipRel: {
@@ -520,11 +528,12 @@ std::string CppEmitter::emit_function_cpp(
                 const char* stype = insn.is_64bit ? "int64_t"  : "int32_t";
                 out << "    {\n";
                 out << "        uint64_t rhs = 0;\n";
-                const std::string address = insn.kind == OpKind::CmpRegRipRel
+                const std::string address = (insn.kind == OpKind::CmpRegRipRel ||
+                                             insn.kind == OpKind::AddRegRipMem)
                     ? hex64(insn.target_addr) + "ULL"
                     : mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.imm);
                 out << "        mem.read_bytes(" << address << ", &rhs, " << bytes << ");\n";
-                if (insn.kind == OpKind::AddRegMem) {
+                if (insn.kind == OpKind::AddRegMem || insn.kind == OpKind::AddRegRipMem) {
                     out << "        const " << utype << " res = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) + static_cast<" << utype << ">(rhs);\n";
                     out << "        ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n";
                     out << "        ctx.zf = (res == 0);\n";
@@ -2596,6 +2605,7 @@ void CppEmitter::emit_project(
     cpp << "    const uint64_t tls_allocation = mem.map_dynamic(0x1000ULL, 0x1000ULL, 3, 0);\n";
     cpp << "    if (!tls_allocation) { std::cerr << \"[Runtime] Failed to allocate guest TLS block\\n\"; return 1; }\n";
     cpp << "    ctx.fs_base = tls_allocation + 0x800ULL;\n";
+    cpp << "    mem.write64(ctx.fs_base, ctx.fs_base);\n";
     cpp << "    apply_relocations(mem);\n";
     cpp << "    ctx.rsp() = " << (image_end + runtime_reserve - 4096) << "ULL;\n";
     cpp << "    const uint64_t args = ctx.rsp() + 256;\n";

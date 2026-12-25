@@ -54,6 +54,17 @@ uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
 
 int main() {
     {
+        using namespace ps4::runtime;
+        MemorySpace mem(0x10000, 0);
+        mem.configure_dynamic_range(0x1000, 0xF000);
+        const uint64_t tls = mem.map_dynamic(0x1000, 0x1000, 3, 0);
+        assert(tls == 0x1000);
+        CpuContext ctx{};
+        ctx.fs_base = tls + 0x800;
+        mem.write32(ctx.fs_base - 24, 7);
+        assert(mem.read32(ctx.fs_base - 24) == 7);
+    }
+    {
         ps4::runtime::MemorySpace mem(8, 0x1000);
         uint8_t byte = 0;
         bool diagnosed = false;
@@ -328,6 +339,30 @@ int main() {
     assert(mapped_vaddr >= 0x00800000ULL);
     assert((mapped_vaddr % 0x4000ULL) == 0);
 
+    // Large Orbis direct-memory mappings use sparse backing instead of allocating 1 GiB eagerly.
+    {
+        ps4::runtime::MemorySpace sparse_mem(0x10000, 0);
+        ps4::runtime::CpuContext sparse_ctx{};
+        constexpr uint64_t kOutPointer = 0x100;
+        constexpr uint64_t kDirectMemorySize = 0x40000000ULL;
+        sparse_mem.write64(kOutPointer, 0);
+        sparse_ctx.rdi() = kOutPointer;
+        sparse_ctx.rsi() = kDirectMemorySize;
+        sparse_ctx.rdx() = 3;
+        sparse_ctx.rcx() = 0;
+        sparse_ctx.regs[8] = 0;
+        sparse_ctx.regs[9] = 0x200000;
+        ps4::runtime::orbis::sceKernelMapDirectMemory(sparse_ctx, sparse_mem);
+        assert(sparse_ctx.rax() == 0);
+        assert(sparse_mem.read64(kOutPointer) == 0);
+        assert(sparse_mem.read64(0x3FFFFFF0ULL) == 0);
+        sparse_mem.write64(0x3FFFFFF0ULL, 0x123456789ABCDEF0ULL);
+        assert(sparse_mem.read64(0x3FFFFFF0ULL) == 0x123456789ABCDEF0ULL);
+        ps4::runtime::MemorySpace::Region region{};
+        assert(sparse_mem.query_region(0x3FFFFFF0ULL, region));
+        assert(region.start == 0 && region.end == kDirectMemorySize);
+    }
+
     // 6. Test GCN/PSSL Shader Decoder & SPIR-V Emitter (Meta 12)
     {
         const std::vector<uint8_t> sb_blob = {'O', 'r', 'b', 'S', 'h', 'd', 'r', 0, 0,0,0,0, 0,0,0,0, 0,0,0,0};
@@ -470,6 +505,15 @@ int main() {
 
     // 10. Testes de relógio e despacho de syscall Orbis OS (Meta 27)
     {
+        ctx.rdi() = 0x00471000;
+        ps4::runtime::orbis::scec_ios_base_init(ctx, mem);
+        assert(ctx.rax() == 0x00471000);
+
+        ps4::runtime::orbis::sceKernelReadTsc(ctx, mem);
+        const uint64_t tsc_first = ctx.rax();
+        ps4::runtime::orbis::sceKernelReadTsc(ctx, mem);
+        assert(tsc_first != 0 && ctx.rax() >= tsc_first);
+
         const uint64_t ts_ptr = 0x00470000;
         ctx.rax() = 232; // sys_clock_gettime
         ctx.rdi() = 0;

@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Foco e Roadmap:** A prioridade inicial é estabilizar 100% a execução no **PS4** (validando primeiro com jogos como o *Limbo* de PS4) para, em seguida, aproveitar a base compartilhada x86-64/HLE e expandir os testes para a versão de **PS5**.
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`). O executável nativo compila e avança pelo bootstrap, mas ainda não chegou ao primeiro frame. Acompanhe o bloqueio atual e os marcos em [Progresso do projeto](docs/PROGRESS.md).
 
 ## Estrutura Modular
 
@@ -22,8 +22,11 @@ Recompilador estático modular em **C++20** para binários e pacotes do PlayStat
 │   ├── runtime/    # Implementação do módulo Runtime
 │   └── cli/        # Executável ps4recomp
 └── tests/
+    ├── test_e2e_pipeline.cpp
     ├── test_pkg.cpp
-    └── test_recomp.cpp
+    ├── test_recomp.cpp
+    ├── test_runtime_av.cpp
+    └── test_vfs_pak.cpp
 ```
 
 ## Como Compilar e Testar
@@ -55,4 +58,5 @@ ctest --test-dir build --output-on-failure
 
 ## Documentação e Metas
 * [Índice Central da Documentação](docs/README.md) — Arquitetura, PKG/SFO, Lifter x86-64 e Runtime Orbis OS.
+* [Progresso do projeto](docs/PROGRESS.md) — Barra de progresso, marcos e evidências atuais para PS4 e PS5.
 * [Metas do Projeto](metas/README.md) — Acompanhamento das metas com arquivos `INFO` e `STATUS`.

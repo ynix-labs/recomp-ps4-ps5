@@ -12,6 +12,7 @@ struct CpuContext {
     XmmReg   xmm[16]{};
     XmmReg   ymm_hi[16]{};
     uint64_t rip = 0;
+    uint64_t fs_base = 0;
     bool zf = false;
     bool sf = false;
     bool cf = false;

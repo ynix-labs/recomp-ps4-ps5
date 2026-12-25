@@ -1,9 +1,11 @@
 #pragma once
 
 #include "runtime/types/cpu_state.hpp"
+#include <array>
 #include <cstdint>
 #include <cstring>
 #include <stdexcept>
+#include <unordered_map>
 #include <vector>
 #include <mutex>
 
@@ -22,6 +24,7 @@ public:
     };
     void add_region(Region region);
     bool query_region(uint64_t address, Region& region) const;
+    bool map_sparse_region(uint64_t start, uint64_t size, uint32_t protection, uint64_t physical);
     void configure_dynamic_range(uint64_t begin, uint64_t end);
     uint64_t map_dynamic(uint64_t size, uint64_t alignment, uint32_t protection, uint64_t physical);
     void write_bytes(uint64_t vaddr, const void* src, size_t len);
@@ -60,8 +63,11 @@ private:
     uint64_t base_vaddr_;
     std::vector<uint8_t> mem_;
     mutable std::mutex regions_mutex_;
+    mutable std::mutex sparse_mutex_;
     std::mutex atomic_mutex_;
     std::vector<Region> regions_;
+    std::vector<Region> sparse_regions_;
+    std::unordered_map<uint64_t, std::array<uint8_t, 4096>> sparse_pages_;
     uint64_t dynamic_cursor_ = 0, dynamic_end_ = 0;
 };
 

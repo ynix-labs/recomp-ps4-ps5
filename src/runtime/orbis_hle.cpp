@@ -32,6 +32,11 @@
 #include <unordered_map>
 #include <unordered_set>
 #include <vector>
+#if defined(_MSC_VER)
+#include <intrin.h>
+#elif defined(__x86_64__) || defined(__i386__)
+#include <x86intrin.h>
+#endif
 
 namespace ps4::runtime::orbis {
 
@@ -264,6 +269,15 @@ void sceKernelGetProcessTimeCounter(CpuContext& ctx, MemorySpace& /*mem*/) {
 
 void sceKernelGetProcessTimeCounterFrequency(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = 1'000'000'000ULL;
+}
+
+void sceKernelReadTsc(CpuContext& ctx, MemorySpace& /*mem*/) {
+#if defined(_MSC_VER) || defined(__x86_64__) || defined(__i386__)
+    ctx.rax() = __rdtsc();
+#else
+    const auto now = std::chrono::steady_clock::now().time_since_epoch();
+    ctx.rax() = static_cast<uint64_t>(now.count());
+#endif
 }
 
 void sceKernelClockGettime(CpuContext& ctx, MemorySpace& mem) {
@@ -548,8 +562,14 @@ void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t len = ctx.rsi();
     const uint64_t align = (ctx.regs[9] > 0) ? ctx.regs[9] : 0x4000ULL;
 
-    const uint64_t mapped_vaddr = mem.map_dynamic(len, align, static_cast<uint32_t>(ctx.rdx()), ctx.regs[8]);
-    if (!mapped_vaddr) { ctx.rax() = 0x8002000C; return; }
+    uint64_t mapped_vaddr = mem.map_dynamic(len, align, static_cast<uint32_t>(ctx.rdx()), ctx.regs[8]);
+    bool mapped = mapped_vaddr != 0;
+    if (!mapped && len == direct_memory_size && ctx.regs[8] == 0 && addr_inout_ptr != 0 &&
+        mem.read64(addr_inout_ptr) == 0) {
+        mapped = mem.map_sparse_region(0, len, static_cast<uint32_t>(ctx.rdx()), ctx.regs[8]);
+        mapped_vaddr = 0;
+    }
+    if (!mapped) { ctx.rax() = 0x8002000C; return; }
 
     if (addr_inout_ptr != 0) {
         mem.write64(addr_inout_ptr, mapped_vaddr);
@@ -2648,6 +2668,13 @@ void scec_exception_raise(CpuContext& ctx, MemorySpace& /*mem*/) {
     RuntimeLogger::instance().log(LogLevel::Error, "CxxRuntime",
                                   "std::exception::_Raise solicitou propagação de exceção guest, não suportada");
     ctx.rax() = static_cast<uint64_t>(-1ll);
+}
+
+void scec_ios_base_init(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("std::ios_base::Init::Init");
+    // The guest constructor only establishes the process-wide iostream lifetime;
+    // the host runtime owns its streams, so preserve the guest `this` return value.
+    ctx.rax() = ctx.rdi();
 }
 
 void scec_ios_base_failure_destructor(CpuContext& ctx, MemorySpace& mem) {
