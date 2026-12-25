@@ -73,9 +73,18 @@ const char* cond_expr(int64_t cc) {
 
 std::string sib_addr_expr(uint8_t base, uint8_t index, uint8_t scale, int64_t disp) {
     std::ostringstream ss;
-    ss << "ctx.regs[" << static_cast<int>(base) << "] + ctx.regs["
-       << static_cast<int>(index) << "] * " << static_cast<int>(scale)
-       << "ULL + static_cast<int64_t>(" << disp << "LL)";
+    bool has_term = false;
+    if (base != 0xFF) {
+        ss << "ctx.regs[" << static_cast<int>(base) << "]";
+        has_term = true;
+    }
+    if (index != 4) {
+        if (has_term) ss << " + ";
+        ss << "ctx.regs[" << static_cast<int>(index) << "] * " << static_cast<int>(scale) << "ULL";
+        has_term = true;
+    }
+    if (has_term) ss << " + ";
+    ss << "static_cast<int64_t>(" << disp << "LL)";
     return ss.str();
 }
 
@@ -816,6 +825,26 @@ std::string CppEmitter::emit_function_cpp(
                 if (!insn.is_64bit) out << ")";
                 out << ";\n";
                 break;
+            case OpKind::ImulRegMemImm: {
+                const std::string address = mem_addr_expr(
+                    insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                if (insn.is_64bit) {
+                    out << "    { int64_t raw = 0; mem.read_bytes(" << address
+                        << ", &raw, 8); const __int128 full = static_cast<__int128>(raw) * "
+                        << insn.imm << "LL; const uint64_t result = static_cast<uint64_t>(full);\n"
+                        << "      ctx.regs[" << int(insn.dst_reg) << "] = result; "
+                        << "const bool overflow = full != static_cast<__int128>(static_cast<int64_t>(result)); "
+                        << "ctx.cf = ctx.of = overflow; }\n";
+                } else {
+                    out << "    { int32_t raw = 0; mem.read_bytes(" << address
+                        << ", &raw, 4); const int64_t full = static_cast<int64_t>(raw) * "
+                        << insn.imm << "LL; const uint32_t result = static_cast<uint32_t>(full);\n"
+                        << "      ctx.regs[" << int(insn.dst_reg) << "] = result; "
+                        << "const bool overflow = full != static_cast<int64_t>(static_cast<int32_t>(result)); "
+                        << "ctx.cf = ctx.of = overflow; }\n";
+                }
+                break;
+            }
             case OpKind::AndRegReg:
             case OpKind::OrRegReg:
             case OpKind::AndRegImm32:

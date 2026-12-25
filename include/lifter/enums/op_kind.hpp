@@ -81,6 +81,7 @@ enum class OpKind {
     ImulRegMem,
     ImulRipMem,
     ImulRegRegImm,
+    ImulRegMemImm,
     AndRegReg,
     AndRegImm32,
     OrRegReg,

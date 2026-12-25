@@ -82,7 +82,10 @@ MemOperand parse_mem_operand(const uint8_t* code,
         const uint8_t raw_idx = static_cast<uint8_t>(((sib >> 3) & 7) | (rex_x ? 8 : 0));
         m.index = (raw_idx == 4) ? 4 : raw_idx;
         m.base = static_cast<uint8_t>((sib & 7) | (rex_b ? 8 : 0));
-        if (mod == 0 && (m.base & 7) == 5) {
+        if (mod == 0 && (sib & 7) == 5) {
+            // In SIB form, mod=00/base=101 means no base register.
+            // REX.B does not turn this encoding into R13.
+            m.base = 0xFF;
             if (pos + 4 > max_len) return m;
             m.disp = read_i32(code + pos);
             pos += 4;
@@ -1368,13 +1371,21 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             }
             uint8_t base_reg = rm;
             bool has_index = false;
-            uint8_t index_reg = 0;
+            bool has_sib = false;
+            uint8_t index_reg = 4;
             uint8_t scale = 1;
+            int64_t disp = 0;
             if ((rm & 7) == 4) {
+                has_sib = true;
                 if (pos >= max_len) return insn;
                 const uint8_t sib = code[pos++];
-                if (mod == 0 && (sib & 7) == 5) return insn;
-                base_reg = static_cast<uint8_t>((sib & 7) | (rex_b ? 8 : 0));
+                const bool no_base = mod == 0 && (sib & 7) == 5;
+                base_reg = no_base ? 0xFF : static_cast<uint8_t>((sib & 7) | (rex_b ? 8 : 0));
+                if (no_base) {
+                    if (pos + 4 > max_len) return insn;
+                    disp = read_i32(code + pos);
+                    pos += 4;
+                }
                 const uint8_t idx = static_cast<uint8_t>(((sib >> 3) & 7) | (rex_x ? 8 : 0));
                 if (idx != 4) {
                     has_index = true;
@@ -1382,7 +1393,6 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     scale = static_cast<uint8_t>(1u << ((sib >> 6) & 3));
                 }
             }
-            int64_t disp = 0;
             if (mod == 1) {
                 if (pos + 1 > max_len) return insn;
                 disp = static_cast<int8_t>(code[pos++]);
@@ -1392,7 +1402,8 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 pos += 4;
             }
             insn.is_64bit = rex_w;
-            insn.kind = has_index ? OpKind::LeaRegSib : OpKind::LeaRegBaseDisp;
+            insn.kind = (has_index || (has_sib && base_reg == 0xFF))
+                ? OpKind::LeaRegSib : OpKind::LeaRegBaseDisp;
             insn.dst_reg = reg;
             insn.src_reg = base_reg;
             insn.index_reg = index_reg;
@@ -1885,27 +1896,42 @@ after_lea:
     // IMUL r, r/m, imm8/imm32 (0x6B / 0x69)
     if ((op == 0x69 || op == 0x6B) && pos < max_len) {
         const uint8_t modrm = code[pos++];
-        if ((modrm & 0xC0) == 0xC0) {
-            const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
-            const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
-            int64_t imm = 0;
-            if (op == 0x6B && pos + 1 <= max_len) {
-                imm = static_cast<int8_t>(code[pos++]);
-            } else if (op == 0x69 && pos + 4 <= max_len) {
-                imm = read_i32(code + pos);
-                pos += 4;
-            } else {
-                return insn;
-            }
-            insn.is_64bit = rex_w;
-            insn.kind = OpKind::ImulRegRegImm;
-            insn.dst_reg = reg;
-            insn.src_reg = rm;
-            insn.imm = imm;
-            insn.length = static_cast<uint8_t>(pos);
-            insn.raw_mnemonic = "imul";
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
+        MemOperand mem;
+        if (mod != 3) {
+            mem = parse_mem_operand(
+                code, max_len, pos, mod, static_cast<uint8_t>(modrm & 7), rex_b, rex_x);
+            if (!mem.ok) return insn;
+        }
+        int64_t imm = 0;
+        if (op == 0x6B && pos < max_len) {
+            imm = static_cast<int8_t>(code[pos++]);
+        } else if (op == 0x69 && pos + 4 <= max_len) {
+            imm = read_i32(code + pos);
+            pos += 4;
+        } else {
             return insn;
         }
+        insn.is_64bit = rex_w;
+        insn.dst_reg = reg;
+        insn.imm = imm;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "imul";
+        if (mod == 3) {
+            insn.kind = OpKind::ImulRegRegImm;
+            insn.src_reg = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            return insn;
+        }
+        insn.kind = OpKind::ImulRegMemImm;
+        insn.src_reg = mem.base;
+        insn.mem_index = mem.index;
+        insn.mem_scale = mem.scale;
+        insn.mem_disp = mem.disp;
+        insn.scale = 4;
+        if (rex_w) insn.scale = 8;
+        insn.length = static_cast<uint8_t>(pos);
+        return insn;
     }
 
     // Shift byte register by an immediate count.

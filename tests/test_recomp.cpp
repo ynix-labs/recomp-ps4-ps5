@@ -1811,6 +1811,20 @@ int main() {
         assert(emitted.find("ctx.regs[2] = ctx.regs[0] + ctx.regs[3] * 2ULL + static_cast<int64_t>(4LL);") != std::string::npos);
     }
 
+    // LEA SIB with no base: lea edx, [rax*4 + 0].
+    {
+        const uint8_t no_base_sib[] = {0x8D, 0x14, 0x85, 0x00, 0x00, 0x00, 0x00, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_lea_sib_no_base", no_base_sib, sizeof(no_base_sib), 0x00401000);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::LeaRegSib);
+        assert(fn.insns[0].dst_reg == 2 && fn.insns[0].src_reg == 0xFF);
+        assert(fn.insns[0].index_reg == 0 && fn.insns[0].scale == 4);
+        assert(fn.insns[0].imm == 0 && fn.insns[0].length == 7);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[0] * 4ULL + static_cast<int64_t>(0LL)") != std::string::npos);
+    }
+
     // 18. Teste da Meta 38: neg, not, inc, dec, cdq, cqo
     {
         const uint8_t unary_code[] = {
@@ -2712,6 +2726,20 @@ int main() {
         assert(fn.insns[0].imm == 0 && fn.insns[0].length == 8);
         const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(emitted.find("mem.write_bytes(ctx.regs[15] + static_cast<int64_t>(8LL), &val, 4)") != std::string::npos);
+    }
+
+    // Meta 275: IMUL reg, [base+disp], imm8 must lift memory operands.
+    {
+        const uint8_t imul_mem_imm_code[] = {0x6B, 0x4B, 0x10, 0x06, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_imul_reg_mem_imm8", imul_mem_imm_code, sizeof(imul_mem_imm_code), 0x00352D57);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::ImulRegMemImm);
+        assert(fn.insns[0].dst_reg == 1 && fn.insns[0].src_reg == 3);
+        assert(fn.insns[0].mem_disp == 16 && fn.insns[0].imm == 6);
+        assert(fn.insns[0].length == 4);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.read_bytes(ctx.regs[3] + static_cast<int64_t>(16LL), &raw, 4)") != std::string::npos);
     }
 
     // 36. Teste da Meta 62: push [base+disp] e pop [base+disp]
