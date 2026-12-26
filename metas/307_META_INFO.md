@@ -1,21 +1,23 @@
-# Meta 307 — Despacho virtual inválido em `0x2df2ff` no Limbo
+# Meta 307 — Argumentos de texto no despacho de `0x1bb133` no Limbo
 
 ## Objetivo
-Rastrear o ponteiro inválido usado pelo despacho indireto em `guest_pc=0x2df2ff` e avançar o bootstrap do Limbo.
+Determinar por que o método virtual `sub_1baf20`, chamado durante o bootstrap, recebe fragmentos de `textures.gnf` e usa `0x73657275` (`"ures"`) como índice de uma tabela, causando a leitura inválida em `0x1bb133`.
 
-## Evidência
-- Após a Meta 306, o runtime passa por `0x1932e3` e falha em `0x2df2ff` ao ler 8 bytes no endereço `0x90909090c3f88970`.
-- O código recompilado faz `call [RAX+40]` em `sub_2df2f0`; portanto o endereço inválido é a base usada para buscar a entrada virtual.
-- A mesma execução registrou sete despachos sem função: `0x387070`, `0x2e4a00`, `0x386c40` e `0x386940` (alguns repetidos em mais de uma vtable/offset).
-- `0x2e4a00` possui corpo decodificado no código gerado, mas os quatro destinos não aparecem registrados no `SyncManager` da build atual.
-- Experimento de geração com as quatro seeds adicionadas: o runtime voltou a falhar antes, em `0x1bb133`. Uma nova geração sem esses quatro endereços, usando apenas endereços extraídos das metas, também falhou em `0x1bb133`; portanto essa lista reconstruída não reproduz a geração anterior que passou por esse ponto.
-- GDB confirmou novamente o caminho `sub_1a6540 -> sub_1a6630 -> sub_1a9650 -> sub_1baf20`. No acesso de `0x1bb133`, `RCX=0x5245204c` (bytes ASCII `L ER`) é usado como índice e o endereço calculado é `0x14a749878`. A origem dos argumentos e a configuração de seeds que permitia passar desse ponto ainda precisam ser esclarecidas.
+## Evidência atual
+- A build canônica usa `data.pak` de 159.093.770 bytes, gerado a partir da raiz extraída do jogo, e recompila 12.302 funções.
+- O runtime chega a `sub_1baf20` por `sub_1a9650`. O objeto em `RDI=0x1616850` tem vptr `0x502ef0`; a entrada `vptr+0x20` contém `0x1baf20`.
+- Um watchpoint desde `ps4_entry` observou as escritas do vptr em `0x1616850`: `0x501cd0` por `sub_1a7870`, `0x501eb0` por `sub_1a8f40` e o valor final `0x502ef0` por `sub_1baec0`. A chamada falha depois da terceira escrita; ainda falta provar se a sequência é válida para esse objeto.
+- Na entrada de `sub_1baf20`, os argumentos observados são `RDI=0x1616850`, `RSI=0x73657275` (`"ures"`), `RDX=0x74786574` (`"text"`), `RCX=0x6968772f` (`"/whi"`), `R8=0x672e6574` (`"te.g"`) e `R9=0x666e` (`"nf"`). `RDX`, `RSI`, `R8` e `R9` formam os bytes de `textures.gnf`.
+- Em `0x1bb104`, o código recompilado carrega `ECX` do local que guardou o `ESI` de entrada. Em `0x1bb133`, usa `RBX + RCX*4 + 664`; com `RBX=0x1616850` e `RCX=0x73657275`, a leitura de 4 bytes tentaria `0x1cef734bc`, fora da memória mapeada.
+- O vptr e o alvo da chamada estão registrados; o resumo do runtime mostra zero destinos indiretos sem registro. A falha atual não é um alvo virtual ausente.
+- `ctest --test-dir build --output-on-failure` passou 6/6 na execução mais recente. Uma tentativa anterior sobreposta disputou a pasta temporária do teste E2E; ela foi repetida sem concorrência e passou.
+- Cobertura atual do SELF: 10.662 funções, 611.745 instruções, 609.291 decodificadas (99,5989%), 2.454 desconhecidas e 145/547 NIDs resolvidos. A inspeção de `0x1bb133` confirma uma leitura indexada decodificada.
 
 ## Escopo
-Identificar por que a geração atual retorna à leitura inválida em `0x1bb133`, recuperar uma lista de seeds reproduzível e então retomar o despacho virtual em `0x2df2ff`. Adicionar teste direcionado se a causa envolver uma regressão no runtime ou no gerador.
+Rastrear a origem do registro de 36 bytes percorrido por `sub_1a9650`, confirmar a semântica da vtable `0x502ef0` e corrigir a causa da combinação entre o objeto e os argumentos textuais. Preservar os limites de memória; não mascarar a leitura inválida.
 
 ## Critérios de conclusão
-- A origem dos argumentos textuais em `sub_1baf20` está explicada com evidência de execução.
-- A geração reproduzível passa por `0x1bb133` e `0x2df2ff` sem mascarar falhas de memória.
-- CTest, build canônica e execução do Limbo são medidos novamente.
-- O próximo estado e a ausência/presença de primeiro frame ficam documentados.
+- A origem dos argumentos `textures.gnf` e a função dos campos do registro estão demonstradas.
+- A chamada não tenta usar um fragmento textual como índice e o runtime avança além de `0x1bb133` sem erro de memória.
+- CTest, build canônica, cobertura e execução do Limbo foram medidos novamente.
+- O próximo gargalo e a ausência/presença de primeiro frame ficam documentados antes do push.

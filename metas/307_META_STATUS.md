@@ -3,12 +3,15 @@
 ## Estado: Em andamento
 
 ## Checklist
-- [x] Registrar a leitura inválida em `0x2df2ff` e os quatro destinos virtuais observados.
-- [x] Confirmar que o ponto de falha usa `call [RAX+40]` em `sub_2df2f0`.
-- [x] Testar a geração com os quatro destinos e medir regressão: a execução voltou para `0x1bb133`.
-- [x] Testar novamente sem esses quatro endereços, usando seeds extraídos das metas: a configuração ainda não reproduz a execução anterior e voltou para `0x1bb133`.
-- [x] Capturar no GDB a cadeia de chamadas até `sub_1baf20`, `RCX=0x5245204c` e o endereço calculado `0x14a749878` em `0x1bb133`.
-- [ ] Recuperar uma lista de seeds reproduzível e explicar os argumentos textuais recebidos por `sub_1baf20`.
-- [ ] Determinar por que os destinos `0x387070`, `0x2e4a00`, `0x386c40` e `0x386940` não foram registrados na configuração que passou por `0x2df2ff`.
-- [ ] Corrigir a causa, validar CTest e recompilar a build canônica.
-- [ ] Executar novamente e atualizar documentação antes de publicar.
+- [x] Reproduzir o erro atual em `0x1bb133` na build canônica do Limbo.
+- [x] Confirmar no runtime que a vtable `0x502ef0` aponta para `sub_1baf20` no slot `+0x20`.
+- [x] Capturar desde `ps4_entry` as mudanças de vptr do objeto `0x1616850` até o valor final `0x502ef0`.
+- [x] Capturar os argumentos ASCII que formam `textures.gnf` e calcular a leitura inválida `0x1cef734bc`.
+- [x] Confirmar zero destinos indiretos sem registro no resumo do runtime.
+- [x] Reexecutar CTest sem concorrência: 6/6 passaram.
+- [x] Medir a cobertura do SELF: 99,5989% decodificada, 145/547 NIDs resolvidos.
+- [ ] Rastrear a origem e o layout do registro percorrido por `sub_1a9650`.
+- [ ] Provar se as três escritas de vptr são inicialização normal ou estado incorreto do objeto.
+- [ ] Corrigir a causa sem ignorar o acesso inválido, recompilar e validar CTest.
+- [ ] Executar novamente o Limbo, registrar o próximo gargalo e verificar se há primeiro frame.
+- [ ] Atualizar a documentação e publicar a meta concluída no GitHub.

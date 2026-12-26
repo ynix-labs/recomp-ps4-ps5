@@ -15,7 +15,7 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A Meta 306 corrigiu a colisão de TLS e uma execução passou de `0x1932e3` e `0x1bb133`, alcançando `0x2df2ff`. A regeneração mais recente com seeds reconstruídos dos documentos retornou a `0x1bb133`; GDB capturou `RCX=0x5245204c` usado como índice e leitura em `0x14a749878`. Meta 307 investiga os argumentos e a configuração reproduzível. Ainda sem janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A Meta 306 corrigiu a colisão de TLS e uma execução intermediária passou por `0x1bb133`, alcançando `0x2df2ff`. Na build canônica atual, GDB confirma o vptr final `0x502ef0` no objeto `0x1616850` e os argumentos `textures.gnf` em `sub_1baf20`; `0x1bb133` usa o fragmento `"ures"` como índice e tenta ler `0x1cef734bc`. Meta 307 rastreia a origem do registro e do estado do objeto. Ainda sem janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
@@ -25,6 +25,7 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 - O PKG local identifica `UP2054-CUSA01664_00-PLAYDEADD11LIMBO` e contém `entry_keys.bin` e `image_key.bin` cifrados.
 - O digest do DK1 derivado da passcode de 32 zeros confere com o slot 1 de `entry_keys.bin`. A CLI aceita EKPFS externa via `--ekpfs <64_hex>`, mas o PFS ainda não monta; zeros como EKPFS bruta não correspondem à chave derivada.
 - `cmake --build build --parallel 2` concluiu; `ctest --test-dir build --output-on-failure` passou 6/6 suítes.
+- Validação atual (23/12/2026): CTest passou 6/6; cobertura do SELF PS4 em 99,5989% (609.291/611.745 instruções decodificadas), com 145/547 NIDs resolvidos. A geração atual tem 12.302 funções e `data.pak` de 159.093.770 bytes; a execução ainda termina em `0x1bb133` e não mostrou janela.
 - `--pkg-info` lista `/uroot/pfs_image.dat`; a extração/PFSC agora entrega o `eboot.bin` real.
 - O teste direcionado de `XOR EDX, 0x20` em `0x19925B` passou. A Meta 263 adicionou backing esparso para o mapeamento direto de 1 GiB; a execução do Limbo avançou além de `0x3FFFFFF0`.
 - A cobertura medida do SELF é 98,7277% (594.483/602.144 instruções), com 131/547 NIDs resolvidos. A Meta 269 ampliou a recuperação de funções de 9.787 para 10.366 e decodificou o `MOV AL` do fallthrough.
