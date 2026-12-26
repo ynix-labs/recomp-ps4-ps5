@@ -10,7 +10,7 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Na captura GDB mais recente, `sub_1af0d0` inicia o caminho do recurso branco e `sub_1a9870` entrega `textures/white.gnf` a `sub_1a6540`. A rotina copia cinco dwords ao registro e encaminha esse registro para `sub_1baf20`, que trata um dword textual como índice. A incompatibilidade entre formato e callback é o gargalo ativo da Meta 307; ainda não houve primeiro frame.
+Na captura GDB mais recente, `sub_1af0d0` inicia o caminho do recurso branco e `sub_1a9870` entrega o campo de nome `textures/white.gnf` a `sub_1a6540`; `sub_1ba500` ocorre antes de `sub_1baf20`. A rotina copia cinco dwords ao registro e o callback trata um dword textual como índice. CTest passou 6/6; a cobertura do SELF é 99,5989% (145/547 NIDs resolvidos). A incompatibilidade no registro/callback segue como gargalo ativo da Meta 307; ainda não houve primeiro frame.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
