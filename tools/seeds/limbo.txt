@@ -111,3 +111,6 @@
 
 # Meta 321: alvo vtable observado em 0x3074f.
 0x197cb0
+
+# Meta 322: destino de salto vtable observado em 0x73077.
+0x2c6c0
