@@ -98,3 +98,13 @@
 # Meta 316: destinos vtable observados no run após os saltos da Meta 315.
 0x386930
 0x2e4070
+
+# Meta 318: wrappers vtable observados em 0x2dea77; terminam no thunk _ZdlPv de 0x38af90.
+0x386c00
+0x386cc0
+
+# Meta 319: método virtual chamado em 0x2fdb8; captura o salto indireto interno.
+0x2fb60
+
+# Meta 320: alvo vtable observado em 0x2d0c7.
+0x30720

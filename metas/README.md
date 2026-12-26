@@ -309,7 +309,10 @@
 | **315** | Rastrear salto virtual antes da escrita inválida em `0x7dbe8` | [315_META_INFO](315_META_INFO.md) | [315_META_STATUS](315_META_STATUS.md) | Concluída (100%) |
 | **316** | Registrar alvos vtable pendentes após `0x2df2ff` | [316_META_INFO](316_META_INFO.md) | [316_META_STATUS](316_META_STATUS.md) | Concluída (100%) |
 | **317** | Rastrear destino vtable inválido em `0x73077` | [317_META_INFO](317_META_INFO.md) | [317_META_STATUS](317_META_STATUS.md) | Concluída (100%) |
-| **318** | Completar o alvo vtable `0x386c00` | [318_META_INFO](318_META_INFO.md) | [318_META_STATUS](318_META_STATUS.md) | Em andamento |
+| **318** | Resolver wrappers vtable do Limbo | [318_META_INFO](318_META_INFO.md) | [318_META_STATUS](318_META_STATUS.md) | Concluída (100%) |
+| **319** | Registrar o método vtable `0x2fb60` | [319_META_INFO](319_META_INFO.md) | [319_META_STATUS](319_META_STATUS.md) | Concluída (100%) |
+| **320** | Registrar o alvo vtable `0x30720` | [320_META_INFO](320_META_INFO.md) | [320_META_STATUS](320_META_STATUS.md) | Concluída (100%) |
+| **321** | Registrar o alvo vtable `0x197cb0` | [321_META_INFO](321_META_INFO.md) | [321_META_STATUS](321_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
