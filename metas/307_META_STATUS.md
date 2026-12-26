@@ -24,6 +24,7 @@
 - [x] Corrigir a interpretação do throw em `0x3fffff90`: é o caminho interno de fallback esparso de `write_bytes`, sem ligação demonstrada com a falha fatal.
 - [x] Confirmar que o slot `+0xf8` da vtable pai escolhe `sub_1b7a80` e que a fábrica constrói o objeto cuja vtable aponta para `sub_1baf20`.
 - [x] Inspecionar o retorno da busca `sub_35b310`: o nó retornado tem valor nulo, então `sub_1a6630` segue pelo factory virtual, em vez de reutilizar um objeto já associado.
+- [x] Capturar os rótulos estáticos `.gnm`/`.sb`/`.gnf` referenciados pelo pai e os nomes semânticos do objeto criado, sem inferir além do que os dados demonstram.
 - [ ] Demonstrar por que o registro textual chega à entrada virtual e validar a assinatura/contrato da chamada.
 - [x] Confirmar se as escritas anteriores de vptr são etapas normais de construção do mesmo objeto.
 - [ ] Corrigir a causa sem ignorar o acesso inválido, recompilar e validar CTest.
