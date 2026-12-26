@@ -94,3 +94,7 @@
 0x2e4a00
 0x386c40
 0x386940
+
+# Meta 316: destinos vtable observados no run após os saltos da Meta 315.
+0x386930
+0x2e4070
