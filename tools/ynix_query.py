@@ -133,6 +133,23 @@ def restore_unchanged_timestamps(fingerprints):
             if current == digest:
                 os.utime(path, ns=(atime, mtime))
 
+def seed_manifest(platform):
+    if platform != "limbo":
+        return []
+    path = ROOT / "tools/seeds/limbo.txt"
+    if not path.is_file():
+        return []
+    seeds = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        value = line.split("#", 1)[0].strip()
+        if not value:
+            continue
+        try:
+            seeds.append(number(value))
+        except ValueError as exc:
+            raise ValueError(f"Seed inválida em {path}:{line_number}: {value}") from exc
+    return seeds
+
 def build_game(platform, generate=False, jobs=3, seeds=()):
     directory = ROOT / GAMES[platform]
     directory.mkdir(parents=True, exist_ok=True)
@@ -145,7 +162,8 @@ def build_game(platform, generate=False, jobs=3, seeds=()):
         else:
             command += ["--module", str(module_path(platform))]
             command += ["-o", str(directory), "--name", "VampireSurvivors" + platform.upper()]
-        for seed in seeds:
+        all_seeds = dict.fromkeys((*seed_manifest(platform), *seeds))
+        for seed in all_seeds:
             command += ["--seed", f"0x{seed:x}"]
         with (directory / "generation.log").open("w", encoding="utf-8") as log:
             result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)

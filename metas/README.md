@@ -304,6 +304,7 @@
 | **310** | Atualizar flags de `ADD reg, reg` no Limbo | [310_META_INFO](310_META_INFO.md) | [310_META_STATUS](310_META_STATUS.md) | Concluída (100%) |
 | **311** | Preservar seeds no build do Limbo | [311_META_INFO](311_META_INFO.md) | [311_META_STATUS](311_META_STATUS.md) | Concluída (100%) |
 | **312** | Recuperar o destino da vtable `0x1936d0` | [312_META_INFO](312_META_INFO.md) | [312_META_STATUS](312_META_STATUS.md) | Concluída (100%) |
+| **313** | Persistir seeds validadas do Limbo | [313_META_INFO](313_META_INFO.md) | [313_META_STATUS](313_META_STATUS.md) | Concluída (100%) |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

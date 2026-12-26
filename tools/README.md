@@ -119,9 +119,9 @@ Builds usam apenas cmake-mingw e sobrescrevem build.log de cada jogo. Quando
 `both` é selecionado, geração e compilação de cada jogo ocorrem em sequência;
 o script mantém apenas um build de jogo ativo por vez. `--jobs` controla os
 compiladores dentro desse único build.
-Seeds opcionais repetidos podem ser passados no build com `--seed 0x...`; a
-opção requer `--generate` e é encaminhada ao `ps4recomp` para manter endereços
-de entrada dinâmica na geração.
+Seeds do Limbo em `tools/seeds/limbo.txt` entram automaticamente em toda
+regeneração. Seeds extras repetidas podem ser passadas com `--seed 0x...`; a
+opção requer `--generate` e valores duplicados do manifesto são enviados uma vez.
 A geração usa automaticamente o ELF e o PRX de referência de cada plataforma.
 A execução limita o tempo e encerra somente os processos iniciados pela ferramenta.
 O código 124 indica que o processo continuava ativo no limite de tempo.

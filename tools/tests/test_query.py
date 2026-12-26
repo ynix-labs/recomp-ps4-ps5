@@ -26,6 +26,9 @@ class QueryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             calls = []
+            manifest = root / "tools/seeds/limbo.txt"
+            manifest.parent.mkdir(parents=True)
+            manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n", encoding="utf-8")
 
             def fake_run(args, **kwargs):
                 calls.append(args)
@@ -36,9 +39,11 @@ class QueryTests(unittest.TestCase):
                  patch.object(query, "game_path", return_value=root / "eboot.bin"), \
                  patch.object(query.subprocess, "run", side_effect=fake_run):
                 self.assertEqual(build_game("limbo", generate=True, jobs=2,
-                                            seeds=(0x192D00, 0x1BA500)), 0)
+                                            seeds=(0x18BA50, 0x1936D0)), 0)
 
-            self.assertEqual(calls[0][-4:], ["--seed", "0x192d00", "--seed", "0x1ba500"])
+            self.assertEqual(calls[0][-6:], [
+                "--seed", "0x192d00", "--seed", "0x1936d0", "--seed", "0x18ba50"
+            ])
             self.assertEqual(calls[1][:2], ["cmake", "--build"])
 
 
