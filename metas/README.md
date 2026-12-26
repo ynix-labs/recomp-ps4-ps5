@@ -293,7 +293,9 @@
 | **299** | Leitura inválida em `0x3bfc0` no bootstrap do Limbo | [299_META_INFO](299_META_INFO.md) | [299_META_STATUS](299_META_STATUS.md) | Concluída (100%) |
 | **300** | Leitura inválida em `0x1a62fd` no bootstrap do Limbo | [300_META_INFO](300_META_INFO.md) | [300_META_STATUS](300_META_STATUS.md) | Concluída (100%) |
 | **301** | Leitura inválida em `0x1bb133` no bootstrap do Limbo | [301_META_INFO](301_META_INFO.md) | [301_META_STATUS](301_META_STATUS.md) | Em andamento |
-| **302** | Resolver recurso `White.gnf` armazenado no pacote do Limbo | [302_META_INFO](302_META_INFO.md) | [302_META_STATUS](302_META_STATUS.md) | Em andamento |
+| **302** | Resolver recurso `White.gnf` armazenado no pacote do Limbo | [302_META_INFO](302_META_INFO.md) | [302_META_STATUS](302_META_STATUS.md) | Concluída (100%) |
+| **303** | Lifter de `ADD AL, imm8` no bootstrap do Limbo | [303_META_INFO](303_META_INFO.md) | [303_META_STATUS](303_META_STATUS.md) | Concluída (100%) |
+| **304** | Investigar falha de despacho indireto em `0x2fde3` no Limbo | [304_META_INFO](304_META_INFO.md) | [304_META_STATUS](304_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

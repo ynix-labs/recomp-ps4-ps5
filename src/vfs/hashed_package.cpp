@@ -23,20 +23,26 @@ HashedPackage HashedPackage::open(std::vector<uint8_t> data) {
     const uint32_t data_offset = read_u32(data.data() + 12);
     if (count > (data.size() - 16) / 12) throw std::runtime_error("Tabela pkgps4 truncada");
     const size_t table_end = 16 + static_cast<size_t>(count) * 12;
-    if (data_offset < table_end || data_offset > data.size()) {
+    const size_t data_base = 4 + static_cast<size_t>(count) * 12;
+    if (data_base > data.size() || data_offset > data.size() - data_base ||
+        data_base + data_offset < table_end) {
         throw std::runtime_error("Offset de dados pkgps4 inválido");
     }
 
     HashedPackage package;
     package.data_ = std::move(data);
+    package.data_base_ = data_base;
     package.entries_.reserve(count);
     for (uint32_t i = 0; i < count; ++i) {
         const size_t pos = 16 + static_cast<size_t>(i) * 12;
         HashedPackageEntry entry{read_u32(package.data_.data() + pos + 4),
                                  read_u32(package.data_.data() + pos + 8),
                                  read_u32(package.data_.data() + pos)};
-        if (entry.offset < data_offset || entry.offset > package.data_.size() ||
-            entry.size > package.data_.size() - entry.offset) {
+        const bool invalid_offset = entry.offset < data_offset ||
+            entry.offset > package.data_.size() - data_base;
+        const size_t physical_offset = invalid_offset ? 0 : data_base + entry.offset;
+        if (invalid_offset || physical_offset > package.data_.size() ||
+            entry.size > package.data_.size() - physical_offset) {
             // Limbo's table ends with a non-file sentinel (hash 0x100).
             if (i + 1 == count && entry.path_hash == 0x100u) break;
             throw std::runtime_error("Entrada pkgps4 fora dos limites");
@@ -73,10 +79,14 @@ const HashedPackageEntry* HashedPackage::find_entry(const std::string& virtual_p
 }
 
 std::vector<uint8_t> HashedPackage::read_entry(const HashedPackageEntry& entry) const {
-    if (entry.offset > data_.size() || entry.size > data_.size() - entry.offset) {
+    if (entry.offset > data_.size() - data_base_) {
         throw std::out_of_range("Entrada pkgps4 fora dos limites");
     }
-    const auto begin = data_.begin() + static_cast<std::ptrdiff_t>(entry.offset);
+    const size_t physical_offset = data_base_ + entry.offset;
+    if (entry.size > data_.size() - physical_offset) {
+        throw std::out_of_range("Entrada pkgps4 fora dos limites");
+    }
+    const auto begin = data_.begin() + static_cast<std::ptrdiff_t>(physical_offset);
     return {begin, begin + static_cast<std::ptrdiff_t>(entry.size)};
 }
 

@@ -2375,6 +2375,15 @@ after_lea:
         return insn;
     }
 
+    // ADD AL, imm8 (accumulator byte encoding).
+    if (op == 0x04 && pos < max_len) {
+        insn.kind = OpKind::AddAlImm8;
+        insn.imm = code[pos++];
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "add al, imm8";
+        return insn;
+    }
+
     // ADD EAX/RAX, imm32 (short accumulator encoding).
     if (op == 0x05 && pos + 4 <= max_len) {
         insn.kind = rex_w ? OpKind::AddRaxImm32 : OpKind::AddEaxImm32;

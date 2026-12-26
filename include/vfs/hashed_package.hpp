@@ -7,6 +7,7 @@
 namespace ps4::vfs {
 
 struct HashedPackageEntry {
+    // Offset from the package's indexed data base (not from file byte zero).
     uint32_t offset = 0;
     uint32_t size = 0;
     uint32_t path_hash = 0;
@@ -25,6 +26,7 @@ public:
 
 private:
     std::vector<uint8_t> data_;
+    size_t data_base_ = 0;
     std::vector<HashedPackageEntry> entries_;
 };
 

@@ -2424,6 +2424,19 @@ int main() {
         assert(emitted.find("ctx.regs[0] | static_cast<uint64_t>(9584640LL)") != std::string::npos);
     }
 
+    // Meta 303: ADD AL, imm8 preserves the upper RAX bits and updates byte flags.
+    {
+        const uint8_t add_code[] = {0x04, 0xBF}; // add al, 0xbf
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(add_code, sizeof(add_code), 0x7F0C5);
+        assert(decoded.kind == ps4::lifter::OpKind::AddAlImm8);
+        assert(decoded.imm == 0xBF && decoded.length == sizeof(add_code));
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_add_al_imm8", add_code, sizeof(add_code), 0x7F0C5);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[0] = (ctx.regs[0] & ~0xFFULL) | res") != std::string::npos);
+        assert(emitted.find("ctx.cf = wide > 0xFF") != std::string::npos);
+        assert(emitted.find("ctx.of = ((~(lhs ^ rhs) & (lhs ^ res) & 0x80U)") != std::string::npos);
+    }
+
     // Meta 286: SUB r32,r32 must zero-extend its result and set flags for JGE.
     {
         const uint8_t sub_code[] = {0x29, 0xF0}; // sub eax, esi

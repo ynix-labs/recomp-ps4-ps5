@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`, com `data.pak` montado. As Metas 292–300 corrigiram XOR register-memory com SIB, resolveram `vsprintf`, implementaram event flags, removeram falhas em `0x1a8f00`, `0x1a968c`, `0x3bfc0` e `0x1a62fd`, resolveram `ldiv` e zeraram alvos indiretos sem registro. O VFS já localiza `White.gnf` pelo índice de `limbo_boot.pkgps4`, mas os bytes brutos ainda não validam como GNF e o runtime segue em `guest_pc=0x1bb133` (Metas 301–302). Ainda não há janela nem primeiro frame confirmado. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`, com `data.pak` montado. As Metas 302 e 303 corrigiram a base de offsets do pacote interno de `White.gnf` e adicionaram `ADD AL, imm8` ao lifter. A execução passou de `0x1bb133` e `0x7f0ce`; o estado atual é uma leitura inválida em `0x2fde3` com 12 alvos indiretos sem registro (Meta 304). Ainda não há primeiro frame confirmado. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 

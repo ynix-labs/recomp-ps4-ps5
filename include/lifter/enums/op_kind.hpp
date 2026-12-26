@@ -54,6 +54,7 @@ enum class OpKind {
     LeaRegBaseDisp,  // dst_reg = src_reg + imm (ex.: [rsp+disp])
     LeaRegSib,       // dst_reg = src_reg + index_reg*scale + imm
     AddRegImm32,
+    AddAlImm8,
     AddEaxImm32,
     AddRaxImm32,
     AddRegReg,

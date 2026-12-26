@@ -435,6 +435,16 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";
                 out << "    }\n";
                 break;
+            case OpKind::AddAlImm8:
+                out << "    { const uint8_t lhs = static_cast<uint8_t>(ctx.regs[0]);\n"
+                    << "      const uint8_t rhs = static_cast<uint8_t>(" << insn.imm << "ULL);\n"
+                    << "      const uint16_t wide = static_cast<uint16_t>(lhs) + rhs;\n"
+                    << "      const uint8_t res = static_cast<uint8_t>(wide);\n"
+                    << "      ctx.regs[0] = (ctx.regs[0] & ~0xFFULL) | res;\n"
+                    << "      ctx.cf = wide > 0xFF; ctx.zf = res == 0; ctx.sf = (res & 0x80U) != 0;\n"
+                    << "      ctx.of = ((~(lhs ^ rhs) & (lhs ^ res) & 0x80U) != 0);\n"
+                    << "      ctx.pf = ((0x9669U >> (res & 0x0FU)) & 1U) != 0; }\n";
+                break;
             case OpKind::AddRaxImm32:
                 out << "    { const uint64_t lhs = ctx.rax(); const uint64_t rhs = static_cast<uint64_t>(static_cast<int64_t>("
                     << insn.imm << "LL)); const uint64_t res = lhs + rhs; ctx.rax() = res;\n"

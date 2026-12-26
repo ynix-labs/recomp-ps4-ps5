@@ -37,6 +37,7 @@ std::vector<uint8_t> make_hashed_package(const std::string& path,
     append_u32(bytes, ps4::vfs::HashedPackage::hash_path(path.c_str()));
     append_u32(bytes, payload_offset);
     append_u32(bytes, static_cast<uint32_t>(payload.size()));
+    bytes.resize(4 + count * 12 + payload_offset);
     bytes.insert(bytes.end(), payload.begin(), payload.end());
     return bytes;
 }
@@ -61,7 +62,9 @@ int main() {
     const auto boot_package = make_hashed_package(white_path, white_payload);
     assert(ps4::vfs::HashedPackage::hash_path("textures/white.gnf") == 0xC59FEB6Au);
     const auto parsed_boot_package = ps4::vfs::HashedPackage::open(boot_package);
-    assert(parsed_boot_package.find_entry("/app0/textures/white.GNF") != nullptr);
+    const auto* white_entry = parsed_boot_package.find_entry("/app0/textures/white.GNF");
+    assert(white_entry != nullptr);
+    assert(parsed_boot_package.read_entry(*white_entry) == white_payload);
     assert(parsed_boot_package.find_entry("/app0/textures/missing.gnf") == nullptr);
     auto invalid_package = boot_package;
     invalid_package[20] = 0xFF;
