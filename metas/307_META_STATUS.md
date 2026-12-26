@@ -15,6 +15,8 @@
 - [x] Confirmar zero destinos indiretos sem registro no resumo do runtime.
 - [x] Reexecutar CTest: 6/6 passaram; `e2e_pipeline_tests` passou em 44,17 s.
 - [x] Medir a cobertura do SELF: 99,5989% decodificada, 145/547 NIDs resolvidos.
+- [x] Confirmar em GDB que o buffer-fonte contém `textures/white.gnf` e que seus cinco dwords são copiados para o registro antes do despacho.
+- [x] Confirmar que o callback parte do método em `0x1a6540` (slot `+0x98` da vtable `0x502980`) e que `sub_1baf20` usa um dword textual como índice.
 - [ ] Demonstrar por que o registro textual chega à entrada virtual e validar a assinatura/contrato da chamada.
 - [ ] Confirmar se as escritas anteriores de vptr são etapas normais de construção do mesmo objeto.
 - [ ] Corrigir a causa sem ignorar o acesso inválido, recompilar e validar CTest.

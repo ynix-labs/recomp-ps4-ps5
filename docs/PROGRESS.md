@@ -10,6 +10,8 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
+Na captura GDB mais recente, `sub_1a6540` recebe a entrada textual `textures/white.gnf`, copia cinco dwords ao registro e a execução encaminha esse registro para `sub_1baf20`, que trata um dos dwords como índice. A incompatibilidade entre formato e callback é o gargalo ativo da Meta 307; ainda não houve primeiro frame.
+
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
