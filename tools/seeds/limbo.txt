@@ -108,3 +108,6 @@
 
 # Meta 320: alvo vtable observado em 0x2d0c7.
 0x30720
+
+# Meta 321: alvo vtable observado em 0x3074f.
+0x197cb0

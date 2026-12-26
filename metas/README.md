@@ -312,7 +312,8 @@
 | **318** | Resolver wrappers vtable do Limbo | [318_META_INFO](318_META_INFO.md) | [318_META_STATUS](318_META_STATUS.md) | Concluída (100%) |
 | **319** | Registrar o método vtable `0x2fb60` | [319_META_INFO](319_META_INFO.md) | [319_META_STATUS](319_META_STATUS.md) | Concluída (100%) |
 | **320** | Registrar o alvo vtable `0x30720` | [320_META_INFO](320_META_INFO.md) | [320_META_STATUS](320_META_STATUS.md) | Concluída (100%) |
-| **321** | Registrar o alvo vtable `0x197cb0` | [321_META_INFO](321_META_INFO.md) | [321_META_STATUS](321_META_STATUS.md) | Em andamento |
+| **321** | Registrar o alvo vtable `0x197cb0` | [321_META_INFO](321_META_INFO.md) | [321_META_STATUS](321_META_STATUS.md) | Concluída (100%) |
+| **322** | Registrar o alvo de salto `0x2c6c0` | [322_META_INFO](322_META_INFO.md) | [322_META_STATUS](322_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
