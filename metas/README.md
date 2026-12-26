@@ -303,6 +303,7 @@
 | **309** | Corrigir o trace do Limbo em caminhos com espaços | [309_META_INFO](309_META_INFO.md) | [309_META_STATUS](309_META_STATUS.md) | Concluída (100%) |
 | **310** | Atualizar flags de `ADD reg, reg` no Limbo | [310_META_INFO](310_META_INFO.md) | [310_META_STATUS](310_META_STATUS.md) | Concluída (100%) |
 | **311** | Preservar seeds no build do Limbo | [311_META_INFO](311_META_INFO.md) | [311_META_STATUS](311_META_STATUS.md) | Concluída (100%) |
+| **312** | Recuperar o destino da vtable `0x1936d0` | [312_META_INFO](312_META_INFO.md) | [312_META_STATUS](312_META_STATUS.md) | Concluída (100%) |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

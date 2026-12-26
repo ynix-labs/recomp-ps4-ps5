@@ -10,14 +10,14 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Na execução normal mais recente (28/12/2026, 18:17:57), o Limbo passou de `0x1bb133` e permaneceu ativo pelos 15 segundos do teste. A seed `0x192d00` foi repassada na geração pela ferramenta (Meta 311), removendo esse aviso. O próximo gargalo é a vtable em `source=0x192d26`, com destinos `0x1936d0`, `0` e `1` sem registro. Ainda não há evidência de primeiro frame. CTest passou 6/6 em 45,55 s; cobertura base do SELF: 99,5989% (609.291/611.745 instruções decodificadas, 145/547 NIDs resolvidos). A Meta 310 corrigiu flags ausentes de `ADD reg, reg` e concluiu a causa registrada na Meta 307.
+Na execução normal mais recente (28/12/2026, 18:25:26), o Limbo passou por `0x1bb133` e pelos destinos `0x192d00`/`0x1936d0`. A execução seguinte falhou ao ler `0xb060c367` em `guest_pc=0x2486c1`, depois de registrar 12 destinos indiretos sem função, incluindo seeds históricos `0x18ba50`, `0x18c3b0`, `0x18c220`, `0x18aee0`, `0x1b7ca0` e `0x2e7b20`. CTest passou 6/6 em 45,51 s; cobertura base do SELF: 99,5989% (609.291/611.745 instruções decodificadas, 145/547 NIDs resolvidos). Ainda não há evidência de primeiro frame.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Meta 310 corrigiu flags de `ADD reg, reg`; Meta 311 preservou seed `0x192d00`. O próximo aviso é a vtable de `0x192d26` com destinos `0x1936d0`, `0` e `1`; sem evidência de janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Metas 310–312 corrigiram flags e restauraram destinos `0x192d00`/`0x1936d0`. A execução agora falha em `0x2486c1` e aponta seeds históricos ausentes; sem evidência de janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
@@ -71,6 +71,7 @@ Na execução normal mais recente (28/12/2026, 18:17:57), o Limbo passou de `0x1
 - A Meta 308 adicionou o alvo explícito `limbo` às ferramentas para separar CUSA01664 do alias PS4 usado pelo Vampire Survivors. Build CMake passou, `run limbo` montou `data.pak` e reproduziu `0x1bb133`, e stdout/stderr foram gravados nos logs canônicos. Ainda não há primeiro frame.
 - A Meta 310 comprovou que `ADD RDX,RAX` em `0x1a97bf` não atualizava flags no emissor e o `JE` seguinte pulava a escrita dos cinco dwords. O emissor agora calcula flags para `ADD reg, reg` de 32/64 bits. CTest passou 6/6 e a build canônica do Limbo passou; a execução ficou ativa por 15 s, avançando até três avisos de alvo indireto `0x192d00`. Cobertura: 10.662 funções, 611.745 instruções, 2.454 desconhecidas e 145/547 NIDs resolvidos. Ainda sem primeiro frame.
 - A Meta 311 adicionou `--seed` repetível ao `tools/ynix_query.py build` e provou a passagem dos argumentos com teste. A build do Limbo com `--seed 0x192d00` incluiu `sub_192d00`; CTest passou 6/6, cobertura base permaneceu em 99,5989% e a execução avançou até a vtable em `0x192d26` (destinos `0x1936d0`, `0`, `1`). Ainda sem primeiro frame.
+- A Meta 312 regenerou Limbo com `--seed 0x192d00 --seed 0x1936d0`; a build incluiu 10.695 funções, removeu esses avisos e passou CTest 6/6. A execução agora falha em `0xb060c367` (`guest_pc=0x2486c1`) e lista 12 destinos indiretos pendentes, incluindo seeds anteriores (`0x18ba50`, `0x18c3b0`, `0x18c220`, `0x18aee0`, `0x1b7ca0`, `0x2e7b20`). Nenhum primeiro frame foi observado.
 
 ## Critério de 100%
 
