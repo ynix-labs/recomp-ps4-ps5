@@ -439,6 +439,28 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         return insn;
     }
 
+    // XOR r/m8, r8 and XOR r8, r/m8, including register forms.
+    if ((op == 0x30 || op == 0x32) && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        const uint8_t mod = (modrm >> 6) & 3;
+        if (mod == 3) {
+            const uint8_t reg_code = (modrm >> 3) & 7;
+            const uint8_t reg = rex_present ? static_cast<uint8_t>(reg_code | (rex_r ? 8 : 0))
+                                            : static_cast<uint8_t>(reg_code >= 4 ? reg_code - 4 : reg_code);
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            const uint8_t rm_byte = rex_present ? rm
+                : static_cast<uint8_t>((modrm & 7) >= 4 ? (modrm & 7) - 4 : (modrm & 7));
+            insn.kind = OpKind::XorByteRegReg;
+            insn.dst_reg = op == 0x32 ? reg : rm_byte;
+            insn.src_reg = op == 0x32 ? rm_byte : reg;
+            insn.dst_byte_high = !rex_present && (op == 0x32 ? reg_code >= 4 : (modrm & 7) >= 4);
+            insn.src_byte_high = !rex_present && (op == 0x32 ? (modrm & 7) >= 4 : reg_code >= 4);
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "xor";
+            return insn;
+        }
+    }
+
     // Prefixos VEX 2-byte (0xC5) e 3-byte (0xC4) para AVX/AVX2 (Meta 87)
     if ((op == 0xC4 || op == 0xC5) && !pfx_66 && !pfx_f2 && !pfx_f3 && !rex_w && !rex_r && !rex_x && !rex_b) {
         bool vex_r = false;
@@ -581,6 +603,37 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
             }
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "bextr";
+            return insn;
+        }
+        // ANDN r32/r64, r32/r64, r/m32/r/m64 (BMI1).
+        if (vex_mmmmm == 2 && vex_pp == 0 && vop == 0xF2 && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.index_reg = vex_vvvv;
+            insn.is_64bit = vex_w;
+            if (mod == 3) {
+                insn.kind = OpKind::VexAndnReg;
+                insn.src_reg = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            } else if (mod == 0 && (modrm & 7) == 5 && !vex_b) {
+                if (pos + 4 > max_len) return DecodedInsn{};
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::VexAndnMem;
+                insn.src_reg = 0xFF;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const auto mem = parse_mem_operand(code, max_len, pos, mod,
+                                                   static_cast<uint8_t>(modrm & 7), vex_b, vex_x);
+                if (!mem.ok) return DecodedInsn{};
+                insn.kind = OpKind::VexAndnMem;
+                insn.src_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "andn";
             return insn;
         }
         // VPEXTRB r32/m8, xmm, imm8.
@@ -1797,22 +1850,31 @@ after_lea:
         pos--;
     }
 
-    // ModRM register-to-register ALU/TEST (0x01, 0x09, 0x21, 0x29, 0x31, 0x39, 0x85) e ALU r, [mem] (0x03, 0x2B, 0x3B)
-    if ((op == 0x03 || op == 0x2B || op == 0x3B) && pos < max_len) {
+    // ModRM ALU register destination with register or memory source.
+    if ((op == 0x03 || op == 0x23 || op == 0x2B || op == 0x3B) && pos < max_len) {
         const uint8_t modrm = code[pos++];
         const uint8_t mod = (modrm >> 6) & 3;
         const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
         const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
-        if (op == 0x3B && mod == 0 && (modrm & 7) == 5) {
+        if (op == 0x23 && mod == 3) {
+            insn.kind = OpKind::AndRegReg;
+            insn.dst_reg = reg;
+            insn.src_reg = rm;
+            insn.is_64bit = rex_w;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "and";
+            return insn;
+        }
+        if ((op == 0x3B || op == 0x23) && mod == 0 && (modrm & 7) == 5 && !rex_b) {
             if (pos + 4 > max_len) return insn;
             const int64_t disp = read_i32(code + pos);
             pos += 4;
-            insn.kind = OpKind::CmpRegRipRel;
+            insn.kind = op == 0x23 ? OpKind::AndRegRipMem : OpKind::CmpRegRipRel;
             insn.dst_reg = reg;
             insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
             insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
-            insn.raw_mnemonic = "cmp";
+            insn.raw_mnemonic = op == 0x23 ? "and" : "cmp";
             return insn;
         }
         if (op == 0x03 && mod == 0 && (modrm & 7) == 5) {
@@ -1830,7 +1892,9 @@ after_lea:
         if (mod != 3 && !(mod == 0 && (rm & 7) == 5)) {
             const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
             if (!mem.ok) return insn;
-            insn.kind = (op == 0x03) ? OpKind::AddRegMem : ((op == 0x2B) ? OpKind::SubRegMem : OpKind::CmpRegMem);
+            insn.kind = (op == 0x03) ? OpKind::AddRegMem :
+                        ((op == 0x23) ? OpKind::AndRegMem :
+                        ((op == 0x2B) ? OpKind::SubRegMem : OpKind::CmpRegMem));
             insn.dst_reg = reg;
             insn.src_reg = mem.base;
             insn.mem_index = mem.index;
@@ -1838,7 +1902,9 @@ after_lea:
             insn.imm = mem.disp;
             insn.is_64bit = rex_w;
             insn.length = static_cast<uint8_t>(pos);
-            insn.raw_mnemonic = (op == 0x03) ? "add" : ((op == 0x2B) ? "sub" : "cmp");
+            insn.raw_mnemonic = (op == 0x03) ? "add" :
+                                ((op == 0x23) ? "and" :
+                                ((op == 0x2B) ? "sub" : "cmp"));
             return insn;
         }
         pos--;
@@ -1877,6 +1943,50 @@ after_lea:
                 const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
                 if (!mem.ok) return insn;
                 insn.kind = OpKind::OrMemReg;
+                insn.dst_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.length = static_cast<uint8_t>(pos);
+            return insn;
+        }
+        if (op == 0x21 && mod != 3) {
+            insn.src_reg = reg;
+            insn.is_64bit = rex_w;
+            insn.raw_mnemonic = "and";
+            if (mod == 0 && (modrm & 7) == 5 && !rex_b) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::AndRipMemReg;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok) return insn;
+                insn.kind = OpKind::AndMemReg;
+                insn.dst_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.length = static_cast<uint8_t>(pos);
+            return insn;
+        }
+        if (op == 0x29 && mod != 3) {
+            insn.src_reg = reg;
+            insn.is_64bit = rex_w;
+            insn.raw_mnemonic = "sub";
+            if (mod == 0 && (modrm & 7) == 5 && !rex_b) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::SubRipMemReg;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok) return insn;
+                insn.kind = OpKind::SubMemReg;
                 insn.dst_reg = mem.base;
                 insn.mem_index = mem.index;
                 insn.mem_scale = mem.scale;
@@ -2249,6 +2359,19 @@ after_lea:
         pos += 4;
         insn.length = static_cast<uint8_t>(pos);
         insn.raw_mnemonic = rex_w ? "add rax, imm32" : "add eax, imm32";
+        return insn;
+    }
+
+    // OR EAX/RAX, imm32 (short accumulator encoding).
+    if (op == 0x0D && pos + 4 <= max_len) {
+        insn.kind = OpKind::OrRegImm32;
+        insn.dst_reg = 0;
+        insn.is_64bit = rex_w;
+        insn.imm = read_i32(code + pos);
+        if (!rex_w) insn.imm = static_cast<uint32_t>(insn.imm);
+        pos += 4;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = rex_w ? "or rax, imm32" : "or eax, imm32";
         return insn;
     }
 

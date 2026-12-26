@@ -90,6 +90,11 @@ ps4::vfs::Key256 derive_exe_key(const std::string& project_name) {
 } // namespace
 
 int main() {
+#ifdef _WIN32
+    _putenv_s("YNIX_PAUSE_ON_EXIT", "0");
+#else
+    setenv("YNIX_PAUSE_ON_EXIT", "0", 1);
+#endif
     {
         std::vector<uint8_t> pfsc(0x68, 0);
         const auto put32 = [&](size_t off, uint32_t value) {

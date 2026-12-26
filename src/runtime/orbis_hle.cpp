@@ -26,6 +26,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <sstream>
 #include <string>
 #include <string_view>
 #include <thread>
@@ -801,12 +802,22 @@ uint64_t guest_mutex_handle(MemorySpace& mem, uint64_t address, bool initialize)
 }
 
 void scec_stack_chk_fail(CpuContext& ctx, MemorySpace& mem) {
-    uint64_t guard = 0, saved = 0;
+    uint64_t guard = 0, saved = 0, return_address = 0;
+    std::ostringstream guest_stack;
     try { guard = mem.read64(ctx.regs[12]); } catch (...) {}
-    try { saved = mem.read64(ctx.regs[5] - 40); } catch (...) {}
+    try { saved = mem.read64(ctx.regs[5] - 32); } catch (...) {}
+    try { return_address = mem.read64(ctx.rsp()); } catch (...) {}
+    for (uint64_t i = 0; i < 6; ++i) {
+        uint64_t value = 0;
+        try { value = mem.read64(ctx.rsp() + i * 8); } catch (...) { break; }
+        if (i) guest_stack << ',';
+        guest_stack << "0x" << std::hex << value;
+    }
     throw std::runtime_error("Guest stack canary check failed (__stack_chk_fail), R12=" +
         std::to_string(ctx.regs[12]) + ", guard=" + std::to_string(guard) +
-        ", saved=" + std::to_string(saved) + ", RBP=" + std::to_string(ctx.regs[5]));
+        ", saved_at_RBP_minus_32=" + std::to_string(saved) + ", RBP=" + std::to_string(ctx.regs[5]) +
+        ", return=0x" + [&] { std::ostringstream out; out << std::hex << return_address; return out.str(); }() +
+        ", guest_stack=[" + guest_stack.str() + "]");
 }
 
 void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem) {
@@ -864,6 +875,13 @@ void sceKernelSignalSema(CpuContext& ctx, MemorySpace& /*mem*/) {
 void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(
         SyncManager::instance().delete_sema(ctx.rdi())));
+}
+
+void sceKernelCreateEqueue(CpuContext& ctx, MemorySpace& mem) {
+    // rdi = SceKernelEqueue* output, rsi = optional queue name.
+    const uint64_t handle = SyncManager::instance().create_sema(0, 1);
+    if (ctx.rdi() != 0) mem.write64(ctx.rdi(), handle);
+    ctx.rax() = 0;
 }
 
 void scePthreadCreate(CpuContext& ctx, MemorySpace& mem) {
@@ -992,6 +1010,35 @@ void sceVideoOutOpen(CpuContext& ctx, MemorySpace& /*mem*/) {
     RuntimeLogger::instance().record_hle_call("sceVideoOutOpen");
     ctx.rax() = static_cast<uint64_t>(
         gpu::VideoOutDevice::instance().open(static_cast<int32_t>(ctx.rdi())));
+}
+
+void sceVideoOutAddFlipEvent(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceVideoOutAddFlipEvent");
+    ctx.rax() = 0;
+}
+
+void sceVideoOutSetBufferAttribute(CpuContext& ctx, MemorySpace& mem) {
+    RuntimeLogger::instance().record_hle_call("sceVideoOutSetBufferAttribute");
+    const uint64_t output = ctx.rdi();
+    if (output == 0) {
+        ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(-1));
+        return;
+    }
+    std::array<uint8_t, 40> attribute{};
+    const uint32_t fields[] = {
+        static_cast<uint32_t>(ctx.rsi()),
+        static_cast<uint32_t>(ctx.rdx()),
+        static_cast<uint32_t>(ctx.rcx()),
+        static_cast<uint32_t>(ctx.regs[8]),
+        static_cast<uint32_t>(ctx.regs[9]),
+        static_cast<uint32_t>(mem.read64(ctx.rsp() + 8)),
+        0
+    };
+    for (size_t i = 0; i < std::size(fields); ++i) {
+        std::memcpy(attribute.data() + i * sizeof(uint32_t), &fields[i], sizeof(uint32_t));
+    }
+    mem.write_bytes(output, attribute.data(), attribute.size());
+    ctx.rax() = 0;
 }
 
 void sceVideoOutRegisterBuffers(CpuContext& ctx, MemorySpace& /*mem*/) {
@@ -1741,7 +1788,8 @@ void scec_getpctype(CpuContext& ctx, MemorySpace& mem) {
     std::lock_guard<std::mutex> lock(g_pctype_mutex);
     auto it = g_pctype_tables.find(&mem);
     if (it == g_pctype_tables.end()) {
-        const uint64_t table_storage = mem.base() + mem.size() - 0x1000;
+        const uint64_t table_storage = mem.map_dynamic(kTableBytes, alignof(uint16_t), 3, 0);
+        if (table_storage == 0) { ctx.rax() = 0; return; }
         uint16_t table[257]{};
         for (unsigned int c = 0; c < 256; ++c) {
             uint16_t flags = 0;
@@ -1772,7 +1820,8 @@ void scec_getptolower(CpuContext& ctx, MemorySpace& mem) {
     std::lock_guard<std::mutex> lock(g_ptolower_mutex);
     auto it = g_ptolower_tables.find(&mem);
     if (it == g_ptolower_tables.end()) {
-        const uint64_t table_storage = mem.base() + mem.size() - 0x1200;
+        const uint64_t table_storage = mem.map_dynamic(kTableBytes, alignof(uint16_t), 3, 0);
+        if (table_storage == 0) { ctx.rax() = 0; return; }
         uint16_t table[257]{};
         table[0] = 0xFFFF;
         for (unsigned int c = 0; c < 256; ++c) {
@@ -1790,7 +1839,8 @@ void scec_getptoupper(CpuContext& ctx, MemorySpace& mem) {
     std::lock_guard<std::mutex> lock(g_ptoupper_mutex);
     auto it = g_ptoupper_tables.find(&mem);
     if (it == g_ptoupper_tables.end()) {
-        const uint64_t table_storage = mem.base() + mem.size() - 0x1400;
+        const uint64_t table_storage = mem.map_dynamic(kTableBytes, alignof(uint16_t), 3, 0);
+        if (table_storage == 0) { ctx.rax() = 0; return; }
         uint16_t table[257]{};
         table[0] = 0xFFFF;
         for (unsigned int c = 0; c < 256; ++c) {

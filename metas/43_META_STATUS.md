@@ -8,8 +8,8 @@
 - [x] Adicionar teste sintético de PFS externo criptografado (AES-128-XTS) com PFS interno em `tests/test_pkg.cpp`.
 - [x] Validar os testes sintéticos existentes.
 - [ ] Implementar e testar a leitura/descriptografia de `entry_keys.bin` e `image_key.bin`; isso aparece no objetivo original, mas não foi implementado.
-- [ ] Validar a extração real de `eboot.bin` do Limbo. O passcode de 32 zeros foi testado e falhou.
+- [ ] Validar a extração real de `eboot.bin` do Limbo. A passcode de 32 zeros deriva um DK1 que confere com `entry_keys.bin`, mas o PFS ainda não monta; o problema segue no caminho de descriptografia/interpretação do PFS.
 
 ## Correção encontrada na análise do Limbo
 
-O teste sintético comprova a derivação quando a passcode já é conhecida; ele não comprova a recuperação da passcode nem a abertura de PKGs reais protegidos. `PkgArchive::read_entry()` retorna dados crus, e `PkgArchive::open_pfs()` não consulta `entry_keys.bin` nem `image_key.bin`. Por isso, a meta não atende ao objetivo completo descrito em `43_META_INFO.md`.
+O teste sintético comprova a derivação quando a passcode já é conhecida. No PKG do Limbo, o digest do DK1 derivado da passcode de 32 zeros confere com `entry_keys.bin`, mas `PkgArchive::open_pfs()` ainda não monta o PFS. `read_entry()` continua retornando bytes crus, e a falha atual está sendo investigada na Meta 261.

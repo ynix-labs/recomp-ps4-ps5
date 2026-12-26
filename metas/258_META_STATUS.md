@@ -11,7 +11,7 @@
 
 - [x] Implementado `lock cmpxchg16b` RIP-relative em `0x127B144`, com teste de decodificação/emissão.
 - [x] Build PS4 passou e o runtime avançou além do erro anterior associado ao desvio em `sub_127ae70`.
-- [x] O novo bloqueio foi isolado em `sub_239a5b0`; leitura inválida `0x3129D799` no caminho `sub_2393560` será tratada na Meta 259.
+- [x] O novo bloqueio foi isolado em `sub_239a5b0`; leitura inválida `0x312E6F19` será tratada na Meta 259.
 
 ### PS5
 

@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável atualizado foi gerado e compilado em `games/build/standalone/Limbo/build/Limbo.exe` (58.973.559 bytes) e monta `data.pak`. CTest passou 6/6. As Metas 281 e 282 corrigiram OR de memória no alocador e flags de `ADD RCX, 32` em `0x19965C`; a cobertura é 98,923% (613.906/620.590 instruções) e há 132/547 NIDs resolvidos. A execução registra 190 chamadas HLE, zero syscalls desconhecidas e zero saltos indiretos sem alvo, mas segue sem janela/primeiro frame. O rastreamento agora aponta para a busca da árvore em `sub_2ed090`; a Meta 283 investiga a marca de nó sentinela em `+0x19`. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`, com `data.pak` montado. CTest passou 6/6. As Metas 284–285 removeram os alvos indiretos sem registro, validaram imports de equeue/vídeo e corrigiram `OR EAX, imm32`, permitindo avançar além de `0x2257E2`. A build atual encerra com uma leitura inválida em `0x362D40` (`0x4800044889E8C030`); a Meta 286 rastreia a origem. Ainda não há janela nem primeiro frame confirmado. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 

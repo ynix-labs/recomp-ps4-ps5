@@ -1,5 +1,4 @@
 """Consultas curtas ao código, documentação e C++ gerado do Ynix."""
-from concurrent.futures import ThreadPoolExecutor
 import hashlib
 import os
 import argparse
@@ -172,8 +171,12 @@ def trace_game(platform, details=False):
     exe = directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe")
     script = "set pagination off\n"
     if details:
+        context_offset = "0x2b0" if platform == "ps4" else "0x190"
         script += ("catch throw\nrun\nbt 12\nframe 3\ninfo frame\ninfo registers\n"
-                   "info symbol $pc\nx/12i $pc-0x30\nx/32gx $rbp-0x40\n")
+                   "info symbol $pc\nx/12i $pc-0x30\nx/32gx $rbp-0x40\n"
+                   f"set $guest_ctx = *(unsigned long long*)($rbp+{context_offset})\n"
+                   "printf \"guest_ctx=%p\\n\", $guest_ctx\n"
+                   "x/16gx $guest_ctx\n")
     else:
         script += "break __cxa_throw\nrun\nbt 12\n"
     if not script.endswith("quit\n"):
@@ -188,7 +191,7 @@ def trace_game(platform, details=False):
         output_lines = (result.stdout + result.stderr).splitlines()
         if details:
             return [line[:250] for line in output_lines if line.strip() and
-                    not line.lstrip().startswith(("Reading symbols", "Starting program", "[Thread", "Breakpoint ", "warning:"))][:80]
+                    not line.lstrip().startswith(("Reading symbols", "Starting program", "[Thread", "Breakpoint ", "warning:"))][:120]
         lines = [line[:250] for line in output_lines if line.startswith("#")]
         if not lines:
             return ["Sem pilha disponível. " + result.stderr.strip()[:200]]
@@ -228,6 +231,11 @@ def log_tail(path, count=3):
     with path.open("rb") as f:
         f.seek(max(0, path.stat().st_size - 8192))
         return [line[:240] for line in f.read().decode("utf-8", "replace").splitlines()[-count:]]
+
+
+def run_sequential(platforms, operation):
+    """Run one platform operation at a time, preserving platform order."""
+    return [operation(platform) for platform in platforms]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -294,8 +302,9 @@ def main():
                 if a.seconds < 1:
                     raise ValueError("--seconds deve ser positivo")
                 operation = lambda p: run_game(p, a.seconds)
-            with ThreadPoolExecutor(max_workers=len(platforms)) as pool:
-                codes = list(pool.map(operation, platforms))
+            # Keep one game build/runtime active at a time. These generated
+            # translation units are large and parallel builds compete for RAM.
+            codes = run_sequential(platforms, operation)
             for platform, code in zip(platforms, codes):
                 print(f"{platform}: {code}")
             return 0 if all(c == 0 for c in codes) else 1

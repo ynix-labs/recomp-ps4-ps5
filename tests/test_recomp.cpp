@@ -115,6 +115,10 @@ int main() {
         assert(array_new.has_value());
         assert(array_new->symbol_name == "_Znam");
         assert(array_new->hle_stub_name == "ps4::runtime::orbis::scec_operator_new");
+        const auto array_delete = resolver.resolve_symbol("MLWl90SFWNE#o#n", ps4::loader::SdkProfile::OrbisPS4);
+        assert(array_delete.has_value());
+        assert(array_delete->symbol_name == "_ZdaPv");
+        assert(array_delete->hle_stub_name == "ps4::runtime::orbis::scec_free");
     }
 
     {
@@ -287,6 +291,19 @@ int main() {
     assert(pread_nid->hle_stub_name == "ps4::runtime::orbis::sceKernelPread");
     assert(resolver.resolve_nid("+r3rMFwItV4", ps4::loader::SdkProfile::OrbisPS4).has_value());
     assert(resolver.resolve_nid("+r3rMFwItV4", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+    const auto create_equeue = resolver.resolve_nid("D0OdFMjp46I", ps4::loader::SdkProfile::OrbisPS4);
+    assert(create_equeue.has_value());
+    assert(create_equeue->symbol_name == "sceKernelCreateEqueue");
+    assert(create_equeue->hle_stub_name == "ps4::runtime::orbis::sceKernelCreateEqueue");
+    assert(!resolver.resolve_nid("D0OdFMjp46I", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+    const auto add_flip_event = resolver.resolve_nid("HXzjK9yI30k", ps4::loader::SdkProfile::OrbisPS4);
+    assert(add_flip_event.has_value());
+    assert(add_flip_event->symbol_name == "sceVideoOutAddFlipEvent");
+    assert(add_flip_event->hle_stub_name == "ps4::runtime::orbis::sceVideoOutAddFlipEvent");
+    const auto set_buffer_attribute = resolver.resolve_nid("i6-sR91Wt-4", ps4::loader::SdkProfile::OrbisPS4);
+    assert(set_buffer_attribute.has_value());
+    assert(set_buffer_attribute->symbol_name == "sceVideoOutSetBufferAttribute");
+    assert(set_buffer_attribute->hle_stub_name == "ps4::runtime::orbis::sceVideoOutSetBufferAttribute");
     assert(resolver.resolve_nid("lLMT9vJAck0")->hle_stub_name == "ps4::runtime::orbis::sceKernelClockGettime");
     assert(resolver.resolve_nid("Nlev7Lg8k3A", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceNetInit");
     assert(resolver.resolve_nid("ttHNfU+qDBU")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexInit");
@@ -343,6 +360,7 @@ int main() {
     assert(mutex_trylock.has_value() && mutex_trylock->symbol_name == "pthread_mutex_trylock");
     assert(mutex_trylock->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexTrylock");
     assert(resolver.resolve_nid("fgxnMeTNUtY", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceKernelGetProcessTimeCounter");
+    assert(resolver.resolve_nid("1j3S3n-tTW4", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceKernelGetTscFrequency");
     assert(resolver.resolve_nid("g8cM39EUZ6o").has_value());
     const auto catch_main = resolver.resolve_nid("XKRegsFpEpk");
     assert(catch_main.has_value() && catch_main->symbol_name == "catchReturnFromMain");
@@ -1579,6 +1597,13 @@ int main() {
 
     // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)
     {
+        const uint8_t test32_code[] = {0x85, 0xC0, 0xC3}; // test eax, eax; ret
+        const auto test32_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_test32_sign", test32_code, sizeof(test32_code), 0x00400000);
+        const std::string test32_cpp = ps4::emitter::CppEmitter::emit_function_cpp(test32_fn, {});
+        assert(test32_cpp.find("const uint32_t res = static_cast<uint32_t>(ctx.regs[0] & ctx.regs[0]);") != std::string::npos);
+        assert(test32_cpp.find("ctx.sf = (static_cast<int32_t>(res) < 0);") != std::string::npos);
+
         const uint8_t zext_code[] = {
             0x89, 0xC8,       // mov eax, ecx (32-bit -> zero-extension)
             0x83, 0xF8, 0x05, // cmp eax, 5 (32-bit)
@@ -2236,6 +2261,20 @@ int main() {
         assert(emitted.find("ctx.of = ((~(lhs ^ rhs) & (lhs ^ res)") != std::string::npos);
     }
 
+    // Meta 284: short accumulator OR EAX, imm32 keeps the instruction stream aligned.
+    {
+        const uint8_t or_code[] = {0x0D, 0x00, 0x40, 0x92, 0x00};
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(or_code, sizeof(or_code), 0x2257BF);
+        assert(decoded.kind == ps4::lifter::OpKind::OrRegImm32);
+        assert(decoded.dst_reg == 0 && !decoded.is_64bit);
+        assert(decoded.imm == 0x924000 && decoded.length == sizeof(or_code));
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_or_eax_imm32", or_code, sizeof(or_code), 0x2257BF);
+        assert(fn.insns.size() == 1);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[0] | static_cast<uint64_t>(9584640LL)") != std::string::npos);
+    }
+
     // Meta 282: ADD RCX, imm8 updates flags consumed by the following JE.
     {
         const uint8_t add_code[] = {0x48, 0x83, 0xC1, 0x20}; // add rcx, 32
@@ -2363,6 +2402,66 @@ int main() {
         assert(emitted.find("mem.read_bytes(ctx.regs[6] + static_cast<int64_t>(4LL), &rhs, 4);") != std::string::npos);
         assert(emitted.find("mem.read_bytes(ctx.regs[5] + static_cast<int64_t>(-8LL), &rhs, 8);") != std::string::npos);
         assert(emitted.find("mem.read_bytes(ctx.regs[7] + static_cast<int64_t>(0LL), &raw, 4);") != std::string::npos);
+    }
+
+    // Meta 283: AND r32, r/m32 no caminho de seleção de blocos do alocador Limbo.
+    {
+        const uint8_t code[] = {
+            0x23, 0x54, 0x8F, 0x2C, // and edx, [rdi + rcx*4 + 0x2c]
+            0x75, 0x01,             // jne +1 (consome as flags do AND)
+            0x90, 0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_and_reg_sib", code, sizeof(code), 0x1993EE);
+        assert(!fn.insns.empty());
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::AndRegMem);
+        assert(fn.insns[0].dst_reg == 2 && fn.insns[0].src_reg == 7);
+        assert(fn.insns[0].mem_index == 1 && fn.insns[0].mem_scale == 4 && fn.insns[0].imm == 0x2C);
+        assert(fn.insns[0].length == 4 && !fn.insns[0].is_64bit);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[2]) & static_cast<uint32_t>(rhs)") != std::string::npos);
+        assert(emitted.find("ctx.cf = false; ctx.of = false;") != std::string::npos);
+    }
+
+    // Meta 283: ANDN BMI1 com SIB e AND r/m32, r32 usados pelo mesmo alocador.
+    {
+        const uint8_t andn_code[] = {
+            0xC4, 0xA2, 0x48, 0xF2, 0x4C, 0x87, 0x2C, // andn ecx, esi, [rdi+r8*4+0x2c]
+            0xC3
+        };
+        const auto andn = ps4::lifter::X86Lifter::lift_function("test_andn_sib", andn_code, sizeof(andn_code), 0x2000);
+        assert(andn.insns.size() == 2 && andn.insns[0].kind == ps4::lifter::OpKind::VexAndnMem);
+        assert(andn.insns[0].dst_reg == 1 && andn.insns[0].index_reg == 6 && andn.insns[0].src_reg == 7);
+        assert(andn.insns[0].mem_index == 8 && andn.insns[0].mem_scale == 4 && andn.insns[0].mem_disp == 0x2C);
+        assert(andn.insns[0].length == 7 && !andn.insns[0].is_64bit);
+        const auto andn_emitted = ps4::emitter::CppEmitter::emit_function_cpp(andn, {});
+        assert(andn_emitted.find("static_cast<uint32_t>(~ctx.regs[6]) & source") != std::string::npos);
+        assert(andn_emitted.find("mem.read32(ctx.regs[7] + ctx.regs[8] * 4ULL") != std::string::npos);
+
+        const uint8_t and_mem_code[] = {0x21, 0x47, 0x28, 0xC3}; // and [rdi+0x28], eax
+        const auto and_mem = ps4::lifter::X86Lifter::lift_function("test_and_mem_reg", and_mem_code,
+                                                                    sizeof(and_mem_code), 0x3000);
+        assert(and_mem.insns.size() == 2 && and_mem.insns[0].kind == ps4::lifter::OpKind::AndMemReg);
+        assert(and_mem.insns[0].dst_reg == 7 && and_mem.insns[0].src_reg == 0 && and_mem.insns[0].mem_disp == 0x28);
+        const auto and_mem_emitted = ps4::emitter::CppEmitter::emit_function_cpp(and_mem, {});
+        assert(and_mem_emitted.find("mem.write_bytes(ctx.regs[7] + static_cast<int64_t>(40LL), &res, 4)") != std::string::npos);
+
+        const uint8_t sub_mem_code[] = {0x48, 0x29, 0x47, 0x20, 0xC3}; // sub qword ptr [rdi+0x20], rax
+        const auto sub_mem = ps4::lifter::X86Lifter::lift_function("test_sub_mem_reg", sub_mem_code,
+                                                                    sizeof(sub_mem_code), 0x4000);
+        assert(sub_mem.insns.size() == 2 && sub_mem.insns[0].kind == ps4::lifter::OpKind::SubMemReg);
+        assert(sub_mem.insns[0].dst_reg == 7 && sub_mem.insns[0].src_reg == 0);
+        assert(sub_mem.insns[0].mem_disp == 0x20 && sub_mem.insns[0].is_64bit);
+        const auto sub_mem_emitted = ps4::emitter::CppEmitter::emit_function_cpp(sub_mem, {});
+        assert(sub_mem_emitted.find("mem.write_bytes(ctx.regs[7] + static_cast<int64_t>(32LL), &res, 8)") != std::string::npos);
+        assert(sub_mem_emitted.find("ctx.cf = (lhs < rhs)") != std::string::npos);
+
+        const uint8_t xor_byte_code[] = {0x30, 0xDB, 0xC3}; // xor bl, bl
+        const auto xor_byte = ps4::lifter::X86Lifter::lift_function("test_xor_byte_reg", xor_byte_code,
+                                                                     sizeof(xor_byte_code), 0x5000);
+        assert(xor_byte.insns.size() == 2 && xor_byte.insns[0].kind == ps4::lifter::OpKind::XorByteRegReg);
+        assert(xor_byte.insns[0].dst_reg == 3 && xor_byte.insns[0].src_reg == 3);
+        const auto xor_byte_emitted = ps4::emitter::CppEmitter::emit_function_cpp(xor_byte, {});
+        assert(xor_byte_emitted.find("static_cast<uint8_t>(lhs ^ rhs)") != std::string::npos);
     }
 
     // Meta 196: comparação RIP relativa de 32 e 64 bits.

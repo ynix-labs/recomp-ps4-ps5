@@ -103,7 +103,10 @@ python tools/ynix_query.py sample ps5 --seconds 3
 python tools/ynix_query.py function ps4 0x82dfd0 --from-address 0x82f076 --to-address 0x82f0ee --summary
 ```
 
-Builds usam apenas cmake-mingw e sobrescrevem build.log de cada jogo.
+Builds usam apenas cmake-mingw e sobrescrevem build.log de cada jogo. Quando
+`both` é selecionado, geração e compilação de cada jogo ocorrem em sequência;
+o script mantém apenas um build de jogo ativo por vez. `--jobs` controla os
+compiladores dentro desse único build.
 A geração usa automaticamente o ELF e o PRX de referência de cada plataforma.
 A execução limita o tempo e encerra somente os processos iniciados pela ferramenta.
 O código 124 indica que o processo continuava ativo no limite de tempo.

@@ -27,6 +27,8 @@ public:
     bool map_sparse_region(uint64_t start, uint64_t size, uint32_t protection, uint64_t physical);
     void configure_dynamic_range(uint64_t begin, uint64_t end);
     uint64_t map_dynamic(uint64_t size, uint64_t alignment, uint32_t protection, uint64_t physical);
+    void set_guest_pc(uint64_t guest_pc) { active_guest_pc_ = guest_pc; }
+    static uint64_t current_guest_pc() { return active_guest_pc_; }
     void write_bytes(uint64_t vaddr, const void* src, size_t len);
     void read_bytes(uint64_t vaddr, void* dst, size_t len) const;
     uint64_t atomic_alu(uint64_t vaddr, uint64_t value, size_t width, unsigned operation);
@@ -58,6 +60,7 @@ public:
     uint64_t pop64(CpuContext& ctx);
 
 private:
+    static thread_local uint64_t active_guest_pc_;
     size_t translate(uint64_t vaddr, size_t len) const;
 
     uint64_t base_vaddr_;

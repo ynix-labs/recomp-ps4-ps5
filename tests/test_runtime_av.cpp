@@ -67,6 +67,7 @@ int main() {
     }
     {
         ps4::runtime::MemorySpace mem(8, 0x1000);
+        mem.set_guest_pc(0x1234);
         uint8_t byte = 0;
         bool diagnosed = false;
         try {
@@ -74,6 +75,7 @@ int main() {
         } catch (const std::out_of_range& error) {
             const std::string message = error.what();
             diagnosed = message.find("read caller=") != std::string::npos &&
+                        message.find("guest_pc=0x1234") != std::string::npos &&
                         message.find("size=1") != std::string::npos;
         }
         assert(diagnosed);
@@ -82,6 +84,10 @@ int main() {
         using namespace ps4::runtime;
         MemorySpace mem(4096, 0);
         CpuContext ctx{};
+        ctx.rbp() = 256;
+        mem.write64(ctx.rbp() - 32, 0xABCDEF);
+        ctx.rsp() = 128;
+        mem.write64(ctx.rsp(), 0x12345678);
         ctx.rdi() = 64;
         orbis::scePthreadMutexLock(ctx, mem);
         assert(ctx.rax() == 0 && mem.read64(64) != 0);
@@ -91,7 +97,12 @@ int main() {
         assert(ctx.rax() == 0);
         bool failed = false;
         try { orbis::scec_stack_chk_fail(ctx, mem); }
-        catch (const std::runtime_error&) { failed = true; }
+        catch (const std::runtime_error& error) {
+            const std::string message = error.what();
+            failed = message.find("saved_at_RBP_minus_32=11259375") != std::string::npos &&
+                     message.find("return=0x12345678") != std::string::npos &&
+                     message.find("guest_stack=[0x12345678") != std::string::npos;
+        }
         assert(failed);
     }
 
@@ -131,6 +142,9 @@ int main() {
         const auto condition = mem.read64(64);
         auto& sync = SyncManager::instance();
         const auto mutex = sync.create_mutex();
+        assert(sync.lock_mutex(mutex) == 0);
+        assert(sync.lock_mutex(mutex) == 35); // EDEADLK: same thread cannot relock a normal mutex.
+        assert(sync.unlock_mutex(mutex) == 0);
         std::atomic<bool> ready{false};
         std::thread waiter([&] {
             assert(sync.lock_mutex(mutex) == 0);
@@ -442,7 +456,32 @@ int main() {
         ctx.rdi() = sema_handle;
         ps4::runtime::orbis::sceKernelDeleteSema(ctx, mem);
         assert(ctx.rax() == 0);
+
+        const uint64_t equeue_ptr = 0x00450018;
+        ctx.rdi() = equeue_ptr;
+        ctx.rsi() = 0;
+        ps4::runtime::orbis::sceKernelCreateEqueue(ctx, mem);
+        assert(ctx.rax() == 0);
+        assert(mem.read64(equeue_ptr) > 0);
     }
+
+    ctx.rax() = 0;
+    ps4::runtime::orbis::sceVideoOutAddFlipEvent(ctx, mem);
+    assert(ctx.rax() == 0);
+    ctx.rdi() = 0x00450200;
+    ctx.rsi() = 0x80000000;
+    ctx.rdx() = 0;
+    ctx.rcx() = 1;
+    ctx.regs[8] = 1280;
+    ctx.regs[9] = 720;
+    ctx.rsp() = 0x00450300;
+    mem.write64(ctx.rsp() + 8, 1280);
+    ps4::runtime::orbis::sceVideoOutSetBufferAttribute(ctx, mem);
+    assert(ctx.rax() == 0);
+    assert(mem.read32(0x00450200) == 0x80000000);
+    assert(mem.read32(0x0045020C) == 1280);
+    assert(mem.read32(0x00450210) == 720);
+    assert(mem.read32(0x00450214) == 1280);
 
     // 8. Testes de RuntimeLogger e Telemetria (Meta 14)
     {
@@ -1453,6 +1492,8 @@ int main() {
     // Meta 166: _Getptoupper retorna mapa de bytes guest com slot EOF.
     {
         ps4::runtime::MemorySpace upper_mem(0x10000, 0x00400000);
+        upper_mem.configure_dynamic_range(0x00401000, 0x0040E000);
+        upper_mem.write64(0x0040EC00, 0x1122334455667788ULL);
         ps4::runtime::CpuContext ctx;
         ps4::runtime::orbis::scec_getptoupper(ctx, upper_mem);
         const uint64_t table = ctx.rax();
@@ -1462,11 +1503,14 @@ int main() {
         upper_mem.read_bytes(table + 'a' * 2, &lower, sizeof(lower));
         upper_mem.read_bytes(table + '7' * 2, &digit, sizeof(digit));
         assert(eof == 0xFFFF && lower == 'A' && digit == '7');
+        assert(table < 0x0040E000 && upper_mem.read64(0x0040EC00) == 0x1122334455667788ULL);
     }
 
     // Meta 165: _Getptolower retorna mapa de bytes guest com slot EOF.
     {
         ps4::runtime::MemorySpace lower_mem(0x10000, 0x00400000);
+        lower_mem.configure_dynamic_range(0x00401000, 0x0040E000);
+        lower_mem.write64(0x0040EE00, 0x8877665544332211ULL);
         ps4::runtime::CpuContext ctx;
         ps4::runtime::orbis::scec_getptolower(ctx, lower_mem);
         const uint64_t table = ctx.rax();
@@ -1476,11 +1520,14 @@ int main() {
         lower_mem.read_bytes(table + 'A' * 2, &upper, sizeof(upper));
         lower_mem.read_bytes(table + '7' * 2, &digit, sizeof(digit));
         assert(eof == 0xFFFF && upper == 'a' && digit == '7');
+        assert(table < 0x0040E000 && lower_mem.read64(0x0040EE00) == 0x8877665544332211ULL);
     }
 
     // Meta 164: _Getpctype retorna tabela guest CRT com slot EOF e flags ASCII.
     {
         ps4::runtime::MemorySpace ctype_mem(0x10000, 0x00400000);
+        ctype_mem.configure_dynamic_range(0x00401000, 0x0040E000);
+        ctype_mem.write64(0x0040F000, 0xAABBCCDDEEFF0011ULL);
         ps4::runtime::CpuContext ctx;
         ps4::runtime::orbis::scec_getpctype(ctx, ctype_mem);
         const uint64_t table = ctx.rax();
@@ -1496,6 +1543,7 @@ int main() {
         assert((space & 0x0048) == 0x0048);
         ps4::runtime::orbis::scec_getpctype(ctx, ctype_mem);
         assert(ctx.rax() == table);
+        assert(table < 0x0040E000 && ctype_mem.read64(0x0040F000) == 0xAABBCCDDEEFF0011ULL);
     }
 
     // Meta 163: strtok separa tokens guest e continua com ponteiro nulo.

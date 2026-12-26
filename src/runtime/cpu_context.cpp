@@ -1,5 +1,6 @@
 #include "runtime/cpu_context.hpp"
 #include <algorithm>
+#include <sstream>
 #include <string>
 #ifdef _WIN32
 #ifndef NOMINMAX
@@ -9,6 +10,8 @@
 #endif
 
 namespace ps4::runtime {
+
+thread_local uint64_t MemorySpace::active_guest_pc_ = 0;
 
 MemorySpace::MemorySpace(size_t size_bytes, uint64_t base_vaddr)
     : base_vaddr_(base_vaddr), mem_(size_bytes, 0) {
@@ -158,8 +161,10 @@ void MemorySpace::write_bytes(uint64_t vaddr, const void* src, size_t len) {
 #ifdef _WIN32
         caller_offset -= reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
 #endif
-        throw std::out_of_range(std::string(error.what()) + " (write caller=" +
-                                std::to_string(caller_offset) + ", size=" + std::to_string(len) + ")");
+        std::ostringstream message;
+        message << error.what() << " (guest_pc=0x" << std::hex << current_guest_pc()
+                << ", write caller=" << std::dec << caller_offset << ", size=" << len << ")";
+        throw std::out_of_range(message.str());
     }
     std::memcpy(mem_.data() + off, src, len);
 }
@@ -182,8 +187,10 @@ void MemorySpace::read_bytes(uint64_t vaddr, void* dst, size_t len) const {
 #ifdef _WIN32
         caller_offset -= reinterpret_cast<uintptr_t>(GetModuleHandleW(nullptr));
 #endif
-        throw std::out_of_range(std::string(error.what()) + " (read caller=" +
-                                std::to_string(caller_offset) + ", size=" + std::to_string(len) + ")");
+        std::ostringstream message;
+        message << error.what() << " (guest_pc=0x" << std::hex << current_guest_pc()
+                << ", read caller=" << std::dec << caller_offset << ", size=" << len << ")";
+        throw std::out_of_range(message.str());
     }
     std::memcpy(dst, mem_.data() + off, len);
 }

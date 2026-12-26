@@ -84,6 +84,8 @@ int32_t SyncManager::lock_mutex(uint64_t handle) {
         std::lock_guard<std::mutex> lk(table_mtx_);
         auto it = mutexes_.find(handle);
         if (it == mutexes_.end()) return -1;
+        const auto owner = mutex_owners_.find(handle);
+        if (owner != mutex_owners_.end() && owner->second == std::this_thread::get_id()) return 35;
         target = it->second.get();
     }
     target->lock();

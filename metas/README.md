@@ -274,7 +274,10 @@
 | **280** | MOV CL, DL e chamada virtual do Limbo | [280_META_INFO](280_META_INFO.md) | [280_META_STATUS](280_META_STATUS.md) | Concluída |
 | **281** | OR de memória no alocador do Limbo | [281_META_INFO](281_META_INFO.md) | [281_META_STATUS](281_META_STATUS.md) | Concluída (100%) |
 | **282** | Flags de ADD no bootstrap do Limbo | [282_META_INFO](282_META_INFO.md) | [282_META_STATUS](282_META_STATUS.md) | Concluída (100%) |
-| **283** | Nó sentinela da árvore no bootstrap do Limbo | [283_META_INFO](283_META_INFO.md) | [283_META_STATUS](283_META_STATUS.md) | Em andamento |
+| **283** | Flags de `TEST r32, r32` no bootstrap do Limbo | [283_META_INFO](283_META_INFO.md) | [283_META_STATUS](283_META_STATUS.md) | Concluída (100%) |
+| **284** | Alvos indiretos e leitura inválida no bootstrap do Limbo | [284_META_INFO](284_META_INFO.md) | [284_META_STATUS](284_META_STATUS.md) | Concluída (100%) |
+| **285** | `OR EAX, imm32` no bootstrap do Limbo | [285_META_INFO](285_META_INFO.md) | [285_META_STATUS](285_META_STATUS.md) | Concluída (100%) |
+| **286** | Ponteiro inválido em `0x362D40` no bootstrap do Limbo | [286_META_INFO](286_META_INFO.md) | [286_META_STATUS](286_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

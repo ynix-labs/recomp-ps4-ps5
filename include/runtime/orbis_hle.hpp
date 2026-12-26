@@ -78,6 +78,7 @@ void sceKernelCreateSema(CpuContext& ctx, MemorySpace& mem);
 void sceKernelWaitSema(CpuContext& ctx, MemorySpace& mem);
 void sceKernelSignalSema(CpuContext& ctx, MemorySpace& mem);
 void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& mem);
+void sceKernelCreateEqueue(CpuContext& ctx, MemorySpace& mem);
 void scePthreadCreate(CpuContext& ctx, MemorySpace& mem);
 void scePthreadJoin(CpuContext& ctx, MemorySpace& mem);
 void scePthreadGetprio(CpuContext& ctx, MemorySpace& mem);
@@ -107,6 +108,8 @@ void sceNetInit(CpuContext& ctx, MemorySpace& mem);
 
 // libSceVideoOut & libSceGnmDriver
 void sceVideoOutOpen(CpuContext& ctx, MemorySpace& mem);
+void sceVideoOutAddFlipEvent(CpuContext& ctx, MemorySpace& mem);
+void sceVideoOutSetBufferAttribute(CpuContext& ctx, MemorySpace& mem);
 void sceVideoOutRegisterBuffers(CpuContext& ctx, MemorySpace& mem);
 void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& mem);
 void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem);

@@ -6,6 +6,7 @@ NidResolver::NidResolver() {
     register_fn("fJnpuVVBbKk", "libc", "_Znwm", "ps4::runtime::orbis::scec_operator_new");
     register_fn("hdm0YfMa7TQ", "libc", "_Znam", "ps4::runtime::orbis::scec_operator_new");
     register_fn("z+P+xCnWLBk", "libc", "_ZdlPv", "ps4::runtime::orbis::scec_free");
+    register_fn("MLWl90SFWNE", "libc", "_ZdaPv", "ps4::runtime::orbis::scec_free");
     // libkernel
     register_fn("WslcK1FQcGI", "libkernel", "sceKernelIsNeoMode", "ps4::runtime::orbis::sceKernelIsNeoMode");
     register_fn("1jfX35I-0fM", "libkernel", "sceKernelUsleep", "ps4::runtime::orbis::sceKernelUsleep");
@@ -77,6 +78,10 @@ NidResolver::NidResolver() {
 
     // libSceVideoOut / libScePad / libSceAudioOut / libSceGnmDriver
     register_fn("Up36PTk687E", "libSceVideoOut", "sceVideoOutOpen", "ps4::runtime::orbis::sceVideoOutOpen");
+    register_fn("HXzjK9yI30k", "libSceVideoOut", "sceVideoOutAddFlipEvent", "ps4::runtime::orbis::sceVideoOutAddFlipEvent",
+                SdkProfile::OrbisPS4);
+    register_fn("i6-sR91Wt-4", "libSceVideoOut", "sceVideoOutSetBufferAttribute",
+                "ps4::runtime::orbis::sceVideoOutSetBufferAttribute", SdkProfile::OrbisPS4);
     register_fn("w3BY+tAE+SI", "libSceVideoOut", "sceVideoOutRegisterBuffers", "ps4::runtime::orbis::sceVideoOutRegisterBuffers");
     register_fn("U-6H+P4qY0U", "libSceVideoOut", "sceVideoOutSubmitFlip", "ps4::runtime::orbis::sceVideoOutSubmitFlip");
     register_fn("hv1luiJ5668", "libScePad", "scePadInit", "ps4::runtime::orbis::scePadInit");
@@ -190,6 +195,8 @@ NidResolver::NidResolver() {
     register_fn("188x57JYp0g", "libkernel", "sceKernelCreateSema", "ps4::runtime::orbis::sceKernelCreateSema");
     register_fn("4czppHBiriw", "libkernel", "sceKernelSignalSema", "ps4::runtime::orbis::sceKernelSignalSema");
     register_fn("R1Jvn8bSCW8", "libkernel", "sceKernelDeleteSema", "ps4::runtime::orbis::sceKernelDeleteSema");
+    register_fn("D0OdFMjp46I", "libkernel", "sceKernelCreateEqueue", "ps4::runtime::orbis::sceKernelCreateEqueue",
+                SdkProfile::OrbisPS4);
     register_fn("QKd0qM58Qes", "libkernel", "sceKernelStopUnloadModule", "ps4::runtime::orbis::sceKernelStopUnloadModule");
     register_fn("Ujf3KzMvRmI", "libc", "memalign", "ps4::runtime::orbis::scec_memalign");
     register_fn("OGybVuPAhAY", "libc", "reallocalign", "ps4::runtime::orbis::scec_reallocalign");
@@ -309,6 +316,8 @@ NidResolver::NidResolver() {
     register_fn("EotR8a3ASf4", "libc", "pthread_self", "ps4::runtime::orbis::scePthreadSelf");
     register_fn("fgxnMeTNUtY", "libkernel", "sceKernelGetProcessTimeCounter",
                 "ps4::runtime::orbis::sceKernelGetProcessTimeCounter", SdkProfile::OrbisPS4);
+    register_fn("1j3S3n-tTW4", "libkernel", "sceKernelGetTscFrequency",
+                "ps4::runtime::orbis::sceKernelGetProcessTimeCounterFrequency", SdkProfile::OrbisPS4);
     register_fn("BNowx2l588E", "libkernel", "sceKernelGetProcessTimeCounterFrequency",
                 "ps4::runtime::orbis::sceKernelGetProcessTimeCounterFrequency", SdkProfile::OrbisPS4);
     register_fn("-2IRUCO--PM", "libkernel", "sceKernelReadTsc",

@@ -4,7 +4,7 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ynix_query import edges, function_index
+from ynix_query import edges, function_index, run_sequential
 
 
 class QueryTests(unittest.TestCase):
@@ -32,6 +32,17 @@ class RuntimeQueryTests(unittest.TestCase):
             self.assertEqual(len(lines[0]), 240)
             self.assertEqual(lines[1], "last")
             self.assertEqual(log_tail(p.parent / "missing"), [])
+
+    def test_platform_operations_run_in_order(self):
+        events = []
+
+        def operation(platform):
+            events.append(f"start:{platform}")
+            events.append(f"end:{platform}")
+            return platform
+
+        self.assertEqual(run_sequential(("ps4", "ps5"), operation), ["ps4", "ps5"])
+        self.assertEqual(events, ["start:ps4", "end:ps4", "start:ps5", "end:ps5"])
 from ynix_query import generated_fingerprints, restore_unchanged_timestamps
 
 class FingerprintTests(unittest.TestCase):
