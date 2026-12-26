@@ -9,6 +9,8 @@ Determinar por que o método virtual `sub_1baf20`, chamado durante o bootstrap, 
 - Um watchpoint desde `ps4_entry` observou as escritas do vptr em `0x1616850`: `0x501cd0` por `sub_1a7870`, `0x501eb0` por `sub_1a8f40` e o valor final `0x502ef0` por `sub_1baec0`. A chamada falha depois da terceira escrita; ainda falta provar se a sequência é válida para esse objeto.
 - Na entrada de `sub_1baf20`, os argumentos observados são `RDI=0x1616850`, `RSI=0x73657275` (`"ures"`), `RDX=0x74786574` (`"text"`), `RCX=0x6968772f` (`"/whi"`), `R8=0x672e6574` (`"te.g"`) e `R9=0x666e` (`"nf"`). `RDX`, `RSI`, `R8` e `R9` formam os bytes de `textures.gnf`.
 - A reprodução atual no GDB, executada com o diretório de trabalho correto para montar `data.pak`, confirmou a cadeia `sub_1a6540 -> sub_1a6630 -> sub_1a9650 -> sub_1baf20`. O `CpuContext` na entrada mantém os mesmos cinco fragmentos textuais; não houve perda deles entre a geração do executável e a chamada virtual.
+- O dump da memória guest em `0x256df70` mostrou os dwords do registro como `text`, zero, `ures`, `/whi`, zero, `te.g`, zero, `0xffffffff`, zero, `nf`. `sub_1a9650` lê esses campos e os encaminha nos registradores usados na chamada virtual; portanto, os fragmentos já estão no registro antes do despacho.
+- O mesmo rastreamento capturou `sub_1baec0` sendo chamado por `sub_1b7a80`, que aloca 736 bytes e grava o objeto retornado. O construtor escreve `0x502ef0` no início do objeto. Isso explica a vtable final como parte da construção do objeto e enfraquece a hipótese de corrupção aleatória do vptr.
 - Em `0x1bb104`, o código recompilado carrega `ECX` do local que guardou o `ESI` de entrada. Em `0x1bb133`, usa `RBX + RCX*4 + 664`; com `RBX=0x1616850` e `RCX=0x73657275`, a leitura de 4 bytes tentaria `0x1cef734bc`, fora da memória mapeada.
 - O código gerado de `sub_1baf20` chega a essa leitura por fluxo sequencial dentro da função; a instrução está decodificada. O próximo passo é demonstrar por que o dispatcher entrega o registro textual a essa entrada virtual ou corrigir a assinatura/layout antes da chamada.
 - O vptr e o alvo da chamada estão registrados; o resumo do runtime mostra zero destinos indiretos sem registro. A falha atual não é um alvo virtual ausente.
@@ -17,7 +19,7 @@ Determinar por que o método virtual `sub_1baf20`, chamado durante o bootstrap, 
 - A execução direta da build atual `games/build/standalone/Limbo/build/Limbo.exe`, com `data.pak` montado, reproduziu `0x1bb133` e encerrou após cerca de 2,6 s no ponto de entrada; o resumo reportou 509 chamadas HLE, zero syscalls desconhecidas e zero destinos indiretos sem registro. Ainda não há primeiro frame.
 
 ## Escopo
-Rastrear a origem do registro de 36 bytes percorrido por `sub_1a9650`, confirmar a semântica da vtable `0x502ef0` e corrigir a causa da combinação entre o objeto e os argumentos textuais. Preservar os limites de memória; não mascarar a leitura inválida.
+Rastrear a origem e o layout do registro de 40 bytes que chega ao despacho de `sub_1a9650`, confirmar a semântica da vtable `0x502ef0` e corrigir a chamada/assinatura que combina esse objeto com os argumentos textuais. Preservar os limites de memória; não mascarar a leitura inválida.
 
 ## Critérios de conclusão
 - A origem dos argumentos `textures.gnf` e a função dos campos do registro estão demonstradas.
