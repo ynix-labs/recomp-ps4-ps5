@@ -308,7 +308,8 @@
 | **314** | Registrar destinos vtable pendentes em `0x2df2ff` | [314_META_INFO](314_META_INFO.md) | [314_META_STATUS](314_META_STATUS.md) | Concluída (100%) |
 | **315** | Rastrear salto virtual antes da escrita inválida em `0x7dbe8` | [315_META_INFO](315_META_INFO.md) | [315_META_STATUS](315_META_STATUS.md) | Concluída (100%) |
 | **316** | Registrar alvos vtable pendentes após `0x2df2ff` | [316_META_INFO](316_META_INFO.md) | [316_META_STATUS](316_META_STATUS.md) | Concluída (100%) |
-| **317** | Rastrear destino vtable inválido em `0x73077` | [317_META_INFO](317_META_INFO.md) | [317_META_STATUS](317_META_STATUS.md) | Em andamento |
+| **317** | Rastrear destino vtable inválido em `0x73077` | [317_META_INFO](317_META_INFO.md) | [317_META_STATUS](317_META_STATUS.md) | Concluída (100%) |
+| **318** | Completar o alvo vtable `0x386c00` | [318_META_INFO](318_META_INFO.md) | [318_META_STATUS](318_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

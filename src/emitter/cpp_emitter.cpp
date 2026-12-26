@@ -1706,6 +1706,7 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        for (int i = 0; i < 7; ++i) ctx.regs[registers[i]] = saved[i];\n";
                 out << "    } else {\n";
                 out << "        ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"CallReg\", ctx.regs[" << static_cast<int>(insn.dst_reg) << "], " << hex64(insn.address) << "ULL);\n";
+                out << "        throw std::runtime_error(\"Unresolved CallReg at " << hex64(insn.address) << "\");\n";
                 out << "    }\n";
                 break;
             case OpKind::CallMemDisp:
@@ -1728,6 +1729,8 @@ std::string CppEmitter::emit_function_cpp(
                     << hex64(insn.address) << "ULL, ctx.regs[7], ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
                 if (is_jmp) {
                     out << "        throw std::runtime_error(\"Unresolved JmpMemDisp at " << hex64(insn.address) << "\");\n";
+                } else {
+                    out << "        throw std::runtime_error(\"Unresolved CallMemDisp at " << hex64(insn.address) << "\");\n";
                 }
                 out << "      }\n";
                 out << "    }\n";

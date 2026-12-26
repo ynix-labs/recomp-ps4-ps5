@@ -25,4 +25,4 @@ A [Meta 260](../metas/260_META_INFO.md) concluiu a entrada de EKPFS externa. A [
 
 A [Meta 306](../metas/306_META_INFO.md) corrigiu a colisão da TLS com cópia de memória. A [Meta 307](../metas/307_META_INFO.md) rastreou a leitura inválida em `0x1bb133`, e a Meta 310 corrigiu flags ausentes em `ADD reg, reg`. A [Meta 309](../metas/309_META_INFO.md) corrigiu o `trace limbo` em caminhos com espaços.
 
-As Metas 311–316 preservaram seeds validadas e interrompem saltos indiretos sem destino. O Limbo avançou até `0x73077`, onde a vtable `0x4f00a0` fornece o alvo inválido `0x511d4c07da562774`; a Meta 317 investiga a origem. O estado do jogo está em [Progresso do Limbo](PROGRESS.md).
+As Metas 311–317 preservaram seeds validadas e interrompem chamadas/saltos indiretos sem destino. A Meta 317 rastreou a corrupção da vtable até uma chamada indireta não resolvida em `0x2fdb8`, que deixava RAX obsoleto e causava um `sceKernelRead` de cerca de 5 MB sobre a imagem. A Meta 318 investiga o alvo pendente `0x386c00`. O estado do jogo está em [Progresso do Limbo](PROGRESS.md).
