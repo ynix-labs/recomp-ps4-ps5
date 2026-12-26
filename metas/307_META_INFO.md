@@ -8,10 +8,13 @@ Determinar por que o método virtual `sub_1baf20`, chamado durante o bootstrap, 
 - O runtime chega a `sub_1baf20` por `sub_1a9650`. O objeto em `RDI=0x1616850` tem vptr `0x502ef0`; a entrada `vptr+0x20` contém `0x1baf20`.
 - Um watchpoint desde `ps4_entry` observou as escritas do vptr em `0x1616850`: `0x501cd0` por `sub_1a7870`, `0x501eb0` por `sub_1a8f40` e o valor final `0x502ef0` por `sub_1baec0`. A chamada falha depois da terceira escrita; ainda falta provar se a sequência é válida para esse objeto.
 - Na entrada de `sub_1baf20`, os argumentos observados são `RDI=0x1616850`, `RSI=0x73657275` (`"ures"`), `RDX=0x74786574` (`"text"`), `RCX=0x6968772f` (`"/whi"`), `R8=0x672e6574` (`"te.g"`) e `R9=0x666e` (`"nf"`). `RDX`, `RSI`, `R8` e `R9` formam os bytes de `textures.gnf`.
+- A reprodução atual no GDB, executada com o diretório de trabalho correto para montar `data.pak`, confirmou a cadeia `sub_1a6540 -> sub_1a6630 -> sub_1a9650 -> sub_1baf20`. O `CpuContext` na entrada mantém os mesmos cinco fragmentos textuais; não houve perda deles entre a geração do executável e a chamada virtual.
 - Em `0x1bb104`, o código recompilado carrega `ECX` do local que guardou o `ESI` de entrada. Em `0x1bb133`, usa `RBX + RCX*4 + 664`; com `RBX=0x1616850` e `RCX=0x73657275`, a leitura de 4 bytes tentaria `0x1cef734bc`, fora da memória mapeada.
+- O código gerado de `sub_1baf20` chega a essa leitura por fluxo sequencial dentro da função; a instrução está decodificada. O próximo passo é demonstrar por que o dispatcher entrega o registro textual a essa entrada virtual ou corrigir a assinatura/layout antes da chamada.
 - O vptr e o alvo da chamada estão registrados; o resumo do runtime mostra zero destinos indiretos sem registro. A falha atual não é um alvo virtual ausente.
-- `ctest --test-dir build --output-on-failure` passou 6/6 na execução mais recente. Uma tentativa anterior sobreposta disputou a pasta temporária do teste E2E; ela foi repetida sem concorrência e passou.
+- `ctest --test-dir build --output-on-failure` passou 6/6 na medição atual; `e2e_pipeline_tests` passou em 44,33 s. A cobertura foi medida novamente na mesma rodada.
 - Cobertura atual do SELF: 10.662 funções, 611.745 instruções, 609.291 decodificadas (99,5989%), 2.454 desconhecidas e 145/547 NIDs resolvidos. A inspeção de `0x1bb133` confirma uma leitura indexada decodificada.
+- A execução direta da build atual `games/build/standalone/Limbo/build/Limbo.exe`, com `data.pak` montado, reproduziu `0x1bb133` e encerrou após cerca de 2,6 s no ponto de entrada; o resumo reportou 509 chamadas HLE, zero syscalls desconhecidas e zero destinos indiretos sem registro. Ainda não há primeiro frame.
 
 ## Escopo
 Rastrear a origem do registro de 36 bytes percorrido por `sub_1a9650`, confirmar a semântica da vtable `0x502ef0` e corrigir a causa da combinação entre o objeto e os argumentos textuais. Preservar os limites de memória; não mascarar a leitura inválida.
