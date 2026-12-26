@@ -10,14 +10,14 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Na captura GDB mais recente, `sub_1af0d0` inicia o caminho do recurso branco e `sub_1a9870` entrega o campo de nome `textures/white.gnf` a `sub_1a6540`; `sub_1ba500` ocorre antes de `sub_1baf20`. A rotina copia cinco dwords ao registro e o callback trata um dword textual como índice. CTest passou 6/6; a cobertura do SELF é 99,5989% (145/547 NIDs resolvidos). A incompatibilidade no registro/callback segue como gargalo ativo da Meta 307; ainda não houve primeiro frame.
+Na execução normal mais recente (26/12/2026, 16:17:29), o Limbo repetiu a leitura inválida em `0x1bb133` e encerrou sem primeiro frame. CTest passou 6/6; cobertura do SELF: 99,5989% (609.291/611.745 instruções decodificadas, 145/547 NIDs resolvidos). GDB confirmou que os cinco dwords de `textures/white.gnf` chegam a um objeto cuja vtable contém o manipulador de semântica de shader `sub_1baf20`; o fragmento `"ures"` vira índice. A Meta 307 segue investigando a origem dessa incompatibilidade antes de alterar o despacho.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A Meta 306 corrigiu a colisão de TLS e uma execução intermediária passou por `0x1bb133`, alcançando `0x2df2ff`. Na build canônica atual, GDB confirma o vptr final `0x502ef0` no objeto `0x1616850` e os argumentos `textures.gnf` em `sub_1baf20`; `0x1bb133` usa o fragmento `"ures"` como índice e tenta ler `0x1cef734bc`. Meta 307 rastreia a origem do registro e do estado do objeto. Ainda sem janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A Meta 306 corrigiu a colisão de TLS e uma execução intermediária passou por `0x1bb133`, alcançando `0x2df2ff`. A execução canônica atual falha em `0x1bb133`: a vtable `0x502ef0` direciona a `sub_1baf20`, que recebe os cinco dwords de `textures/white.gnf` e tenta usar `"ures"` como índice, lendo fora da memória. Meta 307 rastreia a incompatibilidade entre registro e manipulador. Ainda sem janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
