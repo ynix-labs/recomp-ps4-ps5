@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`, com `data.pak` montado. As Metas 302 e 303 corrigiram a base de offsets do pacote interno de `White.gnf` e adicionaram `ADD AL, imm8` ao lifter. A execução passou de `0x1bb133` e `0x7f0ce`; o estado atual é uma leitura inválida em `0x2fde3` com 12 alvos indiretos sem registro (Meta 304). Ainda não há primeiro frame confirmado. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`, com `data.pak` montado. As Metas 302–304 corrigiram o offset de `White.gnf`, adicionaram `ADD AL, imm8` ao lifter e avançaram além das falhas em `0x7f0ce` e `0x2fde3`. O runtime agora falha em `0x1bb133` ao ler `0x14975c798`; Meta 305 investiga o objeto e a vtable. Ainda não há primeiro frame confirmado. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 
