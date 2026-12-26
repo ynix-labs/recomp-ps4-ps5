@@ -21,6 +21,7 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
@@ -461,6 +462,24 @@ int main() {
 
         logger.record_hle_call("sceVideoOutOpen");
         assert(logger.telemetry_snapshot().hle_calls == 1);
+
+        std::ostringstream captured;
+        auto* previous_buffer = std::cout.rdbuf(captured.rdbuf());
+        logger.set_min_level(ps4::runtime::LogLevel::Trace);
+        logger.log(ps4::runtime::LogLevel::Info, "Console", "UTF-8: ação concluída");
+        logger.log_unresolved_target("JmpReg", 0x1234);
+        logger.record_hle_call("sceKernelUsleep");
+        logger.print_summary();
+        std::cout.rdbuf(previous_buffer);
+        const std::string output = captured.str();
+        assert(output.find("][INFO][Console] UTF-8: ação concluída") != std::string::npos);
+        assert(output.find("][WARN][JmpReg] Alvo indireto não registrado: guest=0x1234") != std::string::npos);
+        assert(output.find("][TRACE][HLE] sceKernelUsleep") != std::string::npos);
+        assert(output.find("Resumo: HLE=2") != std::string::npos);
+        assert(output.find("[JmpReg] Alvo indireto não registrado: guest=0x1234") != std::string::npos);
+        assert(logger.telemetry_snapshot().hle_calls == 2);
+        assert(logger.telemetry_snapshot().unresolved_targets == 1);
+        logger.set_min_level(ps4::runtime::LogLevel::Info);
     }
 
     // 9. Testes de Threads Reais do Orbis OS (Meta 15)

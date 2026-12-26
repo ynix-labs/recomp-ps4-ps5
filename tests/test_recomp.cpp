@@ -1664,7 +1664,7 @@ int main() {
 
         const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(cr_fn, {});
         assert(emitted.find("SyncManager::instance().find_function(ctx.regs[0])") != std::string::npos);
-        assert(emitted.find("RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn") != std::string::npos);
+        assert(emitted.find("RuntimeLogger::instance().log_unresolved_target(\"CallReg\"") != std::string::npos);
     }
 
     // 14. Teste da Meta 30: rep movsb / rep stosb / rep movsq / rep stosq
@@ -2773,8 +2773,10 @@ int main() {
         assert(vt_fn.insns[1].kind == ps4::lifter::OpKind::JmpMemDisp && vt_fn.insns[1].dst_reg == 7 && vt_fn.insns[1].mem_disp == 32);
 
         const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(vt_fn, {});
-        assert(emitted.find("SyncManager::instance().find_function(mem.read64(ctx.regs[0] + static_cast<int64_t>(24LL)))") != std::string::npos);
-        assert(emitted.find("SyncManager::instance().find_function(mem.read64(ctx.regs[7] + static_cast<int64_t>(32LL)))") != std::string::npos);
+        assert(emitted.find("const uint64_t indirect_target = mem.read64(ctx.regs[0] + static_cast<int64_t>(24LL));") != std::string::npos);
+        assert(emitted.find("find_function(indirect_target)") != std::string::npos);
+        assert(emitted.find("log_unresolved_target(\"Vtable\", indirect_target)") != std::string::npos);
+        assert(emitted.find("const uint64_t indirect_target = mem.read64(ctx.regs[7] + static_cast<int64_t>(32LL));") != std::string::npos);
         assert(emitted.find("return;") != std::string::npos);
     }
 

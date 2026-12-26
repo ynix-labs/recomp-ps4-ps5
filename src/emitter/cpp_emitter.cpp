@@ -1496,7 +1496,7 @@ std::string CppEmitter::emit_function_cpp(
                         << hex64(insn.target_addr) << "ULL))) {\n";
                     out << "        fn_ptr(ctx, mem);\n";
                     out << "    } else {\n";
-                    out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"JmpRipRelMem\", \"Thunk indireto não resolvido\");\n";
+                    out << "        ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"JmpRipRelMem\", mem.read64(" << hex64(insn.target_addr) << "ULL));\n";
                     out << "    }\n";
                 }
                 out << "    return;\n";
@@ -1511,14 +1511,14 @@ std::string CppEmitter::emit_function_cpp(
                     out << "        default:\n";
                     out << "            if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(ctx.regs["
                         << static_cast<int>(insn.dst_reg) << "])) fn_ptr(ctx, mem);\n";
-                    out << "            else ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"JmpReg\", \"Alvo indireto não registrado\");\n";
+                    out << "            else ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"JmpReg\", ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
                     out << "            return;\n";
                     out << "    }\n";
                 } else {
                     out << "    // salto indireto via reg[" << static_cast<int>(insn.dst_reg) << "]\n";
                     out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(ctx.regs["
                         << static_cast<int>(insn.dst_reg) << "])) fn_ptr(ctx, mem);\n";
-                    out << "    else ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"JmpReg\", \"Alvo indireto não registrado\");\n";
+                    out << "    else ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"JmpReg\", ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
                     out << "    return;\n";
                 }
                 break;
@@ -1531,14 +1531,15 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        const int registers[] = {3, 4, 5, 12, 13, 14, 15};\n";
                 out << "        for (int i = 0; i < 7; ++i) ctx.regs[registers[i]] = saved[i];\n";
                 out << "    } else {\n";
-                out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"CallReg\", \"Alvo indireto não registrado\");\n";
+                out << "        ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"CallReg\", ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
                 out << "    }\n";
                 break;
             case OpKind::CallMemDisp:
             case OpKind::JmpMemDisp: {
                 const bool is_jmp = (insn.kind == OpKind::JmpMemDisp);
-                out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(mem.read64("
-                    << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << "))) {\n";
+                out << "    { const uint64_t indirect_target = mem.read64("
+                    << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << ");\n";
+                out << "      if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(indirect_target)) {\n";
                 if (!is_jmp) {
                     out << "        const uint64_t saved[] = {ctx.regs[3], ctx.regs[4], ctx.regs[5], ctx.regs[12], ctx.regs[13], ctx.regs[14], ctx.regs[15]};\n";
                     out << "        mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
@@ -1548,8 +1549,9 @@ std::string CppEmitter::emit_function_cpp(
                     out << "        const int registers[] = {3, 4, 5, 12, 13, 14, 15};\n";
                     out << "        for (int i = 0; i < 7; ++i) ctx.regs[registers[i]] = saved[i];\n";
                 }
-                out << "    } else {\n";
-                out << "        ps4::runtime::RuntimeLogger::instance().log(ps4::runtime::LogLevel::Warn, \"Vtable\", \"Alvo de vtable não registrado\");\n";
+                out << "      } else {\n";
+                out << "        ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"Vtable\", indirect_target);\n";
+                out << "      }\n";
                 out << "    }\n";
                 if (is_jmp) out << "    return;\n";
                 break;
@@ -2610,6 +2612,9 @@ void CppEmitter::emit_project(
     cpp << "}\n\n";
 
     cpp << "int main() {\n";
+    cpp << "    auto& logger = ps4::runtime::RuntimeLogger::instance();\n";
+    cpp << "    logger.initialize_console();\n";
+    cpp << "    logger.log(ps4::runtime::LogLevel::Info, \"Boot\", \"Inicializando " << opts.project_name << "\");\n";
     cpp << "    register_recompiled_functions();\n";
     cpp << "    if (std::filesystem::exists(\"data.pak\")) {\n";
     cpp << "        static constexpr uint8_t kMask[32] = {\n";
@@ -2620,10 +2625,14 @@ void CppEmitter::emit_project(
     cpp << "        ps4::vfs::Key256 key{};\n";
     cpp << "        for (size_t i = 0; i < 32; ++i) key[i] = derived[i] ^ kMask[i];\n";
     cpp << "        ps4::runtime::VfsDevice::instance().mount_pak(\"data.pak\", key);\n";
+    cpp << "        logger.log(ps4::runtime::LogLevel::Info, \"VFS\", \"data.pak montado\");\n";
+    cpp << "    } else {\n";
+    cpp << "        logger.log(ps4::runtime::LogLevel::Warn, \"VFS\", \"data.pak ausente; assets podem não carregar\");\n";
     cpp << "    }\n";
     cpp << "    ps4::runtime::CpuContext ctx{};\n";
     cpp << "    ps4::runtime::MemorySpace mem(" << (image_end + runtime_reserve) << "ULL, 0);\n";
     cpp << "    load_segments(mem);\n";
+    cpp << "    logger.log(ps4::runtime::LogLevel::Info, \"Memory\", \"Segmentos ELF carregados\");\n";
     const uint64_t heap_begin = (image_end + 0x3fff) & ~0x3fffULL;
     const uint64_t heap_end = heap_begin + 8 * 1024 * 1024;
     const uint64_t map_end = image_end + runtime_reserve - 0x100000;
@@ -2632,10 +2641,11 @@ void CppEmitter::emit_project(
     cpp << "    mem.add_region({" << hex64(map_end) << "ULL, " << hex64(image_end + runtime_reserve) << "ULL, 0, 3, 0, 0x14});\n";
     cpp << "    mem.configure_dynamic_range(" << hex64(heap_end) << "ULL, " << hex64(map_end) << "ULL);\n";
     cpp << "    const uint64_t tls_allocation = mem.map_dynamic(0x1000ULL, 0x1000ULL, 3, 0);\n";
-    cpp << "    if (!tls_allocation) { std::cerr << \"[Runtime] Failed to allocate guest TLS block\\n\"; return 1; }\n";
+    cpp << "    if (!tls_allocation) { logger.log(ps4::runtime::LogLevel::Error, \"Memory\", \"Falha ao alocar o bloco TLS guest\"); logger.wait_for_enter_on_exit(); return 1; }\n";
     cpp << "    ctx.fs_base = tls_allocation + 0x800ULL;\n";
     cpp << "    mem.write64(ctx.fs_base, ctx.fs_base);\n";
     cpp << "    apply_relocations(mem);\n";
+    cpp << "    logger.log(ps4::runtime::LogLevel::Info, \"Loader\", \"Relocações aplicadas\");\n";
     cpp << "    ctx.rsp() = " << (image_end + runtime_reserve - 4096) << "ULL;\n";
     cpp << "    const uint64_t args = ctx.rsp() + 256;\n";
     cpp << "    const uint64_t name = args + 32;\n";
@@ -2647,6 +2657,7 @@ void CppEmitter::emit_project(
     cpp << "    mem.write_bytes(name, program, sizeof(program));\n";
     cpp << "    ctx.rdi() = args;\n";
     if (!entry_fn.empty()) {
+        cpp << "    logger.log(ps4::runtime::LogLevel::Info, \"Boot\", \"Entrando no ponto de entrada recompilado\");\n";
         cpp << "    try {\n";
         for (const auto& name : startup_fns) {
             cpp << "        { const auto entry_ctx = ctx; ctx = ps4::runtime::CpuContext{}; ctx.rsp() = entry_ctx.regs[4]; ctx.fs_base = entry_ctx.fs_base;\n";
@@ -2654,9 +2665,10 @@ void CppEmitter::emit_project(
         }
         cpp << "        " << entry_fn << "(ctx, mem);\n    }\n";
         cpp << "    catch (const ps4::runtime::orbis::GuestProcessExit& e) { ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(e.code)); }\n";
-        cpp << "    catch (const std::exception& e) { std::cerr << \"[Runtime] \" << e.what() << \"\\n\"; return 1; }\n";
+        cpp << "    catch (const std::exception& e) { logger.log(ps4::runtime::LogLevel::Error, \"Runtime\", e.what()); logger.wait_for_enter_on_exit(); return 1; }\n";
     }
-    cpp << "    std::cout << \"[Runtime] Process exited with RAX=\" << ctx.rax() << \"\\n\";\n";
+    cpp << "    logger.log(ps4::runtime::LogLevel::Info, \"Shutdown\", \"Process exited with RAX=\" + std::to_string(ctx.rax()));\n";
+    cpp << "    logger.wait_for_enter_on_exit();\n";
     cpp << "    return static_cast<int>(ctx.rax());\n";
     cpp << "}\n";
 
