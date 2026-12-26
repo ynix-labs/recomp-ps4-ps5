@@ -316,7 +316,8 @@
 | **322** | Registrar o alvo de salto `0x2c6c0` | [322_META_INFO](322_META_INFO.md) | [322_META_STATUS](322_META_STATUS.md) | Concluída (100%) |
 | **323** | Registrar o alvo de salto `0x2c7a0` | [323_META_INFO](323_META_INFO.md) | [323_META_STATUS](323_META_STATUS.md) | Concluída (100%) |
 | **324** | Registrar o alvo vtable `0x2c470` | [324_META_INFO](324_META_INFO.md) | [324_META_STATUS](324_META_STATUS.md) | Concluída (100%) |
-| **325** | Registrar o destino `0x2c6d0` do salto por registrador | [325_META_INFO](325_META_INFO.md) | [325_META_STATUS](325_META_STATUS.md) | Em andamento |
+| **325** | Registrar o destino `0x2c6d0` do salto por registrador | [325_META_INFO](325_META_INFO.md) | [325_META_STATUS](325_META_STATUS.md) | Concluída (100%) |
+| **326** | Registrar o destino vtable `0x18d010` | [326_META_INFO](326_META_INFO.md) | [326_META_STATUS](326_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

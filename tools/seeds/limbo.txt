@@ -120,3 +120,6 @@
 
 # Meta 324: alvo vtable observado em 0x2c7b1.
 0x2c470
+
+# Meta 325: destino de salto por registrador observado em 0x2c7c0.
+0x2c6d0

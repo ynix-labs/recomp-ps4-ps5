@@ -84,6 +84,7 @@ Na execução normal mais recente (28/12/2026, 18:42:02), o Limbo passou por `0x
 - A Meta 322 semeou `0x2c6c0`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou por `0x73077` e parou em `Unresolved JmpMemDisp at 0x730a7`, alvo `0x2c7a0`, com `this=0x2470`, vtable `0x4f00a0`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 323 investiga o novo alvo.
 - A Meta 323 semeou `0x2c7a0`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou por `0x730a7` e parou em `Unresolved CallMemDisp at 0x2c7b1`, alvo `0x2c470`, com `this=0x2470`, vtable `0x4f00a0`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 324 investiga `0x2c470`.
 - A Meta 324 semeou `0x2c470`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou por `0x2c7b1` e parou em `Unresolved JmpReg at 0x2c7c0`, destino `0x2c6d0`, com HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 325 investiga o destino.
+- A Meta 325 semeou `0x2c6d0`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime avançou e parou em `Unresolved JmpMemDisp at 0x2fb67`, destino `0x18d010`, com `this=0x1609e90`, vtable `0x5008a0`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 326 investiga o alvo.
 
 ## Critério de 100%
 
