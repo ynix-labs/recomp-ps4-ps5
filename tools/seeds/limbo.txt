@@ -123,3 +123,6 @@
 
 # Meta 325: destino de salto por registrador observado em 0x2c7c0.
 0x2c6d0
+
+# Meta 326: destino de salto vtable observado em 0x2fb67.
+0x18d010
