@@ -291,7 +291,8 @@
 | **297** | Leitura inválida em `0x1a968c` e destinos indiretos no Limbo | [297_META_INFO](297_META_INFO.md) | [297_META_STATUS](297_META_STATUS.md) | Concluída (100%) |
 | **298** | Import `ldiv` no bootstrap do Limbo | [298_META_INFO](298_META_INFO.md) | [298_META_STATUS](298_META_STATUS.md) | Concluída (100%) |
 | **299** | Leitura inválida em `0x3bfc0` no bootstrap do Limbo | [299_META_INFO](299_META_INFO.md) | [299_META_STATUS](299_META_STATUS.md) | Concluída (100%) |
-| **300** | Leitura inválida em `0x1a62fd` no bootstrap do Limbo | [300_META_INFO](300_META_INFO.md) | [300_META_STATUS](300_META_STATUS.md) | Em andamento |
+| **300** | Leitura inválida em `0x1a62fd` no bootstrap do Limbo | [300_META_INFO](300_META_INFO.md) | [300_META_STATUS](300_META_STATUS.md) | Concluída (100%) |
+| **301** | Leitura inválida em `0x1bb133` no bootstrap do Limbo | [301_META_INFO](301_META_INFO.md) | [301_META_STATUS](301_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
