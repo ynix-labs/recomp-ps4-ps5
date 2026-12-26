@@ -126,3 +126,6 @@
 
 # Meta 326: destino de salto vtable observado em 0x2fb67.
 0x18d010
+
+# Meta 327: destino vtable observado em 0x2fde3.
+0x18d060
