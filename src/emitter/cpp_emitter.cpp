@@ -386,7 +386,22 @@ std::string CppEmitter::emit_function_cpp(
                     << (insn.is_64bit ? "" : "static_cast<uint32_t>(") << sib_addr_expr(insn.src_reg, insn.index_reg, insn.scale, insn.imm) << (insn.is_64bit ? "" : ")") << ";\n";
                 break;
             case OpKind::AddRegImm32:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += static_cast<uint64_t>(" << insn.imm << "LL);\n";
+                if (insn.is_64bit) {
+                    out << "    { const uint64_t lhs = ctx.regs[" << static_cast<int>(insn.dst_reg) << "];\n"
+                        << "      const uint64_t rhs = static_cast<uint64_t>(static_cast<int64_t>(" << insn.imm << "LL));\n"
+                        << "      const uint64_t res = lhs + rhs; ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n"
+                        << "      ctx.cf = res < lhs; ctx.zf = (res == 0); ctx.sf = (res >> 63) != 0;\n"
+                        << "      ctx.of = (((lhs ^ res) & (rhs ^ res) & 0x8000000000000000ULL) != 0);\n"
+                        << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                } else {
+                    out << "    { const uint32_t lhs = static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n"
+                        << "      const uint32_t rhs = static_cast<uint32_t>(" << insn.imm << "ULL);\n"
+                        << "      const uint64_t wide = static_cast<uint64_t>(lhs) + rhs; const uint32_t res = static_cast<uint32_t>(wide);\n"
+                        << "      ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n"
+                        << "      ctx.cf = (wide >> 32) != 0; ctx.zf = (res == 0); ctx.sf = (res & 0x80000000U) != 0;\n"
+                        << "      ctx.of = ((~(lhs ^ rhs) & (lhs ^ res) & 0x80000000U) != 0);\n"
+                        << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                }
                 break;
             case OpKind::AddEaxImm32:
                 out << "    {\n";
@@ -537,6 +552,24 @@ std::string CppEmitter::emit_function_cpp(
                     << "      mem.write_bytes(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
                     << ", &res, " << bytes << ");\n"
                     << "      ctx.zf = (res == 0); ctx.sf = (static_cast<" << stype << ">(res) < 0); ctx.cf = (res < lhs); }\n";
+                break;
+            }
+            case OpKind::OrMemReg:
+            case OpKind::OrRipMemReg: {
+                const int bytes = insn.is_64bit ? 8 : 4;
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* stype = insn.is_64bit ? "int64_t" : "int32_t";
+                const std::string address = insn.kind == OpKind::OrRipMemReg
+                    ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    { uint64_t raw = 0;\n"
+                    << "      mem.read_bytes(" << address << ", &raw, " << bytes << ");\n"
+                    << "      const " << utype << " lhs = static_cast<" << utype << ">(raw);\n"
+                    << "      const " << utype << " rhs = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n"
+                    << "      const " << utype << " res = static_cast<" << utype << ">(lhs | rhs);\n"
+                    << "      mem.write_bytes(" << address << ", &res, " << bytes << ");\n"
+                    << "      ctx.zf = (res == 0); ctx.sf = (static_cast<" << stype << ">(res) < 0); ctx.cf = false; ctx.of = false;\n"
+                    << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
                 break;
             }
             case OpKind::AddRegMem:

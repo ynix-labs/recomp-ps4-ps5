@@ -1491,6 +1491,35 @@ int main() {
         assert(emitted.find("ctx.cf = (res < lhs)") != std::string::npos);
     }
 
+    // Meta 281: OR r/m32, r32 preserva REX e os modos base/SIB usados pelo alocador.
+    {
+        const uint8_t base_disp[] = {0x41, 0x09, 0x5E, 0x28}; // or dword [r14+0x28], ebx
+        const auto base = ps4::lifter::X86Lifter::decode_one(base_disp, sizeof(base_disp), 0x199805);
+        assert(base.kind == ps4::lifter::OpKind::OrMemReg && base.length == sizeof(base_disp));
+        assert(!base.is_64bit && base.dst_reg == 14 && base.src_reg == 3);
+        assert(base.mem_index == 4 && base.mem_disp == 0x28);
+
+        const uint8_t sib_disp[] = {0x43, 0x09, 0x7C, 0x86, 0x2C}; // or dword [r14+r8*4+0x2c], edi
+        const auto sib = ps4::lifter::X86Lifter::decode_one(sib_disp, sizeof(sib_disp), 0x199809);
+        assert(sib.kind == ps4::lifter::OpKind::OrMemReg && sib.length == sizeof(sib_disp));
+        assert(!sib.is_64bit && sib.dst_reg == 14 && sib.src_reg == 7);
+        assert(sib.mem_index == 8 && sib.mem_scale == 4 && sib.mem_disp == 0x2C);
+
+        const uint8_t rip_disp[] = {0x09, 0x0D, 0x10, 0, 0, 0};
+        const auto rip = ps4::lifter::X86Lifter::decode_one(rip_disp, sizeof(rip_disp), 0x199900);
+        assert(rip.kind == ps4::lifter::OpKind::OrRipMemReg && rip.length == sizeof(rip_disp));
+        assert(rip.target_addr == 0x199916 && rip.src_reg == 1 && !rip.is_64bit);
+
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "or_mem_reg";
+        fn.insns.push_back(sib);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[14] + ctx.regs[8] * 4ULL + static_cast<int64_t>(44LL)") != std::string::npos);
+        assert(emitted.find("lhs | rhs") != std::string::npos);
+        assert(emitted.find("mem.write_bytes") != std::string::npos);
+        assert(emitted.find("ctx.cf = false; ctx.of = false") != std::string::npos);
+    }
+
     // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)
     // 14b. Meta 92: soma de 8 bits nos dois sentidos, inclusive SIB.
     {
@@ -2205,6 +2234,21 @@ int main() {
         assert(emitted.find("const uint32_t res = static_cast<uint32_t>(wide)") != std::string::npos);
         assert(emitted.find("ctx.cf = (wide >> 32) != 0") != std::string::npos);
         assert(emitted.find("ctx.of = ((~(lhs ^ rhs) & (lhs ^ res)") != std::string::npos);
+    }
+
+    // Meta 282: ADD RCX, imm8 updates flags consumed by the following JE.
+    {
+        const uint8_t add_code[] = {0x48, 0x83, 0xC1, 0x20}; // add rcx, 32
+        const auto add = ps4::lifter::X86Lifter::decode_one(add_code, sizeof(add_code), 0x19965C);
+        assert(add.kind == ps4::lifter::OpKind::AddRegImm32);
+        assert(add.dst_reg == 1 && add.is_64bit && add.imm == 32 && add.length == sizeof(add_code));
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_add_rcx_imm8_flags", add_code, sizeof(add_code), 0x19965C);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[1] = res;") != std::string::npos);
+        assert(emitted.find("ctx.zf = (res == 0)") != std::string::npos);
+        assert(emitted.find("ctx.cf = res < lhs") != std::string::npos);
+        assert(emitted.find("ctx.of = (((lhs ^ res) & (rhs ^ res)") != std::string::npos);
+        assert(emitted.find("ctx.pf = ((0x9669U") != std::string::npos);
     }
 
     // Meta 172: TEST byte register/memory forms and AH high-byte selection.

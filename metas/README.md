@@ -272,7 +272,9 @@
 | **278** | Entrada adicional para salto indireto do Limbo | [278_META_INFO](278_META_INFO.md) | [278_META_STATUS](278_META_STATUS.md) | Concluída (100%) |
 | **279** | Origem guest dos alvos `Vtable` inválidos | [279_META_INFO](279_META_INFO.md) | [279_META_STATUS](279_META_STATUS.md) | Concluída (100%) |
 | **280** | MOV CL, DL e chamada virtual do Limbo | [280_META_INFO](280_META_INFO.md) | [280_META_STATUS](280_META_STATUS.md) | Concluída |
-| **281** | Loop ativo do Limbo sem janela gráfica | [281_META_INFO](281_META_INFO.md) | [281_META_STATUS](281_META_STATUS.md) | Em andamento |
+| **281** | OR de memória no alocador do Limbo | [281_META_INFO](281_META_INFO.md) | [281_META_STATUS](281_META_STATUS.md) | Concluída (100%) |
+| **282** | Flags de ADD no bootstrap do Limbo | [282_META_INFO](282_META_INFO.md) | [282_META_STATUS](282_META_STATUS.md) | Concluída (100%) |
+| **283** | Nó sentinela da árvore no bootstrap do Limbo | [283_META_INFO](283_META_INFO.md) | [283_META_STATUS](283_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
