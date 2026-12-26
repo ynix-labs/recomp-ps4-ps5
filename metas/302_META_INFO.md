@@ -11,6 +11,8 @@ Identificar e implementar a leitura correta de `/app0/Textures/White.gnf` a part
 - Com a tabela alinhada no offset 16, o registro confirmado tem offset `0x123C012` e tamanho `0x300`. A versão anterior lia cada registro deslocado em 8 bytes e selecionava os campos de outro arquivo.
 - A execução lê 8 bytes do descritor; eles começam por `66 6E 80 72 72 6B 63 63`, não pelo cabeçalho GNF esperado `47 4E 46 20`. O runtime permanece em `guest_pc=0x1bb133`, portanto ainda falta identificar a transformação ou o formato do payload.
 - O rastreamento de aberturas confirma que o bootstrap usa `Config.xml`, `limbo_boot.pkgps4`, `settings.txt` e `Textures/White.gnf`; não abre `image_key.bin` nem `limbo_runtime.pkgps4` antes da falha.
+- O leitor guest em `sub_1ba500` solicita 8 bytes e exige o magic `GNF ` (`0x20464E47`). O payload do registro começa com `66 6E 80 72`, então cai no ramo de erro antes da análise do restante.
+- O payload não descomprime como zlib/DEFLATE, gzip, bzip2 ou LZMA (incluindo tentativas com prefixo de 0 a 32 bytes). Ainda não há evidência que identifique o codec ou a transformação correta.
 - `VfsDevice::open` só encontra arquivos com caminho exato no PAK ou no diretório local; não há resolução de caminhos de pacotes internos.
 
 ## Escopo
