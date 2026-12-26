@@ -13,8 +13,8 @@
 - [x] Confirmar que a execução chega ao dispatcher uma única vez, com contagem 1, antes da falha.
 - [x] Confirmar que `sub_1b7a80` aloca o objeto e `sub_1baec0` grava o vptr final `0x502ef0` durante a construção.
 - [x] Confirmar zero destinos indiretos sem registro no resumo do runtime.
-- [x] Reexecutar CTest: 6/6 passaram; `e2e_pipeline_tests` passou em 44,17 s.
-- [x] Medir a cobertura do SELF: 99,5989% decodificada, 145/547 NIDs resolvidos.
+- [x] Reexecutar CTest: 6/6 passaram; validação atual em 28/12 terminou em 45,74 s.
+- [x] Medir a cobertura do SELF: 99,5989% decodificada (609.291/611.745), 145/547 NIDs resolvidos.
 - [x] Confirmar em GDB que o buffer-fonte contém `textures/white.gnf` e que seus cinco dwords são copiados para o registro antes do despacho.
 - [x] Confirmar que o callback parte do método em `0x1a6540` (slot `+0x98` da vtable `0x502980`) e que `sub_1baf20` usa um dword textual como índice.
 - [x] Confirmar no GDB que `sub_1ba500` ocorre antes de `sub_1baf20` e que a origem dos dwords é o campo de nome `textures/white.gnf` do objeto de recurso.
@@ -25,8 +25,8 @@
 - [x] Confirmar que o slot `+0xf8` da vtable pai escolhe `sub_1b7a80` e que a fábrica constrói o objeto cuja vtable aponta para `sub_1baf20`.
 - [x] Inspecionar o retorno da busca `sub_35b310`: o nó retornado tem valor nulo, então `sub_1a6630` segue pelo factory virtual, em vez de reutilizar um objeto já associado.
 - [x] Capturar os rótulos estáticos `.gnm`/`.sb`/`.gnf` referenciados pelo pai e os nomes semânticos do objeto criado, sem inferir além do que os dados demonstram.
-- [ ] Demonstrar por que o registro textual chega à entrada virtual e validar a assinatura/contrato da chamada.
+- [ ] Demonstrar por que o registro originado de `Textures/White.dds` chega ao objeto criado e validar o contrato dessa coleção; a captura atual não indica embaralhamento de registradores pelo emissor.
 - [x] Confirmar se as escritas anteriores de vptr são etapas normais de construção do mesmo objeto.
 - [ ] Corrigir a causa sem ignorar o acesso inválido, recompilar e validar CTest.
-- [ ] Executar novamente o Limbo, registrar o próximo gargalo e verificar se há primeiro frame.
+- [ ] Executar novamente o Limbo, registrar o próximo gargalo e verificar se há primeiro frame; a tentativa atual (28/12, 17:23:47) ainda falhou em `0x1bb133`.
 - [ ] Atualizar a documentação e publicar a meta concluída no GitHub.
