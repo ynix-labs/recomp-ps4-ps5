@@ -17,6 +17,8 @@ def number(value):
 def game_path(platform):
     if platform == "ps4":
         return ROOT / "work/PS4/CUSA47783_Vampire_Survivors/extraction/CUSA47783_decrypted.elf"
+    if platform == "limbo":
+        return ROOT / "work/limbo/eboot.bin"
     matches = [p for p in (ROOT / "games/examples/ps5").rglob("eboot.bin")
                if "PPSA21703" in str(p)]
     if len(matches) != 1:
@@ -31,6 +33,8 @@ def module_path(platform):
     elif platform == "ps5":
         candidate = game_path("ps5").parent / "Media/Modules/Il2cppUserAssemblies.prx"
         matches = [candidate] if candidate.is_file() else []
+    elif platform == "limbo":
+        raise ValueError("O Limbo não usa PRX de módulo nesta ferramenta")
     else:
         raise ValueError(f"Unsupported platform: {platform}")
     if len(matches) != 1:

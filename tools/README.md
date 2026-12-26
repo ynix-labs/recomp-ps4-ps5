@@ -78,6 +78,10 @@ de carregamento e descarregamento de modulos.
 
 ```text
 python tools/ynix_query.py paths
+python tools/ynix_query.py status limbo
+python tools/ynix_query.py inspect limbo 0x1bb133 --lines 32
+python tools/ynix_query.py function limbo 0x1baf20 --lines 80
+python tools/ynix_query.py run limbo --seconds 15
 python tools/list_imports.py --platform ps5 --contains cJ2Y4E-t258
 python tools/ynix_query.py search "guard_acquire" --area source --limit 10
 python tools/ynix_query.py search "Meta 246" --area docs
@@ -102,6 +106,13 @@ python tools/ynix_query.py status both
 python tools/ynix_query.py sample ps5 --seconds 3
 python tools/ynix_query.py function ps4 0x82dfd0 --from-address 0x82f076 --to-address 0x82f0ee --summary
 ```
+
+O alvo `ps4` neste conjunto de comandos é Vampire Survivors (`CUSA47783`). Use
+`limbo` para `CUSA01664`; `both` continua selecionando apenas `ps4` e `ps5`.
+O build Limbo usa o CMake em `games/build/standalone/Limbo/build` e `run limbo`
+executa o binário com o diretório de assets do Limbo como working directory.
+Como `work/limbo/eboot.bin` é SELF, `inspect limbo` mostra as instruções do C++
+gerado em vez de tentar ler o arquivo como ELF plano.
 
 Builds usam apenas cmake-mingw e sobrescrevem build.log de cada jogo. Quando
 `both` é selecionado, geração e compilação de cada jogo ocorrem em sequência;

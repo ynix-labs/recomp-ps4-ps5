@@ -16,6 +16,7 @@ from ynix_tools import ROOT, game_path, module_path, number
 GAMES = {
     "ps4": Path("work/PS4/CUSA47783_Vampire_Survivors/build"),
     "ps5": Path("work/PS5/PPSA21703_Vampire_Survivors/build"),
+    "limbo": Path("games/build/standalone/Limbo"),
 }
 SOURCE = ("src", "include", "tests", "tools")
 CACHE = ROOT / "build/ynix_function_index.json"
@@ -138,22 +139,50 @@ def build_game(platform, generate=False, jobs=3):
     if generate:
         fingerprints = generated_fingerprints(directory)
         command = [str(ROOT / "build/ps4recomp.exe"), str(game_path(platform))]
-        command += ["--module", str(module_path(platform))]
-        command += ["-o", str(directory), "--name", "VampireSurvivors" + platform.upper()]
+        if platform == "limbo":
+            command += ["-o", str(directory), "--name", "Limbo", "--pack-assets",
+                        str(ROOT / "work/limbo/extract_full/uroot/uroot")]
+        else:
+            command += ["--module", str(module_path(platform))]
+            command += ["-o", str(directory), "--name", "VampireSurvivors" + platform.upper()]
         with (directory / "generation.log").open("w", encoding="utf-8") as log:
             result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
         if result.returncode:
             return result.returncode
         restore_unchanged_timestamps(fingerprints)
+    build_dir = directory / ("build" if platform == "limbo" else "cmake-mingw")
     with (directory / "build.log").open("w", encoding="utf-8") as log:
-        result = subprocess.run(["cmake", "--build", str(directory / "cmake-mingw"), "-j", str(jobs)],
+        result = subprocess.run(["cmake", "--build", str(build_dir), "-j", str(jobs)],
                                 cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
     return result.returncode
 
 
 def run_game(platform, seconds):
     directory = ROOT / GAMES[platform]
-    exe = directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe")
+    exe = (directory / "build/Limbo.exe" if platform == "limbo" else
+           directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe"))
+    if platform == "limbo":
+        env = os.environ.copy()
+        env["YNIX_PAUSE_ON_EXIT"] = "0"
+        process = subprocess.Popen([str(exe)], cwd=directory, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, text=True, encoding="utf-8",
+                                   errors="replace", env=env)
+        timed_out = False
+        try:
+            stdout, stderr = process.communicate(timeout=seconds)
+        except subprocess.TimeoutExpired:
+            timed_out = True
+            process.kill()
+            stdout, stderr = process.communicate()
+        (directory / "runtime-console.log").write_text(stdout, encoding="utf-8")
+        (directory / "runtime-error-console.log").write_text(stderr, encoding="utf-8")
+        if stdout:
+            sys.stdout.write(stdout)
+            sys.stdout.flush()
+        if stderr:
+            sys.stderr.write(stderr)
+            sys.stderr.flush()
+        return 124 if timed_out else process.returncode
     with (directory / "runtime.log").open("w", encoding="utf-8") as out, \
          (directory / "runtime-error.log").open("w", encoding="utf-8") as err:
         process = subprocess.Popen([str(exe)], cwd=ROOT, stdout=out, stderr=err)
@@ -168,8 +197,23 @@ def run_game(platform, seconds):
 
 def trace_game(platform, details=False):
     directory = ROOT / GAMES[platform]
-    exe = directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe")
+    exe = (directory / "build/Limbo.exe" if platform == "limbo" else
+           directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe"))
     script = "set pagination off\n"
+    if platform == "limbo":
+        script += f'file "{exe.as_posix()}"\n'
+        script += "catch throw\nrun\nbt 12\ninfo registers\n" if details else "break __cxa_throw\nrun\nbt 12\n"
+        with tempfile.NamedTemporaryFile(mode="w", suffix=".gdb", encoding="ascii", dir=ROOT / "build",
+                                         delete=False) as f:
+            f.write(script + "quit\n")
+            name = Path(f.name)
+        try:
+            result = subprocess.run(["gdb", "-q", "-batch", "-x", str(name)], cwd=directory,
+                                    capture_output=True, text=True, errors="replace", timeout=60)
+            return [line[:250] for line in (result.stdout + result.stderr).splitlines()
+                    if line.strip() and not line.lstrip().startswith(("Reading symbols", "Starting program", "[Thread"))][:120]
+        finally:
+            name.unlink(missing_ok=True)
     if details:
         context_offset = "0x2b0" if platform == "ps4" else "0x190"
         script += ("catch throw\nrun\nbt 12\nframe 3\ninfo frame\ninfo registers\n"
@@ -202,7 +246,8 @@ def trace_game(platform, details=False):
 
 def sample_game(platform, seconds=3):
     directory = ROOT / GAMES[platform]
-    exe = directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe")
+    exe = (directory / "build/Limbo.exe" if platform == "limbo" else
+           directory / "cmake-mingw" / ("VampireSurvivors" + platform.upper() + ".exe"))
     with tempfile.NamedTemporaryFile(mode="w", suffix=".gdb", encoding="ascii",
                                      dir=ROOT / "build", delete=False) as f:
         f.write("set pagination off\nthread 1\nbt 12\ndetach\nquit\n")
@@ -210,7 +255,8 @@ def sample_game(platform, seconds=3):
     process = None
     try:
         with open(__import__("os").devnull, "wb") as sink:
-            process = subprocess.Popen([str(exe)], cwd=ROOT, stdout=sink, stderr=sink)
+            process = subprocess.Popen([str(exe)], cwd=directory if platform == "limbo" else ROOT,
+                                       stdout=sink, stderr=sink)
             time.sleep(seconds)
             if process.poll() is not None:
                 return [f"Processo encerrou com código {process.returncode}. Use trace."]
@@ -236,6 +282,11 @@ def log_tail(path, count=3):
 def run_sequential(platforms, operation):
     """Run one platform operation at a time, preserving platform order."""
     return [operation(platform) for platform in platforms]
+
+
+def selected_platforms(platform):
+    """Keep the historical pair meaning of `both`; Limbo is always explicit."""
+    return ["ps4", "ps5"] if platform == "both" else [platform]
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -274,7 +325,7 @@ def main():
             for platform, path in GAMES.items():
                 print(f"{platform} build={ROOT / path} elf={game_path(platform)}")
         elif a.command in ("build", "run", "status", "trace", "sample"):
-            platforms = list(GAMES) if a.platform == "both" else [a.platform]
+            platforms = selected_platforms(a.platform)
             if a.command == "sample":
                 if a.seconds < 1:
                     raise ValueError("--seconds deve ser positivo")
@@ -291,7 +342,10 @@ def main():
                 for platform in platforms:
                     directory = ROOT / GAMES[platform]
                     print(platform)
-                    for name in ("build.log", "runtime-error.log", "runtime.log"):
+                    names = (("build.log", "runtime-console.log", "runtime-error-console.log")
+                             if platform == "limbo" else
+                             ("build.log", "runtime-error.log", "runtime.log"))
+                    for name in names:
                         print(f"  {name}: " + " | ".join(log_tail(directory / name)))
                 return 0
             if a.command == "build":
@@ -314,6 +368,23 @@ def main():
             for line in search(a.area, a.platform, a.query, a.limit):
                 print(line)
         elif a.command == "inspect":
+            if a.platform == "limbo":
+                path, text = function_text(a.platform, a.address)
+                target = number(a.address)
+                lines = text.splitlines()
+                matched = [i for i, line in enumerate(lines)
+                           if (m := re.search(r"// 0x([0-9A-Fa-f]+):", line))
+                           and int(m.group(1), 16) == target]
+                if not matched:
+                    raise ValueError(f"Endereço {a.address} não aparece como instrução no C++ gerado")
+                center = matched[0]
+                before = max(0, a.lines // 2)
+                start = max(0, center - before)
+                end = min(len(lines), start + max(1, a.lines))
+                start = max(0, end - max(1, a.lines))
+                print(f"[C++ gerado] {Path(path).relative_to(ROOT)} — endereço 0x{target:x}")
+                print("\n".join(lines[start:end]))
+                return 0
             return subprocess.call([sys.executable, str(ROOT / "tools/inspect_addr.py"),
                                     str(game_path(a.platform)), a.address,
                                     "--size", str(min(256, max(1, a.lines)))])

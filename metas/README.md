@@ -299,6 +299,7 @@
 | **305** | Leitura inválida em `0x1bb133` após os novos seeds do Limbo | [305_META_INFO](305_META_INFO.md) | [305_META_STATUS](305_META_STATUS.md) | Concluída (100%) |
 | **306** | Ponteiro TLS inválido em `0x1932e3` no bootstrap do Limbo | [306_META_INFO](306_META_INFO.md) | [306_META_STATUS](306_META_STATUS.md) | Concluída (100%) |
 | **307** | Argumentos de texto no despacho de `0x1bb133` no Limbo | [307_META_INFO](307_META_INFO.md) | [307_META_STATUS](307_META_STATUS.md) | Em andamento |
+| **308** | Alvo explícito do Limbo nas ferramentas | [308_META_INFO](308_META_INFO.md) | [308_META_STATUS](308_META_STATUS.md) | Concluída (100%) |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

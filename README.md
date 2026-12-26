@@ -59,6 +59,11 @@ ctest --test-dir build --output-on-failure
 # Medir cobertura do Limbo e semear um alvo guest descoberto nos logs
 .\build\ps4recomp.exe --coverage work/limbo/eboot.bin --seed 0x192D00
 .\build\ps4recomp.exe work/limbo/eboot.bin -o games/build/standalone/Limbo --name Limbo --seed 0x192D00
+
+# Consultas e execução do Limbo (o alias ps4 nas ferramentas é Vampire Survivors)
+python tools/ynix_query.py status limbo
+python tools/ynix_query.py inspect limbo 0x1bb133 --lines 20
+python tools/ynix_query.py run limbo --seconds 15
 ```
 
 ## Documentação e Metas

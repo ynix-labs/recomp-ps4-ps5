@@ -6,12 +6,19 @@ import tempfile
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from ynix_tools import Elf, number, snapshot
+from ynix_tools import ROOT, Elf, game_path, number, snapshot
 from diff_coverage import delta
 from gatekeeper import coverage
+from ynix_query import GAMES, selected_platforms
 
 
 class ToolTests(unittest.TestCase):
+    def test_limbo_has_an_explicit_target(self):
+        self.assertEqual(game_path("limbo"), ROOT / "work/limbo/eboot.bin")
+        self.assertEqual(GAMES["limbo"], Path("games/build/standalone/Limbo"))
+        self.assertEqual(selected_platforms("both"), ["ps4", "ps5"])
+        self.assertEqual(selected_platforms("limbo"), ["limbo"])
+
     def test_elf_without_valid_sections(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp) / "test.elf"
