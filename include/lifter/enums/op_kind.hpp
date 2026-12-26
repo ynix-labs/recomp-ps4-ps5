@@ -19,6 +19,7 @@ enum class OpKind {
     PushMem,
     PopMem,
     MovRegReg,
+    MovRegReg8,
     XchgRegReg,
     XchgMemReg,
     XaddRegReg,

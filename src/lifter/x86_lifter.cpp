@@ -1435,11 +1435,22 @@ after_lea:
         const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
         const uint8_t rm  = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
 
-        if (mod == 3 && (op == 0x89 || op == 0x8B)) {
-            insn.kind = OpKind::MovRegReg;
-            insn.is_64bit = rex_w;
-            insn.dst_reg = (op == 0x89) ? rm : reg;
-            insn.src_reg = (op == 0x89) ? reg : rm;
+        if (mod == 3 && (op == 0x88 || op == 0x89 || op == 0x8A || op == 0x8B)) {
+            const bool is_byte = op == 0x88 || op == 0x8A;
+            insn.kind = is_byte ? OpKind::MovRegReg8 : OpKind::MovRegReg;
+            insn.is_64bit = rex_w && !is_byte;
+            insn.dst_reg = (op == 0x88 || op == 0x89) ? rm : reg;
+            insn.src_reg = (op == 0x88 || op == 0x89) ? reg : rm;
+            if (is_byte && !rex_present) {
+                if (insn.dst_reg >= 4 && insn.dst_reg <= 7) {
+                    insn.dst_reg = static_cast<uint8_t>(insn.dst_reg - 4);
+                    insn.dst_byte_high = true;
+                }
+                if (insn.src_reg >= 4 && insn.src_reg <= 7) {
+                    insn.src_reg = static_cast<uint8_t>(insn.src_reg - 4);
+                    insn.src_byte_high = true;
+                }
+            }
             insn.length = static_cast<uint8_t>(pos);
             insn.raw_mnemonic = "mov";
             return insn;

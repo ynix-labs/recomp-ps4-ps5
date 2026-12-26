@@ -233,6 +233,18 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
                 }
                 break;
+            case OpKind::MovRegReg8: {
+                const auto dst = static_cast<int>(insn.dst_reg);
+                const auto src = static_cast<int>(insn.src_reg);
+                const int dst_shift = insn.dst_byte_high ? 8 : 0;
+                const int src_shift = insn.src_byte_high ? 8 : 0;
+                out << "    ctx.regs[" << dst << "] = (ctx.regs[" << dst << "] & ~0x"
+                    << (insn.dst_byte_high ? "FF00ULL" : "FFULL") << ") | (((ctx.regs[" << src
+                    << "] >> " << src_shift << ") & 0xFFULL)";
+                if (dst_shift != 0) out << " << 8";
+                out << ");\n";
+                break;
+            }
             case OpKind::MovzxRegReg:
                 if (insn.imm == 8) {
                     out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = static_cast<uint8_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n";
@@ -1550,7 +1562,8 @@ std::string CppEmitter::emit_function_cpp(
                     out << "        for (int i = 0; i < 7; ++i) ctx.regs[registers[i]] = saved[i];\n";
                 }
                 out << "      } else {\n";
-                out << "        ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"Vtable\", indirect_target, " << hex64(insn.address) << "ULL);\n";
+                out << "        ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"Vtable\", indirect_target, "
+                    << hex64(insn.address) << "ULL, ctx.regs[7], ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
                 out << "      }\n";
                 out << "    }\n";
                 if (is_jmp) out << "    return;\n";

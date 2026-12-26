@@ -132,6 +132,23 @@ int main() {
     }
 
     {
+        const uint8_t mov_cl_dl[] = {0x88, 0xD1, 0xBB, 0x01, 0x00, 0x00, 0x00};
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(
+            mov_cl_dl, sizeof(mov_cl_dl), 0x19928C);
+        assert(decoded.kind == ps4::lifter::OpKind::MovRegReg8);
+        assert(decoded.dst_reg == 1 && decoded.src_reg == 2 && decoded.length == 2);
+        const auto next = ps4::lifter::X86Lifter::decode_one(
+            mov_cl_dl + decoded.length, sizeof(mov_cl_dl) - decoded.length, 0x19928E);
+        assert(next.kind == ps4::lifter::OpKind::MovRegImm32);
+        assert(next.dst_reg == 3 && next.imm == 1 && next.length == 5);
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "mov_cl_dl";
+        fn.insns.push_back(decoded);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("(ctx.regs[1] & ~0xFFULL) | (((ctx.regs[2] >> 0) & 0xFFULL))") != std::string::npos);
+    }
+
+    {
         const uint8_t add_rax_rip[] = {0x48, 0x03, 0x05, 0x9D, 0xDA, 0x37, 0x00};
         const auto decoded = ps4::lifter::X86Lifter::decode_one(
             add_rax_rip, sizeof(add_rax_rip), 0x19303C);
@@ -2776,6 +2793,7 @@ int main() {
         assert(emitted.find("const uint64_t indirect_target = mem.read64(ctx.regs[0] + static_cast<int64_t>(24LL));") != std::string::npos);
         assert(emitted.find("find_function(indirect_target)") != std::string::npos);
         assert(emitted.find("log_unresolved_target(\"Vtable\", indirect_target, 0x") != std::string::npos);
+        assert(emitted.find("ctx.regs[7], ctx.regs[0]") != std::string::npos);
         assert(emitted.find("const uint64_t indirect_target = mem.read64(ctx.regs[7] + static_cast<int64_t>(32LL));") != std::string::npos);
         assert(emitted.find("return;") != std::string::npos);
     }

@@ -871,16 +871,23 @@ void scePthreadCreate(CpuContext& ctx, MemorySpace& mem) {
     RuntimeLogger::instance().record_hle_call("scePthreadCreate");
     const uint64_t start_vaddr = ctx.rdx();
     const uint64_t arg = ctx.rcx();
+    const uint64_t parent_fs_base = ctx.fs_base;
     const auto fn = SyncManager::instance().find_function(start_vaddr);
     const uint64_t stack_top = mem.base() + mem.size() - 0x10000ULL;
 
-    const uint64_t handle = SyncManager::instance().create_thread([fn, arg, stack_top, &mem]() -> uint64_t {
+    const uint64_t handle = SyncManager::instance().create_thread([fn, arg, stack_top, parent_fs_base, &mem]() -> uint64_t {
         if (!fn) {
             return arg;
+        }
+        const uint64_t tls_allocation = mem.map_dynamic(0x1000ULL, 0x1000ULL, 3, 0);
+        const uint64_t thread_fs_base = tls_allocation ? tls_allocation + 0x800ULL : parent_fs_base;
+        if (tls_allocation) {
+            mem.write64(thread_fs_base, thread_fs_base);
         }
         CpuContext thread_ctx{};
         thread_ctx.rdi() = arg;
         thread_ctx.rsp() = stack_top;
+        thread_ctx.fs_base = thread_fs_base;
         fn(thread_ctx, mem);
         const auto result = thread_ctx.rax();
         SyncManager::instance().run_key_destructors(thread_ctx, mem);

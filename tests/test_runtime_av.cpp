@@ -467,16 +467,16 @@ int main() {
         auto* previous_buffer = std::cout.rdbuf(captured.rdbuf());
         logger.set_min_level(ps4::runtime::LogLevel::Trace);
         logger.log(ps4::runtime::LogLevel::Info, "Console", "UTF-8: ação concluída");
-        logger.log_unresolved_target("JmpReg", 0x1234, 0x5678);
+        logger.log_unresolved_target("JmpReg", 0x1234, 0x5678, 0x9ABC, 0xDEF0);
         logger.record_hle_call("sceKernelUsleep");
         logger.print_summary();
         std::cout.rdbuf(previous_buffer);
         const std::string output = captured.str();
         assert(output.find("][INFO][Console] UTF-8: ação concluída") != std::string::npos);
-        assert(output.find("][WARN][JmpReg] Alvo indireto não registrado: source=0x5678 guest=0x1234") != std::string::npos);
+        assert(output.find("][WARN][JmpReg] Alvo indireto não registrado: source=0x5678 this=0x9ABC vtable=0xDEF0 guest=0x1234") != std::string::npos);
         assert(output.find("][TRACE][HLE] sceKernelUsleep") != std::string::npos);
         assert(output.find("Resumo: HLE=2") != std::string::npos);
-        assert(output.find("[JmpReg] Alvo indireto não registrado: source=0x5678 guest=0x1234") != std::string::npos);
+        assert(output.find("[JmpReg] Alvo indireto não registrado: source=0x5678 this=0x9ABC vtable=0xDEF0 guest=0x1234") != std::string::npos);
         assert(logger.telemetry_snapshot().hle_calls == 2);
         assert(logger.telemetry_snapshot().unresolved_targets == 1);
         logger.set_min_level(ps4::runtime::LogLevel::Info);
@@ -504,10 +504,11 @@ int main() {
         assert(ctx.rax() != 0);
 
         // Despacho real de função recompilada por endereço virtual na thread (Meta 23)
+        mem.configure_dynamic_range(0x01300000ULL, 0x01400000ULL);
         ps4::runtime::SyncManager::instance().register_function(
             0x00405000ULL,
             [](ps4::runtime::CpuContext& tctx, ps4::runtime::MemorySpace& /*tmem*/) {
-                tctx.rax() = tctx.rdi() + 10;
+                tctx.rax() = tctx.fs_base;
             });
         ctx.rdi() = tid_ptr;
         ctx.rdx() = 0x00405000ULL;
@@ -519,7 +520,9 @@ int main() {
         ctx.rsi() = ret_ptr;
         ps4::runtime::orbis::scePthreadJoin(ctx, mem);
         assert(ctx.rax() == 0);
-        assert(mem.read64(ret_ptr) == 42);
+        const uint64_t thread_fs_base = mem.read64(ret_ptr);
+        assert(thread_fs_base == 0x01300800ULL);
+        assert(mem.read64(thread_fs_base) == thread_fs_base);
     }
 
     // 10. Testes de relógio e despacho de syscall Orbis OS (Meta 27)

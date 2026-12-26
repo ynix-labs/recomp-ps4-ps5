@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável compila e monta `data.pak`. A Meta 278 adicionou `--seed` e resolveu o salto sem registro para `0x192D00`; a Meta 279 localizou os alvos `Vtable` inválidos na chamada `0x192D26` (`call [rax+0x10]`). A Meta 280 rastreia o estado do objeto e da vtable. Ainda não há primeiro frame. Veja [Progresso do Limbo](docs/PROGRESS.md) e a [Meta 280](metas/280_META_INFO.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável compila e monta `data.pak`. A Meta 278 resolveu o salto sem registro para `0x192D00`; a Meta 279 localizou os alvos Vtable em `0x192D26`; a Meta 280 corrigiu o desalinhamento causado por `MOV CL, DL` em `0x19928C`. A execução agora termina com zero syscalls desconhecidas e zero alvos indiretos sem registro, mas permanece ativa sem janela ou primeiro frame. A Meta 281 investiga esse estado. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 
