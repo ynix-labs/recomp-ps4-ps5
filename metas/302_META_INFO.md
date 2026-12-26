@@ -10,6 +10,7 @@ Identificar e implementar a leitura correta de `/app0/Textures/White.gnf` a part
 - `limbo_boot.pkgps4` usa cabeçalho de 16 bytes (`count`, magic `0xDE6E77CB`, reservado e offset da área de dados) e registros de 12 bytes na ordem `hash, offset, tamanho`. O hash do registro 1332 é `CRC32("textures/white.gnf") = 0xC59FEB6A`.
 - Com a tabela alinhada no offset 16, o registro confirmado tem offset `0x123C012` e tamanho `0x300`. A versão anterior lia cada registro deslocado em 8 bytes e selecionava os campos de outro arquivo.
 - A execução lê 8 bytes do descritor; eles começam por `66 6E 80 72 72 6B 63 63`, não pelo cabeçalho GNF esperado `47 4E 46 20`. O runtime permanece em `guest_pc=0x1bb133`, portanto ainda falta identificar a transformação ou o formato do payload.
+- O rastreamento de aberturas confirma que o bootstrap usa `Config.xml`, `limbo_boot.pkgps4`, `settings.txt` e `Textures/White.gnf`; não abre `image_key.bin` nem `limbo_runtime.pkgps4` antes da falha.
 - `VfsDevice::open` só encontra arquivos com caminho exato no PAK ou no diretório local; não há resolução de caminhos de pacotes internos.
 
 ## Escopo
