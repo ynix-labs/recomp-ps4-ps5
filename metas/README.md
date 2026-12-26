@@ -302,6 +302,7 @@
 | **308** | Alvo explícito do Limbo nas ferramentas | [308_META_INFO](308_META_INFO.md) | [308_META_STATUS](308_META_STATUS.md) | Concluída (100%) |
 | **309** | Corrigir o trace do Limbo em caminhos com espaços | [309_META_INFO](309_META_INFO.md) | [309_META_STATUS](309_META_STATUS.md) | Concluída (100%) |
 | **310** | Atualizar flags de `ADD reg, reg` no Limbo | [310_META_INFO](310_META_INFO.md) | [310_META_STATUS](310_META_STATUS.md) | Concluída (100%) |
+| **311** | Preservar seeds no build do Limbo | [311_META_INFO](311_META_INFO.md) | [311_META_STATUS](311_META_STATUS.md) | Concluída (100%) |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

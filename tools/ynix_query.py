@@ -133,7 +133,7 @@ def restore_unchanged_timestamps(fingerprints):
             if current == digest:
                 os.utime(path, ns=(atime, mtime))
 
-def build_game(platform, generate=False, jobs=3):
+def build_game(platform, generate=False, jobs=3, seeds=()):
     directory = ROOT / GAMES[platform]
     directory.mkdir(parents=True, exist_ok=True)
     if generate:
@@ -145,6 +145,8 @@ def build_game(platform, generate=False, jobs=3):
         else:
             command += ["--module", str(module_path(platform))]
             command += ["-o", str(directory), "--name", "VampireSurvivors" + platform.upper()]
+        for seed in seeds:
+            command += ["--seed", f"0x{seed:x}"]
         with (directory / "generation.log").open("w", encoding="utf-8") as log:
             result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
         if result.returncode:
@@ -307,6 +309,8 @@ def main():
         if name == "build":
             p.add_argument("--generate", action="store_true")
             p.add_argument("--jobs", type=int, default=3)
+            p.add_argument("--seed", action="append", type=number, default=[],
+                           help="Adicionar endereço inicial na geração (repetível; requer --generate)")
         if name == "sample":
             p.add_argument("--seconds", type=int, default=3)
         if name == "run":
@@ -358,7 +362,9 @@ def main():
             if a.command == "build":
                 if a.jobs < 1:
                     raise ValueError("--jobs deve ser positivo")
-                operation = lambda p: build_game(p, a.generate, a.jobs)
+                if a.seed and not a.generate:
+                    raise ValueError("--seed requer --generate")
+                operation = lambda p: build_game(p, a.generate, a.jobs, a.seed)
             else:
                 if a.seconds < 1:
                     raise ValueError("--seconds deve ser positivo")

@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ynix_query as query
-from ynix_query import edges, function_index, run_sequential
+from ynix_query import build_game, edges, function_index, run_sequential
 
 
 class QueryTests(unittest.TestCase):
@@ -21,6 +21,25 @@ class QueryTests(unittest.TestCase):
             self.assertEqual(list(edges(part.read_text())), ["0x20 -> 0x10"])
             part.write_text("void sub_30() {\n}\n", encoding="utf-8")
             self.assertIn("sub_30", function_index("ps4", cache, [part]))
+
+    def test_build_forwards_repeated_seeds_to_generator(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            calls = []
+
+            def fake_run(args, **kwargs):
+                calls.append(args)
+                return query.subprocess.CompletedProcess(args, 0, "", "")
+
+            with patch.object(query, "ROOT", root), \
+                 patch.object(query, "GAMES", {"limbo": Path("games/build/standalone/Limbo")}), \
+                 patch.object(query, "game_path", return_value=root / "eboot.bin"), \
+                 patch.object(query.subprocess, "run", side_effect=fake_run):
+                self.assertEqual(build_game("limbo", generate=True, jobs=2,
+                                            seeds=(0x192D00, 0x1BA500)), 0)
+
+            self.assertEqual(calls[0][-4:], ["--seed", "0x192d00", "--seed", "0x1ba500"])
+            self.assertEqual(calls[1][:2], ["cmake", "--build"])
 
 
 from ynix_query import log_tail

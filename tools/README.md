@@ -100,6 +100,7 @@ opcodes não reconhecidos no código gerado.
 
 ```text
 python tools/ynix_query.py build both --generate --jobs 3
+python tools/ynix_query.py build limbo --generate --seed 0x192d00 --jobs 2
 python tools/ynix_query.py build ps4
 python tools/ynix_query.py run both --seconds 90
 python tools/ynix_query.py status both
@@ -118,6 +119,9 @@ Builds usam apenas cmake-mingw e sobrescrevem build.log de cada jogo. Quando
 `both` é selecionado, geração e compilação de cada jogo ocorrem em sequência;
 o script mantém apenas um build de jogo ativo por vez. `--jobs` controla os
 compiladores dentro desse único build.
+Seeds opcionais repetidos podem ser passados no build com `--seed 0x...`; a
+opção requer `--generate` e é encaminhada ao `ps4recomp` para manter endereços
+de entrada dinâmica na geração.
 A geração usa automaticamente o ELF e o PRX de referência de cada plataforma.
 A execução limita o tempo e encerra somente os processos iniciados pela ferramenta.
 O código 124 indica que o processo continuava ativo no limite de tempo.

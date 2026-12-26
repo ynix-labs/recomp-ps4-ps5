@@ -10,14 +10,14 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Na execução normal mais recente (28/12/2026, 18:07:13), o Limbo passou da leitura inválida em `0x1bb133` e ficou ativo pelos 15 segundos do teste, sem evidência de primeiro frame. A Meta 310 corrigiu flags ausentes de `ADD reg, reg`: em `0x1a97bf`, a soma atualiza ZF antes do `JE` de `0x1a97c2`, então o append do vetor não pula mais os dados. O novo gargalo observado foi o alvo indireto `0x192d00`, reportado três vezes a partir de `0x1930bb`. CTest passou 6/6 em 45,91 s; cobertura do SELF permaneceu 99,5989% (609.291/611.745 instruções decodificadas, 145/547 NIDs resolvidos). A Meta 307 foi concluída com essa causa demonstrada.
+Na execução normal mais recente (28/12/2026, 18:17:57), o Limbo passou de `0x1bb133` e permaneceu ativo pelos 15 segundos do teste. A seed `0x192d00` foi repassada na geração pela ferramenta (Meta 311), removendo esse aviso. O próximo gargalo é a vtable em `source=0x192d26`, com destinos `0x1936d0`, `0` e `1` sem registro. Ainda não há evidência de primeiro frame. CTest passou 6/6 em 45,55 s; cobertura base do SELF: 99,5989% (609.291/611.745 instruções decodificadas, 145/547 NIDs resolvidos). A Meta 310 corrigiu flags ausentes de `ADD reg, reg` e concluiu a causa registrada na Meta 307.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Flags de `ADD reg, reg` corrigidas na Meta 310; o Limbo passou por `0x1bb133` e permaneceu ativo por 15 s. Ainda reporta três destinos indiretos `0x192d00` em `0x1930bb`; sem evidência de janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Meta 310 corrigiu flags de `ADD reg, reg`; Meta 311 preservou seed `0x192d00`. O próximo aviso é a vtable de `0x192d26` com destinos `0x1936d0`, `0` e `1`; sem evidência de janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
@@ -70,6 +70,7 @@ Na execução normal mais recente (28/12/2026, 18:07:13), o Limbo passou da leit
 - O único executável nativo mantido é `games/build/standalone/Limbo/build/Limbo.exe`; a cópia histórica na raiz foi removida após falhar antes do callback em `0x1bb133`.
 - A Meta 308 adicionou o alvo explícito `limbo` às ferramentas para separar CUSA01664 do alias PS4 usado pelo Vampire Survivors. Build CMake passou, `run limbo` montou `data.pak` e reproduziu `0x1bb133`, e stdout/stderr foram gravados nos logs canônicos. Ainda não há primeiro frame.
 - A Meta 310 comprovou que `ADD RDX,RAX` em `0x1a97bf` não atualizava flags no emissor e o `JE` seguinte pulava a escrita dos cinco dwords. O emissor agora calcula flags para `ADD reg, reg` de 32/64 bits. CTest passou 6/6 e a build canônica do Limbo passou; a execução ficou ativa por 15 s, avançando até três avisos de alvo indireto `0x192d00`. Cobertura: 10.662 funções, 611.745 instruções, 2.454 desconhecidas e 145/547 NIDs resolvidos. Ainda sem primeiro frame.
+- A Meta 311 adicionou `--seed` repetível ao `tools/ynix_query.py build` e provou a passagem dos argumentos com teste. A build do Limbo com `--seed 0x192d00` incluiu `sub_192d00`; CTest passou 6/6, cobertura base permaneceu em 99,5989% e a execução avançou até a vtable em `0x192d26` (destinos `0x1936d0`, `0`, `1`). Ainda sem primeiro frame.
 
 ## Critério de 100%
 
