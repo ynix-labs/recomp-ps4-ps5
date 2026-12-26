@@ -10,7 +10,7 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Na execução normal mais recente (26/12/2026, 16:17:29), o Limbo repetiu a leitura inválida em `0x1bb133` e encerrou sem primeiro frame. CTest passou 6/6; cobertura do SELF: 99,5989% (609.291/611.745 instruções decodificadas, 145/547 NIDs resolvidos). GDB confirmou que os cinco dwords de `textures/white.gnf` chegam a um objeto cuja vtable contém o manipulador de semântica de shader `sub_1baf20`; o fragmento `"ures"` vira índice. A Meta 307 segue investigando a origem dessa incompatibilidade antes de alterar o despacho.
+Na execução normal mais recente (26/12/2026, 16:17:29), o Limbo repetiu a leitura inválida em `0x1bb133` e encerrou sem primeiro frame. CTest passou 6/6; cobertura do SELF: 99,5989% (609.291/611.745 instruções decodificadas, 145/547 NIDs resolvidos). GDB confirmou que os cinco dwords de `textures/white.gnf` chegam a um objeto cuja vtable contém o manipulador de semântica de shader `sub_1baf20`; o fragmento `"ures"` vira índice. O trace também capturou uma escrita inválida em `0x3fffff90` dentro de `sub_199180`, ainda sem correlação com a falha normal. A Meta 307 segue investigando os dois pontos antes de alterar o despacho.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
