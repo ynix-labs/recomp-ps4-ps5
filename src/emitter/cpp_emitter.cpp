@@ -453,7 +453,22 @@ std::string CppEmitter::emit_function_cpp(
                     << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 15)) & 1U) != 0; }\n";
                 break;
             case OpKind::AddRegReg:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] += ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+                if (insn.is_64bit) {
+                    out << "    { const uint64_t lhs = ctx.regs[" << static_cast<int>(insn.dst_reg) << "];\n"
+                        << "      const uint64_t rhs = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n"
+                        << "      const uint64_t res = lhs + rhs; ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n"
+                        << "      ctx.cf = res < lhs; ctx.zf = (res == 0); ctx.sf = (res >> 63) != 0;\n"
+                        << "      ctx.of = (((lhs ^ res) & (rhs ^ res) & 0x8000000000000000ULL) != 0);\n"
+                        << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                } else {
+                    out << "    { const uint32_t lhs = static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n"
+                        << "      const uint32_t rhs = static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "]);\n"
+                        << "      const uint64_t wide = static_cast<uint64_t>(lhs) + rhs; const uint32_t res = static_cast<uint32_t>(wide);\n"
+                        << "      ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n"
+                        << "      ctx.cf = (wide >> 32) != 0; ctx.zf = (res == 0); ctx.sf = (res & 0x80000000U) != 0;\n"
+                        << "      ctx.of = ((~(lhs ^ rhs) & (lhs ^ res) & 0x80000000U) != 0);\n"
+                        << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                }
                 break;
             case OpKind::AddByteRegReg: {
                 const int d = insn.dst_reg;

@@ -2469,6 +2469,39 @@ int main() {
         assert(emitted.find("ctx.pf = ((0x9669U") != std::string::npos);
     }
 
+    // Meta 310: ADD reg, reg updates flags consumed by a following conditional jump.
+    {
+        const uint8_t add64_code[] = {
+            0x48, 0x01, 0xC2, // add rdx, rax
+            0x74, 0x01,       // je +1
+            0xC3, 0xC3
+        };
+        const auto add64 = ps4::lifter::X86Lifter::decode_one(add64_code, sizeof(add64_code), 0x1A97BF);
+        assert(add64.kind == ps4::lifter::OpKind::AddRegReg);
+        assert(add64.dst_reg == 2 && add64.src_reg == 0 && add64.is_64bit);
+        const auto fn64 = ps4::lifter::X86Lifter::lift_function(
+            "test_add_rdx_rax_flags", add64_code, sizeof(add64_code), 0x1A97BF);
+        const std::string emitted64 = ps4::emitter::CppEmitter::emit_function_cpp(fn64, {});
+        const size_t zf64 = emitted64.find("ctx.zf = (res == 0)");
+        const size_t je64 = emitted64.find("if (ctx.zf) goto");
+        assert(zf64 != std::string::npos && je64 != std::string::npos && zf64 < je64);
+        assert(emitted64.find("ctx.cf = res < lhs") != std::string::npos);
+        assert(emitted64.find("ctx.of = (((lhs ^ res) & (rhs ^ res) & 0x8000000000000000ULL)") != std::string::npos);
+        assert(emitted64.find("ctx.pf = ((0x9669U") != std::string::npos);
+
+        const uint8_t add32_code[] = {0x01, 0xD0}; // add eax, edx
+        const auto add32 = ps4::lifter::X86Lifter::decode_one(add32_code, sizeof(add32_code), 0x1A97BF);
+        assert(add32.kind == ps4::lifter::OpKind::AddRegReg);
+        assert(add32.dst_reg == 0 && add32.src_reg == 2 && !add32.is_64bit);
+        const auto fn32 = ps4::lifter::X86Lifter::lift_function(
+            "test_add_eax_edx_flags", add32_code, sizeof(add32_code), 0x1A97BF);
+        const std::string emitted32 = ps4::emitter::CppEmitter::emit_function_cpp(fn32, {});
+        assert(emitted32.find("const uint64_t wide = static_cast<uint64_t>(lhs) + rhs") != std::string::npos);
+        assert(emitted32.find("ctx.regs[0] = res") != std::string::npos);
+        assert(emitted32.find("ctx.cf = (wide >> 32) != 0") != std::string::npos);
+        assert(emitted32.find("ctx.of = ((~(lhs ^ rhs) & (lhs ^ res) & 0x80000000U)") != std::string::npos);
+    }
+
     // Meta 172: TEST byte register/memory forms and AH high-byte selection.
     {
         const uint8_t reg_code[] = {0x84, 0xE0}; // test al, ah

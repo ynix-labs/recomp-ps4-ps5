@@ -298,9 +298,10 @@
 | **304** | Investigar falha de despacho indireto em `0x2fde3` no Limbo | [304_META_INFO](304_META_INFO.md) | [304_META_STATUS](304_META_STATUS.md) | Concluída (100%) |
 | **305** | Leitura inválida em `0x1bb133` após os novos seeds do Limbo | [305_META_INFO](305_META_INFO.md) | [305_META_STATUS](305_META_STATUS.md) | Concluída (100%) |
 | **306** | Ponteiro TLS inválido em `0x1932e3` no bootstrap do Limbo | [306_META_INFO](306_META_INFO.md) | [306_META_STATUS](306_META_STATUS.md) | Concluída (100%) |
-| **307** | Argumentos de texto no despacho de `0x1bb133` no Limbo | [307_META_INFO](307_META_INFO.md) | [307_META_STATUS](307_META_STATUS.md) | Em andamento |
+| **307** | Argumentos de texto no despacho de `0x1bb133` no Limbo | [307_META_INFO](307_META_INFO.md) | [307_META_STATUS](307_META_STATUS.md) | Concluída (100%) |
 | **308** | Alvo explícito do Limbo nas ferramentas | [308_META_INFO](308_META_INFO.md) | [308_META_STATUS](308_META_STATUS.md) | Concluída (100%) |
 | **309** | Corrigir o trace do Limbo em caminhos com espaços | [309_META_INFO](309_META_INFO.md) | [309_META_STATUS](309_META_STATUS.md) | Concluída (100%) |
+| **310** | Atualizar flags de `ADD reg, reg` no Limbo | [310_META_INFO](310_META_INFO.md) | [310_META_STATUS](310_META_STATUS.md) | Concluída (100%) |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
