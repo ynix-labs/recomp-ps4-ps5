@@ -17,4 +17,5 @@
 - Executável: `games/build/standalone/Limbo/build/Limbo.exe` (55.518.976 bytes).
 - Execução iniciada na pasta de Limbo; `data.pak` foi montado. UTF-8 exibiu acentos corretamente.
 - Ao interromper com Ctrl+C: resumo mostrou 190 chamadas HLE, 0 syscalls desconhecidas, 3 alvos indiretos sem registro (`0x192D00`) e HLE mais chamada `std::ios_base::Init::Init` (190 vezes).
+- O prompt `Pressione ENTER para fechar esta janela` permaneceu visível; a execução só encerrou após ENTER.
 - A execução foi interrompida durante o bootstrap; ainda não abriu janela gráfica nem mostrou primeiro frame.

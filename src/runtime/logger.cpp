@@ -29,7 +29,9 @@ namespace {
 BOOL WINAPI console_ctrl_handler(DWORD event) {
     if (event == CTRL_C_EVENT || event == CTRL_BREAK_EVENT || event == CTRL_CLOSE_EVENT ||
         event == CTRL_SHUTDOWN_EVENT) {
-        RuntimeLogger::instance().print_summary();
+        auto& logger = RuntimeLogger::instance();
+        logger.print_summary();
+        if (event == CTRL_C_EVENT || event == CTRL_BREAK_EVENT) logger.wait_for_enter_on_exit();
     }
     return FALSE;
 }
