@@ -117,3 +117,6 @@
 
 # Meta 323: destino de salto vtable observado em 0x730a7.
 0x2c7a0
+
+# Meta 324: alvo vtable observado em 0x2c7b1.
+0x2c470
