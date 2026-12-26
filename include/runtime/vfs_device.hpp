@@ -2,7 +2,9 @@
 
 #include "vfs/decompression_manager.hpp"
 #include "vfs/pak_archive.hpp"
+#include "vfs/hashed_package.hpp"
 #include <cstdint>
+#include <memory>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -65,9 +67,14 @@ private:
     std::string local_root_;
     std::string data_folder_;
     std::string resolve_data_path(const std::string& path) const;
+    std::vector<uint8_t> read_internal_package_path(const std::string& path);
     std::string savedata_root_;
     vfs::PakArchive pak_;
     vfs::Key256 key_{};
+    bool boot_package_loaded_ = false;
+    bool runtime_package_loaded_ = false;
+    std::unique_ptr<vfs::HashedPackage> boot_package_;
+    std::unique_ptr<vfs::HashedPackage> runtime_package_;
     int32_t next_fd_ = 100;
     std::unordered_map<int32_t, OpenHandle> handles_;
 };

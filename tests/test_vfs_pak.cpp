@@ -4,6 +4,7 @@
 #include "vfs/pak_archive.hpp"
 #include "vfs/pak_crypto.hpp"
 #include "vfs/pak_writer.hpp"
+#include "vfs/hashed_package.hpp"
 
 #include <cassert>
 #include <cstring>
@@ -14,6 +15,34 @@
 #include <vector>
 
 namespace fs = std::filesystem;
+
+namespace {
+
+void append_u32(std::vector<uint8_t>& bytes, uint32_t value) {
+    for (unsigned shift = 0; shift < 32; shift += 8) {
+        bytes.push_back(static_cast<uint8_t>(value >> shift));
+    }
+}
+
+std::vector<uint8_t> make_hashed_package(const std::string& path,
+                                         const std::vector<uint8_t>& payload) {
+    constexpr uint32_t count = 2;
+    constexpr uint32_t payload_offset = 8 + count * 12;
+    std::vector<uint8_t> bytes;
+    bytes.reserve(payload_offset + payload.size());
+    append_u32(bytes, count);
+    append_u32(bytes, ps4::vfs::HashedPackage::MAGIC);
+    append_u32(bytes, 0);
+    append_u32(bytes, payload_offset);
+    append_u32(bytes, 0);
+    append_u32(bytes, payload_offset);
+    append_u32(bytes, static_cast<uint32_t>(payload.size()));
+    append_u32(bytes, ps4::vfs::HashedPackage::hash_path(path.c_str()));
+    bytes.insert(bytes.end(), payload.begin(), payload.end());
+    return bytes;
+}
+
+} // namespace
 
 int main() {
     const fs::path tmp_dir = fs::temp_directory_path() / "ps4_vfs_pak_test";
@@ -28,10 +57,29 @@ int main() {
         "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
         "PS4_ENCRYPTED_ASSET_STREAM_OK";
     const std::vector<uint8_t> payload(payload_str.begin(), payload_str.end());
+    const std::string white_path = "Textures/White.gnf";
+    const std::vector<uint8_t> white_payload{'G', 'N', 'F', ' ', 0x01, 0x02, 0x03};
+    const auto boot_package = make_hashed_package(white_path, white_payload);
+    assert(ps4::vfs::HashedPackage::hash_path("textures/white.gnf") == 0xC59FEB6Au);
+    const auto parsed_boot_package = ps4::vfs::HashedPackage::open(boot_package);
+    assert(parsed_boot_package.find_entry("/app0/textures/white.GNF") != nullptr);
+    assert(parsed_boot_package.find_entry("/app0/textures/missing.gnf") == nullptr);
+    auto invalid_package = boot_package;
+    invalid_package[20] = 0xFF;
+    invalid_package[21] = 0xFF;
+    invalid_package[22] = 0xFF;
+    invalid_package[23] = 0xFF;
+    bool rejected_invalid_package = false;
+    try {
+        (void)ps4::vfs::HashedPackage::open(std::move(invalid_package));
+    } catch (const std::exception&) {
+        rejected_invalid_package = true;
+    }
+    assert(rejected_invalid_package);
 
     // 1. Pack & encrypt entries into data.pak
     ps4::vfs::PakWriter::pack_entries(
-        {{"/app0/data/level01.bin", payload}},
+        {{"/app0/data/level01.bin", payload}, {"/app0/limbo_boot.pkgps4", boot_package}},
         pak_path.string(),
         master_key);
     assert(fs::exists(pak_path));
@@ -104,6 +152,28 @@ int main() {
     assert(std::string(out_buf) == "PS4_ENCRYPTED_ASSET_STREAM_OK");
 
     ctx.rdi() = static_cast<uint64_t>(fd);
+    ps4::runtime::orbis::sceKernelClose(ctx, mem);
+    assert(ctx.rax() == 0);
+
+    // An asset missing from the direct PAK index resolves through Limbo's hashed package.
+    const fs::path empty_overlay = tmp_dir / "empty_overlay";
+    fs::create_directories(empty_overlay);
+    ps4::runtime::VfsDevice::instance().mount_directory(empty_overlay.string());
+    const std::string white_vpath = "/app0/textures/white.GNF";
+    mem.write_bytes(0x00410000, white_vpath.c_str(), white_vpath.size() + 1);
+    ctx.rdi() = 0x00410000;
+    ps4::runtime::orbis::sceKernelOpen(ctx, mem);
+    const int64_t white_fd = static_cast<int64_t>(ctx.rax());
+    assert(white_fd >= 100);
+    ctx.rdi() = static_cast<uint64_t>(white_fd);
+    ctx.rsi() = 0x00423000;
+    ctx.rdx() = white_payload.size();
+    ps4::runtime::orbis::sceKernelRead(ctx, mem);
+    assert(ctx.rax() == white_payload.size());
+    std::vector<uint8_t> white_out(white_payload.size());
+    mem.read_bytes(0x00423000, white_out.data(), white_out.size());
+    assert(white_out == white_payload);
+    ctx.rdi() = static_cast<uint64_t>(white_fd);
     ps4::runtime::orbis::sceKernelClose(ctx, mem);
     assert(ctx.rax() == 0);
 

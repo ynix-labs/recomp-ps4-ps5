@@ -1,0 +1,76 @@
+#include "vfs/hashed_package.hpp"
+
+#include <algorithm>
+#include <stdexcept>
+
+namespace ps4::vfs {
+
+namespace {
+
+uint32_t read_u32(const uint8_t* p) {
+    return static_cast<uint32_t>(p[0]) |
+           (static_cast<uint32_t>(p[1]) << 8) |
+           (static_cast<uint32_t>(p[2]) << 16) |
+           (static_cast<uint32_t>(p[3]) << 24);
+}
+
+} // namespace
+
+HashedPackage HashedPackage::open(std::vector<uint8_t> data) {
+    if (data.size() < 8) throw std::runtime_error("Cabeçalho pkgps4 truncado");
+    const uint32_t count = read_u32(data.data());
+    if (read_u32(data.data() + 4) != MAGIC) throw std::runtime_error("Magic pkgps4 inválido");
+    if (count > (data.size() - 8) / 12) throw std::runtime_error("Tabela pkgps4 truncada");
+
+    HashedPackage package;
+    package.data_ = std::move(data);
+    package.entries_.reserve(count);
+    for (uint32_t i = 0; i < count; ++i) {
+        const size_t pos = 8 + static_cast<size_t>(i) * 12;
+        HashedPackageEntry entry{read_u32(package.data_.data() + pos),
+                                 read_u32(package.data_.data() + pos + 4),
+                                 read_u32(package.data_.data() + pos + 8)};
+        if (entry.offset > package.data_.size() ||
+            entry.size > package.data_.size() - entry.offset) {
+            throw std::runtime_error("Entrada pkgps4 fora dos limites");
+        }
+        package.entries_.push_back(entry);
+    }
+    return package;
+}
+
+uint32_t HashedPackage::hash_path(const char* path) {
+    if (!path) return 0;
+    uint32_t crc = 0xFFFFFFFFu;
+    for (const unsigned char* p = reinterpret_cast<const unsigned char*>(path); *p; ++p) {
+        unsigned char ch = *p == '\\' ? '/' : *p;
+        if (ch >= 'A' && ch <= 'Z') ch = static_cast<unsigned char>(ch + ('a' - 'A'));
+        crc ^= ch;
+        for (int bit = 0; bit < 8; ++bit) {
+            crc = (crc >> 1) ^ ((crc & 1u) ? 0xEDB88320u : 0u);
+        }
+    }
+    return crc ^ 0xFFFFFFFFu;
+}
+
+const HashedPackageEntry* HashedPackage::find_entry(const std::string& virtual_path) const {
+    std::string path = virtual_path;
+    std::replace(path.begin(), path.end(), '\\', '/');
+    if (path.rfind("/app0/", 0) == 0) path.erase(0, 6);
+    else if (path.rfind("app0/", 0) == 0) path.erase(0, 5);
+    if (path.find("..") != std::string::npos) return nullptr;
+    const uint32_t hash = hash_path(path.c_str());
+    const auto it = std::find_if(entries_.begin(), entries_.end(),
+                                 [hash](const HashedPackageEntry& e) { return e.path_hash == hash; });
+    return it == entries_.end() ? nullptr : &*it;
+}
+
+std::vector<uint8_t> HashedPackage::read_entry(const HashedPackageEntry& entry) const {
+    if (entry.offset > data_.size() || entry.size > data_.size() - entry.offset) {
+        throw std::out_of_range("Entrada pkgps4 fora dos limites");
+    }
+    const auto begin = data_.begin() + static_cast<std::ptrdiff_t>(entry.offset);
+    return {begin, begin + static_cast<std::ptrdiff_t>(entry.size)};
+}
+
+} // namespace ps4::vfs

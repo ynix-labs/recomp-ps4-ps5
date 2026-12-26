@@ -52,6 +52,10 @@ void VfsDevice::mount_pak(const std::string& pak_path, const vfs::Key256& key) {
     pak_ = vfs::PakArchive::open(pak_path, key);
     key_ = key;
     mounted_ = true;
+    boot_package_loaded_ = false;
+    runtime_package_loaded_ = false;
+    boot_package_.reset();
+    runtime_package_.reset();
 }
 
 void VfsDevice::mount_directory(const std::string& local_dir) {
@@ -117,23 +121,62 @@ int32_t VfsDevice::open(const std::string& virtual_path) {
         const std::string rel = strip_app0_prefix(resolved);
         if (rel.empty()) return -1;
         const fs::path full_path = fs::path(local_root_) / rel;
-        if (!fs::exists(full_path) || !fs::is_regular_file(full_path)) {
-            return -1;
+        if (fs::exists(full_path) && fs::is_regular_file(full_path)) {
+            std::ifstream ifs(full_path, std::ios::binary | std::ios::ate);
+            if (!ifs) return -1;
+            const auto sz = static_cast<size_t>(ifs.tellg());
+            ifs.seekg(0, std::ios::beg);
+            h.decrypted_ram_data.resize(sz);
+            if (sz > 0) {
+                ifs.read(reinterpret_cast<char*>(h.decrypted_ram_data.data()), static_cast<std::streamsize>(sz));
+            }
+            const int32_t fd = next_fd_++;
+            handles_[fd] = std::move(h);
+            return fd;
         }
-        std::ifstream ifs(full_path, std::ios::binary | std::ios::ate);
-        if (!ifs) return -1;
-        const auto sz = static_cast<size_t>(ifs.tellg());
-        ifs.seekg(0, std::ios::beg);
-        h.decrypted_ram_data.resize(sz);
-        if (sz > 0) {
-            ifs.read(reinterpret_cast<char*>(h.decrypted_ram_data.data()), static_cast<std::streamsize>(sz));
-        }
+    }
+
+    auto package_data = read_internal_package_path(resolved);
+    if (!package_data.empty()) {
+        h.decrypted_ram_data = std::move(package_data);
         const int32_t fd = next_fd_++;
         handles_[fd] = std::move(h);
         return fd;
     }
 
     return -1;
+}
+
+std::vector<uint8_t> VfsDevice::read_internal_package_path(const std::string& path) {
+    if (!mounted_) return {};
+
+    const auto load_package = [this](const char* package_path, bool& loaded,
+                                     std::unique_ptr<vfs::HashedPackage>& package) {
+        if (loaded) return;
+        loaded = true;
+        const auto* pak_entry = pak_.find_entry(package_path);
+        if (!pak_entry) return;
+        try {
+            package = std::make_unique<vfs::HashedPackage>(
+                vfs::HashedPackage::open(pak_.read_entry_ram(*pak_entry, key_)));
+        } catch (const std::exception&) {
+            package.reset();
+        }
+    };
+
+    load_package("/app0/limbo_boot.pkgps4", boot_package_loaded_, boot_package_);
+    if (boot_package_) {
+        if (const auto* entry = boot_package_->find_entry(path)) {
+            return boot_package_->read_entry(*entry);
+        }
+    }
+    load_package("/app0/limbo_runtime.pkgps4", runtime_package_loaded_, runtime_package_);
+    if (runtime_package_) {
+        if (const auto* entry = runtime_package_->find_entry(path)) {
+            return runtime_package_->read_entry(*entry);
+        }
+    }
+    return {};
 }
 
 int32_t VfsDevice::open_write(const std::string& virtual_path, bool append) {
@@ -304,6 +347,10 @@ void VfsDevice::reset_for_tests() {
     local_root_.clear();
     savedata_root_.clear();
     key_.fill(0);
+    boot_package_loaded_ = false;
+    runtime_package_loaded_ = false;
+    boot_package_.reset();
+    runtime_package_.reset();
     next_fd_ = 100;
 }
 

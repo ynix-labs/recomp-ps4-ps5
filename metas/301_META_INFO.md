@@ -12,6 +12,9 @@ Investigar a leitura inválida em `guest_pc=0x1bb133` dentro de `sub_1baf20` ap�
 - O caller `sub_1a9650` prepara os seis argumentos a partir de campos de um registro em memória antes da chamada indireta de vtable. A origem concreta desses campos e a identidade semântica do método ainda não foram confirmadas.
 - A vtable do objeto guest contém `0x1baf20` no slot `+0x20`, confirmando que o alvo resolvido é o endereço armazenado no objeto.
 - Uma execução completa iniciada na pasta correta (`games/build/standalone/Limbo`, com `data.pak` montado) reproduziu a mesma leitura inválida em `0x1bb133`; a pasta de trabalho não explica a falha.
+- O rastreamento do VFS confirmou que o jogo abre `/app0/limbo_boot.pkgps4`, lê campos de 4 bytes repetidamente, depois abre `/app0/settings.txt` e tenta `/app0/Textures/White.gnf`; a última abertura retorna `-1`.
+- O `data.pak` tem 34 entradas e contém `limbo_boot.pkgps4`, mas não tem uma entrada direta para `/app0/Textures/White.gnf`. O VFS atual faz busca exata nas entradas e não expõe conteúdo interno do pacote.
+- Após a resolução pelo índice da Meta 302, a abertura retorna descritor 103 e o jogo lê 8 bytes; a falha em `0x1bb133` ainda ocorre. A causa da leitura inválida permanece aberta.
 - A execução terminou com `HLE=509`, zero syscalls desconhecidas e zero alvos indiretos sem registro. Ainda não chegou ao primeiro frame.
 - A função `sub_1baf20` começa em `0x1baf20`; preflight decodifica 94 instruções e encontra opcode desconhecido mais adiante, em `0x1bb19c`.
 

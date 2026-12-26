@@ -2853,6 +2853,7 @@ void CppEmitter::emit_project(
     cm << "    \"${PS4RECOMP_ROOT}/src/vfs/pak_archive.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/vfs/pak_writer.cpp\"\n";
     cm << "    \"${PS4RECOMP_ROOT}/src/vfs/decompression_manager.cpp\"\n";
+    cm << "    \"${PS4RECOMP_ROOT}/src/vfs/hashed_package.cpp\"\n";
     cm << ")\n";
     cm << "target_include_directories(" << opts.project_name << " PRIVATE \"${PS4RECOMP_ROOT}/include\")\n";
 }
