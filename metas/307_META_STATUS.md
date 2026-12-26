@@ -10,9 +10,10 @@
 - [x] Reproduzir via GDB com o diretório correto e confirmar a cadeia `sub_1a6540 -> sub_1a6630 -> sub_1a9650 -> sub_1baf20`.
 - [x] Confirmar no código gerado que `0x1bb133` segue o fluxo interno de `sub_1baf20` e usa o `ESI` textual salvo como índice.
 - [x] Capturar o registro em `0x256df70` e confirmar que os fragmentos já existem antes da chamada virtual.
+- [x] Confirmar que a execução chega ao dispatcher uma única vez, com contagem 1, antes da falha.
 - [x] Confirmar que `sub_1b7a80` aloca o objeto e `sub_1baec0` grava o vptr final `0x502ef0` durante a construção.
 - [x] Confirmar zero destinos indiretos sem registro no resumo do runtime.
-- [x] Reexecutar CTest: 6/6 passaram; `e2e_pipeline_tests` passou em 44,33 s.
+- [x] Reexecutar CTest: 6/6 passaram; `e2e_pipeline_tests` passou em 44,17 s.
 - [x] Medir a cobertura do SELF: 99,5989% decodificada, 145/547 NIDs resolvidos.
 - [ ] Demonstrar por que o registro textual chega à entrada virtual e validar a assinatura/contrato da chamada.
 - [ ] Confirmar se as escritas anteriores de vptr são etapas normais de construção do mesmo objeto.
