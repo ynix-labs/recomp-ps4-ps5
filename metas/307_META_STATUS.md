@@ -5,7 +5,7 @@
 ## Checklist
 - [x] Reproduzir o erro atual em `0x1bb133` na build canônica do Limbo.
 - [x] Confirmar no runtime que a vtable `0x502ef0` aponta para `sub_1baf20` no slot `+0x20`.
-- [x] Capturar desde `ps4_entry` as mudanças de vptr do objeto `0x1616850` até o valor final `0x502ef0`.
+- [x] Capturar desde `ps4_entry` as mudanças de vptr do objeto `0x1616850` até o valor final `0x502ef0`; confirmar a cadeia de construção `sub_1a7870` → `sub_1a8f40` → `sub_1baec0`.
 - [x] Capturar os argumentos ASCII que formam `textures.gnf` e calcular a leitura inválida `0x1cef734bc`.
 - [x] Reproduzir via GDB com o diretório correto e confirmar a cadeia `sub_1a6540 -> sub_1a6630 -> sub_1a9650 -> sub_1baf20`.
 - [x] Confirmar no código gerado que `0x1bb133` segue o fluxo interno de `sub_1baf20` e usa o `ESI` textual salvo como índice.
@@ -21,6 +21,8 @@
 - [x] Seguir o despacho de `sub_1a6630` até a fábrica `sub_1b7a80` e identificar strings de semântica de shader associadas à vtable `0x502ef0`.
 - [x] Repetir CTest (6/6), cobertura do SELF (99,5989%; 145/547 NIDs resolvidos) e execução normal do Limbo; a falha em `0x1bb133` persiste.
 - [x] Registrar a pilha que o `trace limbo` corrigido captura e manter separada da falha reproduzida no log normal.
+- [x] Corrigir a interpretação do throw em `0x3fffff90`: é o caminho interno de fallback esparso de `write_bytes`, sem ligação demonstrada com a falha fatal.
+- [x] Confirmar que o slot `+0xf8` da vtable pai escolhe `sub_1b7a80` e que a fábrica constrói o objeto cuja vtable aponta para `sub_1baf20`.
 - [ ] Demonstrar por que o registro textual chega à entrada virtual e validar a assinatura/contrato da chamada.
 - [ ] Confirmar se as escritas anteriores de vptr são etapas normais de construção do mesmo objeto.
 - [ ] Corrigir a causa sem ignorar o acesso inválido, recompilar e validar CTest.
