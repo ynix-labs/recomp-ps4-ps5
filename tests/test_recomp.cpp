@@ -1935,7 +1935,16 @@ int main() {
 
         const std::string emitted_dynamic = ps4::emitter::CppEmitter::emit_function_cpp(thunk_fn, {});
         assert(emitted_dynamic.find("SyncManager::instance().find_function(mem.read64(") != std::string::npos);
+        assert(emitted_dynamic.find("throw std::runtime_error(\"Unresolved JmpRipRelMem at 0x400000\")") != std::string::npos);
         assert(emitted_dynamic.find("return;") != std::string::npos);
+
+        const uint8_t jmp_reg_code[] = {0xFF, 0xE0}; // jmp rax
+        const auto jmp_reg_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_jmp_reg", jmp_reg_code, sizeof(jmp_reg_code), 0x00401000);
+        assert(jmp_reg_fn.insns.size() == 1);
+        assert(jmp_reg_fn.insns[0].kind == ps4::lifter::OpKind::JmpReg);
+        const std::string emitted_jmp_reg = ps4::emitter::CppEmitter::emit_function_cpp(jmp_reg_fn, {});
+        assert(emitted_jmp_reg.find("throw std::runtime_error(\"Unresolved JmpReg at 0x401000\")") != std::string::npos);
     }
 
     // 16. Teste da Meta 35: cmovcc e setcc (branchless code)
@@ -3150,6 +3159,7 @@ int main() {
         assert(emitted.find("log_unresolved_target(\"Vtable\", indirect_target, 0x") != std::string::npos);
         assert(emitted.find("ctx.regs[7], ctx.regs[0]") != std::string::npos);
         assert(emitted.find("const uint64_t indirect_target = mem.read64(ctx.regs[7] + static_cast<int64_t>(32LL));") != std::string::npos);
+        assert(emitted.find("throw std::runtime_error(\"Unresolved JmpMemDisp at 0x400003\")") != std::string::npos);
         assert(emitted.find("return;") != std::string::npos);
     }
 

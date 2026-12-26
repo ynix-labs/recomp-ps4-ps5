@@ -1668,6 +1668,7 @@ std::string CppEmitter::emit_function_cpp(
                     out << "        fn_ptr(ctx, mem);\n";
                     out << "    } else {\n";
                     out << "        ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"JmpRipRelMem\", mem.read64(" << hex64(insn.target_addr) << "ULL), " << hex64(insn.address) << "ULL);\n";
+                    out << "        throw std::runtime_error(\"Unresolved JmpRipRelMem at " << hex64(insn.address) << "\");\n";
                     out << "    }\n";
                 }
                 out << "    return;\n";
@@ -1682,14 +1683,16 @@ std::string CppEmitter::emit_function_cpp(
                     out << "        default:\n";
                     out << "            if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(ctx.regs["
                         << static_cast<int>(insn.dst_reg) << "])) fn_ptr(ctx, mem);\n";
-                    out << "            else ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"JmpReg\", ctx.regs[" << static_cast<int>(insn.dst_reg) << "], " << hex64(insn.address) << "ULL);\n";
+                    out << "            else { ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"JmpReg\", ctx.regs[" << static_cast<int>(insn.dst_reg) << "], " << hex64(insn.address) << "ULL);\n";
+                    out << "                throw std::runtime_error(\"Unresolved JmpReg at " << hex64(insn.address) << "\"); }\n";
                     out << "            return;\n";
                     out << "    }\n";
                 } else {
                     out << "    // salto indireto via reg[" << static_cast<int>(insn.dst_reg) << "]\n";
                     out << "    if (auto fn_ptr = ps4::runtime::SyncManager::instance().find_function(ctx.regs["
                         << static_cast<int>(insn.dst_reg) << "])) fn_ptr(ctx, mem);\n";
-                    out << "    else ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"JmpReg\", ctx.regs[" << static_cast<int>(insn.dst_reg) << "], " << hex64(insn.address) << "ULL);\n";
+                    out << "    else { ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"JmpReg\", ctx.regs[" << static_cast<int>(insn.dst_reg) << "], " << hex64(insn.address) << "ULL);\n";
+                    out << "        throw std::runtime_error(\"Unresolved JmpReg at " << hex64(insn.address) << "\"); }\n";
                     out << "    return;\n";
                 }
                 break;
@@ -1723,6 +1726,9 @@ std::string CppEmitter::emit_function_cpp(
                 out << "      } else {\n";
                 out << "        ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"Vtable\", indirect_target, "
                     << hex64(insn.address) << "ULL, ctx.regs[7], ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
+                if (is_jmp) {
+                    out << "        throw std::runtime_error(\"Unresolved JmpMemDisp at " << hex64(insn.address) << "\");\n";
+                }
                 out << "      }\n";
                 out << "    }\n";
                 if (is_jmp) out << "    return;\n";
