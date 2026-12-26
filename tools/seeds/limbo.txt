@@ -129,3 +129,6 @@
 
 # Meta 327: destino vtable observado em 0x2fde3.
 0x18d060
+
+# Meta 328: alvo vtable observado em 0x18d070.
+0x18d080
