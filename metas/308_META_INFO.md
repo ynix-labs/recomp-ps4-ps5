@@ -11,6 +11,7 @@ Adicionar o Limbo como alvo explícito nas consultas e comandos de execução pa
 - O alvo `limbo` aparece em `paths`, usa os arquivos CMake ativos do projeto Limbo, tem `status` próprio e consultas `function`/`inspect` sobre o C++ gerado. `inspect limbo` não trata o SELF como ELF plano.
 - `python tools/ynix_query.py build limbo` retornou 0. `run limbo --seconds 15` montou `data.pak`, reproduziu `0x1bb133`, gravou stdout em `runtime-console.log` e stderr em `runtime-error-console.log`, sem esperar ENTER.
 - A suíte de ferramentas passou 7/7 e CTest passou 6/6; cobertura do SELF permanece em 99,5989% (609.291/611.745 instruções) e 145/547 NIDs resolvidos.
+- A cópia histórica `games/build/standalone/Limbo/Limbo.exe` (54.297.456 bytes, 25/12) falhou antes do callback, em outro endereço inválido. Ela foi removida; resta somente `games/build/standalone/Limbo/build/Limbo.exe`.
 
 ## Escopo
 Adicionar o nome `limbo` aos caminhos e operações de build, execução, status e consultas do C++ gerado. Manter `ps4` e `ps5` associados aos alvos existentes. Usar o diretório do projeto Limbo como working directory para que `data.pak` seja montado.
