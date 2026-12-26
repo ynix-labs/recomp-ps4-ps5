@@ -26,6 +26,8 @@
 - [x] Inspecionar o retorno da busca `sub_35b310`: o nó retornado tem valor nulo, então `sub_1a6630` segue pelo factory virtual, em vez de reutilizar um objeto já associado.
 - [x] Capturar os rótulos estáticos `.gnm`/`.sb`/`.gnf` referenciados pelo pai e os nomes semânticos do objeto criado, sem inferir além do que os dados demonstram.
 - [ ] Demonstrar por que o registro originado de `Textures/White.dds` chega ao objeto criado e validar o contrato dessa coleção; a captura atual não indica embaralhamento de registradores pelo emissor.
+- [x] Identificar o contrato do slot `+0x20` da vtable `0x502ef0`: seletor semântico `0..6` e índice de tabela em `this+664`; registrar os sete rótulos observados no GDB.
+- [x] Confirmar nas tabelas virtuais e pilha guest os slots pai `+0x98`/`+0xf8`, o slot filho `+0x20` e a cadeia até `sub_1af0d0`.
 - [x] Confirmar se as escritas anteriores de vptr são etapas normais de construção do mesmo objeto.
 - [ ] Corrigir a causa sem ignorar o acesso inválido, recompilar e validar CTest.
 - [ ] Executar novamente o Limbo, registrar o próximo gargalo e verificar se há primeiro frame; a tentativa atual (28/12, 17:23:47) ainda falhou em `0x1bb133`.
