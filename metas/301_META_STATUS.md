@@ -5,7 +5,9 @@
 ## Checklist
 - [x] Capturar o endereço e a expressão de memória que falham em `0x1bb133`.
 - [x] Registrar `RBX`, `RCX` e os demais argumentos via GDB.
-- [ ] Rastrear a origem dos valores de texto usados como índice.
+- [x] Confirmar que a vtable guest seleciona `sub_1baf20` no slot `+0x20`.
+- [x] Reproduzir a falha com `data.pak` montado e zero alvos indiretos desconhecidos.
+- [ ] Rastrear por que o registro de argumentos contém fragmentos de texto para o método selecionado.
 - [ ] Validar a estrutura e o significado do índice.
 - [ ] Corrigir a causa e adicionar teste direcionado.
 - [ ] Executar CTest e regenerar/executar o Limbo uma vez.

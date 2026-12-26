@@ -61,7 +61,7 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 - A Meta 297 adicionou seeds `0x1ba500` e `0x1b7a80`; a leitura inválida desapareceu. A execução chegou ao import `gfP0im5Z3g0#o#n` em `0x510dc8`, identificado como `ldiv`; Meta 298 aberta. Novos alvos virtuais sem registro ainda aparecem no resumo.
 - A Meta 298 mapeou `ldiv`, testou o quociente e resto no ABI guest e passou CTest 6/6. O runtime deixou de reportar esse import e avançou até leitura inválida `0xffffffffddddde25` em `guest_pc=0x3bfc0`; Meta 299 aberta.
 - A Meta 299 incluiu destinos indiretos decodificáveis; a falha em `0x3bfc0` desapareceu e destinos sem registro caíram de 48 para 34. A execução agora falha ao ler `0x0400000100000027` em `guest_pc=0x1a62fd`, dentro da função `0x1a62f0`; Meta 300 aberta.
-- A Meta 300 incluiu mais destinos decodificáveis, incluindo `0x1baf20`; destinos sem registro caíram de 34 para zero e a falha em `0x1a62fd` desapareceu. O novo erro é uma leitura em `0x14975c798` em `guest_pc=0x1bb133`, com `RCX=0x5245204c`; Meta 301 aberta.
+- A Meta 300 incluiu mais destinos decodificáveis, incluindo `0x1baf20`; destinos sem registro caíram de 34 para zero e a falha em `0x1a62fd` desapareceu. A Meta 301 confirmou a leitura inválida em `0x14975c798` em `guest_pc=0x1bb133`, mesmo com `data.pak` montado. A vtable seleciona `sub_1baf20`; o registro passado pelo dispatcher contém fragmentos textuais nos argumentos e a causa da incompatibilidade segue em investigação.
 - O único local de saída configurado para um executável nativo é `games/build/standalone/Limbo/build/Limbo.exe`. A extração atual ainda deixou uma cópia histórica na raiz; o CLI foi ajustado para não criar outra cópia em builds futuros.
 
 ## Critério de 100%

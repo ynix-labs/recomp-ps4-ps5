@@ -10,6 +10,9 @@ Investigar a leitura inválida em `guest_pc=0x1bb133` dentro de `sub_1baf20` ap�
 - GDB capturou `RBX=0x6143d0` e `RCX=0x5245204c` (`"L ER"`) no ponto da leitura; os demais argumentos incluem os bytes `"FATA"`, `" Mis"` e `"sing"`.
 - Em uma captura na entrada de `sub_1baf20`, os argumentos guest já continham os trechos `RSI="L ER"`, `RDX="FATA"`, `R8=" Mis"`, `R9="sing"` e `RCX="ROR:"`. Portanto, esses valores textuais chegam antes da leitura indexada; ainda falta identificar por que esse destino virtual os interpreta como índice.
 - O caller `sub_1a9650` prepara os seis argumentos a partir de campos de um registro em memória antes da chamada indireta de vtable. A origem concreta desses campos e a identidade semântica do método ainda não foram confirmadas.
+- A vtable do objeto guest contém `0x1baf20` no slot `+0x20`, confirmando que o alvo resolvido é o endereço armazenado no objeto.
+- Uma execução completa iniciada na pasta correta (`games/build/standalone/Limbo`, com `data.pak` montado) reproduziu a mesma leitura inválida em `0x1bb133`; a pasta de trabalho não explica a falha.
+- A execução terminou com `HLE=509`, zero syscalls desconhecidas e zero alvos indiretos sem registro. Ainda não chegou ao primeiro frame.
 - A função `sub_1baf20` começa em `0x1baf20`; preflight decodifica 94 instruções e encontra opcode desconhecido mais adiante, em `0x1bb19c`.
 
 ## Escopo
