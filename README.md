@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`). O executável nativo compila e avança pelo bootstrap, mas ainda não chegou ao primeiro frame. Acompanhe o bloqueio atual e os marcos em [Progresso do projeto](docs/PROGRESS.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável compila e monta `data.pak`. A Meta 278 adicionou `--seed` e resolveu o salto sem registro para `0x192D00`; a Meta 279 localizou os alvos `Vtable` inválidos na chamada `0x192D26` (`call [rax+0x10]`). A Meta 280 rastreia o estado do objeto e da vtable. Ainda não há primeiro frame. Veja [Progresso do Limbo](docs/PROGRESS.md) e a [Meta 280](metas/280_META_INFO.md).
 
 ## Estrutura Modular
 
@@ -21,6 +21,7 @@ Recompilador estático modular em **C++20** para binários e pacotes do PlayStat
 │   ├── emitter/    # Implementação do módulo Emitter
 │   ├── runtime/    # Implementação do módulo Runtime
 │   └── cli/        # Executável ps4recomp
+├── tools/          # Diagnóstico e comparação de cobertura/ELF
 └── tests/
     ├── test_e2e_pipeline.cpp
     ├── test_pkg.cpp
@@ -54,9 +55,13 @@ ctest --test-dir build --output-on-failure
 
 # Recompilar um ELF64 para um projeto C++20 nativo
 ./build/ps4recomp eboot.elf -o ./saida_nativa
+
+# Medir cobertura do Limbo e semear um alvo guest descoberto nos logs
+.\build\ps4recomp.exe --coverage work/limbo/eboot.bin --seed 0x192D00
+.\build\ps4recomp.exe work/limbo/eboot.bin -o games/build/standalone/Limbo --name Limbo --seed 0x192D00
 ```
 
 ## Documentação e Metas
 * [Índice Central da Documentação](docs/README.md) — Arquitetura, PKG/SFO, Lifter x86-64 e Runtime Orbis OS.
-* [Progresso do projeto](docs/PROGRESS.md) — Barra de progresso, marcos e evidências atuais para PS4 e PS5.
+* [Progresso do Limbo](docs/PROGRESS.md) — Barra de progresso, marcos e evidências do alvo PS4 atual.
 * [Metas do Projeto](metas/README.md) — Acompanhamento das metas com arquivos `INFO` e `STATUS`.

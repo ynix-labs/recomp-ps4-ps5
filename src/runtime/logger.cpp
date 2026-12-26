@@ -128,10 +128,13 @@ void RuntimeLogger::log(LogLevel level, const std::string& category, const std::
     write_line(level, category, message);
 }
 
-void RuntimeLogger::log_unresolved_target(const std::string& category, uint64_t guest_address) {
+void RuntimeLogger::log_unresolved_target(const std::string& category, uint64_t guest_address, uint64_t source_address) {
     std::ostringstream message;
-    message << "Alvo indireto não registrado: guest=0x" << std::hex << std::uppercase
-            << guest_address;
+    message << "Alvo indireto não registrado:";
+    if (source_address != 0) {
+        message << " source=0x" << std::hex << std::uppercase << source_address;
+    }
+    message << " guest=0x" << std::hex << std::uppercase << guest_address;
     {
         std::lock_guard<std::mutex> lk(mtx_);
         telemetry_.unresolved_targets++;

@@ -22,7 +22,7 @@ public:
 
     /// Registra uma mensagem formatada caso atinja o nível mínimo configurado.
     void log(LogLevel level, const std::string& category, const std::string& message);
-    void log_unresolved_target(const std::string& category, uint64_t guest_address);
+    void log_unresolved_target(const std::string& category, uint64_t guest_address, uint64_t source_address = 0);
 
     /// Contabiliza uma chamada a stub HLE pelo nome simbólico.
     void record_hle_call(const std::string& fn_name);

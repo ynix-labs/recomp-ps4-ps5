@@ -21,4 +21,4 @@
 
 O catálogo de metas tem uma única fonte em [metas/README.md](../metas/README.md), com os links INFO/STATUS e o estado atual de cada meta.
 
-A [Meta 260](../metas/260_META_INFO.md) concluiu a entrada de EKPFS externa. A [Meta 261](../metas/261_META_INFO.md) investiga a descriptografia do PFS real do Limbo; a passcode de 32 zeros confere com o digest de `entry_keys.bin`, mas o PFS ainda não monta. A [Meta 278](../metas/278_META_INFO.md) adicionou `--seed` ao CLI e eliminou o alvo sem registro `0x192D00`; o novo bloqueio são alvos `Vtable` inválidos. O progresso até o primeiro frame está em [Progresso do Limbo](PROGRESS.md).
+A [Meta 260](../metas/260_META_INFO.md) concluiu a entrada de EKPFS externa. A [Meta 261](../metas/261_META_INFO.md) registra a extração do PFS real do Limbo. A [Meta 278](../metas/278_META_INFO.md) adicionou `--seed` ao CLI e eliminou o alvo sem registro `0x192D00`. A [Meta 279](../metas/279_META_INFO.md) localizou os novos alvos `Vtable` inválidos em `call [rax+0x10]` no endereço guest `0x192D26`; a causa é investigada na [Meta 280](../metas/280_META_INFO.md). O progresso até o primeiro frame está em [Progresso do Limbo](PROGRESS.md).

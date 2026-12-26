@@ -270,6 +270,8 @@
 | **276** | Progresso do bootstrap do Limbo em `sub_2ed090` | [276_META_INFO](276_META_INFO.md) | [276_META_STATUS](276_META_STATUS.md) | Em andamento |
 | **277** | Logs UTF-8 do runtime no console do Limbo | [277_META_INFO](277_META_INFO.md) | [277_META_STATUS](277_META_STATUS.md) | Concluída |
 | **278** | Entrada adicional para salto indireto do Limbo | [278_META_INFO](278_META_INFO.md) | [278_META_STATUS](278_META_STATUS.md) | Concluída (100%) |
+| **279** | Origem guest dos alvos `Vtable` inválidos | [279_META_INFO](279_META_INFO.md) | [279_META_STATUS](279_META_STATUS.md) | Concluída (100%) |
+| **280** | Estado do objeto na chamada virtual `0x192D26` do Limbo | [280_META_INFO](280_META_INFO.md) | [280_META_STATUS](280_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
