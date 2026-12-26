@@ -88,6 +88,7 @@ Na execução normal mais recente (28/12/2026, 18:42:02), o Limbo passou por `0x
 - A Meta 326 semeou `0x18d010`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime avançou e parou em `Unresolved CallMemDisp at 0x2fde3`, destino `0x18d060`, com `this=0x1609e90`, vtable `0x5008a0`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 327 investiga o novo alvo.
 - A Meta 327 semeou `0x18d060`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou por `0x2fde3` e parou em `Unresolved CallMemDisp at 0x18d070`, destino `0x18d080`, com `this=0x1609e90`, vtable `0x5008a0`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 328 investiga `0x18d080`.
 - A Meta 328 semeou `0x18d080`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou por `0x18d070` e parou em `Unresolved CallMemDisp at 0x30259`, destino `0x18cf70`, com `this=0x1609e90`, vtable `0x5008a0`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 329 investiga o alvo.
+- A Meta 329 semeou `0x18cf70`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime avançou até o despacho por jump table em `0x1bafb8`, cujo cálculo produziu `0x1bafba` a partir da tabela em `0x1bb19c`. Ainda sem janela ou primeiro frame; Meta 330 registra o bloco de caso.
 
 ## Critério de 100%
 

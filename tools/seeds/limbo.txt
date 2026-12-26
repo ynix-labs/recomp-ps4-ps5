@@ -132,3 +132,6 @@
 
 # Meta 328: alvo vtable observado em 0x18d070.
 0x18d080
+
+# Meta 329: alvo vtable observado em 0x30259.
+0x18cf70
