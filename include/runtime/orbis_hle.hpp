@@ -84,6 +84,7 @@ void sceKernelSignalSema(CpuContext& ctx, MemorySpace& mem);
 void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& mem);
 void sceKernelCreateEventFlag(CpuContext& ctx, MemorySpace& mem);
 void sceKernelSetEventFlag(CpuContext& ctx, MemorySpace& mem);
+void scec_ldiv(CpuContext& ctx, MemorySpace& mem);
 void sceKernelCreateEqueue(CpuContext& ctx, MemorySpace& mem);
 void scePthreadCreate(CpuContext& ctx, MemorySpace& mem);
 void scePthreadJoin(CpuContext& ctx, MemorySpace& mem);

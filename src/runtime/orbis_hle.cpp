@@ -931,6 +931,23 @@ void sceKernelSetEventFlag(CpuContext& ctx, MemorySpace& /*mem*/) {
         SyncManager::instance().set_event_flag(ctx.rdi(), ctx.rsi())));
 }
 
+void scec_ldiv(CpuContext& ctx, MemorySpace& /*mem*/) {
+    const int64_t numerator = static_cast<int64_t>(ctx.rdi());
+    const int64_t denominator = static_cast<int64_t>(ctx.rsi());
+    if (denominator == 0) {
+        ctx.rax() = 0;
+        ctx.rdx() = 0;
+        return;
+    }
+    if (numerator == std::numeric_limits<int64_t>::min() && denominator == -1) {
+        ctx.rax() = static_cast<uint64_t>(numerator);
+        ctx.rdx() = 0;
+        return;
+    }
+    ctx.rax() = static_cast<uint64_t>(numerator / denominator);
+    ctx.rdx() = static_cast<uint64_t>(numerator % denominator);
+}
+
 void sceKernelCreateEqueue(CpuContext& ctx, MemorySpace& mem) {
     // rdi = SceKernelEqueue* output, rsi = optional queue name.
     const uint64_t handle = SyncManager::instance().create_sema(0, 1);

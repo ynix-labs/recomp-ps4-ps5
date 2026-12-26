@@ -199,6 +199,7 @@ NidResolver::NidResolver() {
                 SdkProfile::OrbisPS4);
     register_fn("IOnSvHzqu6A", "libkernel", "sceKernelSetEventFlag", "ps4::runtime::orbis::sceKernelSetEventFlag",
                 SdkProfile::OrbisPS4);
+    register_fn("gfP0im5Z3g0", "libc", "ldiv", "ps4::runtime::orbis::scec_ldiv");
     register_fn("onNY9Byn-W8", "libkernel", "scePthreadJoin", "ps4::runtime::orbis::scePthreadJoin");
     register_fn("s1--uE9mBFw", "libSceAudioOut", "sceAudioOutClose", "ps4::runtime::orbis::sceAudioOutClose");
     register_fn("Zxa0VhQVTsk", "libkernel", "sceKernelWaitSema", "ps4::runtime::orbis::sceKernelWaitSema");

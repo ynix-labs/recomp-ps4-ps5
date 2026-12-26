@@ -1331,6 +1331,22 @@ int main() {
         ps4::runtime::SyncManager::instance().reset_for_tests();
     }
 
+    // Meta 298: retorno de ldiv pelo ABI x86-64.
+    {
+        ps4::loader::NidResolver resolver;
+        const auto ldiv = resolver.resolve_nid("gfP0im5Z3g0");
+        assert(ldiv.has_value());
+        assert(ldiv->symbol_name == "ldiv");
+        assert(ldiv->hle_stub_name == "ps4::runtime::orbis::scec_ldiv");
+        ps4::runtime::MemorySpace mem(0x1000, 0x400000);
+        ps4::runtime::CpuContext ctx{};
+        ctx.rdi() = static_cast<uint64_t>(-17LL);
+        ctx.rsi() = 5;
+        ps4::runtime::orbis::scec_ldiv(ctx, mem);
+        assert(static_cast<int64_t>(ctx.rax()) == -3);
+        assert(static_cast<int64_t>(ctx.rdx()) == -2);
+    }
+
     // Meta 228: VUNPCKLPS preserva fontes sobrepostas.
     {
         const uint8_t code[] = {0xC5, 0xE0, 0x14, 0xDC, 0xC5, 0xE4, 0x14, 0xDC, 0xC3};
