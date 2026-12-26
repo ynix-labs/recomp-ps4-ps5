@@ -643,6 +643,8 @@ std::string CppEmitter::emit_function_cpp(
             }
             case OpKind::AddRegMem:
             case OpKind::AddRegRipMem:
+            case OpKind::XorRegMem:
+            case OpKind::XorRegRipMem:
             case OpKind::AndRegMem:
             case OpKind::AndRegRipMem:
             case OpKind::SubRegMem:
@@ -655,12 +657,18 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        uint64_t rhs = 0;\n";
                 const std::string address = (insn.kind == OpKind::CmpRegRipRel ||
                                              insn.kind == OpKind::AndRegRipMem ||
-                                             insn.kind == OpKind::AddRegRipMem)
+                                             insn.kind == OpKind::AddRegRipMem ||
+                                             insn.kind == OpKind::XorRegRipMem)
                     ? hex64(insn.target_addr) + "ULL"
                     : mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.imm);
                 out << "        mem.read_bytes(" << address << ", &rhs, " << bytes << ");\n";
                 if (insn.kind == OpKind::AndRegMem || insn.kind == OpKind::AndRegRipMem) {
                     out << "        const " << utype << " res = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) & static_cast<" << utype << ">(rhs);\n";
+                    out << "        ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n";
+                    out << "        ctx.zf = (res == 0); ctx.sf = (static_cast<" << stype << ">(res) < 0);\n";
+                    out << "        ctx.cf = false; ctx.of = false; ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";
+                } else if (insn.kind == OpKind::XorRegMem || insn.kind == OpKind::XorRegRipMem) {
+                    out << "        const " << utype << " res = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) ^ static_cast<" << utype << ">(rhs);\n";
                     out << "        ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = res;\n";
                     out << "        ctx.zf = (res == 0); ctx.sf = (static_cast<" << stype << ">(res) < 0);\n";
                     out << "        ctx.cf = false; ctx.of = false; ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";

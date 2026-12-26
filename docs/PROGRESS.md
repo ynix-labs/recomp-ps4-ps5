@@ -15,7 +15,7 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Metas 286–290 corrigiram `SUB EAX, ESI` e atenderam cinco imports de atributos pthread; Limbo chamou `scePthreadCreate` seis vezes, depois falhou numa leitura inválida em `0x7f0ce` com 12 destinos indiretos pendentes. Meta 291 investiga o estado. Ainda sem janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Metas 286–293 corrigiram `SUB EAX, ESI`, XOR register-memory com SIB, atenderam cinco imports pthread e resolveram `vsprintf`. O runtime agora para numa leitura inválida em `0x1a8f00` com seis destinos indiretos pendentes. Meta 294 investiga. Ainda sem janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
@@ -51,6 +51,10 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 - A Meta 288 passou em CTest 6/6 e o Limbo passou de `scePthreadAttrSetstacksize`; o próximo import é `DzES9hQF4f4#n#l`, `scePthreadAttrSetschedparam`, em `0x510FF0`. A Meta 289 adicionou mapeamento e handler; CTest 6/6 passou e a regeneração/execução está pendente.
 - A Meta 289 passou em CTest 6/6 e a execução chamou `scePthreadCreate`, avançando até `62KCwEMmzcM#n#l`, `scePthreadAttrDestroy`, em `0x511000`. O processo encerrou com `terminate called without an active exception` depois do resumo. A Meta 290 adiciona a liberação do atributo.
 - A Meta 290 passou em CTest 6/6 e a execução resolveu `scePthreadAttrDestroy`, chamou `scePthreadCreate` seis vezes e avançou até uma leitura inválida (`0xffffffffa87d8e0d`) em `guest_pc=0x7f0ce`, com 12 alvos indiretos ainda não registrados. O processo continua imprimindo `terminate called without an active exception` ao encerrar. Meta 291 investiga instrução, registradores e alvos.
+- A análise estática do ELF confirma `MOV R15, imm64` em `0x7f0c5` via `--preflight`, mas o bloco recompilado o deixa como `db`, provocando desalinhamento até a leitura inválida em `0x7f0ce`. A próxima geração acrescenta seed em `0x7f0c5` e nos destinos indiretos observados para verificar o efeito.
+- A Meta 291 confirmou o efeito: com seed em `0x7f0c5` e os destinos, a leitura anterior desapareceu, as funções descobertas subiram de 11.583 para 11.663 e restaram três alvos indiretos. O novo estado é leitura inválida `0xffffcaff` em `guest_pc=0x17bf47`; Meta 292 aberta.
+- A Meta 292 implementou `XOR ESI, [R10+RCX*8+0x1800]`, passou CTest 6/6 e removeu a leitura inválida em `0x17bf47`; os alvos indiretos pendentes chegaram a zero. O novo bloqueio é `vsprintf` em `0x510DF0`; Meta 293 adiciona o handler baseado no leitor de `va_list` existente.
+- A Meta 293 adicionou `vsprintf` usando o leitor de `va_list` existente, passou CTest 6/6 e avançou além de `0x510DF0`. O próximo estado é leitura inválida `0x7265646e6d` em `guest_pc=0x1a8f00`, com seis alvos indiretos pendentes; Meta 294 aberta.
 - O único local de saída configurado para um executável nativo é `games/build/standalone/Limbo/build/Limbo.exe`. A extração atual ainda deixou uma cópia histórica na raiz; o CLI foi ajustado para não criar outra cópia em builds futuros.
 
 ## Critério de 100%

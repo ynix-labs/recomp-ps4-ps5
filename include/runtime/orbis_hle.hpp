@@ -200,6 +200,7 @@ void scec_ceil(CpuContext& ctx, MemorySpace& mem);
 void scec_ceilf(CpuContext& ctx, MemorySpace& mem);
 void scec_modff(CpuContext& ctx, MemorySpace& mem);
 void scec_vsnprintf(CpuContext& ctx, MemorySpace& mem);
+void scec_vsprintf(CpuContext& ctx, MemorySpace& mem);
 void scec_memset(CpuContext& ctx, MemorySpace& mem);
 void scec_memcmp(CpuContext& ctx, MemorySpace& mem);
 void scec_strcmp(CpuContext& ctx, MemorySpace& mem);

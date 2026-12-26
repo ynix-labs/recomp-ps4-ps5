@@ -246,6 +246,7 @@ NidResolver::NidResolver() {
     register_fn("h8GwqPFbu6I", "libc", "memset_s", "ps4::runtime::orbis::scec_memset_s");
     register_fn("MEmOxq+imm4", "libc", "memccpy", "ps4::runtime::orbis::scec_memccpy");
     register_fn("Q2V+iqvjgC0", "libc", "vsnprintf", "ps4::runtime::orbis::scec_vsnprintf");
+    register_fn("jbz9I9vkqkk", "libc", "vsprintf", "ps4::runtime::orbis::scec_vsprintf");
     register_fn("g7zzzLDYGw0", "libc", "strdup", "ps4::runtime::orbis::scec_strdup");
     register_fn("xeYO4u7uyJ0", "libc", "fopen", "ps4::runtime::orbis::scec_fopen");
     register_fn("lbB+UlZqVG0", "libc", "fread", "ps4::runtime::orbis::scec_fread");

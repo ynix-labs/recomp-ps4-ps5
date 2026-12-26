@@ -152,6 +152,34 @@ int main() {
         assert(emitted.find("(ctx.regs[1] & ~0xFFULL) | (((ctx.regs[2] >> 0) & 0xFFULL))") != std::string::npos);
     }
 
+    // Meta 291: REX.X ignorado corretamente em MOV R15, imm64.
+    {
+        const uint8_t mov_r15_imm64[] = {0x4B, 0xBF, 0x3C, 0x1A, 0x0F, 0x83, 0xFB, 0x01,
+                                         0x00, 0x00};
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(
+            mov_r15_imm64, sizeof(mov_r15_imm64), 0x7F0C5);
+        assert(decoded.kind == ps4::lifter::OpKind::MovRegImm64);
+        assert(decoded.dst_reg == 15 && decoded.length == sizeof(mov_r15_imm64));
+        assert(static_cast<uint64_t>(decoded.imm) == 0x000001FB830F1A3CULL);
+    }
+
+    // Meta 292: XOR r32, [base + index*scale + displacement] com REX.B.
+    {
+        const uint8_t xor_r32_mem[] = {0x41, 0x33, 0xB4, 0xCA, 0x00, 0x18, 0x00, 0x00};
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(
+            xor_r32_mem, sizeof(xor_r32_mem), 0x17BF43);
+        assert(decoded.kind == ps4::lifter::OpKind::XorRegMem);
+        assert(decoded.dst_reg == 6 && decoded.src_reg == 10);
+        assert(decoded.mem_index == 1 && decoded.mem_scale == 8 && decoded.imm == 0x1800);
+        assert(decoded.length == sizeof(xor_r32_mem) && !decoded.is_64bit);
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "xor_r32_mem_rex_b";
+        fn.insns.push_back(decoded);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[6]) ^ static_cast<uint32_t>(rhs)") != std::string::npos);
+        assert(emitted.find("ctx.cf = false; ctx.of = false") != std::string::npos);
+    }
+
     {
         const uint8_t add_rax_rip[] = {0x48, 0x03, 0x05, 0x9D, 0xDA, 0x37, 0x00};
         const auto decoded = ps4::lifter::X86Lifter::decode_one(
@@ -1240,6 +1268,31 @@ int main() {
         ctx.rdi() = 0;
         ps4::runtime::orbis::scePthreadAttrInit(ctx, mem);
         assert(ctx.rax() == 22);
+    }
+
+    // Meta 293: vsprintf consome a va_list guest e termina o buffer.
+    {
+        ps4::runtime::MemorySpace mem(0x1000, 0x400000);
+        ps4::runtime::CpuContext ctx{};
+        const uint64_t dst = 0x400100, format = 0x400200, ap = 0x400300;
+        const uint64_t overflow = 0x400340, text = 0x400380;
+        const char fmt[] = "%d:%s";
+        const char word[] = "ok";
+        mem.write_bytes(format, fmt, sizeof(fmt));
+        mem.write_bytes(text, word, sizeof(word));
+        mem.write64(ap, 48);
+        mem.write64(ap + 8, overflow);
+        mem.write64(ap + 16, 0x4003C0);
+        mem.write64(overflow, 42);
+        mem.write64(overflow + 8, text);
+        ctx.rdi() = dst;
+        ctx.rsi() = format;
+        ctx.rdx() = ap;
+        ps4::runtime::orbis::scec_vsprintf(ctx, mem);
+        assert(ctx.rax() == 5);
+        char output[6]{};
+        mem.read_bytes(dst, output, sizeof(output));
+        assert(std::string(output) == "42:ok");
     }
 
     // Meta 228: VUNPCKLPS preserva fontes sobrepostas.
@@ -3806,6 +3859,7 @@ int main() {
         assert(resolver.resolve_nid("tcVi5SivF7Q")->symbol_name == "sprintf");
         assert(resolver.resolve_nid("eLdDw6l0-bU")->symbol_name == "snprintf");
         assert(resolver.resolve_nid("hcuQgD53UxM")->symbol_name == "printf");
+        assert(resolver.resolve_nid("jbz9I9vkqkk")->hle_stub_name == "ps4::runtime::orbis::scec_vsprintf");
         assert(resolver.resolve_nid("kALvdgEv5ME")->hle_stub_name == "ps4::runtime::orbis::scec_locksyslock");
         assert(resolver.resolve_nid("9nf8joUTSaQ")->hle_stub_name == "ps4::runtime::orbis::scec_unlocksyslock");
         assert(resolver.resolve_nid("iPBqs+YUUFw")->symbol_name == "_Atomic_fetch_add_4");

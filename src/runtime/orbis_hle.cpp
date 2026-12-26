@@ -2226,6 +2226,17 @@ void scec_vsnprintf(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = result.size();
 }
 
+void scec_vsprintf(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t dst = ctx.rdi();
+    const uint64_t format_ptr = ctx.rsi();
+    GuestVarArgs args(mem, ctx.rdx());
+    const std::string result = format_guest_string(mem, read_guest_string(mem, format_ptr), args);
+    if (!result.empty()) mem.write_bytes(dst, result.data(), result.size());
+    const uint8_t nul = 0;
+    mem.write_bytes(dst + result.size(), &nul, 1);
+    ctx.rax() = result.size();
+}
+
 void scec_locksyslock(CpuContext& ctx, MemorySpace& /*mem*/) {
     const uint64_t index = ctx.rdi();
     if (index < g_c_runtime_locks.size()) g_c_runtime_locks[static_cast<size_t>(index)].lock();
