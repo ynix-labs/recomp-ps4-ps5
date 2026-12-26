@@ -24,7 +24,7 @@
 - [x] Corrigir a interpretação do throw em `0x3fffff90`: é o caminho interno de fallback esparso de `write_bytes`, sem ligação demonstrada com a falha fatal.
 - [x] Confirmar que o slot `+0xf8` da vtable pai escolhe `sub_1b7a80` e que a fábrica constrói o objeto cuja vtable aponta para `sub_1baf20`.
 - [ ] Demonstrar por que o registro textual chega à entrada virtual e validar a assinatura/contrato da chamada.
-- [ ] Confirmar se as escritas anteriores de vptr são etapas normais de construção do mesmo objeto.
+- [x] Confirmar se as escritas anteriores de vptr são etapas normais de construção do mesmo objeto.
 - [ ] Corrigir a causa sem ignorar o acesso inválido, recompilar e validar CTest.
 - [ ] Executar novamente o Limbo, registrar o próximo gargalo e verificar se há primeiro frame.
 - [ ] Atualizar a documentação e publicar a meta concluída no GitHub.
