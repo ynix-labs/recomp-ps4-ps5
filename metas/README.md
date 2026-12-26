@@ -285,7 +285,10 @@
 | **291** | Destinos indiretos e leitura inválida em `0x7f0ce` no Limbo | [291_META_INFO](291_META_INFO.md) | [291_META_STATUS](291_META_STATUS.md) | Concluída (100%) |
 | **292** | Leitura inválida em `0x17bf47` no bootstrap do Limbo | [292_META_INFO](292_META_INFO.md) | [292_META_STATUS](292_META_STATUS.md) | Concluída (100%) |
 | **293** | Import `vsprintf` no bootstrap do Limbo | [293_META_INFO](293_META_INFO.md) | [293_META_STATUS](293_META_STATUS.md) | Concluída (100%) |
-| **294** | Destinos indiretos e leitura inválida em `0x1a8f00` no Limbo | [294_META_INFO](294_META_INFO.md) | [294_META_STATUS](294_META_STATUS.md) | Em andamento |
+| **294** | Destinos indiretos e leitura inválida em `0x1a8f00` no Limbo | [294_META_INFO](294_META_INFO.md) | [294_META_STATUS](294_META_STATUS.md) | Concluída (100%) |
+| **295** | Import `sceKernelCreateEventFlag` no bootstrap do Limbo | [295_META_INFO](295_META_INFO.md) | [295_META_STATUS](295_META_STATUS.md) | Concluída (100%) |
+| **296** | Import `sceKernelSetEventFlag` no bootstrap do Limbo | [296_META_INFO](296_META_INFO.md) | [296_META_STATUS](296_META_STATUS.md) | Concluída (100%) |
+| **297** | Leitura inválida em `0x1a968c` e destinos indiretos no Limbo | [297_META_INFO](297_META_INFO.md) | [297_META_STATUS](297_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

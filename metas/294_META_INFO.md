@@ -8,6 +8,7 @@ Investigar e corrigir a leitura inválida em `guest_pc=0x1a8f00` após a Meta 29
 - O novo erro é leitura inválida de `0x7265646e6d` (491327352429) em `guest_pc=0x1a8f00`, tamanho 4.
 - Foram registrados seis alvos indiretos: `0x30210`, `0x2FAB0`, `0x192D50`, `0x1B7A20` e `0x1A6540` (este repetido).
 - `--preflight` iniciado em `0x1a8f00` decodifica duas instruções; verificar estado guest e influência dos alvos antes de alterar semântica.
+- A geração com os cinco destinos reduziu pendências de seis para uma e removeu a leitura inválida. O novo estado é o import `sceKernelCreateEventFlag` em `0x511148`, tratado pela Meta 295.
 
 ## Escopo
 Adicionar os destinos observados como seeds, investigar o valor inválido e a instrução em `0x1a8f00`, corrigir a causa com teste, executar CTest e a build canônica do Limbo, atualizar documentação e publicar no GitHub.

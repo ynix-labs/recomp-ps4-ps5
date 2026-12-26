@@ -918,6 +918,19 @@ void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& /*mem*/) {
         SyncManager::instance().delete_sema(ctx.rdi())));
 }
 
+void sceKernelCreateEventFlag(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t handle = SyncManager::instance().create_event_flag(
+        static_cast<uint32_t>(ctx.rdx()), ctx.rcx());
+    mem.write64(ctx.rdi(), handle);
+    ctx.rax() = 0;
+}
+
+void sceKernelSetEventFlag(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(
+        SyncManager::instance().set_event_flag(ctx.rdi(), ctx.rsi())));
+}
+
 void sceKernelCreateEqueue(CpuContext& ctx, MemorySpace& mem) {
     // rdi = SceKernelEqueue* output, rsi = optional queue name.
     const uint64_t handle = SyncManager::instance().create_sema(0, 1);

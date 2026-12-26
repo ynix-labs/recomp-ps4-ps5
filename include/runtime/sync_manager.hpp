@@ -42,6 +42,10 @@ public:
     int32_t signal_sema(uint64_t handle, int32_t signal_count);
     int32_t delete_sema(uint64_t handle);
 
+    uint64_t create_event_flag(uint32_t attributes, uint64_t initial_bits);
+    int32_t get_event_flag_bits(uint64_t handle, uint64_t& bits) const;
+    int32_t set_event_flag(uint64_t handle, uint64_t bits);
+
     /// Cria uma thread real do sistema operacional e retorna seu handle (> 0).
     using RecompFn = void(*)(CpuContext&, MemorySpace&);
     void register_function(uint64_t vaddr, RecompFn fn);
@@ -68,6 +72,11 @@ private:
         size_t waiters = 0;
     };
 
+    struct EventFlagState {
+        uint32_t attributes = 0;
+        uint64_t bits = 0;
+    };
+
     struct ThreadState {
         std::thread worker;
         uint64_t return_value = 0;
@@ -83,6 +92,7 @@ private:
     std::unordered_map<uint64_t, std::shared_ptr<std::condition_variable>> conditions_;
     std::unordered_map<uint64_t, size_t> condition_waiters_, mutex_waiters_;
     std::unordered_map<uint64_t, std::shared_ptr<SemaphoreState>> semas_;
+    std::unordered_map<uint64_t, EventFlagState> event_flags_;
     std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> threads_;
     std::unordered_map<uint64_t, uint64_t> thread_affinities_;
     std::unordered_map<uint64_t, int32_t> thread_priorities_;

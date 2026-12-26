@@ -1295,6 +1295,42 @@ int main() {
         assert(std::string(output) == "42:ok");
     }
 
+    // Meta 295/296: criação e alteração de event flag.
+    {
+        ps4::loader::NidResolver resolver;
+        const auto create = resolver.resolve_nid("BpFoboUJoZU", ps4::loader::SdkProfile::OrbisPS4);
+        assert(create.has_value());
+        assert(create->hle_stub_name == "ps4::runtime::orbis::sceKernelCreateEventFlag");
+        const auto set = resolver.resolve_nid("IOnSvHzqu6A", ps4::loader::SdkProfile::OrbisPS4);
+        assert(set.has_value());
+        assert(set->hle_stub_name == "ps4::runtime::orbis::sceKernelSetEventFlag");
+        ps4::runtime::MemorySpace mem(0x1000, 0x400000);
+        ps4::runtime::CpuContext ctx{};
+        ctx.rdi() = 0x400100;
+        ctx.rsi() = 0;
+        ctx.rdx() = 0x20;
+        ctx.rcx() = 0xA5;
+        ps4::runtime::orbis::sceKernelCreateEventFlag(ctx, mem);
+        const uint64_t handle = mem.read64(0x400100);
+        uint64_t bits = 0;
+        assert(ctx.rax() == 0 && handle != 0);
+        assert(ps4::runtime::SyncManager::instance().get_event_flag_bits(handle, bits) == 0);
+        assert(bits == 0xA5);
+        ctx.rdi() = handle;
+        ctx.rsi() = 0x10;
+        ps4::runtime::orbis::sceKernelSetEventFlag(ctx, mem);
+        assert(ctx.rax() == 0);
+        assert(ps4::runtime::SyncManager::instance().get_event_flag_bits(handle, bits) == 0);
+        assert(bits == 0xB5);
+        ctx.rdi() = UINT64_MAX;
+        ps4::runtime::orbis::sceKernelSetEventFlag(ctx, mem);
+        assert(ctx.rax() == 3);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::sceKernelCreateEventFlag(ctx, mem);
+        assert(ctx.rax() == 22);
+        ps4::runtime::SyncManager::instance().reset_for_tests();
+    }
+
     // Meta 228: VUNPCKLPS preserva fontes sobrepostas.
     {
         const uint8_t code[] = {0xC5, 0xE0, 0x14, 0xDC, 0xC5, 0xE4, 0x14, 0xDC, 0xC3};

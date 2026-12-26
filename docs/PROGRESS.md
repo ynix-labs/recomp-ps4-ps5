@@ -15,7 +15,7 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Metas 286–293 corrigiram `SUB EAX, ESI`, XOR register-memory com SIB, atenderam cinco imports pthread e resolveram `vsprintf`. O runtime agora para numa leitura inválida em `0x1a8f00` com seis destinos indiretos pendentes. Meta 294 investiga. Ainda sem janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Metas 286–296 corrigiram `SUB EAX, ESI`, XOR register-memory com SIB, resolveram `vsprintf` e implementaram criação/alteração de event flags. A execução passou por `sceKernelSetEventFlag`, mas parou numa leitura inválida em `0x1a968c`; Meta 297 em andamento. Ainda sem janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
@@ -55,6 +55,9 @@ O percentual representa marcos completos. O marco inicial confirma a identidade 
 - A Meta 291 confirmou o efeito: com seed em `0x7f0c5` e os destinos, a leitura anterior desapareceu, as funções descobertas subiram de 11.583 para 11.663 e restaram três alvos indiretos. O novo estado é leitura inválida `0xffffcaff` em `guest_pc=0x17bf47`; Meta 292 aberta.
 - A Meta 292 implementou `XOR ESI, [R10+RCX*8+0x1800]`, passou CTest 6/6 e removeu a leitura inválida em `0x17bf47`; os alvos indiretos pendentes chegaram a zero. O novo bloqueio é `vsprintf` em `0x510DF0`; Meta 293 adiciona o handler baseado no leitor de `va_list` existente.
 - A Meta 293 adicionou `vsprintf` usando o leitor de `va_list` existente, passou CTest 6/6 e avançou além de `0x510DF0`. O próximo estado é leitura inválida `0x7265646e6d` em `guest_pc=0x1a8f00`, com seis alvos indiretos pendentes; Meta 294 aberta.
+- A Meta 294 adicionou os cinco destinos indiretos únicos; a leitura em `0x1a8f00` desapareceu e restou um destino pendente (`0x1936e0`). O novo bloqueio é `sceKernelCreateEventFlag` em `0x511148`; Meta 295 aberta.
+- A Meta 295 criou event flags com o padrão inicial, passou CTest 6/6 e avançou de `0x511148`. O novo bloqueio é `sceKernelSetEventFlag` em `0x511158`, com um destino indireto restante em `0x1BA500`; Meta 296 aberta.
+- A Meta 296 adicionou `sceKernelSetEventFlag`, passou CTest 6/6 e a geração reconheceu o novo NID. A execução avançou além de `0x511158` e encontrou leitura inválida em `guest_pc=0x1a968c` (endereço `0x1863894c20438b68`), além de destinos indiretos `0x1ba500` e `0x1b7a80`; Meta 297 aberta.
 - O único local de saída configurado para um executável nativo é `games/build/standalone/Limbo/build/Limbo.exe`. A extração atual ainda deixou uma cópia histórica na raiz; o CLI foi ajustado para não criar outra cópia em builds futuros.
 
 ## Critério de 100%

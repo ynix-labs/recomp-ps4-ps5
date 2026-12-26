@@ -254,6 +254,29 @@ int32_t SyncManager::delete_sema(uint64_t handle) {
     return 0;
 }
 
+uint64_t SyncManager::create_event_flag(uint32_t attributes, uint64_t initial_bits) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    const uint64_t id = next_handle_++;
+    event_flags_.emplace(id, EventFlagState{attributes, initial_bits});
+    return id;
+}
+
+int32_t SyncManager::get_event_flag_bits(uint64_t handle, uint64_t& bits) const {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    const auto it = event_flags_.find(handle);
+    if (it == event_flags_.end()) return 3;
+    bits = it->second.bits;
+    return 0;
+}
+
+int32_t SyncManager::set_event_flag(uint64_t handle, uint64_t bits) {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    const auto it = event_flags_.find(handle);
+    if (it == event_flags_.end()) return 3;
+    it->second.bits |= bits;
+    return 0;
+}
+
 void SyncManager::register_function(uint64_t vaddr, RecompFn fn) {
     std::lock_guard<std::mutex> lk(table_mtx_);
     functions_[vaddr] = fn;
@@ -363,6 +386,7 @@ void SyncManager::reset_for_tests() {
         condition_waiters_.clear();
         mutex_waiters_.clear();
         semas_.clear();
+        event_flags_.clear();
         functions_.clear();
         leftover.swap(threads_);
         thread_affinities_.clear();
