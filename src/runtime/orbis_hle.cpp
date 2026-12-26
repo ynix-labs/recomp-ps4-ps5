@@ -620,6 +620,47 @@ void scePthreadMutexattrInit(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void scePthreadAttrInit(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    constexpr size_t attr_size = 0x40;
+    const uint64_t attr = HeapAllocator::instance().calloc(mem, 1, attr_size);
+    if (!attr) { ctx.rax() = 12; return; }
+    mem.write64(ctx.rdi(), attr);
+    ctx.rax() = 0;
+}
+
+void scePthreadAttrSetstacksize(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    const uint64_t stack_size = ctx.rsi();
+    if (!HeapAllocator::instance().owns(attr) || stack_size < 0x4000ULL) {
+        ctx.rax() = 22;
+        return;
+    }
+    mem.write64(attr, stack_size);
+    ctx.rax() = 0;
+}
+
+void scePthreadAttrSetschedparam(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi() || !ctx.rsi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    if (!HeapAllocator::instance().owns(attr)) { ctx.rax() = 22; return; }
+    const uint32_t priority = mem.read32(ctx.rsi());
+    // ScePthreadAttr is opaque; retain the guest sched_priority in our local
+    // attribute record so the value remains available to later thread setup.
+    mem.write32(attr + 8, priority);
+    ctx.rax() = 0;
+}
+
+void scePthreadAttrDestroy(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    if (!HeapAllocator::instance().owns(attr)) { ctx.rax() = 22; return; }
+    HeapAllocator::instance().free(attr);
+    mem.write64(ctx.rdi(), 0);
+    ctx.rax() = 0;
+}
+
 void scePthreadMutexattrDestroy(CpuContext& ctx, MemorySpace& mem) {
     if (!ctx.rdi()) { ctx.rax() = 22; return; }
     const uint64_t attr = mem.read64(ctx.rdi());

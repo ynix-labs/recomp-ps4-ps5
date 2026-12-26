@@ -42,6 +42,12 @@ NidResolver::NidResolver() {
     register_fn("k+AXQu2-oDM", "libkernel", "sceKernelMapNamedFlexibleMemory", "ps4::runtime::orbis::orbis_syscall");
 
     register_fn("F8bUHwAG284", "libkernel", "scePthreadMutexattrInit", "ps4::runtime::orbis::scePthreadMutexattrInit");
+    register_fn("nsYoNRywwNg", "libkernel", "scePthreadAttrInit", "ps4::runtime::orbis::scePthreadAttrInit");
+    register_fn("UTXzJbWhhTE", "libkernel", "scePthreadAttrSetstacksize", "ps4::runtime::orbis::scePthreadAttrSetstacksize");
+    register_fn("DzES9hQF4f4", "libkernel", "scePthreadAttrSetschedparam", "ps4::runtime::orbis::scePthreadAttrSetschedparam",
+                SdkProfile::OrbisPS4);
+    register_fn("62KCwEMmzcM", "libkernel", "scePthreadAttrDestroy", "ps4::runtime::orbis::scePthreadAttrDestroy",
+                SdkProfile::OrbisPS4);
     register_fn("smWEktiyyG0", "libkernel", "scePthreadMutexattrDestroy", "ps4::runtime::orbis::scePthreadMutexattrDestroy");
     register_fn("iMp8QpE+XO4", "libkernel", "scePthreadMutexattrSettype", "ps4::runtime::orbis::scePthreadMutexattrSettype");
     register_fn("gquEhBrS2iw", "libkernel", "scePthreadMutexattrGettype", "ps4::runtime::orbis::scePthreadMutexattrGettype");

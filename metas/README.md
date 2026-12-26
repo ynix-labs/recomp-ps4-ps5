@@ -277,7 +277,12 @@
 | **283** | Flags de `TEST r32, r32` no bootstrap do Limbo | [283_META_INFO](283_META_INFO.md) | [283_META_STATUS](283_META_STATUS.md) | Concluída (100%) |
 | **284** | Alvos indiretos e leitura inválida no bootstrap do Limbo | [284_META_INFO](284_META_INFO.md) | [284_META_STATUS](284_META_STATUS.md) | Concluída (100%) |
 | **285** | `OR EAX, imm32` no bootstrap do Limbo | [285_META_INFO](285_META_INFO.md) | [285_META_STATUS](285_META_STATUS.md) | Concluída (100%) |
-| **286** | Ponteiro inválido em `0x362D40` no bootstrap do Limbo | [286_META_INFO](286_META_INFO.md) | [286_META_STATUS](286_META_STATUS.md) | Em andamento |
+| **286** | Ponteiro inválido em `0x362D40` no bootstrap do Limbo | [286_META_INFO](286_META_INFO.md) | [286_META_STATUS](286_META_STATUS.md) | Concluída (100%) |
+| **287** | Import `scePthreadAttrInit` no bootstrap do Limbo | [287_META_INFO](287_META_INFO.md) | [287_META_STATUS](287_META_STATUS.md) | Concluída (100%) |
+| **288** | Import `scePthreadAttrSetstacksize` no bootstrap do Limbo | [288_META_INFO](288_META_INFO.md) | [288_META_STATUS](288_META_STATUS.md) | Concluída (100%) |
+| **289** | Import `scePthreadAttrSetschedparam` no bootstrap do Limbo | [289_META_INFO](289_META_INFO.md) | [289_META_STATUS](289_META_STATUS.md) | Concluída (100%) |
+| **290** | Import `scePthreadAttrDestroy` no bootstrap do Limbo | [290_META_INFO](290_META_INFO.md) | [290_META_STATUS](290_META_STATUS.md) | Concluída (100%) |
+| **291** | Destinos indiretos e leitura inválida em `0x7f0ce` no Limbo | [291_META_INFO](291_META_INFO.md) | [291_META_STATUS](291_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

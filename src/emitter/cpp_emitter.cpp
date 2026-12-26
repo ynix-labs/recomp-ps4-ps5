@@ -899,9 +899,19 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::SubRegImm32:
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] -= static_cast<uint64_t>(" << insn.imm << "LL);\n";
                 break;
-            case OpKind::SubRegReg:
-                out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] -= ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
+            case OpKind::SubRegReg: {
+                const int dst = static_cast<int>(insn.dst_reg);
+                const int src = static_cast<int>(insn.src_reg);
+                const char* utype = insn.is_64bit ? "uint64_t" : "uint32_t";
+                const char* signbit = insn.is_64bit ? "0x8000000000000000ULL" : "0x80000000U";
+                out << "    { const " << utype << " lhs = static_cast<" << utype << ">(ctx.regs[" << dst << "]);\n"
+                    << "      const " << utype << " rhs = static_cast<" << utype << ">(ctx.regs[" << src << "]);\n"
+                    << "      const " << utype << " res = lhs - rhs; ctx.regs[" << dst << "] = res;\n"
+                    << "      ctx.cf = (lhs < rhs); ctx.zf = (res == 0); ctx.sf = (res & " << signbit << ") != 0;\n"
+                    << "      ctx.of = (((lhs ^ rhs) & (lhs ^ res) & " << signbit << ") != 0);\n"
+                    << "      ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 15)) & 1U) != 0; }\n";
                 break;
+            }
             case OpKind::SubByteRegReg: {
                 const int d = insn.dst_reg, s = insn.src_reg;
                 out << "    { const uint8_t lhs = static_cast<uint8_t>((ctx.regs[" << d << "] >> " << (insn.dst_byte_high ? 8 : 0) << ") & 0xFF);\n"

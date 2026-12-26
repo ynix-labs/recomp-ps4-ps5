@@ -1,14 +1,17 @@
 # Status — Meta 286
 
-## Estado: Em andamento
+## Estado: Concluída
 
 ## Checklist
 - [x] Confirmar que todos os destinos indiretos observados estão registrados: zero pendentes.
 - [x] Registrar a falha atual em `0x362D40`, leitura de `0x4800044889E8C030`.
-- [ ] Capturar os registradores guest no caminho efetivo de `sub_362CF4`.
-- [ ] Confirmar a origem do ponteiro em `R15` e adicionar teste direcionado.
-- [ ] Executar CTest, regenerar e executar Limbo; registrar o próximo avanço e primeiro frame.
-- [ ] Atualizar documentação e publicar no GitHub.
+- [x] Capturar os registradores guest no caminho efetivo de `sub_362C60`.
+- [x] Confirmar que `SUB EAX, ESI` sem flags incorretas desviava o `JGE` e introduzia o endereço inválido.
+- [x] Corrigir `SubRegReg` para largura de 32/64 bits e atualizar `CF/ZF/SF/OF/PF`; adicionar teste direcionado.
+- [x] CTest completo passou: 6/6.
+- [x] Regenerar e executar Limbo: passou de `0x362D40`; próximo bloqueio `nsYoNRywwNg#n#l` em `0x510FD8`.
+- [x] Registrar o estado após tratar o próximo import: o runtime passou `0x362D40`, `scePthreadAttrInit` e `scePthreadAttrSetstacksize`; o próximo bloqueio é `DzES9hQF4f4` em `0x510FF0`.
+- [x] Atualizar documentação e publicar no GitHub.
 
 ## Resultado atual
-O runtime chegou à fase em que não há alvos indiretos sem registro, mas ainda encerra com uma leitura guest inválida. A Meta 286 passa a investigar esse ponteiro; a captura em `sub_199180` permanece sem relação confirmada com a falha registrada em `0x362D40`.
+A correção de largura e flags de `SUB EAX, ESI` removeu a origem do ponteiro inválido em `0x362D40`. A execução avançou para imports de atributos pthread, registrados nas Metas 287–289; ainda não há janela nem primeiro frame.

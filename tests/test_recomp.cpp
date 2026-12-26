@@ -1198,6 +1198,50 @@ int main() {
         assert(fn.insns[0].dst_reg == 3 && fn.insns[0].index_reg == 3 && fn.insns[0].src_reg == 5);
     }
 
+    // Meta 287-290: ciclo de vida e configuração de ScePthreadAttr.
+    {
+        const auto attr_init = resolver.resolve_nid("nsYoNRywwNg", ps4::loader::SdkProfile::OrbisPS4);
+        assert(attr_init.has_value());
+        assert(attr_init->hle_stub_name == "ps4::runtime::orbis::scePthreadAttrInit");
+        const auto attr_set_stack = resolver.resolve_nid("UTXzJbWhhTE", ps4::loader::SdkProfile::OrbisPS4);
+        assert(attr_set_stack.has_value());
+        assert(attr_set_stack->hle_stub_name == "ps4::runtime::orbis::scePthreadAttrSetstacksize");
+        const auto attr_set_sched = resolver.resolve_nid("DzES9hQF4f4", ps4::loader::SdkProfile::OrbisPS4);
+        assert(attr_set_sched.has_value());
+        assert(attr_set_sched->hle_stub_name == "ps4::runtime::orbis::scePthreadAttrSetschedparam");
+        const auto attr_destroy = resolver.resolve_nid("62KCwEMmzcM", ps4::loader::SdkProfile::OrbisPS4);
+        assert(attr_destroy.has_value());
+        assert(attr_destroy->hle_stub_name == "ps4::runtime::orbis::scePthreadAttrDestroy");
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::MemorySpace mem(0x1000000);
+        ctx.rdi() = 0x400100;
+        ps4::runtime::orbis::scePthreadAttrInit(ctx, mem);
+        const uint64_t attr = mem.read64(0x400100);
+        assert(ctx.rax() == 0 && attr != 0);
+        assert(ps4::runtime::HeapAllocator::instance().owns(attr));
+        assert(mem.read64(attr) == 0 && mem.read64(attr + 0x38) == 0);
+        ctx.rdi() = 0x400100;
+        ctx.rsi() = 0x100000;
+        ps4::runtime::orbis::scePthreadAttrSetstacksize(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(attr) == 0x100000);
+        ctx.rsi() = 0x1000;
+        ps4::runtime::orbis::scePthreadAttrSetstacksize(ctx, mem);
+        assert(ctx.rax() == 22 && mem.read64(attr) == 0x100000);
+        mem.write32(0x400200, 7);
+        ctx.rdi() = 0x400100;
+        ctx.rsi() = 0x400200;
+        ps4::runtime::orbis::scePthreadAttrSetschedparam(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read32(attr + 8) == 7);
+        ctx.rsi() = 0;
+        ps4::runtime::orbis::scePthreadAttrSetschedparam(ctx, mem);
+        assert(ctx.rax() == 22 && mem.read32(attr + 8) == 7);
+        ps4::runtime::orbis::scePthreadAttrDestroy(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400100) == 0);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scePthreadAttrInit(ctx, mem);
+        assert(ctx.rax() == 22);
+    }
+
     // Meta 228: VUNPCKLPS preserva fontes sobrepostas.
     {
         const uint8_t code[] = {0xC5, 0xE0, 0x14, 0xDC, 0xC5, 0xE4, 0x14, 0xDC, 0xC3};
@@ -2273,6 +2317,23 @@ int main() {
         assert(fn.insns.size() == 1);
         const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(emitted.find("ctx.regs[0] | static_cast<uint64_t>(9584640LL)") != std::string::npos);
+    }
+
+    // Meta 286: SUB r32,r32 must zero-extend its result and set flags for JGE.
+    {
+        const uint8_t sub_code[] = {0x29, 0xF0}; // sub eax, esi
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(sub_code, sizeof(sub_code), 0x362C7A);
+        assert(decoded.kind == ps4::lifter::OpKind::SubRegReg);
+        assert(decoded.dst_reg == 0 && decoded.src_reg == 6);
+        assert(!decoded.is_64bit && decoded.length == sizeof(sub_code));
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_sub_eax_esi_flags", sub_code, sizeof(sub_code), 0x362C7A);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("const uint32_t lhs = static_cast<uint32_t>(ctx.regs[0])") != std::string::npos);
+        assert(emitted.find("ctx.regs[0] = res") != std::string::npos);
+        assert(emitted.find("ctx.cf = (lhs < rhs)") != std::string::npos);
+        assert(emitted.find("ctx.of = (((lhs ^ rhs) & (lhs ^ res) & 0x80000000U)") != std::string::npos);
+        assert(emitted.find("ctx.pf = ((0x9669U") != std::string::npos);
     }
 
     // Meta 282: ADD RCX, imm8 updates flags consumed by the following JE.
