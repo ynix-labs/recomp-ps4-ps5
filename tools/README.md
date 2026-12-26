@@ -127,6 +127,10 @@ com GDB sem anexar a processos que já estavam em execução.
 
 ```text
 python tools/ynix_query.py trace both
+python tools/ynix_query.py trace limbo --details
 ```
 
 O rastreamento usa GDB e mostra até 12 quadros ao lançar uma exceção.
+No alvo Limbo, o script GDB é passado por caminho relativo e o executável é
+aberto com caminho citado, para suportar raízes do projeto com espaços. Se o
+GDB falhar, a consulta retorna código diferente de zero.

@@ -300,6 +300,7 @@
 | **306** | Ponteiro TLS inválido em `0x1932e3` no bootstrap do Limbo | [306_META_INFO](306_META_INFO.md) | [306_META_STATUS](306_META_STATUS.md) | Concluída (100%) |
 | **307** | Argumentos de texto no despacho de `0x1bb133` no Limbo | [307_META_INFO](307_META_INFO.md) | [307_META_STATUS](307_META_STATUS.md) | Em andamento |
 | **308** | Alvo explícito do Limbo nas ferramentas | [308_META_INFO](308_META_INFO.md) | [308_META_STATUS](308_META_STATUS.md) | Concluída (100%) |
+| **309** | Corrigir o trace do Limbo em caminhos com espaços | [309_META_INFO](309_META_INFO.md) | [309_META_STATUS](309_META_STATUS.md) | Concluída (100%) |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

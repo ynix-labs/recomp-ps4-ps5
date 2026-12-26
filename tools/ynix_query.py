@@ -208,9 +208,16 @@ def trace_game(platform, details=False):
             f.write(script + "quit\n")
             name = Path(f.name)
         try:
-            result = subprocess.run(["gdb", "-q", "-batch", "-x", str(name)], cwd=directory,
+            # GDB parses -x paths itself, so pass a relative forward-slash path
+            # instead of a Windows absolute path that may contain spaces.
+            script_path = Path(os.path.relpath(name, directory)).as_posix()
+            result = subprocess.run(["gdb", "-q", "-batch", "-x", script_path], cwd=directory,
                                     capture_output=True, text=True, errors="replace", timeout=60)
-            return [line[:250] for line in (result.stdout + result.stderr).splitlines()
+            output = result.stdout + result.stderr
+            if result.returncode:
+                detail = "\n".join(output.splitlines()[-8:])[:600]
+                raise RuntimeError(f"GDB falhou ({result.returncode}): {detail}")
+            return [line[:250] for line in output.splitlines()
                     if line.strip() and not line.lstrip().startswith(("Reading symbols", "Starting program", "[Thread"))][:120]
         finally:
             name.unlink(missing_ok=True)
@@ -411,7 +418,7 @@ def main():
             for line in itertools.islice(lines, max(1, a.lines)):
                 print(line[:300])
         return 0
-    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as exc:
+    except (OSError, ValueError, KeyError, RuntimeError, subprocess.TimeoutExpired) as exc:
         print(f"Erro: {exc}", file=sys.stderr)
         return 1
 

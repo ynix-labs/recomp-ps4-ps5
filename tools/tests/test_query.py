@@ -2,8 +2,10 @@ import sys
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import ynix_query as query
 from ynix_query import edges, function_index, run_sequential
 
 
@@ -43,6 +45,57 @@ class RuntimeQueryTests(unittest.TestCase):
 
         self.assertEqual(run_sequential(("ps4", "ps5"), operation), ["ps4", "ps5"])
         self.assertEqual(events, ["start:ps4", "end:ps4", "start:ps5", "end:ps5"])
+
+    def test_limbo_trace_uses_relative_gdb_script_from_game_directory(self):
+        with tempfile.TemporaryDirectory(prefix="Ynix project with spaces ") as tmp:
+            root = Path(tmp)
+            directory = root / "games/build/standalone/Limbo"
+            (root / "build").mkdir()
+            (directory / "build").mkdir(parents=True)
+            exe = directory / "build/Limbo.exe"
+            exe.write_bytes(b"")
+
+            def fake_run(args, cwd, **kwargs):
+                self.assertEqual(Path(cwd), directory)
+                script_path = Path(cwd) / args[4]
+                script = script_path.read_text(encoding="ascii")
+                self.assertIn(f'file "{exe.as_posix()}"', script)
+                self.assertIn("break __cxa_throw", script)
+                return query.subprocess.CompletedProcess(args, 0, "Breakpoint 1\n", "")
+
+            with patch.object(query, "ROOT", root), \
+                 patch.object(query, "GAMES", {"limbo": Path("games/build/standalone/Limbo")}), \
+                 patch.object(query.subprocess, "run", side_effect=fake_run):
+                lines = query.trace_game("limbo")
+            self.assertEqual(lines, ["Breakpoint 1"])
+
+    def test_limbo_trace_reports_gdb_failure(self):
+        with tempfile.TemporaryDirectory(prefix="Ynix project with spaces ") as tmp:
+            root = Path(tmp)
+            directory = root / "games/build/standalone/Limbo"
+            (root / "build").mkdir()
+            (directory / "build").mkdir(parents=True)
+            (directory / "build/Limbo.exe").write_bytes(b"")
+            failed = query.subprocess.CompletedProcess([], 1, "", "script not found")
+            with patch.object(query, "ROOT", root), \
+                 patch.object(query, "GAMES", {"limbo": Path("games/build/standalone/Limbo")}), \
+                 patch.object(query.subprocess, "run", return_value=failed):
+                with self.assertRaisesRegex(RuntimeError, r"GDB falhou \(1\)"):
+                    query.trace_game("limbo")
+
+    def test_limbo_trace_cli_returns_failure_when_gdb_fails(self):
+        with tempfile.TemporaryDirectory(prefix="Ynix project with spaces ") as tmp:
+            root = Path(tmp)
+            directory = root / "games/build/standalone/Limbo"
+            (root / "build").mkdir()
+            (directory / "build").mkdir(parents=True)
+            (directory / "build/Limbo.exe").write_bytes(b"")
+            failed = query.subprocess.CompletedProcess([], 1, "", "script not found")
+            with patch.object(query, "ROOT", root), \
+                 patch.object(query, "GAMES", {"limbo": Path("games/build/standalone/Limbo")}), \
+                 patch.object(query.sys, "argv", ["ynix_query.py", "trace", "limbo"]), \
+                 patch.object(query.subprocess, "run", return_value=failed):
+                self.assertEqual(query.main(), 1)
 from ynix_query import generated_fingerprints, restore_unchanged_timestamps
 
 class FingerprintTests(unittest.TestCase):

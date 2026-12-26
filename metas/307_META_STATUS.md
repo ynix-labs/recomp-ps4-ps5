@@ -20,6 +20,7 @@
 - [x] Confirmar no GDB que `sub_1ba500` ocorre antes de `sub_1baf20` e que a origem dos dwords é o campo de nome `textures/white.gnf` do objeto de recurso.
 - [x] Seguir o despacho de `sub_1a6630` até a fábrica `sub_1b7a80` e identificar strings de semântica de shader associadas à vtable `0x502ef0`.
 - [x] Repetir CTest (6/6), cobertura do SELF (99,5989%; 145/547 NIDs resolvidos) e execução normal do Limbo; a falha em `0x1bb133` persiste.
+- [x] Registrar a pilha que o `trace limbo` corrigido captura e manter separada da falha reproduzida no log normal.
 - [ ] Demonstrar por que o registro textual chega à entrada virtual e validar a assinatura/contrato da chamada.
 - [ ] Confirmar se as escritas anteriores de vptr são etapas normais de construção do mesmo objeto.
 - [ ] Corrigir a causa sem ignorar o acesso inválido, recompilar e validar CTest.
