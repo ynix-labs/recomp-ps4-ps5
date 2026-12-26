@@ -25,4 +25,4 @@ A [Meta 260](../metas/260_META_INFO.md) concluiu a entrada de EKPFS externa. A [
 
 A [Meta 306](../metas/306_META_INFO.md) corrigiu a colisão da TLS com cópia de memória. A [Meta 307](../metas/307_META_INFO.md) rastreou a leitura inválida em `0x1bb133`, e a Meta 310 corrigiu flags ausentes em `ADD reg, reg`. A [Meta 309](../metas/309_META_INFO.md) corrigiu o `trace limbo` em caminhos com espaços.
 
-As Metas 311–313 preservaram as seeds validadas na geração. O Limbo avançou até `0x2df2ff`; os próximos bloqueios são quatro alvos vtable ainda não registrados. O estado do jogo está em [Progresso do Limbo](PROGRESS.md).
+As Metas 311–314 preservaram as seeds validadas na geração. A Meta 315 rastreia o salto indireto em `0x7306b` que precede a escrita inválida em `guest_pc=0x7dbe8`; o resumo listou 14 destinos sem registro. O estado do jogo está em [Progresso do Limbo](PROGRESS.md).
