@@ -269,6 +269,7 @@
 | **275** | Ponteiro de string em `strcmp` no bootstrap do Limbo | [275_META_INFO](275_META_INFO.md) | [275_META_STATUS](275_META_STATUS.md) | Em andamento |
 | **276** | Progresso do bootstrap do Limbo em `sub_2ed090` | [276_META_INFO](276_META_INFO.md) | [276_META_STATUS](276_META_STATUS.md) | Em andamento |
 | **277** | Logs UTF-8 do runtime no console do Limbo | [277_META_INFO](277_META_INFO.md) | [277_META_STATUS](277_META_STATUS.md) | Concluída |
+| **278** | Entrada adicional para salto indireto do Limbo | [278_META_INFO](278_META_INFO.md) | [278_META_STATUS](278_META_STATUS.md) | Concluída (100%) |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

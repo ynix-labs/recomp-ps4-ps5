@@ -54,7 +54,24 @@ void print_usage() {
               << "  ps4recomp --coverage <input.elf|eboot.bin|game_dir>\n"
               << "  ps4recomp --preflight <input.elf|eboot.bin> <hex-address>\n"
               << "  ps4recomp --report-json <input.elf|eboot.bin>\n"
-              << "  ps4recomp <input.elf|eboot.bin|game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe]\n";
+              << "  ps4recomp <input.elf|eboot.bin|game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe] [--seed <hex-address>]...\n";
+}
+
+uint64_t parse_guest_address(std::string address) {
+    if (address.starts_with("0x") || address.starts_with("0X")) address.erase(0, 2);
+    uint64_t value = 0;
+    const auto parsed = std::from_chars(address.data(), address.data() + address.size(), value, 16);
+    if (address.empty() || parsed.ec != std::errc{} || parsed.ptr != address.data() + address.size())
+        throw std::runtime_error("Invalid hexadecimal guest entry point");
+    return value;
+}
+
+void append_entry_points(ps4::loader::Ps4Binary& bin, const std::vector<uint64_t>& extra) {
+    for (const uint64_t address : extra) {
+        if (address == 0) throw std::runtime_error("Guest entry point cannot be zero");
+        if (std::find(bin.additional_entry_points.begin(), bin.additional_entry_points.end(), address) ==
+            bin.additional_entry_points.end()) bin.additional_entry_points.push_back(address);
+    }
 }
 
 std::vector<uint8_t> read_file_bytes_raw(const fs::path& p) {
@@ -406,6 +423,13 @@ int main(int argc, char* argv[]) {
 
     try {
         const std::string first = argv[1];
+        std::vector<uint64_t> extra_entry_points;
+        for (int i = 1; i < argc; ++i) {
+            if (std::string(argv[i]) == "--seed") {
+                if (i + 1 >= argc) throw std::runtime_error("--seed requires a hexadecimal guest address");
+                extra_entry_points.push_back(parse_guest_address(argv[++i]));
+            }
+        }
         if (first == "-h" || first == "--help") {
             print_usage();
             return 0;
@@ -588,6 +612,8 @@ int main(int argc, char* argv[]) {
                 project_name = argv[++i];
             } else if (arg == "--pack-assets" && i + 1 < argc) {
                 pack_assets_dir = argv[++i];
+            } else if (arg == "--seed" && i + 1 < argc) {
+                ++i;
             } else if ((arg == "--passcode" || arg == "--ekpfs") && i + 1 < argc) {
                 ++i;
             } else if (input_path.empty()) {
@@ -629,8 +655,9 @@ int main(int argc, char* argv[]) {
             } else {
                 throw std::runtime_error("eboot.bin not found inside PKG (CNT or unencrypted PFS)");
             }
-            const auto bin = ps4::loader::BinaryLoader::load_from_bytes(
+            auto bin = ps4::loader::BinaryLoader::load_from_bytes(
                 eboot_bytes, pkg.path() + "::eboot.bin");
+            append_entry_points(bin, extra_entry_points);
             return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
         }
 
@@ -643,11 +670,13 @@ int main(int argc, char* argv[]) {
             if (pack_assets_dir.empty()) {
                 pack_assets_dir = root.string();
             }
-            const auto bin = ps4::loader::BinaryLoader::load_from_file(eboot.string());
+            auto bin = ps4::loader::BinaryLoader::load_from_file(eboot.string());
+            append_entry_points(bin, extra_entry_points);
             return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
         }
 
         auto bin = ps4::loader::BinaryLoader::load_from_file(input_path);
+        append_entry_points(bin, extra_entry_points);
         if (!module_path.empty()) {
             auto module = ps4::loader::BinaryLoader::load_from_file(module_path);
             std::cout << "[Module] Linked " << ps4::loader::link_static_module(bin, std::move(module)) << " imports\n";

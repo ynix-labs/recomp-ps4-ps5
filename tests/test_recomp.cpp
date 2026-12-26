@@ -3692,6 +3692,14 @@ int main() {
 
         const auto fns = ps4::lifter::X86Lifter::lift_program(syn);
         assert(fns.size() == 2);
+
+        auto explicit_seed = syn;
+        explicit_seed.relocations.clear();
+        explicit_seed.additional_entry_points.push_back(0x1040);
+        const auto seeded_fns = ps4::lifter::X86Lifter::lift_program(explicit_seed);
+        assert(std::any_of(seeded_fns.begin(), seeded_fns.end(), [](const auto& fn) {
+            return fn.start_addr == 0x1040;
+        }));
     }
 
     {
