@@ -26,18 +26,17 @@ void append_u32(std::vector<uint8_t>& bytes, uint32_t value) {
 
 std::vector<uint8_t> make_hashed_package(const std::string& path,
                                          const std::vector<uint8_t>& payload) {
-    constexpr uint32_t count = 2;
-    constexpr uint32_t payload_offset = 8 + count * 12;
+    constexpr uint32_t count = 1;
+    constexpr uint32_t payload_offset = 16 + count * 12;
     std::vector<uint8_t> bytes;
     bytes.reserve(payload_offset + payload.size());
     append_u32(bytes, count);
     append_u32(bytes, ps4::vfs::HashedPackage::MAGIC);
     append_u32(bytes, 0);
     append_u32(bytes, payload_offset);
-    append_u32(bytes, 0);
+    append_u32(bytes, ps4::vfs::HashedPackage::hash_path(path.c_str()));
     append_u32(bytes, payload_offset);
     append_u32(bytes, static_cast<uint32_t>(payload.size()));
-    append_u32(bytes, ps4::vfs::HashedPackage::hash_path(path.c_str()));
     bytes.insert(bytes.end(), payload.begin(), payload.end());
     return bytes;
 }

@@ -17,21 +17,28 @@ uint32_t read_u32(const uint8_t* p) {
 } // namespace
 
 HashedPackage HashedPackage::open(std::vector<uint8_t> data) {
-    if (data.size() < 8) throw std::runtime_error("Cabeçalho pkgps4 truncado");
+    if (data.size() < 16) throw std::runtime_error("Cabeçalho pkgps4 truncado");
     const uint32_t count = read_u32(data.data());
     if (read_u32(data.data() + 4) != MAGIC) throw std::runtime_error("Magic pkgps4 inválido");
-    if (count > (data.size() - 8) / 12) throw std::runtime_error("Tabela pkgps4 truncada");
+    const uint32_t data_offset = read_u32(data.data() + 12);
+    if (count > (data.size() - 16) / 12) throw std::runtime_error("Tabela pkgps4 truncada");
+    const size_t table_end = 16 + static_cast<size_t>(count) * 12;
+    if (data_offset < table_end || data_offset > data.size()) {
+        throw std::runtime_error("Offset de dados pkgps4 inválido");
+    }
 
     HashedPackage package;
     package.data_ = std::move(data);
     package.entries_.reserve(count);
     for (uint32_t i = 0; i < count; ++i) {
-        const size_t pos = 8 + static_cast<size_t>(i) * 12;
-        HashedPackageEntry entry{read_u32(package.data_.data() + pos),
-                                 read_u32(package.data_.data() + pos + 4),
-                                 read_u32(package.data_.data() + pos + 8)};
-        if (entry.offset > package.data_.size() ||
+        const size_t pos = 16 + static_cast<size_t>(i) * 12;
+        HashedPackageEntry entry{read_u32(package.data_.data() + pos + 4),
+                                 read_u32(package.data_.data() + pos + 8),
+                                 read_u32(package.data_.data() + pos)};
+        if (entry.offset < data_offset || entry.offset > package.data_.size() ||
             entry.size > package.data_.size() - entry.offset) {
+            // Limbo's table ends with a non-file sentinel (hash 0x100).
+            if (i + 1 == count && entry.path_hash == 0x100u) break;
             throw std::runtime_error("Entrada pkgps4 fora dos limites");
         }
         package.entries_.push_back(entry);
