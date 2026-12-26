@@ -296,7 +296,9 @@
 | **302** | Resolver recurso `White.gnf` armazenado no pacote do Limbo | [302_META_INFO](302_META_INFO.md) | [302_META_STATUS](302_META_STATUS.md) | Concluída (100%) |
 | **303** | Lifter de `ADD AL, imm8` no bootstrap do Limbo | [303_META_INFO](303_META_INFO.md) | [303_META_STATUS](303_META_STATUS.md) | Concluída (100%) |
 | **304** | Investigar falha de despacho indireto em `0x2fde3` no Limbo | [304_META_INFO](304_META_INFO.md) | [304_META_STATUS](304_META_STATUS.md) | Concluída (100%) |
-| **305** | Leitura inválida em `0x1bb133` após os novos seeds do Limbo | [305_META_INFO](305_META_INFO.md) | [305_META_STATUS](305_META_STATUS.md) | Em andamento |
+| **305** | Leitura inválida em `0x1bb133` após os novos seeds do Limbo | [305_META_INFO](305_META_INFO.md) | [305_META_STATUS](305_META_STATUS.md) | Concluída (100%) |
+| **306** | Ponteiro TLS inválido em `0x1932e3` no bootstrap do Limbo | [306_META_INFO](306_META_INFO.md) | [306_META_STATUS](306_META_STATUS.md) | Concluída (100%) |
+| **307** | Despacho virtual inválido em `0x2df2ff` no Limbo | [307_META_INFO](307_META_INFO.md) | [307_META_STATUS](307_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

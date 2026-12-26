@@ -2706,7 +2706,8 @@ void CppEmitter::emit_project(
         if (seg.memsz > UINT64_MAX - seg.vaddr) throw std::runtime_error("Guest segment address overflow");
         image_end = std::max(image_end, seg.vaddr + seg.memsz);
     }
-    constexpr uint64_t runtime_reserve = 16 * 1024 * 1024;
+    constexpr uint64_t runtime_reserve = 32 * 1024 * 1024;
+    constexpr uint64_t runtime_heap_offset = 16 * 1024 * 1024;
     if (image_end > UINT64_MAX - runtime_reserve) throw std::runtime_error("Guest image size overflow");
     cpp << "static void load_segments(ps4::runtime::MemorySpace& mem) {\n";
     for (size_t s = 0; s < bin.segments.size(); ++s) {
@@ -2790,7 +2791,7 @@ void CppEmitter::emit_project(
     cpp << "    ps4::runtime::MemorySpace mem(" << (image_end + runtime_reserve) << "ULL, 0);\n";
     cpp << "    load_segments(mem);\n";
     cpp << "    logger.log(ps4::runtime::LogLevel::Info, \"Memory\", \"Segmentos ELF carregados\");\n";
-    const uint64_t heap_begin = (image_end + 0x3fff) & ~0x3fffULL;
+    const uint64_t heap_begin = (image_end + runtime_heap_offset + 0x3fff) & ~0x3fffULL;
     const uint64_t heap_end = heap_begin + 8 * 1024 * 1024;
     const uint64_t map_end = image_end + runtime_reserve - 0x100000;
     cpp << "    ps4::runtime::HeapAllocator::instance().configure(" << hex64(heap_begin) << "ULL, " << hex64(heap_end) << "ULL);\n";

@@ -8,19 +8,28 @@
 #include "vfs/pak_crypto.hpp"
 #include "vfs/pak_writer.hpp"
 
+#include <algorithm>
 #include <cassert>
+#include <cstdint>
 #include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
 #include <iostream>
+#include <sstream>
 #include <string>
 #include <vector>
 
 namespace fs = std::filesystem;
 
 namespace {
+
+std::string hex_literal(uint64_t value) {
+    std::ostringstream out;
+    out << "0x" << std::hex << std::uppercase << value << "ULL";
+    return out.str();
+}
 
 std::vector<uint8_t> build_e2e_ps4_elf() {
     // 0x00400000: call 0x00400020; add eax, 2; ret; (pad nop até 0x20)
@@ -159,6 +168,16 @@ int main() {
         assert(source.find("mem.map_dynamic(0x1000ULL, 0x1000ULL, 3, 0)") != std::string::npos);
         assert(source.find("ctx.fs_base = tls_allocation + 0x800ULL") != std::string::npos);
         assert(source.find("mem.write64(ctx.fs_base, ctx.fs_base)") != std::string::npos);
+        uint64_t image_end = 0x400000;
+        for (const auto& segment : bin.segments) image_end = std::max(image_end, segment.vaddr + segment.memsz);
+        constexpr uint64_t runtime_reserve = 32 * 1024 * 1024;
+        constexpr uint64_t runtime_heap_offset = 16 * 1024 * 1024;
+        const uint64_t heap_begin = (image_end + runtime_heap_offset + 0x3fff) & ~0x3fffULL;
+        const uint64_t heap_end = heap_begin + 8 * 1024 * 1024;
+        const uint64_t map_end = image_end + runtime_reserve - 0x100000;
+        assert(source.find("MemorySpace mem(" + std::to_string(image_end + runtime_reserve) + "ULL, 0)") != std::string::npos);
+        assert(source.find("HeapAllocator::instance().configure(" + hex_literal(heap_begin) + ", " + hex_literal(heap_end) + ")") != std::string::npos);
+        assert(source.find("mem.configure_dynamic_range(" + hex_literal(heap_end) + ", " + hex_literal(map_end) + ")") != std::string::npos);
     }
     {
         auto startup_bin = bin;
