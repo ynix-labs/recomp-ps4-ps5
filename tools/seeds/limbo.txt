@@ -143,3 +143,6 @@
 0x1bb02b
 0x1bb040
 0x1bb072
+
+# Meta 331: destino observado no salto em 0x1bb63e.
+0x1bb678
