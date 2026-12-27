@@ -69,6 +69,14 @@ NidResolver::NidResolver() {
     // libSceSysmodule
     register_fn("g8cM39EUZ6o", "libSceSysmodule", "sceSysmoduleLoadModule", "ps4::runtime::orbis::sceSysmoduleLoadModule");
 
+    // libSceSystemService
+    register_fn("fZo48un7LK4", "libSceSystemService", "sceSystemServiceParamGetInt",
+                "ps4::runtime::orbis::sceSystemServiceParamGetInt");
+    register_fn("I88KChlynSs", "libSceErrorDialog", "sceErrorDialogInitialize",
+                "ps4::runtime::orbis::sceErrorDialogInitialize", SdkProfile::OrbisPS4);
+    register_fn("0aR2aWmQal4", "libSceNpCommerce", "sceNpCommerceDialogInitialize",
+                "ps4::runtime::orbis::sceNpCommerceDialogInitialize", SdkProfile::OrbisPS4);
+
     // libSceUserService
     register_fn("j3Y3-nK42rM", "libSceUserService", "sceUserServiceInitialize", "ps4::runtime::orbis::sceUserServiceInitialize");
     register_fn("fXj9x8V5s9M", "libSceUserService", "sceUserServiceGetInitialUser", "ps4::runtime::orbis::sceUserServiceGetInitialUser");

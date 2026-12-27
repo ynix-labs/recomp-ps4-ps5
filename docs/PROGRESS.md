@@ -10,14 +10,14 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Na execução medida após a Meta 347, o resumo não registrou alvos indiretos pendentes, mas houve leitura inválida em `guest_pc=0x318c5`, endereço `0xffffffffddddde3d`. O acesso ocorre no caminho `sub_31880`, lendo o slot `+0x60` de um ponteiro guest `0xffffffffdddddddd`; a origem ainda não foi localizada. Os caminhos do runtime são concorrentes, então não estabelecemos uma sequência linear entre despachos. A build canônica compilou com código 0, CTest passou 6/6 e a cobertura base do SELF é 99,5989% (609.291/611.745 instruções decodificadas; 145/547 NIDs resolvidos). Sem janela ou primeiro frame; Meta 348 rastreia a falha.
+Execução medida após as alterações em andamento da Meta 348: a chamada virtual falha em `guest_pc=0x318c5`. No contexto que falha, o global `0x516e28` vale zero; a leitura seguinte em `0x0` obtém bytes de `"/libexec"`, tratados como ponteiro de vtable, e o acesso ao slot `+0x60` excede a memória guest. A origem desse global zero ainda não está explicada. Três NIDs foram mapeados (SystemService, ErrorDialog e NpCommerce), mas não há evidência de execução desses handlers no caminho que falha. A build canônica compilou com código 0; CTest passou 6/6; cobertura base do SELF: 99,5989% (609.291/611.745 instruções decodificadas) e 148/547 NIDs resolvidos. O aviso de shader 624/8720 continua. Sem janela ou primeiro frame.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Sem chamadas indiretas pendentes no último resumo; resta a leitura inválida em `0x318c5` com ponteiro guest envenenado, sob a Meta 348. Sem evidência de janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Global guest `0x516e28` zerado leva à chamada virtual inválida em `0x318c5`; a Meta 348 rastreia quem deveria inicializá-lo. Sem evidência de janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
@@ -27,7 +27,7 @@ Na execução medida após a Meta 347, o resumo não registrou alvos indiretos p
 - O PKG local identifica `UP2054-CUSA01664_00-PLAYDEADD11LIMBO` e contém `entry_keys.bin` e `image_key.bin` cifrados.
 - O digest do DK1 derivado da passcode de 32 zeros confere com o slot 1 de `entry_keys.bin`. A CLI aceita EKPFS externa via `--ekpfs <64_hex>`, mas o PFS ainda não monta; zeros como EKPFS bruta não correspondem à chave derivada.
 - `cmake --build build --parallel 2` concluiu; `ctest --test-dir build --output-on-failure` passou 6/6 suítes.
-- Validação atual (26/12/2026): CTest passou 6/6, incluindo a suíte de ferramentas; cobertura do SELF PS4 em 99,5989% (609.291/611.745 instruções decodificadas), com 145/547 NIDs resolvidos. A geração atual tem 12.302 funções e `data.pak` de 159.093.770 bytes; a execução ainda termina em `0x1bb133` e não mostrou janela. GDB confirma um único registro despachado antes da falha.
+- Validação mais recente: CTest passou 6/6; cobertura do SELF PS4 em 99,5989% (609.291/611.745 instruções decodificadas), com 148/547 NIDs resolvidos. A geração atual tem 12.302 funções e `data.pak` de 159.093.770 bytes; a execução termina em chamada virtual inválida em `0x318c5`, sem janela ou primeiro frame.
 - `--pkg-info` lista `/uroot/pfs_image.dat`; a extração/PFSC agora entrega o `eboot.bin` real.
 - O teste direcionado de `XOR EDX, 0x20` em `0x19925B` passou. A Meta 263 adicionou backing esparso para o mapeamento direto de 1 GiB; a execução do Limbo avançou além de `0x3FFFFFF0`.
 - A cobertura medida do SELF é 98,7277% (594.483/602.144 instruções), com 131/547 NIDs resolvidos. A Meta 269 ampliou a recuperação de funções de 9.787 para 10.366 e decodificou o `MOV AL` do fallthrough.

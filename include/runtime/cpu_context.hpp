@@ -25,6 +25,7 @@ public:
     void add_region(Region region);
     bool query_region(uint64_t address, Region& region) const;
     bool map_sparse_region(uint64_t start, uint64_t size, uint32_t protection, uint64_t physical);
+    uint64_t map_sparse_dynamic(uint64_t size, uint64_t alignment, uint32_t protection, uint64_t physical);
     void configure_dynamic_range(uint64_t begin, uint64_t end);
     uint64_t map_dynamic(uint64_t size, uint64_t alignment, uint32_t protection, uint64_t physical);
     void set_guest_pc(uint64_t guest_pc) { active_guest_pc_ = guest_pc; }

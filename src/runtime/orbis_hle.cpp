@@ -565,10 +565,9 @@ void sceKernelMapDirectMemory(CpuContext& ctx, MemorySpace& mem) {
 
     uint64_t mapped_vaddr = mem.map_dynamic(len, align, static_cast<uint32_t>(ctx.rdx()), ctx.regs[8]);
     bool mapped = mapped_vaddr != 0;
-    if (!mapped && len == direct_memory_size && ctx.regs[8] == 0 && addr_inout_ptr != 0 &&
-        mem.read64(addr_inout_ptr) == 0) {
-        mapped = mem.map_sparse_region(0, len, static_cast<uint32_t>(ctx.rdx()), ctx.regs[8]);
-        mapped_vaddr = 0;
+    if (!mapped && addr_inout_ptr != 0 && mem.read64(addr_inout_ptr) == 0) {
+        mapped_vaddr = mem.map_sparse_dynamic(len, align, static_cast<uint32_t>(ctx.rdx()), ctx.regs[8]);
+        mapped = mapped_vaddr != 0;
     }
     if (!mapped) { ctx.rax() = 0x8002000C; return; }
 
@@ -1058,6 +1057,29 @@ void sceFiosTerminate(CpuContext& ctx, MemorySpace& /*mem*/) {
 }
 
 void sceSysmoduleLoadModule(CpuContext& ctx, MemorySpace& /*mem*/) {
+    ctx.rax() = 0;
+}
+
+void sceSystemServiceParamGetInt(CpuContext& ctx, MemorySpace& mem) {
+    RuntimeLogger::instance().record_hle_call("sceSystemServiceParamGetInt");
+    if (!ctx.rsi()) {
+        ctx.rax() = 0x80A10003ULL; // ORBIS_SYSTEM_SERVICE_ERROR_PARAMETER
+        return;
+    }
+
+    // Limbo queries the console language during startup. The runtime currently
+    // uses the stable default value 0 for system parameters without a host setting.
+    mem.write32(ctx.rsi(), 0);
+    ctx.rax() = 0;
+}
+
+void sceErrorDialogInitialize(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceErrorDialogInitialize");
+    ctx.rax() = 0;
+}
+
+void sceNpCommerceDialogInitialize(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceNpCommerceDialogInitialize");
     ctx.rax() = 0;
 }
 

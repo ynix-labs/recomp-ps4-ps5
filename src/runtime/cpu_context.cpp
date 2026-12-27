@@ -128,6 +128,34 @@ uint64_t MemorySpace::map_dynamic(uint64_t size, uint64_t alignment, uint32_t pr
     return start;
 }
 
+uint64_t MemorySpace::map_sparse_dynamic(uint64_t size, uint64_t alignment,
+                                         uint32_t protection, uint64_t physical) {
+    if (!size || !alignment || (alignment & (alignment - 1))) return 0;
+    if (mem_.size() > UINT64_MAX - base_vaddr_) return 0;
+
+    std::lock_guard<std::mutex> lock(regions_mutex_);
+    uint64_t candidate = base_vaddr_ + static_cast<uint64_t>(mem_.size());
+    for (;;) {
+        if (candidate > UINT64_MAX - (alignment - 1)) return 0;
+        const uint64_t start = (candidate + alignment - 1) & ~(alignment - 1);
+        if (start > UINT64_MAX - size) return 0;
+        const uint64_t end = start + size;
+
+        uint64_t next = start;
+        for (const auto& region : regions_) {
+            if (start < region.end && region.start < end) next = std::max(next, region.end);
+        }
+        for (const auto& region : sparse_regions_) {
+            if (start < region.end && region.start < end) next = std::max(next, region.end);
+        }
+        if (next == start) {
+            sparse_regions_.push_back({start, end, physical, protection, 0, 0x13});
+            return start;
+        }
+        candidate = next;
+    }
+}
+
 size_t MemorySpace::translate(uint64_t vaddr, size_t len) const {
     if (vaddr < base_vaddr_) {
         throw std::out_of_range("Virtual address below mapped memory base: " + std::to_string(vaddr));

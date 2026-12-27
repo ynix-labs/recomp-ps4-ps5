@@ -334,6 +334,12 @@ int main() {
     assert(set_buffer_attribute->hle_stub_name == "ps4::runtime::orbis::sceVideoOutSetBufferAttribute");
     assert(resolver.resolve_nid("lLMT9vJAck0")->hle_stub_name == "ps4::runtime::orbis::sceKernelClockGettime");
     assert(resolver.resolve_nid("Nlev7Lg8k3A", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceNetInit");
+    assert(resolver.resolve_nid("fZo48un7LK4")->hle_stub_name ==
+           "ps4::runtime::orbis::sceSystemServiceParamGetInt");
+    assert(resolver.resolve_nid("I88KChlynSs", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name ==
+           "ps4::runtime::orbis::sceErrorDialogInitialize");
+    assert(resolver.resolve_nid("0aR2aWmQal4", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name ==
+           "ps4::runtime::orbis::sceNpCommerceDialogInitialize");
     assert(resolver.resolve_nid("ttHNfU+qDBU")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexInit");
     assert(resolver.resolve_nid("2Z+PpY6CaJg")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexUnlock");
     const auto strcat_nid = resolver.resolve_nid("Ls4tzzhimqQ");

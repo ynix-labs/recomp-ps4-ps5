@@ -344,6 +344,19 @@ int main() {
     assert(phys_addr >= 0x10000000ULL);
     assert((phys_addr % 0x4000ULL) == 0);
 
+    // SystemService parameter query writes its integer output and validates the pointer.
+    ctx.rdi() = 1;
+    ctx.rsi() = 0x00440080;
+    ps4::runtime::orbis::sceSystemServiceParamGetInt(ctx, mem);
+    assert(ctx.rax() == 0 && mem.read32(0x00440080) == 0);
+    ctx.rsi() = 0;
+    ps4::runtime::orbis::sceSystemServiceParamGetInt(ctx, mem);
+    assert(ctx.rax() == 0x80A10003ULL);
+    ps4::runtime::orbis::sceErrorDialogInitialize(ctx, mem);
+    assert(ctx.rax() == 0);
+    ps4::runtime::orbis::sceNpCommerceDialogInitialize(ctx, mem);
+    assert(ctx.rax() == 0);
+
     ctx.rdi() = 0x00440008;   // addrInOut*
     ctx.rsi() = 0x10000;      // len
     ctx.regs[8] = phys_addr;
@@ -369,13 +382,29 @@ int main() {
         sparse_ctx.regs[9] = 0x200000;
         ps4::runtime::orbis::sceKernelMapDirectMemory(sparse_ctx, sparse_mem);
         assert(sparse_ctx.rax() == 0);
-        assert(sparse_mem.read64(kOutPointer) == 0);
-        assert(sparse_mem.read64(0x3FFFFFF0ULL) == 0);
-        sparse_mem.write64(0x3FFFFFF0ULL, 0x123456789ABCDEF0ULL);
-        assert(sparse_mem.read64(0x3FFFFFF0ULL) == 0x123456789ABCDEF0ULL);
+        const uint64_t sparse_base = sparse_mem.read64(kOutPointer);
+        assert(sparse_base != 0);
+        assert((sparse_base % 0x200000ULL) == 0);
+        assert(sparse_mem.read64(sparse_base + 0x3FFFFFF0ULL) == 0);
+        sparse_mem.write64(sparse_base + 0x3FFFFFF0ULL, 0x123456789ABCDEF0ULL);
+        assert(sparse_mem.read64(sparse_base + 0x3FFFFFF0ULL) == 0x123456789ABCDEF0ULL);
         ps4::runtime::MemorySpace::Region region{};
-        assert(sparse_mem.query_region(0x3FFFFFF0ULL, region));
-        assert(region.start == 0 && region.end == kDirectMemorySize);
+        assert(sparse_mem.query_region(sparse_base + 0x3FFFFFF0ULL, region));
+        assert(region.start == sparse_base && region.end == sparse_base + kDirectMemorySize);
+
+        constexpr uint64_t kSecondOutPointer = 0x108;
+        sparse_mem.write64(kSecondOutPointer, 0);
+        sparse_ctx.rdi() = kSecondOutPointer;
+        sparse_ctx.rsi() = 0x04000000ULL;
+        sparse_ctx.regs[8] = 0x10000000ULL;
+        ps4::runtime::orbis::sceKernelMapDirectMemory(sparse_ctx, sparse_mem);
+        assert(sparse_ctx.rax() == 0);
+        const uint64_t second_sparse_base = sparse_mem.read64(kSecondOutPointer);
+        assert(second_sparse_base != 0);
+        assert((second_sparse_base % 0x200000ULL) == 0);
+        assert(second_sparse_base >= sparse_base + kDirectMemorySize);
+        sparse_mem.write64(second_sparse_base + 0x3FFFF8ULL, 0xAABBCCDDEEFF0011ULL);
+        assert(sparse_mem.read64(second_sparse_base + 0x3FFFF8ULL) == 0xAABBCCDDEEFF0011ULL);
     }
 
     // 6. Test GCN/PSSL Shader Decoder & SPIR-V Emitter (Meta 12)
