@@ -1,12 +1,13 @@
 # Status — Meta 330
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
 ## Checklist
-- [ ] Registrar `0x1bafba` como destino de jump table no manifesto.
-- [ ] Regenerar e compilar a build única canônica do Limbo.
-- [ ] Rodar CTest e executar para validar o dispatch e registrar o próximo estado.
-- [ ] Atualizar documentação e publicar no GitHub.
+- [x] Registrar os seis destinos da jump table no manifesto: `0x1bafba`, `0x1bafe6`, `0x1bb012`, `0x1bb02b`, `0x1bb040`, `0x1bb072`.
+- [x] Regenerar e compilar a build única canônica do Limbo (código 0).
+- [x] CTest passou 6/6.
+- [x] Executar: passou pela tabela em `0x1bafb8` e parou em `Unresolved JmpReg at 0x1BB63E`, alvo `0x1bb678`.
+- [x] Registrar o novo bloqueio na Meta 331 e atualizar a documentação.
 
 ## Evidência da execução
-O runtime para em `Unresolved JmpReg at 0x1BAFB8`, destino calculado `0x1bafba`, com tabela base `0x1bb19c`.
+Execução medida em 26/12/2026: os seis destinos foram semeados e o runtime passou por `0x1bafb8`. O novo bloqueio é `Unresolved JmpReg at 0x1BB63E`, destino `0x1bb678`; HLE=509 e zero syscalls desconhecidas. Ainda sem primeiro frame.

@@ -135,3 +135,11 @@
 
 # Meta 329: alvo vtable observado em 0x30259.
 0x18cf70
+
+# Meta 330: bloco de caso selecionado pela jump table em 0x1bafb8.
+0x1bafba
+0x1bafe6
+0x1bb012
+0x1bb02b
+0x1bb040
+0x1bb072
