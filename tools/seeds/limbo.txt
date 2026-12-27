@@ -176,3 +176,6 @@
 
 # Meta 341: alvo vtable observado em 0x18c591.
 0x2d0f0
+
+# Meta 342: alvo vtable observado em 0x2d160.
+0x197b80
