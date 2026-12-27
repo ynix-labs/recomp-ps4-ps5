@@ -188,3 +188,6 @@
 
 # Meta 345: alvo vtable observado em 0x6a6c5.
 0x6fd20
+
+# Meta 346: alvo vtable observado em 0x6fd86.
+0x3ea90

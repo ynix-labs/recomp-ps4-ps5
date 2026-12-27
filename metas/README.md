@@ -337,7 +337,8 @@
 | **343** | Registrar o alvo guest `0x1b9810` da chamada em `0x19387E` | [343_META_INFO](343_META_INFO.md) | [343_META_STATUS](343_META_STATUS.md) | Concluída (100%) |
 | **344** | Registrar o destino guest `0x1b93f0` do salto em `0x193892` | [344_META_INFO](344_META_INFO.md) | [344_META_STATUS](344_META_STATUS.md) | Concluída (100%) |
 | **345** | Registrar o alvo vtable `0x6fd20` da chamada em `0x6a6c5` | [345_META_INFO](345_META_INFO.md) | [345_META_STATUS](345_META_STATUS.md) | Concluída (100%) |
-| **346** | Registrar o alvo vtable `0x3ea90` da chamada em `0x6fd86` | [346_META_INFO](346_META_INFO.md) | [346_META_STATUS](346_META_STATUS.md) | Em andamento |
+| **346** | Registrar o alvo vtable `0x3ea90` da chamada em `0x6fd86` | [346_META_INFO](346_META_INFO.md) | [346_META_STATUS](346_META_STATUS.md) | Concluída (100%) |
+| **347** | Registrar o alvo vtable `0x2f4340` da chamada em `0x6a72c` | [347_META_INFO](347_META_INFO.md) | [347_META_STATUS](347_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
