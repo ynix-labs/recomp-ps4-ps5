@@ -19,6 +19,7 @@ enum class OpKind {
     PushReg,
     PopReg,
     PushMem,
+    PushFlags,
     PopMem,
     MovRegReg,
     MovRegReg8,
@@ -45,6 +46,7 @@ enum class OpKind {
     MovRegMemDisp,   // dst_reg = *(src_reg + imm)
     MovRegFsZero,    // dst_reg = guest FS:[0] (thread control block self pointer)
     MovMemDispReg,   // *(dst_reg + imm) = src_reg
+    MovSegMem,       // store a 16-bit segment selector to memory
     MovRegMemSib,    // dst_reg = *(src_reg + index_reg*scale + imm)
     MovMemSibReg,    // *(dst_reg + index_reg*scale + imm) = src_reg
     MovSizedRegMem,  // dst_reg = *(uint{scale}_t*)(src_reg + imm)
@@ -187,6 +189,8 @@ enum class OpKind {
     JmpMemDisp,
     CallReg,
     CallMemDisp,
+    FxSaveMem,
+    FxRestoreMem,
     MovapsRegReg,
     XorpsRegReg,
     PxorRegReg,

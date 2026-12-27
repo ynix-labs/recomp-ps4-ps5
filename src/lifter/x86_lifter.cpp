@@ -1339,6 +1339,12 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         insn.raw_mnemonic = rex_w ? "cqo" : "cdq";
         return insn;
     }
+    if (op == 0x9C && !pfx_66) {
+        insn.kind = OpKind::PushFlags;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "pushfq";
+        return insn;
+    }
     if (pfx_f3 && (op == 0xA4 || op == 0xA5 || op == 0xAA || op == 0xAB)) {
         const bool is_movs = (op == 0xA4 || op == 0xA5);
         const bool is_byte = (op == 0xA4 || op == 0xAA);
@@ -1471,6 +1477,36 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         pos--;
     }
 after_lea:
+
+    // MOV r/m16, Sreg (0x8C /r).
+    if (op == 0x8C && pos < max_len) {
+        const uint8_t modrm = code[pos++];
+        const uint8_t mod = (modrm >> 6) & 3;
+        const uint8_t segment = (modrm >> 3) & 7;
+        const uint8_t rm = modrm & 7;
+        if (mod != 3 && segment < 6) {
+            insn.kind = OpKind::MovSegMem;
+            insn.src_reg = segment;
+            if (mod == 0 && rm == 5) {
+                if (pos + 4 > max_len) return DecodedInsn{};
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.dst_reg = 0xFF;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok) return DecodedInsn{};
+                insn.dst_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "mov [mem16], sreg";
+            return insn;
+        }
+        pos--;
+    }
 
     // MOV r/m, r (0x88/0x89) and MOV r, r/m (0x8A/0x8B)
     if ((op == 0x88 || op == 0x89 || op == 0x8A || op == 0x8B) && pos < max_len) {
@@ -2425,6 +2461,33 @@ after_lea:
     // Two-byte opcodes (0x0F ...)
     if (op == 0x0F && pos < max_len) {
         const uint8_t op2 = code[pos++];
+        if (op2 == 0xAE && pos < max_len) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = (modrm >> 6) & 3;
+            const uint8_t subop = (modrm >> 3) & 7;
+            const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
+            if ((subop == 0 || subop == 1) && mod != 3) {
+                insn.kind = subop == 0 ? OpKind::FxSaveMem : OpKind::FxRestoreMem;
+                insn.is_64bit = rex_w;
+                insn.raw_mnemonic = subop == 0 ? "fxsave" : "fxrstor";
+                if (mod == 0 && (rm & 7) == 5 && !rex_b) {
+                    if (pos + 4 > max_len) return DecodedInsn{};
+                    const int32_t disp = read_i32(code + pos);
+                    pos += 4;
+                    insn.src_reg = 0xFF;
+                    insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+                } else {
+                    const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                    if (!mem.ok) return DecodedInsn{};
+                    insn.src_reg = mem.base;
+                    insn.mem_index = mem.index;
+                    insn.mem_scale = mem.scale;
+                    insn.mem_disp = mem.disp;
+                }
+                insn.length = static_cast<uint8_t>(pos);
+                return insn;
+            }
+        }
         if (op2 == 0x38 && pos + 1 < max_len && code[pos] == 0x00 && pfx_66) {
             ++pos; // PSHUFB map opcode
             const uint8_t modrm = code[pos++];

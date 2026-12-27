@@ -2864,6 +2864,56 @@ int main() {
         assert(r.status == S::Incomplete);
     }
 
+    // Meta 357: FXSAVE/FXRSTOR consomem todo o operando de memória sem desalinhamento.
+    {
+        const uint8_t save_bytes[] = {0x0F, 0xAE, 0x87, 0x20, 0x01, 0x00, 0x00, 0xC3};
+        const auto save = ps4::lifter::X86Lifter::decode_one(save_bytes, sizeof(save_bytes), 0x1000);
+        assert(save.kind == ps4::lifter::OpKind::FxSaveMem);
+        assert(save.src_reg == 7 && save.mem_disp == 0x120 && save.length == 7);
+        auto report = ps4::lifter::X86Lifter::preflight_function(save_bytes, sizeof(save_bytes), 0x1000);
+        assert(report.status == ps4::lifter::PreflightStatus::Decoded && report.instruction_count == 2);
+        const auto save_fn = ps4::lifter::X86Lifter::lift_function("test_fxsave", save_bytes, sizeof(save_bytes), 0x1000);
+        const auto save_cpp = ps4::emitter::CppEmitter::emit_function_cpp(save_fn, {});
+        assert(save_cpp.find("mem.fxsave(ctx,") != std::string::npos);
+
+        const uint8_t restore_bytes[] = {0x0F, 0xAE, 0x8F, 0x20, 0x01, 0x00, 0x00, 0xC3};
+        const auto restore = ps4::lifter::X86Lifter::decode_one(restore_bytes, sizeof(restore_bytes), 0x2000);
+        assert(restore.kind == ps4::lifter::OpKind::FxRestoreMem);
+        assert(restore.src_reg == 7 && restore.mem_disp == 0x120 && restore.length == 7);
+        const auto restore_fn = ps4::lifter::X86Lifter::lift_function("test_fxrstor", restore_bytes,
+                                                                       sizeof(restore_bytes), 0x2000);
+        const auto restore_cpp = ps4::emitter::CppEmitter::emit_function_cpp(restore_fn, {});
+        assert(restore_cpp.find("mem.fxrstor(ctx,") != std::string::npos);
+    }
+
+    // Meta 358: PUSHFQ consome um byte e emite as flags representadas no CpuContext.
+    {
+        const uint8_t code[] = {0x9C, 0x8F, 0x87, 0xF0, 0x00, 0x00, 0x00, 0xC3};
+        const auto pushf = ps4::lifter::X86Lifter::decode_one(code, sizeof(code), 0x1000);
+        assert(pushf.kind == ps4::lifter::OpKind::PushFlags);
+        assert(pushf.length == 1 && pushf.raw_mnemonic == "pushfq");
+        const auto report = ps4::lifter::X86Lifter::preflight_function(code, sizeof(code), 0x1000);
+        assert(report.status == ps4::lifter::PreflightStatus::Decoded && report.instruction_count == 3);
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_pushfq", code, sizeof(code), 0x1000);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.push64(ctx, ctx.rflags());") != std::string::npos);
+        assert(emitted.find("mem.write64(ctx.regs[7] + static_cast<int64_t>(240LL), mem.pop64(ctx));") != std::string::npos);
+    }
+
+    // Meta 359: MOV [RDI+0xE8], CS preserva o seletor de segmento de 16 bits.
+    {
+        const uint8_t code[] = {0x8C, 0x8F, 0xE8, 0x00, 0x00, 0x00, 0xC3};
+        const auto mov_seg = ps4::lifter::X86Lifter::decode_one(code, sizeof(code), 0x5000);
+        assert(mov_seg.kind == ps4::lifter::OpKind::MovSegMem);
+        assert(mov_seg.src_reg == 1 && mov_seg.dst_reg == 7);
+        assert(mov_seg.mem_disp == 0xE8 && mov_seg.length == 6);
+        const auto report = ps4::lifter::X86Lifter::preflight_function(code, sizeof(code), 0x5000);
+        assert(report.status == ps4::lifter::PreflightStatus::Decoded && report.instruction_count == 2);
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_mov_cs_mem", code, sizeof(code), 0x5000);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("mem.write_bytes(ctx.regs[7] + static_cast<int64_t>(232LL), &ctx.segment_selectors[1], 2);") != std::string::npos);
+    }
+
     // Meta 209: aritmética VEX empacotada com três operandos.
     {
         const uint8_t code[] = {0xC5, 0xD0, 0x59, 0x0D, 0x10, 0, 0, 0,

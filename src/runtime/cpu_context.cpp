@@ -223,6 +223,57 @@ void MemorySpace::read_bytes(uint64_t vaddr, void* dst, size_t len) const {
     std::memcpy(dst, mem_.data() + off, len);
 }
 
+void MemorySpace::fxsave(const CpuContext& ctx, uint64_t vaddr, bool wide) {
+    if ((vaddr & 0x0FULL) != 0) throw std::runtime_error("FXSAVE destination is not 16-byte aligned");
+    std::array<uint8_t, 512> image{};
+    std::memcpy(image.data(), &ctx.x87_control_word, sizeof(ctx.x87_control_word));
+    std::memcpy(image.data() + 2, &ctx.x87_status_word, sizeof(ctx.x87_status_word));
+    image[4] = ctx.x87_tag_word;
+    std::memcpy(image.data() + 6, &ctx.x87_opcode, sizeof(ctx.x87_opcode));
+    if (wide) {
+        std::memcpy(image.data() + 8, &ctx.x87_instruction_pointer, sizeof(ctx.x87_instruction_pointer));
+        std::memcpy(image.data() + 16, &ctx.x87_data_pointer, sizeof(ctx.x87_data_pointer));
+    } else {
+        const uint32_t ip = static_cast<uint32_t>(ctx.x87_instruction_pointer);
+        const uint32_t dp = static_cast<uint32_t>(ctx.x87_data_pointer);
+        std::memcpy(image.data() + 8, &ip, sizeof(ip));
+        std::memcpy(image.data() + 16, &dp, sizeof(dp));
+    }
+    std::memcpy(image.data() + 24, &ctx.mxcsr, sizeof(ctx.mxcsr));
+    std::memcpy(image.data() + 28, &ctx.mxcsr_mask, sizeof(ctx.mxcsr_mask));
+    for (size_t i = 0; i < ctx.x87_st.size(); ++i)
+        std::memcpy(image.data() + 32 + i * 16, ctx.x87_st[i].data(), ctx.x87_st[i].size());
+    for (size_t i = 0; i < 16; ++i)
+        std::memcpy(image.data() + 160 + i * 16, ctx.xmm[i].u8, sizeof(ctx.xmm[i].u8));
+    write_bytes(vaddr, image.data(), image.size());
+}
+
+void MemorySpace::fxrstor(CpuContext& ctx, uint64_t vaddr, bool wide) const {
+    if ((vaddr & 0x0FULL) != 0) throw std::runtime_error("FXRSTOR source is not 16-byte aligned");
+    std::array<uint8_t, 512> image{};
+    read_bytes(vaddr, image.data(), image.size());
+    std::memcpy(&ctx.x87_control_word, image.data(), sizeof(ctx.x87_control_word));
+    std::memcpy(&ctx.x87_status_word, image.data() + 2, sizeof(ctx.x87_status_word));
+    ctx.x87_tag_word = image[4];
+    std::memcpy(&ctx.x87_opcode, image.data() + 6, sizeof(ctx.x87_opcode));
+    if (wide) {
+        std::memcpy(&ctx.x87_instruction_pointer, image.data() + 8, sizeof(ctx.x87_instruction_pointer));
+        std::memcpy(&ctx.x87_data_pointer, image.data() + 16, sizeof(ctx.x87_data_pointer));
+    } else {
+        uint32_t ip = 0, dp = 0;
+        std::memcpy(&ip, image.data() + 8, sizeof(ip));
+        std::memcpy(&dp, image.data() + 16, sizeof(dp));
+        ctx.x87_instruction_pointer = ip;
+        ctx.x87_data_pointer = dp;
+    }
+    std::memcpy(&ctx.mxcsr, image.data() + 24, sizeof(ctx.mxcsr));
+    std::memcpy(&ctx.mxcsr_mask, image.data() + 28, sizeof(ctx.mxcsr_mask));
+    for (size_t i = 0; i < ctx.x87_st.size(); ++i)
+        std::memcpy(ctx.x87_st[i].data(), image.data() + 32 + i * 16, ctx.x87_st[i].size());
+    for (size_t i = 0; i < 16; ++i)
+        std::memcpy(ctx.xmm[i].u8, image.data() + 160 + i * 16, sizeof(ctx.xmm[i].u8));
+}
+
 uint64_t MemorySpace::atomic_alu(uint64_t vaddr, uint64_t value, size_t width, unsigned operation) {
     if (width != 1 && width != 4 && width != 8) throw std::invalid_argument("Invalid atomic width");
     std::lock_guard<std::mutex> lock(atomic_mutex_);

@@ -801,6 +801,71 @@ void tls_get_addr(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = ctx.fs_base + offset;
 }
 
+void sigfillset(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) {
+        ctx.rax() = 22; // EINVAL
+        return;
+    }
+    const std::array<uint64_t, 2> all_signals = {UINT64_MAX, UINT64_MAX};
+    mem.write_bytes(ctx.rdi(), all_signals.data(), sizeof(all_signals));
+    ctx.rax() = 0;
+}
+
+void sigprocmask(CpuContext& ctx, MemorySpace& mem) {
+    const uint64_t how = ctx.rdi();
+    const uint64_t set_addr = ctx.rsi();
+    const uint64_t old_addr = ctx.rdx();
+    if (set_addr && how != 1 && how != 2 && how != 3) {
+        ctx.rax() = 22; // EINVAL
+        return;
+    }
+
+    std::array<uint8_t, 16> requested{};
+    if (set_addr) mem.read_bytes(set_addr, requested.data(), requested.size());
+    if (old_addr) mem.write_bytes(old_addr, ctx.signal_mask.data(), ctx.signal_mask.size());
+    if (set_addr) {
+        for (size_t i = 0; i < ctx.signal_mask.size(); ++i) {
+            if (how == 1) ctx.signal_mask[i] |= requested[i];       // SIG_BLOCK
+            else if (how == 2) ctx.signal_mask[i] &= ~requested[i]; // SIG_UNBLOCK
+            else ctx.signal_mask[i] = requested[i];                 // SIG_SETMASK
+        }
+        // SIGKILL (9) and SIGSTOP (17) cannot be blocked on the PS4 ABI.
+        ctx.signal_mask[1] &= static_cast<uint8_t>(~0x01U);
+        ctx.signal_mask[2] &= static_cast<uint8_t>(~0x01U);
+    }
+    ctx.rax() = 0;
+}
+
+void getpagesize(CpuContext& ctx, MemorySpace&) {
+    ctx.rax() = 4096;
+}
+
+void mmap(CpuContext& ctx, MemorySpace& mem) {
+    constexpr uint64_t kPageSize = 0x1000;
+    constexpr uint64_t kMapPrivate = 0x0002;
+    constexpr uint64_t kMapAnonymous = 0x1000;
+    const uint64_t requested_addr = ctx.rdi();
+    const uint64_t length = ctx.rsi();
+    const uint64_t protection = ctx.rdx();
+    const uint64_t flags = ctx.rcx();
+    const int64_t fd = static_cast<int64_t>(ctx.regs[8]);
+    const uint64_t offset = ctx.regs[9];
+    if (!length || length > UINT64_MAX - (kPageSize - 1) || requested_addr != 0 ||
+        (flags & (kMapPrivate | kMapAnonymous)) != (kMapPrivate | kMapAnonymous) ||
+        (flags & 0x0001) != 0 || fd != -1 || offset != 0) {
+        ctx.rax() = UINT64_MAX; // MAP_FAILED
+        return;
+    }
+    const uint64_t rounded_length = (length + kPageSize - 1) & ~(kPageSize - 1);
+    uint64_t address = mem.map_dynamic(rounded_length, kPageSize,
+                                       static_cast<uint32_t>(protection), 0);
+    if (!address) {
+        address = mem.map_sparse_dynamic(rounded_length, kPageSize,
+                                         static_cast<uint32_t>(protection), 0);
+    }
+    ctx.rax() = address ? address : UINT64_MAX;
+}
+
 void pthread_setspecific(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = SyncManager::instance().set_key(static_cast<uint32_t>(ctx.rdi()), ctx.rsi());
 }

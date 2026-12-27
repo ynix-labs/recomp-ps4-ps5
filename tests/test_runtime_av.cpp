@@ -56,6 +56,17 @@ uint32_t make_pm4_type3(uint8_t opcode, uint16_t payload_dwords) {
 
 int main() {
     {
+        ps4::runtime::CpuContext ctx{};
+        assert(ctx.rflags() == 0x2);
+        ctx.cf = true;
+        ctx.pf = true;
+        ctx.zf = true;
+        ctx.sf = true;
+        ctx.of = true;
+        assert(ctx.rflags() == 0x8C7);
+    }
+
+    {
         using namespace ps4::runtime;
         MemorySpace mem(0x10000, 0);
         mem.configure_dynamic_range(0x1000, 0xF000);
@@ -85,6 +96,114 @@ int main() {
             rejected_module = std::string(error.what()).find("TLS module 2") != std::string::npos;
         }
         assert(rejected_module);
+    }
+    {
+        using namespace ps4::runtime;
+        MemorySpace mem(0x1000, 0);
+        CpuContext ctx{};
+        ctx.rdi() = 0x100;
+        orbis::sigfillset(ctx, mem);
+        assert(ctx.rax() == 0);
+        std::array<uint8_t, 16> signal_set{};
+        mem.read_bytes(ctx.rdi(), signal_set.data(), signal_set.size());
+        for (const uint8_t byte : signal_set) assert(byte == 0xFF);
+
+        ctx.rdi() = 0;
+        orbis::sigfillset(ctx, mem);
+        assert(ctx.rax() == 22);
+    }
+    {
+        ps4::runtime::CpuContext ctx{};
+        ps4::runtime::MemorySpace mem(0x1000, 0);
+        ps4::runtime::orbis::getpagesize(ctx, mem);
+        assert(ctx.rax() == 0x1000);
+    }
+    {
+        using namespace ps4::runtime;
+        MemorySpace mem(0x10000, 0);
+        CpuContext ctx{};
+        ctx.rdi() = 0;
+        ctx.rsi() = 0x1000;
+        ctx.rdx() = 3;
+        ctx.rcx() = 0x1002; // MAP_PRIVATE | MAP_ANON
+        ctx.regs[8] = UINT64_MAX; // fd = -1
+        ctx.regs[9] = 0;
+        orbis::mmap(ctx, mem);
+        assert(ctx.rax() != UINT64_MAX && (ctx.rax() & 0xFFF) == 0);
+        mem.write64(ctx.rax(), 0x123456789ABCDEF0ULL);
+        assert(mem.read64(ctx.rax()) == 0x123456789ABCDEF0ULL);
+
+        ctx.rdi() = 0;
+        ctx.rsi() = 0x1000;
+        ctx.rdx() = 3;
+        ctx.rcx() = 0x1001; // Unsupported shared mapping
+        ctx.regs[8] = UINT64_MAX;
+        ctx.regs[9] = 0;
+        orbis::mmap(ctx, mem);
+        assert(ctx.rax() == UINT64_MAX);
+    }
+    {
+        using namespace ps4::runtime;
+        MemorySpace mem(0x1000, 0);
+        CpuContext ctx{};
+        std::array<uint8_t, 16> requested{};
+        requested.fill(0xFF);
+        mem.write_bytes(0x100, requested.data(), requested.size());
+        ctx.rdi() = 3; // SIG_SETMASK
+        ctx.rsi() = 0x100;
+        ctx.rdx() = 0x200;
+        orbis::sigprocmask(ctx, mem);
+        assert(ctx.rax() == 0);
+        std::array<uint8_t, 16> old_mask{};
+        mem.read_bytes(0x200, old_mask.data(), old_mask.size());
+        for (const uint8_t byte : old_mask) assert(byte == 0);
+        for (size_t i = 0; i < ctx.signal_mask.size(); ++i) {
+            const uint8_t expected = (i == 1 || i == 2) ? 0xFE : 0xFF;
+            assert(ctx.signal_mask[i] == expected);
+        }
+
+        ctx.rdi() = 1; // SIG_BLOCK
+        ctx.rsi() = 0x100;
+        ctx.rdx() = 0;
+        orbis::sigprocmask(ctx, mem);
+        assert(ctx.rax() == 0 && ctx.signal_mask[0] == 0xFF);
+
+        ctx.rdi() = 9; // Invalid action
+        ctx.rsi() = 0x100;
+        orbis::sigprocmask(ctx, mem);
+        assert(ctx.rax() == 22);
+    }
+    {
+        using namespace ps4::runtime;
+        MemorySpace mem(0x4000, 0);
+        CpuContext ctx{};
+        ctx.x87_control_word = 0x027F;
+        ctx.x87_status_word = 0x1234;
+        ctx.x87_tag_word = 0x81;
+        ctx.x87_opcode = 0x456;
+        ctx.x87_instruction_pointer = 0x1122334455667788ULL;
+        ctx.x87_data_pointer = 0x8877665544332211ULL;
+        ctx.mxcsr = 0x1FA0;
+        ctx.x87_st[3][7] = 0xA5;
+        ctx.xmm[7].u8[15] = 0x5A;
+        mem.fxsave(ctx, 0x1000);
+        uint16_t saved_control = 0;
+        mem.read_bytes(0x1000, &saved_control, sizeof(saved_control));
+        assert(saved_control == 0x027F);
+        assert(mem.read32(0x1018) == 0x1FA0);
+        assert(mem.read64(0x1000 + 160 + 7 * 16 + 8) == 0x5A00000000000000ULL);
+
+        ctx.x87_control_word = 0;
+        ctx.x87_status_word = 0;
+        ctx.mxcsr = 0;
+        ctx.x87_st[3][7] = 0;
+        ctx.xmm[7].u8[15] = 0;
+        mem.fxrstor(ctx, 0x1000);
+        assert(ctx.x87_control_word == 0x027F && ctx.x87_status_word == 0x1234);
+        assert(ctx.x87_opcode == 0x456 && ctx.x87_tag_word == 0x81);
+        assert(ctx.x87_instruction_pointer == 0x55667788ULL);
+        assert(ctx.x87_data_pointer == 0x44332211ULL);
+        assert(ctx.mxcsr == 0x1FA0 && ctx.x87_st[3][7] == 0xA5 && ctx.xmm[7].u8[15] == 0x5A);
     }
     {
         ps4::runtime::MemorySpace mem(8, 0x1000);

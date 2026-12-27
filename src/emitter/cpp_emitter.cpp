@@ -241,10 +241,22 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::PushMem:
                 out << "    mem.push64(ctx, mem.read64(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp) << "));\n";
                 break;
+            case OpKind::PushFlags:
+                out << "    mem.push64(ctx, ctx.rflags());\n";
+                break;
             case OpKind::PopMem:
                 out << "    mem.write64(" << mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp)
                     << ", mem.pop64(ctx));\n";
                 break;
+            case OpKind::FxSaveMem:
+            case OpKind::FxRestoreMem: {
+                const std::string addr = insn.src_reg == 0xFF
+                    ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    mem." << (insn.kind == OpKind::FxSaveMem ? "fxsave" : "fxrstor")
+                    << "(ctx, " << addr << ", " << (insn.is_64bit ? "true" : "false") << ");\n";
+                break;
+            }
             case OpKind::MovRegReg:
                 if (insn.is_64bit) {
                     out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = ctx.regs[" << static_cast<int>(insn.src_reg) << "];\n";
@@ -386,6 +398,14 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    { const uint64_t tmp = ctx.regs[" << static_cast<int>(insn.src_reg)
                     << "]; mem.write_bytes(ctx.regs[" << static_cast<int>(insn.dst_reg)
                     << "] + static_cast<int64_t>(" << insn.imm << "LL), &tmp, " << sz << "); }\n";
+                break;
+            }
+            case OpKind::MovSegMem: {
+                const std::string addr = insn.dst_reg == 0xFF
+                    ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                out << "    mem.write_bytes(" << addr << ", &ctx.segment_selectors["
+                    << static_cast<int>(insn.src_reg) << "], 2);\n";
                 break;
             }
             case OpKind::MovMemImm: {

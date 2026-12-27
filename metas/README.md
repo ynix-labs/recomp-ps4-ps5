@@ -348,7 +348,14 @@
 | **354** | Registrar o destino vtable `0x588770` | [354_META_INFO](354_META_INFO.md) | [354_META_STATUS](354_META_STATUS.md) | Concluída (100%) |
 | **355** | Registrar o destino indireto `0x574AA0` de libc | [355_META_INFO](355_META_INFO.md) | [355_META_STATUS](355_META_STATUS.md) | Concluída (100%) |
 | **356** | Resolver o import TLS `__tls_get_addr` | [356_META_INFO](356_META_INFO.md) | [356_META_STATUS](356_META_STATUS.md) | Concluída (100%) |
-| **357** | Implementar `FXSAVE` no contexto x86-64 | [357_META_INFO](357_META_INFO.md) | [357_META_STATUS](357_META_STATUS.md) | Em andamento |
+| **357** | Implementar `FXSAVE` no contexto x86-64 | [357_META_INFO](357_META_INFO.md) | [357_META_STATUS](357_META_STATUS.md) | Concluída (100%) |
+| **358** | Implementar `PUSHFQ` no lifter x86-64 | [358_META_INFO](358_META_INFO.md) | [358_META_STATUS](358_META_STATUS.md) | Concluída (100%) |
+| **359** | Emitir `MOV [mem16], Sreg` no lifter x86-64 | [359_META_INFO](359_META_INFO.md) | [359_META_STATUS](359_META_STATUS.md) | Concluída (100%) |
+| **360** | Implementar HLE de `sigfillset` | [360_META_INFO](360_META_INFO.md) | [360_META_STATUS](360_META_STATUS.md) | Concluída (100%) |
+| **361** | Implementar HLE de `sigprocmask` | [361_META_INFO](361_META_INFO.md) | [361_META_STATUS](361_META_STATUS.md) | Concluída (100%) |
+| **362** | Implementar HLE de `getpagesize` | [362_META_INFO](362_META_INFO.md) | [362_META_STATUS](362_META_STATUS.md) | Concluída (100%) |
+| **363** | Implementar HLE de `mmap` anônimo | [363_META_INFO](363_META_INFO.md) | [363_META_STATUS](363_META_STATUS.md) | Concluída (100%) |
+| **364** | Registrar o destino guest `0x5C87F0` da chamada indireta em `0x5C8B71` | [364_META_INFO](364_META_INFO.md) | [364_META_STATUS](364_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

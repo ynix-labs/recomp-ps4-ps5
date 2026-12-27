@@ -32,6 +32,8 @@ public:
     static uint64_t current_guest_pc() { return active_guest_pc_; }
     void write_bytes(uint64_t vaddr, const void* src, size_t len);
     void read_bytes(uint64_t vaddr, void* dst, size_t len) const;
+    void fxsave(const CpuContext& ctx, uint64_t vaddr, bool wide = false);
+    void fxrstor(CpuContext& ctx, uint64_t vaddr, bool wide = false) const;
     uint64_t atomic_alu(uint64_t vaddr, uint64_t value, size_t width, unsigned operation);
     uint64_t atomic_compare_exchange(uint64_t vaddr, uint64_t expected, uint64_t desired, size_t width);
     bool atomic_compare_exchange128(uint64_t vaddr, uint64_t& expected_low, uint64_t& expected_high,
