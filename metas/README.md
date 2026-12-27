@@ -323,7 +323,8 @@
 | **329** | Registrar o alvo vtable `0x18cf70` | [329_META_INFO](329_META_INFO.md) | [329_META_STATUS](329_META_STATUS.md) | Concluída (100%) |
 | **330** | Emitir destinos da jump table `0x1bafb8` | [330_META_INFO](330_META_INFO.md) | [330_META_STATUS](330_META_STATUS.md) | Concluída (100%) |
 | **331** | Registrar o destino `0x1bb678` do salto indireto | [331_META_INFO](331_META_INFO.md) | [331_META_STATUS](331_META_STATUS.md) | Concluída (100%) |
-| **332** | Registrar o alvo vtable `0x1bba00` | [332_META_INFO](332_META_INFO.md) | [332_META_STATUS](332_META_STATUS.md) | Em andamento |
+| **332** | Registrar o alvo vtable `0x1bba00` | [332_META_INFO](332_META_INFO.md) | [332_META_STATUS](332_META_STATUS.md) | Concluída (100%) |
+| **333** | Registrar o alvo vtable `0x3aca0` | [333_META_INFO](333_META_INFO.md) | [333_META_STATUS](333_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

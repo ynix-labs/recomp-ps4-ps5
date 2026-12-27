@@ -91,6 +91,7 @@ Na execução normal mais recente (28/12/2026, 18:42:02), o Limbo passou por `0x
 - A Meta 329 semeou `0x18cf70`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime avançou até o despacho por jump table em `0x1bafb8`, cujo cálculo produziu `0x1bafba` a partir da tabela em `0x1bb19c`. Ainda sem janela ou primeiro frame; Meta 330 registra o bloco de caso.
 - A Meta 330 registrou os seis destinos da jump table `0x1bafb8` (`0x1bafba`, `0x1bafe6`, `0x1bb012`, `0x1bb02b`, `0x1bb040`, `0x1bb072`). CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou pela tabela e parou em `Unresolved JmpReg at 0x1bb63e`, alvo `0x1bb678`; ainda sem janela ou primeiro frame. Meta 331 investiga o novo salto.
 - A Meta 331 semeou `0x1bb678`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou pelo salto em `0x1bb63e` e parou em `Unresolved CallMemDisp at 0x1bac50`, alvo `0x1bba00`, com `this=0x16173d0`, vtable `0x503000`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 332 investiga o alvo.
+- A Meta 332 semeou `0x1bba00`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou pela chamada em `0x1bac50` e parou em `Unresolved CallMemDisp at 0x3a2d3`, alvo `0x3aca0`, com `this=0x4670`, vtable `0x4f0b40`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 333 investiga o novo alvo.
 
 ## Critério de 100%
 

@@ -146,3 +146,6 @@
 
 # Meta 331: destino observado no salto em 0x1bb63e.
 0x1bb678
+
+# Meta 332: alvo vtable observado em 0x1bac50.
+0x1bba00
