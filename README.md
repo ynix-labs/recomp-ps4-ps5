@@ -56,9 +56,11 @@ ctest --test-dir build --output-on-failure
 # Recompilar um ELF64 para um projeto C++20 nativo
 ./build/ps4recomp eboot.elf -o ./saida_nativa
 
-# Medir cobertura do Limbo e semear um alvo guest descoberto nos logs
-.\build\ps4recomp.exe --coverage work/limbo/eboot.bin --seed 0x192D00
-.\build\ps4recomp.exe work/limbo/eboot.bin -o games/build/standalone/Limbo --name Limbo --seed 0x192D00
+# Medir cobertura do Limbo
+.\build\ps4recomp.exe --coverage work/limbo/eboot.bin
+
+# Regenerar e compilar a única build canônica do Limbo (seeds validadas vêm do manifesto)
+python tools/ynix_query.py build limbo --generate --jobs 3
 
 # Consultas e execução do Limbo (o alias ps4 nas ferramentas é Vampire Survivors)
 python tools/ynix_query.py status limbo

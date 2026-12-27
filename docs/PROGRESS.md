@@ -104,4 +104,8 @@ Execução medida após as alterações em andamento da Meta 348: a chamada virt
 
 ## Critério de 100%
 
+- As Metas 343–347 adicionaram seeds de destinos guest observados e mantiveram a build e CTest verdes; cada execução avançou por chamadas indiretas de inicialização sem mostrar janela ou frame.
+- A Meta 348 confirmou a reentrada no mesmo thread: `sub_289d0` aloca e chama `sub_46d60`; a gravação de `0x516e28` só acontece em `0x28a17`, depois do construtor. O entry point chama `DT_INIT=0x20`, portanto a inicialização global não está simplesmente sendo omitida. O manifesto agora contém `0x47d50` e `0x47a40`, observados em despachos virtuais.
+- Build canônica Limbo: código 0. CTest: 6/6. Cobertura do SELF: 609.291/611.745 instruções (99,5989%), 10.662 funções descobertas e 145/547 imports mapeados. Na execução sem instrumentação, `sceVideoOutOpen` e `sceVideoOutAddFlipEvent` são chamados; depois ocorre leitura inválida em `guest_pc=0x318c5`. Ainda sem primeiro frame. A hipótese de escrever antecipadamente os globals só avançou em experimentos locais e foi removida, pois encerrou sem frame.
+
 O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vulkan/SPIR-V, reproduz áudio, aceita controles e permanece estável em uma sessão completa. Build e testes verdes do recompilador, por si só, não concluem esses marcos.

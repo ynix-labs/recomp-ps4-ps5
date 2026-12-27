@@ -252,6 +252,7 @@ int recompile_binary(const ps4::loader::Ps4Binary& bin,
               << "  Format     : " << (bin.is_self ? "PS4 SELF" : "ELF64") << "\n"
               << "  ELF Type   : 0x" << std::hex << bin.elf_type << std::dec << "\n"
               << "  Entry Point: 0x" << std::hex << bin.entry_point << std::dec << "\n"
+              << "  DT_INIT    : 0x" << std::hex << bin.init_function << std::dec << "\n"
               << "  Segments   : " << bin.segments.size() << "\n"
               << "  Symbols    : " << bin.symbols.size() << "\n"
               << "  Relocations: " << bin.relocations.size() << "\n";
