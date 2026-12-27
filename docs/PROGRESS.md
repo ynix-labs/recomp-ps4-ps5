@@ -10,14 +10,14 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Na execução medida após a Meta 343, o Limbo passou pelo destino `0x1b9810` e parou em `Unresolved JmpMemDisp at 0x193892`, destino guest `0x1b93f0`; HLE=509 e syscalls desconhecidas=0. O diagnóstico `shaderBinarySize 624 is not equal to Program size 544` está embutido no SELF do jogo e a execução avançou além dele. A build canônica compilou com código 0, CTest passou 6/6 e a cobertura base do SELF é 99,5989% (609.291/611.745 instruções decodificadas; 145/547 NIDs resolvidos). Sem janela ou primeiro frame; Meta 344 registra o novo destino.
+Na execução medida após a Meta 344, o Limbo passou pelo destino `0x1b93f0` e parou em `Unresolved CallMemDisp at 0x6A6C5`, destino `0x6FD20`, com `this=0x4F40` e vtable `0x4F34C0`; HLE=509 e syscalls desconhecidas=0. O diagnóstico `shaderBinarySize 624 is not equal to Program size 544` está embutido no SELF do jogo e a execução avançou além dele. A build canônica compilou com código 0, CTest passou 6/6 e a cobertura base do SELF é 99,5989% (609.291/611.745 instruções decodificadas; 145/547 NIDs resolvidos). Sem janela ou primeiro frame; Meta 345 registra o novo destino.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | O runtime atravessou `0x1b9810` e chegou ao salto indireto em `0x193892`, destino `0x1b93f0`; Meta 344 investiga esse destino. Sem evidência de janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | O runtime atravessou `0x1b93f0` e chegou à chamada vtable em `0x6a6c5`, destino `0x6fd20`; Meta 345 investiga esse alvo. Sem evidência de janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |

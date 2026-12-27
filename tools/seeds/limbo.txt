@@ -182,3 +182,6 @@
 
 # Meta 343: alvo guest observado na chamada em 0x19387e.
 0x1b9810
+
+# Meta 344: destino do salto indireto em 0x193892.
+0x1b93f0
