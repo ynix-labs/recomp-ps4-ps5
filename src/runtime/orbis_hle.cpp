@@ -788,6 +788,19 @@ void pthread_getspecific(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = SyncManager::instance().get_key(static_cast<uint32_t>(ctx.rdi()));
 }
 
+void tls_get_addr(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) throw std::runtime_error("__tls_get_addr received a null TLS index");
+    const uint64_t module = mem.read64(ctx.rdi());
+    const uint64_t offset = mem.read64(ctx.rdi() + sizeof(uint64_t));
+    if (module != 0) {
+        throw std::runtime_error("__tls_get_addr does not support TLS module " + std::to_string(module));
+    }
+    if (offset > UINT64_MAX - ctx.fs_base) {
+        throw std::runtime_error("__tls_get_addr address overflow");
+    }
+    ctx.rax() = ctx.fs_base + offset;
+}
+
 void pthread_setspecific(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = SyncManager::instance().set_key(static_cast<uint32_t>(ctx.rdi()), ctx.rsi());
 }

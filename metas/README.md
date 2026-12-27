@@ -347,7 +347,8 @@
 | **353** | Registrar o alvo indireto `0x574950` | [353_META_INFO](353_META_INFO.md) | [353_META_STATUS](353_META_STATUS.md) | Concluída (100%) |
 | **354** | Registrar o destino vtable `0x588770` | [354_META_INFO](354_META_INFO.md) | [354_META_STATUS](354_META_STATUS.md) | Concluída (100%) |
 | **355** | Registrar o destino indireto `0x574AA0` de libc | [355_META_INFO](355_META_INFO.md) | [355_META_STATUS](355_META_STATUS.md) | Concluída (100%) |
-| **356** | Resolver o import TLS `__tls_get_addr` | [356_META_INFO](356_META_INFO.md) | [356_META_STATUS](356_META_STATUS.md) | Em andamento |
+| **356** | Resolver o import TLS `__tls_get_addr` | [356_META_INFO](356_META_INFO.md) | [356_META_STATUS](356_META_STATUS.md) | Concluída (100%) |
+| **357** | Implementar `FXSAVE` no contexto x86-64 | [357_META_INFO](357_META_INFO.md) | [357_META_STATUS](357_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

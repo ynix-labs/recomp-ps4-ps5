@@ -22,6 +22,7 @@
 #include <fstream>
 #include <iostream>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -64,6 +65,26 @@ int main() {
         ctx.fs_base = tls + 0x800;
         mem.write32(ctx.fs_base - 24, 7);
         assert(mem.read32(ctx.fs_base - 24) == 7);
+    }
+    {
+        using namespace ps4::runtime;
+        MemorySpace mem(0x10000, 0);
+        CpuContext ctx{};
+        ctx.fs_base = 0x3000;
+        ctx.rdi() = 0x100;
+        mem.write64(ctx.rdi(), 0);
+        mem.write64(ctx.rdi() + 8, 0x1F0);
+        orbis::tls_get_addr(ctx, mem);
+        assert(ctx.rax() == 0x31F0);
+
+        mem.write64(ctx.rdi(), 2);
+        bool rejected_module = false;
+        try {
+            orbis::tls_get_addr(ctx, mem);
+        } catch (const std::runtime_error& error) {
+            rejected_module = std::string(error.what()).find("TLS module 2") != std::string::npos;
+        }
+        assert(rejected_module);
     }
     {
         ps4::runtime::MemorySpace mem(8, 0x1000);

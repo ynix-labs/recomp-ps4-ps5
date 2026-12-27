@@ -8,6 +8,8 @@ NidResolver::NidResolver() {
     register_fn("z+P+xCnWLBk", "libc", "_ZdlPv", "ps4::runtime::orbis::scec_free");
     register_fn("MLWl90SFWNE", "libc", "_ZdaPv", "ps4::runtime::orbis::scec_free");
     // libkernel
+    register_fn("vNe1w4diLCs", "libkernel", "__tls_get_addr", "ps4::runtime::orbis::tls_get_addr",
+                SdkProfile::OrbisPS4);
     register_fn("WslcK1FQcGI", "libkernel", "sceKernelIsNeoMode", "ps4::runtime::orbis::sceKernelIsNeoMode");
     register_fn("1jfX35I-0fM", "libkernel", "sceKernelUsleep", "ps4::runtime::orbis::sceKernelUsleep");
     register_fn("4J2s-R455z8", "libkernel", "sceKernelGetProcessTime", "ps4::runtime::orbis::sceKernelGetProcessTime");

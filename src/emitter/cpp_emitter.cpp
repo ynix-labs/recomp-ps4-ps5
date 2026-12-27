@@ -2671,12 +2671,13 @@ void CppEmitter::emit_project(
     cpp << "#include <cstring>\n";
     cpp << "#include <filesystem>\n";
     cpp << "#include <iostream>\n#include <stdexcept>\n\n";
+    cpp << "#include <string>\n\n";
 
     auto emit_unresolved_imports = [&](std::ostream& stream) {
         for (const auto& [name, symbol] : unresolved_imports) {
             stream << "inline void " << name
-                   << "(ps4::runtime::CpuContext&, ps4::runtime::MemorySpace&) { throw std::runtime_error(\"Unresolved import "
-                   << symbol << "\"); }\n";
+                   << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem) { std::string detail = \" rdi=\" + std::to_string(ctx.rdi()) + \" rsi=\" + std::to_string(ctx.rsi()) + \" rdx=\" + std::to_string(ctx.rdx()) + \" rcx=\" + std::to_string(ctx.rcx()) + \" r8=\" + std::to_string(ctx.regs[8]) + \" r9=\" + std::to_string(ctx.regs[9]); try { detail += \" arg0[0]=\" + std::to_string(mem.read64(ctx.rdi())) + \" arg0[1]=\" + std::to_string(mem.read64(ctx.rdi() + 8)); } catch (...) {} throw std::runtime_error(std::string(\"Unresolved import "
+                   << symbol << "\") + detail); }\n";
         }
     };
     constexpr size_t functions_per_file = 256;

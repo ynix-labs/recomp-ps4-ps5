@@ -1005,6 +1005,8 @@ int main() {
         std::filesystem::remove_all(got_out);
         assert(g_ss.str().find("ps4::runtime::orbis::scePadInit(ctx, mem);") != std::string::npos);
         assert(g_ss.str().find("Unresolved import unknownNID#lib#mod at 0x401008") != std::string::npos);
+        assert(g_ss.str().find("arg0[0]=") != std::string::npos);
+        assert(g_ss.str().find("ctx.rdi()") != std::string::npos);
         assert(g_ss.str().find("mem.write64(0x401010ULL") != std::string::npos);
     }
 
@@ -4007,6 +4009,7 @@ int main() {
         assert(resolver.resolve_nid("6UgtwV+0zb4")->symbol_name == "scePthreadCreate");
         assert(resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "scePthreadCondInit");
         assert(resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::OrbisPS4)->module_name == "libkernel");
+        assert(resolver.resolve_symbol("vNe1w4diLCs#A#B", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name == "ps4::runtime::orbis::tls_get_addr");
         assert(!resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(resolver.resolve_nid("Ujf3KzMvRmI")->symbol_name == "memalign");
         assert(resolver.resolve_nid("OGybVuPAhAY")->symbol_name == "reallocalign");

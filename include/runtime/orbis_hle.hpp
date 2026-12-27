@@ -71,6 +71,7 @@ void pthread_cond_signal(CpuContext& ctx, MemorySpace& mem);
 void pthread_cond_broadcast(CpuContext& ctx, MemorySpace& mem);
 void pthread_cond_wait(CpuContext& ctx, MemorySpace& mem);
 void pthread_cond_timedwait(CpuContext& ctx, MemorySpace& mem);
+void tls_get_addr(CpuContext& ctx, MemorySpace& mem);
 void scec_stack_chk_fail(CpuContext& ctx, MemorySpace& mem);
 void scePthreadCondInit(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem);
