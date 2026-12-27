@@ -69,7 +69,7 @@ python tools/ynix_query.py run limbo --seconds 15
 ```
 
 ## Documentação e Metas
-Estado atual do Limbo: build canônica concluída; runtime ultrapassou `sceKernelGetModuleInfoFromAddr` e para em `_is_signal_return` (`crb5j7mkk1c`, `0x628808`), em investigação na Meta 367. Ainda não há primeiro frame. Consulte [Progresso do Limbo](docs/PROGRESS.md).
+Estado atual do Limbo: build canônica concluída; runtime ultrapassou `_is_signal_return` e para em `msync` (`tZY4+SZNFhA`, `0x6287F8`), em investigação na Meta 368. Ainda não há primeiro frame. Consulte [Progresso do Limbo](docs/PROGRESS.md).
 
 * [Índice Central da Documentação](docs/README.md) — Arquitetura, PKG/SFO, Lifter x86-64 e Runtime Orbis OS.
 * [Progresso do Limbo](docs/PROGRESS.md) — Barra de progresso, marcos e evidências do alvo PS4 atual.

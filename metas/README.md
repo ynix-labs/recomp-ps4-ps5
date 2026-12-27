@@ -358,7 +358,8 @@
 | **364** | Registrar o destino guest `0x5C87F0` da chamada indireta em `0x5C8B71` | [364_META_INFO](364_META_INFO.md) | [364_META_STATUS](364_META_STATUS.md) | Concluída (100%) |
 | **365** | Registrar o destino guest `0x5C8E68` do salto em `0x5C8E2B` | [365_META_INFO](365_META_INFO.md) | [365_META_STATUS](365_META_STATUS.md) | Concluída (100%) |
 | **366** | Resolver `sceKernelGetModuleInfoFromAddr` do Limbo | [366_META_INFO](366_META_INFO.md) | [366_META_STATUS](366_META_STATUS.md) | Concluída (100%) |
-| **367** | Resolver o import libkernel `_is_signal_return` | [367_META_INFO](367_META_INFO.md) | [367_META_STATUS](367_META_STATUS.md) | Em andamento |
+| **367** | Resolver o import libkernel `_is_signal_return` | [367_META_INFO](367_META_INFO.md) | [367_META_STATUS](367_META_STATUS.md) | Concluída (100%) |
+| **368** | Implementar HLE POSIX `msync` para o Limbo | [368_META_INFO](368_META_INFO.md) | [368_META_STATUS](368_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

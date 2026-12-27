@@ -10,7 +10,7 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 351–356 preservaram exports, semearam destinos indiretos e resolveram `__tls_get_addr`. As Metas 357–363 implementaram instruções e HLEs de inicialização. As Metas 364–365 semearam `0x5C87F0` e `0x5C8E68`; CTest passou 6/6 e a build canônica terminou com código 0. A Meta 366 implementou `sceKernelGetModuleInfoFromAddr`; CTest passou 6/6, a build canônica terminou com código 0 e o runtime ultrapassou o import em `0x628790`. Agora para em `_is_signal_return` (`crb5j7mkk1c`, slot `0x628808`; Meta 367). Ainda sem evidência de janela ou primeiro frame.
+Execução canônica: as Metas 351–356 preservaram exports, semearam destinos indiretos e resolveram `__tls_get_addr`. As Metas 357–363 implementaram instruções e HLEs de inicialização. As Metas 364–365 semearam `0x5C87F0` e `0x5C8E68`; CTest passou 6/6 e a build canônica terminou com código 0. As Metas 366–367 implementaram `sceKernelGetModuleInfoFromAddr` e `_is_signal_return`; CTest passou 6/6, a build canônica terminou com código 0 e o runtime passou pelos dois imports. Agora para em `msync` (`tZY4+SZNFhA`, slot `0x6287F8`; Meta 368). Ainda sem evidência de janela ou primeiro frame.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
@@ -118,5 +118,6 @@ Execução canônica: as Metas 351–356 preservaram exports, semearam destinos 
 
 - A Meta 365 adicionou `0x5C8E68` ao manifesto cumulativo e ao teste de encaminhamento; CTest passou 6/6 e a build canônica terminou com código 0. O runtime atravessou o salto em `0x5C8E2B` e parou em `Unresolved import f7KBOafysXo#A#B` no slot `0x628790`. A Meta 366 rastreia o módulo e a semântica do import. Ainda sem primeiro frame.
 - A Meta 366 resolveu `f7KBOafysXo` como `sceKernelGetModuleInfoFromAddr`, retornando segmentos ELF do módulo principal; os testes de estrutura, validação e NID passaram com CTest 6/6. A build canônica terminou com código 0 e o runtime passou por `0x628790`; próximo bloqueio `_is_signal_return` em `0x628808`, Meta 367. Ainda sem primeiro frame.
+- A Meta 367 mapeou `crb5j7mkk1c` como `_is_signal_return` e retorna falso, pois não há trampoline de sinal guest. CTest passou 6/6, a build canônica terminou com código 0 e o runtime passou pelo slot `0x628808`; próximo bloqueio `msync` em `0x6287F8`, Meta 368. Ainda sem primeiro frame.
 
 O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vulkan/SPIR-V, reproduz áudio, aceita controles e permanece estável em uma sessão completa. Build e testes verdes do recompilador, por si só, não concluem esses marcos.
