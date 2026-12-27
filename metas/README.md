@@ -325,7 +325,8 @@
 | **331** | Registrar o destino `0x1bb678` do salto indireto | [331_META_INFO](331_META_INFO.md) | [331_META_STATUS](331_META_STATUS.md) | Concluída (100%) |
 | **332** | Registrar o alvo vtable `0x1bba00` | [332_META_INFO](332_META_INFO.md) | [332_META_STATUS](332_META_STATUS.md) | Concluída (100%) |
 | **333** | Registrar o alvo vtable `0x3aca0` | [333_META_INFO](333_META_INFO.md) | [333_META_STATUS](333_META_STATUS.md) | Concluída (100%) |
-| **334** | Registrar o destino `0x1b7b60` da chamada por registrador | [334_META_INFO](334_META_INFO.md) | [334_META_STATUS](334_META_STATUS.md) | Em andamento |
+| **334** | Registrar o destino `0x1b7b60` da chamada por registrador | [334_META_INFO](334_META_INFO.md) | [334_META_STATUS](334_META_STATUS.md) | Concluída (100%) |
+| **335** | Registrar o alvo vtable `0x3ebc0` | [335_META_INFO](335_META_INFO.md) | [335_META_STATUS](335_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
