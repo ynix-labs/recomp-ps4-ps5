@@ -332,7 +332,8 @@
 | **338** | Registrar o alvo vtable `0x1b8ed0` | [338_META_INFO](338_META_INFO.md) | [338_META_STATUS](338_META_STATUS.md) | Concluída (100%) |
 | **339** | Registrar o alvo vtable `0x2d190` | [339_META_INFO](339_META_INFO.md) | [339_META_STATUS](339_META_STATUS.md) | Concluída (100%) |
 | **340** | Registrar o alvo vtable `0x18c4f0` | [340_META_INFO](340_META_INFO.md) | [340_META_STATUS](340_META_STATUS.md) | Concluída (100%) |
-| **341** | Registrar o alvo vtable `0x2d0f0` | [341_META_INFO](341_META_INFO.md) | [341_META_STATUS](341_META_STATUS.md) | Em andamento |
+| **341** | Registrar o alvo vtable `0x2d0f0` | [341_META_INFO](341_META_INFO.md) | [341_META_STATUS](341_META_STATUS.md) | Concluída (100%) |
+| **342** | Registrar o alvo vtable `0x197b80` | [342_META_INFO](342_META_INFO.md) | [342_META_STATUS](342_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

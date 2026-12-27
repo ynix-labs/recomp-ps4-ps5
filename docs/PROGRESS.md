@@ -100,6 +100,7 @@ Na execução normal mais recente (28/12/2026, 18:42:02), o Limbo passou por `0x
 - A Meta 338 semeou `0x1b8ed0`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou pela chamada em `0x361e7c` e parou em `Unresolved CallMemDisp at 0x18c414`, alvo `0x2d190`, com `this=0x158e8f0`, vtable `0x4f01e0`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 339 investiga esse alvo.
 - A Meta 339 semeou `0x2d190`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou pela chamada em `0x18c414` e parou em `Unresolved CallMemDisp at 0x1a7d04`, alvo `0x18c4f0`, com `this=0x158a590`, vtable `0x500800`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 340 investiga o alvo.
 - A Meta 340 semeou `0x18c4f0`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou pela chamada em `0x1a7d04` e parou em `Unresolved CallMemDisp at 0x18c591`, alvo `0x2d0f0`, com `this=0x158e8f0`, vtable `0x4f01e0`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 341 investiga o alvo.
+- A Meta 341 semeou `0x2d0f0`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou pela chamada em `0x18c591` e parou em `Unresolved CallMemDisp at 0x2d160`, alvo `0x197b80`, com `this=0x15f6140`, vtable `0x501250`, HLE=509 e zero syscalls desconhecidas. Ainda sem janela ou primeiro frame; Meta 342 investiga o alvo.
 
 ## Critério de 100%
 
