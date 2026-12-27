@@ -8,7 +8,7 @@ Resolver o NID `crb5j7mkk1c` (`_is_signal_return`) observado no slot `0x628808` 
 
 - A Meta 366 implementou `sceKernelGetModuleInfoFromAddr`; o runtime passou por esse import.
 - A execução parou no import `crb5j7mkk1c#A#B`, com `RDI=0x5C7F9B`, `RSI=0x263FFD0` e o terceiro argumento nulo.
-- Referências públicas identificam o símbolo como `_is_signal_return` e indicam resposta `false` quando o runtime não entrega sinais guest.
+- Referências públicas identificam o símbolo como `_is_signal_return` e indicam resposta `false` quando o runtime não entrega sinais guest: [ps4_core](https://github.com/HayatoG/ps4_core/blob/main/docs/LIBRARIES.md) e [shadPS4](https://github.com/shadps4-emu/shadPS4/issues/306).
 
 ## Escopo
 

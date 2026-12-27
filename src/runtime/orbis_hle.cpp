@@ -855,6 +855,52 @@ void sceKernelGetModuleInfoFromAddr(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void is_signal_return(CpuContext& ctx, MemorySpace&) {
+    ctx.rax() = 0;
+}
+
+void msync(CpuContext& ctx, MemorySpace& mem) {
+    constexpr uint64_t kPageSize = 0x1000;
+    constexpr uint64_t kMsAsync = 0x1;
+    constexpr uint64_t kMsInvalidate = 0x2;
+    constexpr uint64_t kEinval = 22;
+    constexpr uint64_t kEnomem = 12;
+    const uint64_t address = ctx.rdi();
+    const uint64_t length = ctx.rsi();
+    const uint64_t flags = ctx.rdx();
+    if ((flags & ~(kMsAsync | kMsInvalidate)) != 0 ||
+        (flags & (kMsAsync | kMsInvalidate)) == (kMsAsync | kMsInvalidate)) {
+        ctx.rax() = kEinval;
+        return;
+    }
+
+    uint64_t range_start = address & ~(kPageSize - 1);
+    uint64_t range_end = 0;
+    if (length == 0) {
+        MemorySpace::Region region{};
+        if (!mem.query_region(address, region)) { ctx.rax() = kEnomem; return; }
+        range_start = region.start;
+        range_end = region.end;
+    } else {
+        if (address > UINT64_MAX - length) { ctx.rax() = kEinval; return; }
+        const uint64_t requested_end = address + length;
+        if (requested_end > UINT64_MAX - (kPageSize - 1)) { ctx.rax() = kEinval; return; }
+        range_end = (requested_end + kPageSize - 1) & ~(kPageSize - 1);
+    }
+    if (range_start >= range_end) { ctx.rax() = kEinval; return; }
+
+    uint64_t cursor = range_start;
+    while (cursor < range_end) {
+        MemorySpace::Region region{};
+        if (!mem.query_region(cursor, region) || region.end <= cursor) {
+            ctx.rax() = kEnomem;
+            return;
+        }
+        cursor = std::min(range_end, region.end);
+    }
+    ctx.rax() = 0;
+}
+
 void sigfillset(CpuContext& ctx, MemorySpace& mem) {
     if (!ctx.rdi()) {
         ctx.rax() = 22; // EINVAL

@@ -218,3 +218,9 @@
 
 # Meta 365: destino do salto indireto observado em 0x5c8e2b.
 0x5c8e68
+
+# Meta 369: destino vtable observado em 0x58ca7e.
+0x5857e0
+
+# Meta 370: destino de CallReg observado em 0x5c7902.
+0x5bead0

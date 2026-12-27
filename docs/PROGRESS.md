@@ -10,7 +10,7 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 351–356 preservaram exports, semearam destinos indiretos e resolveram `__tls_get_addr`. As Metas 357–363 implementaram instruções e HLEs de inicialização. As Metas 364–365 semearam `0x5C87F0` e `0x5C8E68`; CTest passou 6/6 e a build canônica terminou com código 0. As Metas 366–367 implementaram `sceKernelGetModuleInfoFromAddr` e `_is_signal_return`; CTest passou 6/6, a build canônica terminou com código 0 e o runtime passou pelos dois imports. Agora para em `msync` (`tZY4+SZNFhA`, slot `0x6287F8`; Meta 368). Ainda sem evidência de janela ou primeiro frame.
+Execução canônica: as Metas 351–356 preservaram exports, semearam destinos indiretos e resolveram `__tls_get_addr`. As Metas 357–363 implementaram instruções e HLEs de inicialização. As Metas 364–365 semearam `0x5C87F0` e `0x5C8E68`. As Metas 366–368 resolveram `sceKernelGetModuleInfoFromAddr`, `_is_signal_return` e `msync`; CTest passou 6/6, a build canônica terminou com código 0 e o runtime passou pelo import `msync`. As Metas 369–370 registraram `0x5857E0` e `0x5BEAD0`; agora o runtime para em `zE-wXIZjLoM#A#B`, slot `0x628650` (Meta 371). Ainda sem evidência de janela ou primeiro frame.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
@@ -23,6 +23,8 @@ Execução canônica: as Metas 351–356 preservaram exports, semearam destinos 
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
 
 ## Estado medido
+
+- Estado atual do Limbo: CTest passou 6/6; cobertura do SELF PS4 em 99,5989% (609.291/611.745 instruções), 2.454 instruções desconhecidas e 149/547 NIDs resolvidos. Build canônica em `games/build/standalone/Limbo/build/Limbo.exe` terminou com código 0 na Meta 370. O runtime monta `data.pak`, carrega segmentos e relocações, entra no ponto de entrada recompilado e para em `Unresolved import zE-wXIZjLoM#A#B` no slot `0x628650`. Ainda sem janela/primeiro frame.
 
 - O PKG local identifica `UP2054-CUSA01664_00-PLAYDEADD11LIMBO` e contém `entry_keys.bin` e `image_key.bin` cifrados.
 - O digest do DK1 derivado da passcode de 32 zeros confere com o slot 1 de `entry_keys.bin`. A CLI aceita EKPFS externa via `--ekpfs <64_hex>`, mas o PFS ainda não monta; zeros como EKPFS bruta não correspondem à chave derivada.

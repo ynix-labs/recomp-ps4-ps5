@@ -359,7 +359,10 @@
 | **365** | Registrar o destino guest `0x5C8E68` do salto em `0x5C8E2B` | [365_META_INFO](365_META_INFO.md) | [365_META_STATUS](365_META_STATUS.md) | Concluída (100%) |
 | **366** | Resolver `sceKernelGetModuleInfoFromAddr` do Limbo | [366_META_INFO](366_META_INFO.md) | [366_META_STATUS](366_META_STATUS.md) | Concluída (100%) |
 | **367** | Resolver o import libkernel `_is_signal_return` | [367_META_INFO](367_META_INFO.md) | [367_META_STATUS](367_META_STATUS.md) | Concluída (100%) |
-| **368** | Implementar HLE POSIX `msync` para o Limbo | [368_META_INFO](368_META_INFO.md) | [368_META_STATUS](368_META_STATUS.md) | Em andamento |
+| **368** | Implementar HLE POSIX `msync` para o Limbo | [368_META_INFO](368_META_INFO.md) | [368_META_STATUS](368_META_STATUS.md) | Concluída (100%) |
+| **369** | Registrar o destino vtable guest `0x5857E0` do Limbo | [369_META_INFO](369_META_INFO.md) | [369_META_STATUS](369_META_STATUS.md) | Concluída (100%) |
+| **370** | Registrar o destino guest `0x5BEAD0` da chamada em `0x5C7902` | [370_META_INFO](370_META_INFO.md) | [370_META_STATUS](370_META_STATUS.md) | Concluída (100%) |
+| **371** | Resolver o import `zE-wXIZjLoM` do Limbo | [371_META_INFO](371_META_INFO.md) | [371_META_STATUS](371_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

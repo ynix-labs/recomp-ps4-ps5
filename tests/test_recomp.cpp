@@ -4062,6 +4062,10 @@ int main() {
         assert(resolver.resolve_symbol("vNe1w4diLCs#A#B", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name == "ps4::runtime::orbis::tls_get_addr");
         assert(resolver.resolve_nid("f7KBOafysXo", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceKernelGetModuleInfoFromAddr");
         assert(resolver.resolve_symbol("f7KBOafysXo#A#B", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name == "ps4::runtime::orbis::sceKernelGetModuleInfoFromAddr");
+        assert(resolver.resolve_nid("crb5j7mkk1c", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "_is_signal_return");
+        assert(resolver.resolve_symbol("crb5j7mkk1c#A#B", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name == "ps4::runtime::orbis::is_signal_return");
+        assert(resolver.resolve_nid("tZY4+SZNFhA", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "msync");
+        assert(resolver.resolve_symbol("tZY4+SZNFhA#A#B", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name == "ps4::runtime::orbis::msync");
         assert(!resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(resolver.resolve_nid("Ujf3KzMvRmI")->symbol_name == "memalign");
         assert(resolver.resolve_nid("OGybVuPAhAY")->symbol_name == "reallocalign");

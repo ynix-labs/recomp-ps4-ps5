@@ -130,6 +130,48 @@ int main() {
         assert(ctx.rax() == 0x80020003);
     }
     {
+        ps4::runtime::CpuContext ctx{};
+        ps4::runtime::MemorySpace mem(0x1000, 0);
+        ctx.rax() = 0xFFFFFFFFFFFFFFFFULL;
+        ps4::runtime::orbis::is_signal_return(ctx, mem);
+        assert(ctx.rax() == 0);
+    }
+    {
+        using namespace ps4::runtime;
+        MemorySpace mem(0x10000, 0x400000);
+        mem.add_region({0x401000, 0x405000, 0, 3, 0, 0x10});
+        CpuContext ctx{};
+        ctx.rdi() = 0x402123;
+        ctx.rsi() = 0x1000;
+        ctx.rdx() = 1; // MS_ASYNC
+        orbis::msync(ctx, mem);
+        assert(ctx.rax() == 0);
+
+        ctx.rdi() = 0x402123;
+        ctx.rsi() = 0;
+        ctx.rdx() = 0; // MS_SYNC, flush the containing region
+        orbis::msync(ctx, mem);
+        assert(ctx.rax() == 0);
+
+        ctx.rdi() = 0x402000;
+        ctx.rsi() = 0x1000;
+        ctx.rdx() = 3; // MS_ASYNC | MS_INVALIDATE is invalid
+        orbis::msync(ctx, mem);
+        assert(ctx.rax() == 22);
+        ctx.rdx() = 4; // Unknown flag
+        orbis::msync(ctx, mem);
+        assert(ctx.rax() == 22);
+        ctx.rdx() = 0;
+        ctx.rdi() = 0x404000;
+        ctx.rsi() = 0x2000; // Crosses the mapped region end
+        orbis::msync(ctx, mem);
+        assert(ctx.rax() == 12);
+        ctx.rdi() = UINT64_MAX - 7;
+        ctx.rsi() = 16;
+        orbis::msync(ctx, mem);
+        assert(ctx.rax() == 22);
+    }
+    {
         using namespace ps4::runtime;
         MemorySpace mem(0x1000, 0);
         CpuContext ctx{};
