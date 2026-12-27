@@ -224,3 +224,6 @@
 
 # Meta 370: destino de CallReg observado em 0x5c7902.
 0x5bead0
+
+# Meta 372: destino de CallReg observado em 0x5bd571.
+0x5be6a0
