@@ -203,3 +203,6 @@
 
 # Meta 352: alvo indireto do libc vinculado observado em 0x5cfac0.
 0x5cfd10
+
+# Meta 353: alvo de código da slot 0x628a68 chamado em 0x574580.
+0x574950

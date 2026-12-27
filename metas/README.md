@@ -344,7 +344,8 @@
 | **350** | Validar a publicação reentrante do objeto Limbo | [350_META_INFO](350_META_INFO.md) | [350_META_STATUS](350_META_STATUS.md) | Concluída (100%) |
 | **351** | Preservar exports de PRX vinculado na emissão HLE | [351_META_INFO](351_META_INFO.md) | [351_META_STATUS](351_META_STATUS.md) | Concluída (100%) |
 | **352** | Priorizar o alvo indireto `0x5cfd10` | [352_META_INFO](352_META_INFO.md) | [352_META_STATUS](352_META_STATUS.md) | Concluída (100%) |
-| **353** | Registrar o alvo indireto `0x574950` | [353_META_INFO](353_META_INFO.md) | [353_META_STATUS](353_META_STATUS.md) | Em andamento |
+| **353** | Registrar o alvo indireto `0x574950` | [353_META_INFO](353_META_INFO.md) | [353_META_STATUS](353_META_STATUS.md) | Concluída (100%) |
+| **354** | Registrar o destino vtable `0x588770` | [354_META_INFO](354_META_INFO.md) | [354_META_STATUS](354_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
