@@ -179,3 +179,6 @@
 
 # Meta 342: alvo vtable observado em 0x2d160.
 0x197b80
+
+# Meta 343: alvo guest observado na chamada em 0x19387e.
+0x1b9810
