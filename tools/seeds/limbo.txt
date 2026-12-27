@@ -149,3 +149,6 @@
 
 # Meta 332: alvo vtable observado em 0x1bac50.
 0x1bba00
+
+# Meta 333: alvo vtable observado em 0x3a2d3.
+0x3aca0
