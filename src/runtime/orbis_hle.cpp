@@ -801,6 +801,60 @@ void tls_get_addr(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = ctx.fs_base + offset;
 }
 
+void sceKernelGetModuleInfoFromAddr(CpuContext& ctx, MemorySpace& mem) {
+    struct ModuleSegmentInfo { uint64_t address; uint32_t size; int32_t protection; };
+    struct ModuleInfoEx {
+        uint64_t size;
+        char name[256];
+        int32_t id;
+        uint32_t tls_index;
+        uint64_t tls_init_addr;
+        uint32_t tls_init_size;
+        uint32_t tls_size;
+        uint32_t tls_offset;
+        uint32_t tls_align;
+        uint64_t init_proc_addr;
+        uint64_t fini_proc_addr;
+        uint64_t reserved1;
+        uint64_t reserved2;
+        uint64_t eh_frame_hdr_addr;
+        uint64_t eh_frame_addr;
+        uint32_t eh_frame_hdr_size;
+        uint32_t eh_frame_size;
+        ModuleSegmentInfo segments[4];
+        uint32_t segment_count;
+    };
+    static_assert(sizeof(ModuleSegmentInfo) == 16);
+    static_assert(sizeof(ModuleInfoEx) == 424);
+
+    constexpr uint64_t kEinval = 0x80020016;
+    constexpr uint64_t kEfault = 0x8002000E;
+    constexpr uint64_t kEsrch = 0x80020003;
+    if (ctx.rsi() >= 3) { ctx.rax() = kEinval; return; }
+    if (!ctx.rdx()) { ctx.rax() = kEfault; return; }
+
+    const uint64_t address = ctx.rdi();
+    const auto regions = mem.regions();
+    const bool belongs_to_main_module = std::any_of(regions.begin(), regions.end(), [&](const auto& region) {
+        return region.flags == 0x10 && address >= region.start && address < region.end;
+    });
+    if (!belongs_to_main_module) { ctx.rax() = kEsrch; return; }
+
+    ModuleInfoEx info{};
+    info.size = sizeof(info);
+    std::memcpy(info.name, "eboot.bin", sizeof("eboot.bin"));
+    info.id = 0;
+    for (const auto& region : regions) {
+        if (region.flags != 0x10 || info.segment_count >= 4) continue;
+        auto& segment = info.segments[info.segment_count++];
+        segment.address = region.start;
+        segment.size = static_cast<uint32_t>(std::min<uint64_t>(region.end - region.start, UINT32_MAX));
+        segment.protection = static_cast<int32_t>(region.protection);
+    }
+    mem.write_bytes(ctx.rdx(), &info, sizeof(info));
+    ctx.rax() = 0;
+}
+
 void sigfillset(CpuContext& ctx, MemorySpace& mem) {
     if (!ctx.rdi()) {
         ctx.rax() = 22; // EINVAL

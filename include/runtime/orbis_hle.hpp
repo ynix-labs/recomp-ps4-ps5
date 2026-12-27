@@ -72,6 +72,7 @@ void pthread_cond_broadcast(CpuContext& ctx, MemorySpace& mem);
 void pthread_cond_wait(CpuContext& ctx, MemorySpace& mem);
 void pthread_cond_timedwait(CpuContext& ctx, MemorySpace& mem);
 void tls_get_addr(CpuContext& ctx, MemorySpace& mem);
+void sceKernelGetModuleInfoFromAddr(CpuContext& ctx, MemorySpace& mem);
 void sigfillset(CpuContext& ctx, MemorySpace& mem);
 void sigprocmask(CpuContext& ctx, MemorySpace& mem);
 void getpagesize(CpuContext& ctx, MemorySpace& mem);

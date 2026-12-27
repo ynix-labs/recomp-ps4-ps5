@@ -4060,6 +4060,8 @@ int main() {
         assert(resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "scePthreadCondInit");
         assert(resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::OrbisPS4)->module_name == "libkernel");
         assert(resolver.resolve_symbol("vNe1w4diLCs#A#B", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name == "ps4::runtime::orbis::tls_get_addr");
+        assert(resolver.resolve_nid("f7KBOafysXo", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceKernelGetModuleInfoFromAddr");
+        assert(resolver.resolve_symbol("f7KBOafysXo#A#B", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name == "ps4::runtime::orbis::sceKernelGetModuleInfoFromAddr");
         assert(!resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(resolver.resolve_nid("Ujf3KzMvRmI")->symbol_name == "memalign");
         assert(resolver.resolve_nid("OGybVuPAhAY")->symbol_name == "reallocalign");

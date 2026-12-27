@@ -99,6 +99,38 @@ int main() {
     }
     {
         using namespace ps4::runtime;
+        MemorySpace mem(0x10000, 0x400000);
+        mem.add_region({0x401000, 0x405000, 0, 5, 0, 0x10});
+        mem.add_region({0x408000, 0x40A000, 0, 3, 0, 0x10});
+        CpuContext ctx{};
+        ctx.rdi() = 0x402000;
+        ctx.rsi() = 1;
+        ctx.rdx() = 0x406000;
+        orbis::sceKernelGetModuleInfoFromAddr(ctx, mem);
+        assert(ctx.rax() == 0);
+        assert(mem.read64(ctx.rdx()) == 424);
+        char name[10]{};
+        mem.read_bytes(ctx.rdx() + 8, name, 9);
+        assert(std::string(name) == "eboot.bin");
+        assert(mem.read32(ctx.rdx() + 416) == 2);
+        assert(mem.read64(ctx.rdx() + 352) == 0x401000);
+        assert(mem.read32(ctx.rdx() + 360) == 0x4000);
+        assert(mem.read64(ctx.rdx() + 368) == 0x408000);
+
+        ctx.rsi() = 3;
+        orbis::sceKernelGetModuleInfoFromAddr(ctx, mem);
+        assert(ctx.rax() == 0x80020016);
+        ctx.rsi() = 0;
+        ctx.rdx() = 0;
+        orbis::sceKernelGetModuleInfoFromAddr(ctx, mem);
+        assert(ctx.rax() == 0x8002000E);
+        ctx.rdx() = 0x406000;
+        ctx.rdi() = 0x700000;
+        orbis::sceKernelGetModuleInfoFromAddr(ctx, mem);
+        assert(ctx.rax() == 0x80020003);
+    }
+    {
+        using namespace ps4::runtime;
         MemorySpace mem(0x1000, 0);
         CpuContext ctx{};
         ctx.rdi() = 0x100;

@@ -39,6 +39,11 @@ bool MemorySpace::query_region(uint64_t address, Region& region) const {
     return false;
 }
 
+std::vector<MemorySpace::Region> MemorySpace::regions() const {
+    std::lock_guard<std::mutex> lock(regions_mutex_);
+    return regions_;
+}
+
 bool MemorySpace::map_sparse_region(uint64_t start, uint64_t size, uint32_t protection, uint64_t physical) {
     if (!size || start > UINT64_MAX - size) return false;
     const uint64_t end = start + size;

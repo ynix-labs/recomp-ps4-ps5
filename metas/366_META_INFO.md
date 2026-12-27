@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Identificar o contexto (módulo/biblioteca) e a função correspondente ao import `f7KBOafysXo#A#B`, observado no slot guest `0x628790`, e implementar a resolução correta necessária ao bootstrap.
+Resolver o import `f7KBOafysXo#A#B` no slot guest `0x628790` como `libkernel:sceKernelGetModuleInfoFromAddr` e implementar o contrato de consulta do módulo principal usado pelo bootstrap do Limbo.
 
 ## Evidência
 
@@ -10,10 +10,11 @@ Identificar o contexto (módulo/biblioteca) e a função correspondente ao impor
 - O runtime passou pelo salto guest `0x5C8E2B` para `0x5C8E68`.
 - A execução seguinte falhou em `Unresolved import f7KBOafysXo#A#B at 0x628790`.
 - O resumo registrou `HLE=0`, zero syscalls desconhecidas e zero alvos indiretos sem registro.
+- A tabela de NIDs de [shadPS4](https://github.com/shadps4-emu/shadPS4/blob/main/src/core/libraries/kernel/process.cpp) identifica esse NID como `sceKernelGetModuleInfoFromAddr`; a estrutura e o comportamento estão descritos em [module.h](https://github.com/shadps4-emu/shadPS4/blob/main/src/core/module.h) e na declaração OpenOrbis de [libkernel.h](https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/blob/master/include/orbis/libkernel.h).
 
 ## Escopo
 
-Rastrear o registro dinâmico do slot e seus metadados ELF/PRX, resolver o NID para nome/contexto usando as referências disponíveis e validar a chamada. Se o símbolo for uma função real necessária ao bootstrap, adicionar implementação HLE com teste unitário; se pertencer a módulo estaticamente vinculado, preservar o export e corrigir a ligação em vez de criar stub.
+Implementar o NID no perfil PS4 e preencher `OrbisKernelModuleInfoEx` com os segmentos ELF registrados na `MemorySpace`; retornar os erros de argumento e endereço inválido definidos pelo runtime. Não tratar esse símbolo como stub vazio.
 
 ## Critérios de conclusão
 
