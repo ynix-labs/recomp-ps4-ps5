@@ -155,3 +155,6 @@
 
 # Meta 334: destino de chamada por registrador observado em 0x3acda.
 0x1b7b60
+
+# Meta 335: alvo vtable observado em 0x700f1.
+0x3ebc0
