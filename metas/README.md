@@ -341,6 +341,7 @@
 | **347** | Registrar o alvo vtable `0x2f4340` da chamada em `0x6a72c` | [347_META_INFO](347_META_INFO.md) | [347_META_STATUS](347_META_STATUS.md) | Concluída (100%) |
 | **348** | Rastrear a leitura inválida em `0x318c5` | [348_META_INFO](348_META_INFO.md) | [348_META_STATUS](348_META_STATUS.md) | Em andamento |
 | **349** | Encerrar threads guest antes de destruir o runtime | [349_META_INFO](349_META_INFO.md) | [349_META_STATUS](349_META_STATUS.md) | Concluída (100%) |
+| **350** | Validar a publicação reentrante do objeto Limbo | [350_META_INFO](350_META_INFO.md) | [350_META_STATUS](350_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
