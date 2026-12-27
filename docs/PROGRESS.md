@@ -10,14 +10,14 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Na execução medida após a Meta 346, o bloqueio observado foi `Unresolved CallMemDisp at 0x6A72C`, destino `0x2F4340`, com `this=0x4F40` e vtable `0x4F34C0`; HLE=509 e syscalls desconhecidas=0. O alvo `0x3ea90` foi incluído na saída recompilada, mas a execução tem caminhos concorrentes e não estabelecemos ordem entre os despachos. O diagnóstico de shader 624/544 está embutido no SELF do jogo e não impediu a execução de avançar. A build canônica compilou com código 0, CTest passou 6/6 e a cobertura base do SELF é 99,5989% (609.291/611.745 instruções decodificadas; 145/547 NIDs resolvidos). Sem janela ou primeiro frame; Meta 347 registra o novo destino.
+Na execução medida após a Meta 347, o resumo não registrou alvos indiretos pendentes, mas houve leitura inválida em `guest_pc=0x318c5`, endereço `0xffffffffddddde3d`. O acesso ocorre no caminho `sub_31880`, lendo o slot `+0x60` de um ponteiro guest `0xffffffffdddddddd`; a origem ainda não foi localizada. Os caminhos do runtime são concorrentes, então não estabelecemos uma sequência linear entre despachos. A build canônica compilou com código 0, CTest passou 6/6 e a cobertura base do SELF é 99,5989% (609.291/611.745 instruções decodificadas; 145/547 NIDs resolvidos). Sem janela ou primeiro frame; Meta 348 rastreia a falha.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A saída recompilada inclui `0x3ea90`; o bloqueio mais recente observado está em `0x6a72c`, destino `0x2f4340`, sob a Meta 347. Sem evidência de janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Sem chamadas indiretas pendentes no último resumo; resta a leitura inválida em `0x318c5` com ponteiro guest envenenado, sob a Meta 348. Sem evidência de janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |

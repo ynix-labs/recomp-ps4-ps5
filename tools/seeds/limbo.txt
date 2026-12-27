@@ -191,3 +191,6 @@
 
 # Meta 346: alvo vtable observado em 0x6fd86.
 0x3ea90
+
+# Meta 347: alvo vtable observado em 0x6a72c.
+0x2f4340
