@@ -212,3 +212,6 @@
 
 # Meta 355: destino indireto de libc observado em 0x5745a7.
 0x574aa0
+
+# Meta 364: alvo vtable observado na chamada em 0x5c8b71.
+0x5c87f0

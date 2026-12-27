@@ -355,7 +355,8 @@
 | **361** | Implementar HLE de `sigprocmask` | [361_META_INFO](361_META_INFO.md) | [361_META_STATUS](361_META_STATUS.md) | Concluída (100%) |
 | **362** | Implementar HLE de `getpagesize` | [362_META_INFO](362_META_INFO.md) | [362_META_STATUS](362_META_STATUS.md) | Concluída (100%) |
 | **363** | Implementar HLE de `mmap` anônimo | [363_META_INFO](363_META_INFO.md) | [363_META_STATUS](363_META_STATUS.md) | Concluída (100%) |
-| **364** | Registrar o destino guest `0x5C87F0` da chamada indireta em `0x5C8B71` | [364_META_INFO](364_META_INFO.md) | [364_META_STATUS](364_META_STATUS.md) | Em andamento |
+| **364** | Registrar o destino guest `0x5C87F0` da chamada indireta em `0x5C8B71` | [364_META_INFO](364_META_INFO.md) | [364_META_STATUS](364_META_STATUS.md) | Concluída (100%) |
+| **365** | Registrar o destino guest `0x5C8E68` do salto em `0x5C8E2B` | [365_META_INFO](365_META_INFO.md) | [365_META_STATUS](365_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

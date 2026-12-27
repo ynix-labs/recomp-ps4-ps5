@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`, com `data.pak` montado. As Metas 357–363 implementaram FXSAVE/FXRSTOR, PUSHFQ, gravação de CS, `sigfillset`, `sigprocmask`, `getpagesize` e `mmap` anônimo. CTest passou 6/6 e a build canônica terminou com código 0. O runtime ultrapassou `mmap` e agora para em `Unresolved CallMemDisp` na origem `0x5C8B71`, destino guest `0x5C87F0` (Meta 364). Cobertura do SELF sem PRX vinculado: 99,5989% (609.291/611.745 instruções). Ainda não há janela nem primeiro frame. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`, com `data.pak` montado. As Metas 357–364 implementaram FXSAVE/FXRSTOR, PUSHFQ, gravação de CS, HLEs POSIX, `mmap` anônimo e seed `0x5C87F0`. CTest passou 6/6 e a build canônica terminou com código 0. O runtime agora para em `Unresolved JmpReg` na origem `0x5C8E2B`, destino guest `0x5C8E68` (Meta 365). Cobertura do SELF sem PRX vinculado: 99,5989% (609.291/611.745 instruções). Ainda não há janela nem primeiro frame. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 

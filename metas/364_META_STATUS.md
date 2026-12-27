@@ -1,19 +1,19 @@
 # Status — Meta 364
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
 ## Checklist
 
 - [x] Registrar a falha `Unresolved CallMemDisp` em `0x5C8B71` e o alvo guest `0x5C87F0`.
-- [ ] Confirmar os bytes, a origem da vtable e que `0x5C87F0` é código guest válido.
-- [ ] Registrar o destino no manifesto cumulativo caso a análise confirme a omissão.
-- [ ] Adicionar teste de regressão e executar CTest.
-- [ ] Gerar e compilar o Limbo; medir o runtime após a chamada.
-- [ ] Atualizar documentação e publicar a meta validada no GitHub.
+- [x] Confirmar no código gerado que a vtable inicializada em `0x5C8750` contém `0x5C87F0` no slot chamado em `0x5C8B71`.
+- [x] Registrar `0x5C87F0` no manifesto cumulativo do Limbo e confirmar que foi emitido como `sub_5c87f0`.
+- [x] Adicionar/atualizar teste de encaminhamento do manifesto e executar CTest.
+- [x] Gerar e compilar o Limbo; medir o runtime após a chamada.
+- [x] Atualizar documentação e publicar a meta validada no GitHub.
 
 ## Medição inicial
 
-- Meta 363: build canônica código 0; CTest 6/6.
-- Runtime passou pelo import `mmap` em `0x6287D0`.
-- Novo bloqueio: `Unresolved CallMemDisp at 0x5C8B71`, `this=0x6342A0`, vtable `0x6342A0`, destino guest `0x5C87F0`.
+- Build canônica com seed `0x5C87F0`: código 0; CTest: 6/6 aprovados.
+- A função `sub_5c87f0` está declarada e registrada em `recompiled_functions.hpp`/`recompiled_main.cpp`.
+- O runtime passou por `Unresolved CallMemDisp at 0x5C8B71` e parou em `Unresolved JmpReg at 0x5C8E2B`, destino guest `0x5C8E68`.
 - Ainda sem primeiro frame.
