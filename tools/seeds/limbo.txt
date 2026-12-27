@@ -185,3 +185,6 @@
 
 # Meta 344: destino do salto indireto em 0x193892.
 0x1b93f0
+
+# Meta 345: alvo vtable observado em 0x6a6c5.
+0x6fd20
