@@ -345,7 +345,9 @@
 | **351** | Preservar exports de PRX vinculado na emissão HLE | [351_META_INFO](351_META_INFO.md) | [351_META_STATUS](351_META_STATUS.md) | Concluída (100%) |
 | **352** | Priorizar o alvo indireto `0x5cfd10` | [352_META_INFO](352_META_INFO.md) | [352_META_STATUS](352_META_STATUS.md) | Concluída (100%) |
 | **353** | Registrar o alvo indireto `0x574950` | [353_META_INFO](353_META_INFO.md) | [353_META_STATUS](353_META_STATUS.md) | Concluída (100%) |
-| **354** | Registrar o destino vtable `0x588770` | [354_META_INFO](354_META_INFO.md) | [354_META_STATUS](354_META_STATUS.md) | Em andamento |
+| **354** | Registrar o destino vtable `0x588770` | [354_META_INFO](354_META_INFO.md) | [354_META_STATUS](354_META_STATUS.md) | Concluída (100%) |
+| **355** | Registrar o destino indireto `0x574AA0` de libc | [355_META_INFO](355_META_INFO.md) | [355_META_STATUS](355_META_STATUS.md) | Concluída (100%) |
+| **356** | Resolver o import TLS `__tls_get_addr` | [356_META_INFO](356_META_INFO.md) | [356_META_STATUS](356_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

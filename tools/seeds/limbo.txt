@@ -206,3 +206,9 @@
 
 # Meta 353: alvo de código da slot 0x628a68 chamado em 0x574580.
 0x574950
+
+# Meta 354: destino vtable observado em 0x58ca7e.
+0x588770
+
+# Meta 355: destino indireto de libc observado em 0x5745a7.
+0x574aa0
