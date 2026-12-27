@@ -200,3 +200,6 @@
 
 # Meta 348: vtable observado em 0x2b01e.
 0x47a40
+
+# Meta 352: alvo indireto do libc vinculado observado em 0x5cfac0.
+0x5cfd10

@@ -2596,7 +2596,10 @@ void CppEmitter::emit_project(
         call_targets[fn.start_addr] = fn.name;
     }
     for (const auto& sym : bin.symbols) {
-        if (sym.address != 0) {
+        // NID resolution is only for unresolved imports. A statically linked
+        // module contributes defined symbols with the same NID; mapping those
+        // addresses to HLE would silently override the linked implementation.
+        if (sym.is_imported && sym.address != 0) {
             if (auto hle = resolver.resolve_symbol(sym.name)) {
                 call_targets[sym.address] = hle->hle_stub_name;
             }

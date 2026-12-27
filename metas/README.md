@@ -341,7 +341,10 @@
 | **347** | Registrar o alvo vtable `0x2f4340` da chamada em `0x6a72c` | [347_META_INFO](347_META_INFO.md) | [347_META_STATUS](347_META_STATUS.md) | Concluída (100%) |
 | **348** | Rastrear a leitura inválida em `0x318c5` | [348_META_INFO](348_META_INFO.md) | [348_META_STATUS](348_META_STATUS.md) | Em andamento |
 | **349** | Encerrar threads guest antes de destruir o runtime | [349_META_INFO](349_META_INFO.md) | [349_META_STATUS](349_META_STATUS.md) | Concluída (100%) |
-| **350** | Validar a publicação reentrante do objeto Limbo | [350_META_INFO](350_META_INFO.md) | [350_META_STATUS](350_META_STATUS.md) | Em andamento |
+| **350** | Validar a publicação reentrante do objeto Limbo | [350_META_INFO](350_META_INFO.md) | [350_META_STATUS](350_META_STATUS.md) | Concluída (100%) |
+| **351** | Preservar exports de PRX vinculado na emissão HLE | [351_META_INFO](351_META_INFO.md) | [351_META_STATUS](351_META_STATUS.md) | Concluída (100%) |
+| **352** | Priorizar o alvo indireto `0x5cfd10` | [352_META_INFO](352_META_INFO.md) | [352_META_STATUS](352_META_STATUS.md) | Concluída (100%) |
+| **353** | Registrar o alvo indireto `0x574950` | [353_META_INFO](353_META_INFO.md) | [353_META_STATUS](353_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

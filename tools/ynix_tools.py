@@ -34,11 +34,13 @@ def module_path(platform):
         candidate = game_path("ps5").parent / "Media/Modules/Il2cppUserAssemblies.prx"
         matches = [candidate] if candidate.is_file() else []
     elif platform == "limbo":
-        raise ValueError("O Limbo não usa PRX de módulo nesta ferramenta")
+        candidate = ROOT / "work/limbo/extract_full/uroot/uroot/sce_module/libc.prx"
+        matches = [candidate] if candidate.is_file() else []
     else:
         raise ValueError(f"Unsupported platform: {platform}")
     if len(matches) != 1:
-        raise ValueError(f"Expected one IL2CPP module for {platform}, found {len(matches)}")
+        label = "libc module" if platform == "limbo" else "IL2CPP module"
+        raise ValueError(f"Expected one {label} for {platform}, found {len(matches)}")
     return matches[0]
 
 

@@ -156,11 +156,11 @@ def build_game(platform, generate=False, jobs=3, seeds=()):
     if generate:
         fingerprints = generated_fingerprints(directory)
         command = [str(ROOT / "build/ps4recomp.exe"), str(game_path(platform))]
+        command += ["--module", str(module_path(platform))]
         if platform == "limbo":
             command += ["-o", str(directory), "--name", "Limbo", "--pack-assets",
                         str(ROOT / "work/limbo/extract_full/uroot/uroot")]
         else:
-            command += ["--module", str(module_path(platform))]
             command += ["-o", str(directory), "--name", "VampireSurvivors" + platform.upper()]
         all_seeds = dict.fromkeys((*seed_manifest(platform), *seeds))
         for seed in all_seeds:

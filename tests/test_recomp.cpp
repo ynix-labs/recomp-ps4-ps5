@@ -1008,6 +1008,46 @@ int main() {
         assert(g_ss.str().find("mem.write64(0x401010ULL") != std::string::npos);
     }
 
+    // Meta 351: a defined module export with a known NID must keep its C++ body,
+    // instead of being overwritten by the HLE mapping for that NID.
+    {
+        ps4::loader::Ps4Binary linked;
+        linked.entry_point = 0x00400000;
+        ps4::loader::LoadedSegment caller;
+        caller.type = ps4::loader::PT_LOAD;
+        caller.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        caller.vaddr = 0x00400000;
+        caller.memsz = 6;
+        // call 0x401000
+        caller.data = {0xE8, 0xFB, 0x0F, 0x00, 0x00, 0xC3};
+        linked.segments.push_back(std::move(caller));
+        ps4::loader::LoadedSegment export_code;
+        export_code.type = ps4::loader::PT_LOAD;
+        export_code.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        export_code.vaddr = 0x00401000;
+        export_code.memsz = 1;
+        export_code.data = {0xC3};
+        linked.segments.push_back(std::move(export_code));
+        ps4::loader::LoadedSymbol export_symbol;
+        export_symbol.name = "sqWytnhYdEg#o#n";
+        export_symbol.address = 0x00401000;
+        export_symbol.is_imported = false;
+        linked.symbols.push_back(export_symbol);
+
+        const auto linked_functions = ps4::lifter::X86Lifter::lift_program(linked);
+        const auto linked_out = (std::filesystem::temp_directory_path() / "ps4_linked_export_test").string();
+        ps4::emitter::CppEmitter::emit_project(linked, linked_functions, resolver, linked_out);
+        std::ostringstream linked_ss;
+        for (const auto& entry : std::filesystem::directory_iterator(linked_out)) {
+            if (entry.path().extension() != ".cpp") continue;
+            std::ifstream linked_ifs(entry.path());
+            linked_ss << linked_ifs.rdbuf();
+        }
+        assert(linked_ss.str().find("fn_sqWytnhYdEg_o_n_sub_401000(ctx, mem);") != std::string::npos);
+        assert(linked_ss.str().find("scec_ios_base_init(ctx, mem);") == std::string::npos);
+        std::filesystem::remove_all(linked_out);
+    }
+
     // 10. Teste da Meta 20: relatório de cobertura de instruções e NIDs
     {
         ps4::loader::Ps4Binary cbin;
@@ -4160,6 +4200,32 @@ int main() {
         assert(link_static_module(app, module) == 1);
         assert(app.relocations[0].type == R_X86_64_RELATIVE);
         assert(app.relocations[0].addend == 0x8200);
+    }
+
+    // Meta 352: prioritize an observed indirect target before the generic seed cap.
+    {
+        constexpr size_t seed_count = 20480;
+        constexpr uint64_t base = 0x00400000;
+        ps4::loader::Ps4Binary many_functions;
+        many_functions.entry_point = base;
+        ps4::loader::LoadedSegment segment;
+        segment.type = ps4::loader::PT_LOAD;
+        segment.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        segment.vaddr = base;
+        segment.memsz = seed_count + 1;
+        segment.data.assign(seed_count + 1, 0xC3); // one-byte ret per seed
+        many_functions.segments.push_back(std::move(segment));
+        for (size_t i = 1; i <= seed_count; ++i) {
+            ps4::loader::LoadedSymbol symbol;
+            symbol.address = base + i;
+            many_functions.symbols.push_back(std::move(symbol));
+        }
+        many_functions.additional_entry_points.push_back(base + seed_count);
+        const auto lifted = ps4::lifter::X86Lifter::lift_program(many_functions);
+        assert(lifted.size() == seed_count);
+        assert(std::any_of(lifted.begin(), lifted.end(), [=](const auto& fn) {
+            return fn.start_addr == base + seed_count;
+        }));
     }
 
     {
