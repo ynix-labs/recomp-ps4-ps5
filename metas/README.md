@@ -340,6 +340,7 @@
 | **346** | Registrar o alvo vtable `0x3ea90` da chamada em `0x6fd86` | [346_META_INFO](346_META_INFO.md) | [346_META_STATUS](346_META_STATUS.md) | Concluída (100%) |
 | **347** | Registrar o alvo vtable `0x2f4340` da chamada em `0x6a72c` | [347_META_INFO](347_META_INFO.md) | [347_META_STATUS](347_META_STATUS.md) | Concluída (100%) |
 | **348** | Rastrear a leitura inválida em `0x318c5` | [348_META_INFO](348_META_INFO.md) | [348_META_STATUS](348_META_STATUS.md) | Em andamento |
+| **349** | Encerrar threads guest antes de destruir o runtime | [349_META_INFO](349_META_INFO.md) | [349_META_STATUS](349_META_STATUS.md) | Concluída (100%) |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

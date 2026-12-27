@@ -16,6 +16,20 @@ SyncManager& SyncManager::instance() {
     return mgr;
 }
 
+SyncManager::~SyncManager() {
+    std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> leftover;
+    {
+        std::lock_guard<std::mutex> lk(table_mtx_);
+        leftover.swap(threads_);
+    }
+    for (auto& [id, ts] : leftover) {
+        (void)id;
+        if (ts && ts->worker.joinable()) {
+            ts->worker.join();
+        }
+    }
+}
+
 int32_t SyncManager::create_key(uint32_t& key, uint64_t destructor) {
     std::lock_guard<std::mutex> lk(table_mtx_);
     if (next_key_ == UINT32_MAX) return 35;

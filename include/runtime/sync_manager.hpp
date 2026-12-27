@@ -63,6 +63,7 @@ public:
 
 private:
     SyncManager() = default;
+    ~SyncManager();
 
     struct SemaphoreState {
         std::mutex mtx;

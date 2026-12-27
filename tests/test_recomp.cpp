@@ -4481,5 +4481,7 @@ int main() {
         assert(cpp.find("static_cast<unsigned>(lhs) + rhs") != std::string::npos);
         assert(cpp.find("static_cast<uint32_t>(lhs) << 4") != std::string::npos);
     }
+    // Meta 349: o singleton precisa juntar threads guest restantes ao sair.
+    ps4::runtime::SyncManager::instance().create_thread([] { return uint64_t{7}; });
     return 0;
 }
