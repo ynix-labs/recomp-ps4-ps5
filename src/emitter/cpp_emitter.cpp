@@ -1664,6 +1664,17 @@ std::string CppEmitter::emit_function_cpp(
                 out << "    ctx.regs[" << static_cast<int>(insn.dst_reg) << "] = (ctx.regs["
                     << static_cast<int>(insn.dst_reg) << "] & ~0xFFULL) | (" << cond_expr(insn.imm) << " ? 1ULL : 0ULL);\n";
                 break;
+            case OpKind::SetccMem:
+            case OpKind::SetccRipMem: {
+                out << "    { const uint8_t value = " << cond_expr(insn.imm) << " ? 1 : 0; mem.write_bytes(";
+                if (insn.kind == OpKind::SetccRipMem) {
+                    out << hex64(insn.target_addr) << "ULL";
+                } else {
+                    out << mem_addr_expr(insn.src_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                }
+                out << ", &value, 1); }\n";
+                break;
+            }
             case OpKind::CallRel32:
             case OpKind::CallRipRelMem: {
                 auto it = call_targets.find(insn.target_addr);

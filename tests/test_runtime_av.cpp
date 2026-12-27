@@ -137,6 +137,21 @@ int main() {
         assert(ctx.rax() == 0);
     }
     {
+        ps4::runtime::CpuContext ctx{};
+        ps4::runtime::MemorySpace mem(0x1000, 0);
+        ctx.rdi() = 0xA0020008;
+        ps4::runtime::orbis::sceKernelDebugRaiseExceptionOnReleaseMode(ctx, mem);
+        assert(ctx.rax() == 0);
+    }
+    {
+        ps4::runtime::CpuContext ctx{};
+        ps4::runtime::MemorySpace mem(0x1000, 0);
+        ctx.rdi() = 0xA0020008;
+        ctx.rax() = 0xFFFFFFFFFFFFFFFFULL;
+        ps4::runtime::orbis::sceKernelDebugRaiseException(ctx, mem);
+        assert(ctx.rax() == 0);
+    }
+    {
         using namespace ps4::runtime;
         MemorySpace mem(0x10000, 0x400000);
         mem.add_region({0x401000, 0x405000, 0, 3, 0, 0x10});

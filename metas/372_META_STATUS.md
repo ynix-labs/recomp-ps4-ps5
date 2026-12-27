@@ -1,13 +1,16 @@
 # Status — Meta 372
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
-- [ ] Confirmar e registrar `0x5BE6A0` no manifesto cumulativo.
-- [ ] Executar CTest, build canônica e runtime.
-- [ ] Atualizar documentação e publicar após validação.
+- [x] Confirmado e registrado `0x5BE6A0` no manifesto cumulativo.
+- [x] CTest passou 6/6; build canônica do Limbo terminou com código 0.
+- [x] Runtime passou pelo destino e revelou o próximo bloqueio, `OMDRKKAZ8I4#A#B`.
+- [x] Documentação atualizada; Meta 373 aberta para o novo bloqueio.
 
 ## Medição inicial
 
-- Meta 371: CTest 6/6; build canônica código 0.
-- Runtime passou pelo import `zE-wXIZjLoM#A#B` e parou em `CallReg` `0x5BD571`, destino `0x5BE6A0`.
+- CTest: 6/6 aprovados.
+- Build canônica: `games/build/standalone/Limbo/build/Limbo.exe`, código 0.
+- Runtime passou pelo `CallReg` em `0x5BD571` para `0x5BE6A0`; depois passou pelo import `zE-wXIZjLoM#A#B`.
+- Próximo bloqueio: import `OMDRKKAZ8I4#A#B` no slot `0x6285F8`.
 - Ainda sem primeiro frame.

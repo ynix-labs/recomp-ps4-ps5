@@ -364,6 +364,9 @@
 | **370** | Registrar o destino guest `0x5BEAD0` da chamada em `0x5C7902` | [370_META_INFO](370_META_INFO.md) | [370_META_STATUS](370_META_STATUS.md) | Concluída (100%) |
 | **371** | Resolver o import `zE-wXIZjLoM` do Limbo | [371_META_INFO](371_META_INFO.md) | [371_META_STATUS](371_META_STATUS.md) | Concluída (100%) |
 | **372** | Registrar destino guest `0x5BE6A0` da chamada em `0x5BD571` | [372_META_INFO](372_META_INFO.md) | [372_META_STATUS](372_META_STATUS.md) | Em andamento |
+| **373** | Resolver `sceKernelDebugRaiseException` do Limbo | [373_META_INFO](373_META_INFO.md) | [373_META_STATUS](373_META_STATUS.md) | Concluída (100%) |
+| **374** | Implementar `SETcc` com destino em memória | [374_META_INFO](374_META_INFO.md) | [374_META_STATUS](374_META_STATUS.md) | Concluída (100%) |
+| **375** | Investigar escrita inválida no startup do Limbo | [375_META_INFO](375_META_INFO.md) | [375_META_STATUS](375_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

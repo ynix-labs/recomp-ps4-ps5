@@ -859,6 +859,19 @@ void is_signal_return(CpuContext& ctx, MemorySpace&) {
     ctx.rax() = 0;
 }
 
+void sceKernelDebugRaiseExceptionOnReleaseMode(CpuContext& ctx, MemorySpace&) {
+    RuntimeLogger::instance().log(LogLevel::Info, "KernelDebugRaiseException",
+                                  "sceKernelDebugRaiseExceptionOnReleaseMode code=" +
+                                      std::to_string(ctx.rdi()));
+    ctx.rax() = 0;
+}
+
+void sceKernelDebugRaiseException(CpuContext& ctx, MemorySpace&) {
+    const std::string message = "sceKernelDebugRaiseException code=" + std::to_string(ctx.rdi());
+    RuntimeLogger::instance().log(LogLevel::Info, "KernelDebugRaiseException", message);
+    ctx.rax() = 0;
+}
+
 void msync(CpuContext& ctx, MemorySpace& mem) {
     constexpr uint64_t kPageSize = 0x1000;
     constexpr uint64_t kMsAsync = 0x1;

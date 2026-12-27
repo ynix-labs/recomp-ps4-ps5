@@ -2628,6 +2628,26 @@ after_lea:
                 insn.raw_mnemonic = "setcc";
                 return insn;
             }
+            if (mod == 0 && (modrm & 7) == 5) {
+                if (pos + 4 > max_len) return DecodedInsn{};
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::SetccRipMem;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod,
+                    static_cast<uint8_t>(modrm & 7), rex_b, rex_x);
+                if (!mem.ok) return DecodedInsn{};
+                insn.kind = OpKind::SetccMem;
+                insn.src_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.imm = op2 & 0x0F;
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "setcc";
+            return insn;
         }
 
         // MOVZX (0x0F 0xB6/0xB7) e MOVSX (0x0F 0xBE/0xBF)

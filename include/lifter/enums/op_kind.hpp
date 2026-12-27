@@ -36,6 +36,8 @@ enum class OpKind {
     CmovccRegMem,
     CmovccRegRipMem,
     SetccReg,
+    SetccMem,
+    SetccRipMem,
     MovzxRegReg,
     MovsxRegReg,
     MovsxRegMem,

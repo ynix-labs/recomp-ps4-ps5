@@ -10,21 +10,21 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 351–356 preservaram exports, semearam destinos indiretos e resolveram `__tls_get_addr`. As Metas 357–363 implementaram instruções e HLEs de inicialização. As Metas 364–365 semearam `0x5C87F0` e `0x5C8E68`. As Metas 366–368 resolveram `sceKernelGetModuleInfoFromAddr`, `_is_signal_return` e `msync`; CTest passou 6/6, a build canônica terminou com código 0 e o runtime passou pelo import `msync`. As Metas 369–370 registraram `0x5857E0` e `0x5BEAD0`; agora o runtime para em `zE-wXIZjLoM#A#B`, slot `0x628650` (Meta 371). Ainda sem evidência de janela ou primeiro frame.
+Execução canônica: as Metas 351–370 preservaram exports, registraram destinos guest e resolveram HLEs de inicialização. As Metas 371–373 resolveram as duas chamadas debug do Limbo e registraram `0x5BE6A0`. A Meta 374 implementou `SETcc` com destino em memória e removeu a leitura inválida em `0x5D614C`. CTest passou 6/6, a build canônica terminou com código 0 e a cobertura está em 99,6024% (609.272/611.704 instruções). O bloqueio atual é uma escrita guest inválida em `sub_199180`, rastreada pelo GDB; Meta 375. Ainda sem janela ou primeiro frame.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A Meta 350 mostrou que publicar `0x516e28` ultrapassa `0x318c5`, mas a reentrada alcança `sub_2afe0` com `RDI=0` no caminho de `0x515260`. Ainda sem evidência de janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | O runtime monta `data.pak`, carrega segmentos e relocações, passa pelas chamadas debug e agora falha em uma escrita guest durante `sub_199180`. Ainda sem evidência de janela/primeiro frame. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
 
 ## Estado medido
 
-- Estado atual do Limbo: CTest passou 6/6; cobertura do SELF PS4 em 99,5989% (609.291/611.745 instruções), 2.454 instruções desconhecidas e 149/547 NIDs resolvidos. Build canônica em `games/build/standalone/Limbo/build/Limbo.exe` terminou com código 0 na Meta 370. O runtime monta `data.pak`, carrega segmentos e relocações, entra no ponto de entrada recompilado e para em `Unresolved import zE-wXIZjLoM#A#B` no slot `0x628650`. Ainda sem janela/primeiro frame.
+- Estado atual do Limbo: CTest passou 6/6; cobertura do SELF PS4 em 99,6024% (609.272/611.704 instruções), 2.432 instruções desconhecidas e 149/547 NIDs resolvidos. Build canônica em `games/build/standalone/Limbo/build/Limbo.exe` terminou com código 0. O runtime entra no ponto de entrada e passa pelas chamadas debug; o GDB capturou uma escrita inválida em `sub_199180`, seguida de saída `0xC00000FD`. Ainda sem janela/primeiro frame.
 
 - O PKG local identifica `UP2054-CUSA01664_00-PLAYDEADD11LIMBO` e contém `entry_keys.bin` e `image_key.bin` cifrados.
 - O digest do DK1 derivado da passcode de 32 zeros confere com o slot 1 de `entry_keys.bin`. A CLI aceita EKPFS externa via `--ekpfs <64_hex>`, mas o PFS ainda não monta; zeros como EKPFS bruta não correspondem à chave derivada.

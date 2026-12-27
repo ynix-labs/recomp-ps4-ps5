@@ -186,6 +186,8 @@ NidResolver::NidResolver() {
     register_fn("f7KBOafysXo", "libkernel", "sceKernelGetModuleInfoFromAddr", "ps4::runtime::orbis::sceKernelGetModuleInfoFromAddr");
     register_fn("crb5j7mkk1c", "libkernel", "_is_signal_return", "ps4::runtime::orbis::is_signal_return");
     register_fn("tZY4+SZNFhA", "libkernel", "msync", "ps4::runtime::orbis::msync");
+    register_fn("zE-wXIZjLoM", "libkernel", "sceKernelDebugRaiseExceptionOnReleaseMode", "ps4::runtime::orbis::sceKernelDebugRaiseExceptionOnReleaseMode");
+    register_fn("OMDRKKAZ8I4", "libkernel", "sceKernelDebugRaiseException", "ps4::runtime::orbis::sceKernelDebugRaiseException");
     register_fn("1G3lF1Gg1k8", "libkernel", "sceKernelOpen", "ps4::runtime::orbis::sceKernelOpen");
     register_fn("UK2Tl2DWUns", "libkernel", "sceKernelClose", "ps4::runtime::orbis::sceKernelClose");
     register_fn("rTXw65xmLIA", "libkernel", "sceKernelAllocateDirectMemory", "ps4::runtime::orbis::sceKernelAllocateDirectMemory");

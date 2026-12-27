@@ -1998,6 +1998,26 @@ int main() {
 
     // 16. Teste da Meta 35: cmovcc e setcc (branchless code)
     {
+        const uint8_t setcc_mem_code[] = {
+            0x0F, 0x94, 0x81, 0x88, 0x00, 0x00, 0x00, // sete byte ptr [rcx+0x88]
+            0x0F, 0x95, 0x05, 0x10, 0x00, 0x00, 0x00, // setne byte ptr [rip+0x10]
+            0xC3
+        };
+        const auto setcc_mem_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_setcc_memory", setcc_mem_code, sizeof(setcc_mem_code), 0x00400000);
+        assert(setcc_mem_fn.insns.size() == 3);
+        assert(setcc_mem_fn.insns[0].kind == ps4::lifter::OpKind::SetccMem);
+        assert(setcc_mem_fn.insns[0].src_reg == 1 && setcc_mem_fn.insns[0].mem_disp == 0x88);
+        assert(setcc_mem_fn.insns[0].imm == 4);
+        assert(setcc_mem_fn.insns[1].kind == ps4::lifter::OpKind::SetccRipMem);
+        assert(setcc_mem_fn.insns[1].target_addr == 0x0040001E);
+        assert(setcc_mem_fn.insns[1].imm == 5);
+        const std::string emitted_setcc_mem = ps4::emitter::CppEmitter::emit_function_cpp(setcc_mem_fn, {});
+        assert(emitted_setcc_mem.find("mem.write_bytes(ctx.regs[1] + static_cast<int64_t>(136LL), &value, 1)") != std::string::npos);
+        assert(emitted_setcc_mem.find("mem.write_bytes(0x40001EULL, &value, 1)") != std::string::npos);
+    }
+
+    {
         const uint8_t cond_code[] = {
             0x48, 0x0F, 0x44, 0xC3, // cmove rax, rbx
             0x0F, 0x45, 0xCA,       // cmovne ecx, edx (32-bit)
@@ -4066,6 +4086,8 @@ int main() {
         assert(resolver.resolve_symbol("crb5j7mkk1c#A#B", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name == "ps4::runtime::orbis::is_signal_return");
         assert(resolver.resolve_nid("tZY4+SZNFhA", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "msync");
         assert(resolver.resolve_symbol("tZY4+SZNFhA#A#B", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name == "ps4::runtime::orbis::msync");
+        assert(resolver.resolve_nid("zE-wXIZjLoM", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceKernelDebugRaiseExceptionOnReleaseMode");
+        assert(resolver.resolve_nid("OMDRKKAZ8I4", ps4::loader::SdkProfile::OrbisPS4)->symbol_name == "sceKernelDebugRaiseException");
         assert(!resolver.resolve_nid("2Tb92quprl0", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(resolver.resolve_nid("Ujf3KzMvRmI")->symbol_name == "memalign");
         assert(resolver.resolve_nid("OGybVuPAhAY")->symbol_name == "reallocalign");
