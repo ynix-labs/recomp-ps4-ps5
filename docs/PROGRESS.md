@@ -10,7 +10,7 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as metas 351–356 preservaram exports, semearam destinos indiretos e resolveram `__tls_get_addr`. As Metas 357–359 implementaram `FXSAVE`/`FXRSTOR`, `PUSHFQ` e `MOV [mem16], Sreg`; as Metas 360–363 resolveram `sigfillset`, `sigprocmask`, `getpagesize` e `mmap` anônimo. A Meta 364 semeou `0x5C87F0`, permitindo ultrapassar a chamada em `0x5C8B71`; build canônica terminou com código 0 e CTest passou 6/6. O runtime agora para em `Unresolved JmpReg` em `0x5C8E2B`, destino `0x5C8E68` (Meta 365). Ainda sem evidência de janela ou primeiro frame.
+Execução canônica: as Metas 351–356 preservaram exports, semearam destinos indiretos e resolveram `__tls_get_addr`. As Metas 357–363 implementaram instruções e HLEs de inicialização. As Metas 364–365 semearam `0x5C87F0` e `0x5C8E68`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime ultrapassou `Unresolved JmpReg` em `0x5C8E2B` e agora para no import `f7KBOafysXo#A#B` do slot `0x628790` (Meta 366). Ainda sem evidência de janela ou primeiro frame.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
@@ -115,5 +115,7 @@ Execução canônica: as metas 351–356 preservaram exports, semearam destinos 
 - A Meta 354 confirmou a emissão e o registro de `sub_588770`; CTest passou 6/6 e a build canônica terminou com código 0. Na execução seguinte, o primeiro bloqueio observado foi anterior: `Unresolved JmpReg at 0x5745A7`, alvo `0x574AA0`, associado à slot `0x628A78` do PRX vinculado. Meta 355 registra esse destino. Ainda sem primeiro frame.
 - A Meta 355 registrou `0x574AA0`; CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou pelo salto anterior e parou no import não resolvido `vNe1w4diLCs#A#B` (`__tls_get_addr`) no slot `0x6286B0`, com `HLE=0`, zero syscalls desconhecidas e zero alvos indiretos sem registro. Meta 356 investiga o TLS; ainda sem primeiro frame.
 - A Meta 356 capturou o índice `{module=0, offset=496}` e implementou `__tls_get_addr` para o módulo principal. As Metas 357–359 implementaram FXSAVE/FXRSTOR, PUSHFQ e gravação de CS; as Metas 360–362 resolveram `sigfillset`, `sigprocmask` e `getpagesize`. A Meta 363 implementou `mmap` anônimo privado e a Meta 364 semeou `0x5C87F0`; build canônica terminou com código 0 e CTest passou 6/6. O runtime passou por `0x5C8B71` e parou em `Unresolved JmpReg` em `0x5C8E2B`, alvo guest `0x5C8E68` (Meta 365). Ainda sem primeiro frame.
+
+- A Meta 365 adicionou `0x5C8E68` ao manifesto cumulativo e ao teste de encaminhamento; CTest passou 6/6 e a build canônica terminou com código 0. O runtime atravessou o salto em `0x5C8E2B` e parou em `Unresolved import f7KBOafysXo#A#B` no slot `0x628790`. A Meta 366 rastreia o módulo e a semântica do import. Ainda sem primeiro frame.
 
 O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vulkan/SPIR-V, reproduz áudio, aceita controles e permanece estável em uma sessão completa. Build e testes verdes do recompilador, por si só, não concluem esses marcos.

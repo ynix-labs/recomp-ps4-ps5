@@ -215,3 +215,6 @@
 
 # Meta 364: alvo vtable observado na chamada em 0x5c8b71.
 0x5c87f0
+
+# Meta 365: destino do salto indireto observado em 0x5c8e2b.
+0x5c8e68

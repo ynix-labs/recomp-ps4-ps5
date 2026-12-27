@@ -28,7 +28,7 @@ class QueryTests(unittest.TestCase):
             calls = []
             manifest = root / "tools/seeds/limbo.txt"
             manifest.parent.mkdir(parents=True)
-            manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n0x5cfd10\n0x574950\n0x588770\n0x574aa0\n0x5c87f0\n", encoding="utf-8")
+            manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n0x5cfd10\n0x574950\n0x588770\n0x574aa0\n0x5c87f0\n0x5c8e68\n", encoding="utf-8")
 
             def fake_run(args, **kwargs):
                 calls.append(args)
@@ -43,10 +43,11 @@ class QueryTests(unittest.TestCase):
                                             seeds=(0x18BA50, 0x1936D0)), 0)
 
             self.assertEqual(calls[0][2:4], ["--module", str(root / "libc.prx")])
-            self.assertEqual(calls[0][-16:], [
+            self.assertEqual(calls[0][-18:], [
                 "--seed", "0x192d00", "--seed", "0x1936d0", "--seed", "0x5cfd10",
                 "--seed", "0x574950", "--seed", "0x588770", "--seed", "0x574aa0",
                 "--seed", "0x5c87f0",
+                "--seed", "0x5c8e68",
                 "--seed", "0x18ba50"
             ])
             self.assertEqual(calls[1][:2], ["cmake", "--build"])

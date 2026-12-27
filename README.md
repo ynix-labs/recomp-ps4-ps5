@@ -69,6 +69,8 @@ python tools/ynix_query.py run limbo --seconds 15
 ```
 
 ## Documentação e Metas
+Estado atual do Limbo: build canônica concluída; runtime ultrapassa o salto indireto `0x5C8E2B` e para no import `f7KBOafysXo#A#B` (`0x628790`), em investigação na Meta 366. Ainda não há primeiro frame. Consulte [Progresso do Limbo](docs/PROGRESS.md).
+
 * [Índice Central da Documentação](docs/README.md) — Arquitetura, PKG/SFO, Lifter x86-64 e Runtime Orbis OS.
 * [Progresso do Limbo](docs/PROGRESS.md) — Barra de progresso, marcos e evidências do alvo PS4 atual.
 * [Metas do Projeto](metas/README.md) — Acompanhamento das metas com arquivos `INFO` e `STATUS`.
