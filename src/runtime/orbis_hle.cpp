@@ -3035,7 +3035,9 @@ void scec_catch_return_from_main(CpuContext& ctx, MemorySpace& mem) {
         }
         const auto callback = SyncManager::instance().find_function(handler.callback);
         if (!callback) {
-            RuntimeLogger::instance().log(LogLevel::Warn, "LibcExit", "Callback guest não registrado");
+            std::ostringstream message;
+            message << "Callback guest não registrado: 0x" << std::hex << handler.callback;
+            RuntimeLogger::instance().log(LogLevel::Warn, "LibcExit", message.str());
             continue;
         }
         CpuContext callback_ctx = ctx;

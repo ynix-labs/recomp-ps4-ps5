@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`. CTest passou 6/6 e a build canônica terminou com código 0. As Metas 379–381 corrigiram objetos de startup e registraram dois destinos virtuais. A Meta 382 localizou a saída normal em `guest_pc=0x38AF4B`, RAX=0, com 113 callbacks não registrados. A Meta 383 mediu `window=0 submits=0 packets=0 draws=0 flips=0`; ainda sem primeiro frame. A Meta 384 liga o VideoOut à janela nativa. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`. CTest passou 6/6 e a build canônica terminou com código 0. A janela nativa abre, mas o processo encerra com RAX=0 antes de submeter buffers (`submits=0 packets=0 draws=0 flips=0`). A Meta 385 localiza o retorno guest que ocorre antes do primeiro frame. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 
@@ -69,7 +69,7 @@ python tools/ynix_query.py run limbo --seconds 15
 ```
 
 ## Documentação e Metas
-Estado atual do Limbo: build canônica concluída; runtime retorna RAX=0 em `guest_pc=0x38AF4B` sem primeiro frame confirmado. Consulte [Progresso do Limbo](docs/PROGRESS.md).
+Estado atual do Limbo: a janela nativa abre; o runtime retorna RAX=0 em `guest_pc=0x38AF4B` antes de submissões gráficas. Ainda sem primeiro frame. Consulte [Progresso do Limbo](docs/PROGRESS.md).
 
 * [Índice Central da Documentação](docs/README.md) — Arquitetura, PKG/SFO, Lifter x86-64 e Runtime Orbis OS.
 * [Progresso do Limbo](docs/PROGRESS.md) — Barra de progresso, marcos e evidências do alvo PS4 atual.

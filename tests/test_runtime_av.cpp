@@ -493,6 +493,11 @@ int main() {
     ps4::runtime::orbis::sceVideoOutOpen(ctx, mem);
     const uint64_t video_handle = ctx.rax();
     assert(video_handle == 1);
+#ifdef _WIN32
+    assert(ps4::runtime::gpu::VideoOutDevice::instance().window_active());
+#else
+    assert(!ps4::runtime::gpu::VideoOutDevice::instance().window_active());
+#endif
 
     ctx.rdi() = video_handle;
     ctx.rsi() = 0;
@@ -788,6 +793,16 @@ int main() {
         assert(output.find("][TRACE][HLE] sceKernelUsleep") != std::string::npos);
         assert(output.find("Resumo: HLE=2") != std::string::npos);
         assert(output.find("[JmpReg] Alvo indireto não registrado: source=0x5678 this=0x9ABC vtable=0xDEF0 guest=0x1234") != std::string::npos);
+
+        ps4::runtime::CpuContext exit_ctx{};
+        exit_ctx.rdi() = 0xABCDEF;
+        ps4::runtime::orbis::libc_atexit(exit_ctx, mem);
+        captured.str("");
+        captured.clear();
+        previous_buffer = std::cout.rdbuf(captured.rdbuf());
+        ps4::runtime::orbis::scec_catch_return_from_main(exit_ctx, mem);
+        std::cout.rdbuf(previous_buffer);
+        assert(captured.str().find("Callback guest não registrado: 0xabcdef") != std::string::npos);
         assert(logger.telemetry_snapshot().hle_calls == 2);
         assert(logger.telemetry_snapshot().unresolved_targets == 1);
         logger.set_min_level(ps4::runtime::LogLevel::Info);

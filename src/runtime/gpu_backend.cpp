@@ -13,8 +13,12 @@ namespace {
 
 #ifdef _WIN32
 LRESULT CALLBACK video_out_wnd_proc(HWND hwnd, UINT msg, WPARAM wp, LPARAM lp) {
-    if (msg == WM_CLOSE || msg == WM_DESTROY) {
+    if (msg == WM_CLOSE) {
         PostQuitMessage(0);
+        DestroyWindow(hwnd);
+        return 0;
+    }
+    if (msg == WM_DESTROY) {
         return 0;
     }
     return DefWindowProcW(hwnd, msg, wp, lp);
@@ -37,6 +41,7 @@ bool VideoOutDevice::vulkan_available() const {
 }
 
 int32_t VideoOutDevice::open(int32_t /*user_id*/) {
+    if (!window_active_) enable_window_mode(1280, 720, "PS4 Recomp");
     return next_handle_++;
 }
 
@@ -79,6 +84,8 @@ bool VideoOutDevice::enable_window_mode(uint32_t width, uint32_t height, const s
     }
     native_hwnd_ = hwnd;
     window_active_ = true;
+    ShowWindow(hwnd, SW_SHOW);
+    UpdateWindow(hwnd);
     return true;
 #else
     (void)width;
