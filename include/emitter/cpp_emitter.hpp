@@ -14,7 +14,8 @@ class CppEmitter {
 public:
     static std::string emit_function_cpp(
         const lifter::LiftedFunction& fn,
-        const std::unordered_map<uint64_t, std::string>& call_targets);
+        const std::unordered_map<uint64_t, std::string>& call_targets,
+        const std::vector<loader::EarlyGlobalPublication>& early_global_publications = {});
 
     static void emit_project(
         const loader::Ps4Binary& bin,

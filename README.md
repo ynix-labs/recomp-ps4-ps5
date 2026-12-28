@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`. CTest passou 6/6 e a build canônica terminou com código 0. O runtime passou pelas chamadas `sceKernelDebugRaiseException` e pela instrução `SETcc` em memória; GDB rastreou uma escrita inválida em `sub_199180`, aberta na Meta 375. Cobertura do SELF: 99,6024% (609.272/611.704 instruções), 149/547 NIDs resolvidos. Ainda não há janela nem primeiro frame. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`. CTest raiz passou 6/6; a build canônica terminou com código 0. Cobertura do SELF: 99,6024% (609.272/611.704 instruções), 149/547 NIDs resolvidos. As Metas 376–378 corrigiram a recursão de mutex, o binding HLE de `malloc` e a reentrada que falhava em `guest_pc=0x318c5`. O runtime ficou ativo por 20 segundos, sem erro registrado; GDB mostrou `0x516e28=0x2802520` e `0x515260=0` durante `sub_47210`. A Meta 379 investiga esse estado. Ainda não há primeiro frame confirmado. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 

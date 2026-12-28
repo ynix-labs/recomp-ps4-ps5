@@ -19,6 +19,7 @@ public:
 
     /// Cria um novo mutex e retorna seu identificador (> 0).
     uint64_t create_mutex();
+    bool has_mutex(uint64_t handle) const;
     int32_t lock_mutex(uint64_t handle);
     int32_t try_lock_mutex(uint64_t handle);
     int32_t unlock_mutex(uint64_t handle);

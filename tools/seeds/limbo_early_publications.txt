@@ -1,0 +1,2 @@
+# Reentrant constructor observed in sub_289d0; publish RBX at the matching callsite.
+0x28a0b 0x46d60 0x516e28 3

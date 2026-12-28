@@ -1,6 +1,7 @@
 #pragma once
 
 #include "loader/module_exports.hpp"
+#include "loader/nid_resolver.hpp"
 #include "loader/types/elf64_constants.hpp"
 #include <algorithm>
 #include <cctype>
@@ -21,7 +22,8 @@ inline std::string module_key(std::string name) {
 
 // Place one explicitly supplied PRX above the executable and resolve its own
 // relocations and the consumer's imports. Other modules remain HLE imports.
-inline size_t link_static_module(Ps4Binary& consumer, Ps4Binary module) {
+inline size_t link_static_module(Ps4Binary& consumer, Ps4Binary module,
+                                 const NidResolver* resolver = nullptr) {
     uint64_t end = 0;
     for (const auto& seg : consumer.segments) {
         if (seg.memsz > UINT64_MAX - seg.vaddr) throw std::runtime_error("Segment overflow");
@@ -53,10 +55,18 @@ inline size_t link_static_module(Ps4Binary& consumer, Ps4Binary module) {
         const auto* seg = module.find_segment_for_vaddr(sym.address);
         const bool executable = seg && seg->is_executable();
         const auto nid = sym.name.substr(0, sym.name.find('#'));
+        if (resolver) {
+            const auto hle = resolver->resolve_nid(nid, SdkProfile::OrbisPS4);
+            if (hle && module_key(hle->module_name) == key) {
+                consumer.hle_overrides[address] = hle->hle_stub_name;
+                continue;
+            }
+        }
         auto [it, inserted] = exports.emplace(nid, Export{address, executable, false});
         if (!inserted && it->second.address != address) it->second.ambiguous = true;
     }
     size_t linked = 0;
+    size_t routed_to_hle = 0;
     for (auto& rel : consumer.relocations) {
         if (rel.type != R_X86_64_JUMP_SLOT && rel.type != R_X86_64_GLOB_DAT && rel.type != R_X86_64_64) continue;
         const auto sep = rel.symbol_name.rfind('#');
@@ -72,7 +82,13 @@ inline size_t link_static_module(Ps4Binary& consumer, Ps4Binary module) {
             if (mod != consumer.dynamic_info.import_module_names.end() && module_key(mod->second) != key) continue;
         }
         const auto it = exports.find(rel.symbol_name.substr(0, rel.symbol_name.find('#')));
-        if (it == exports.end() || it->second.ambiguous) continue;
+        if (it == exports.end() || it->second.ambiguous) {
+            if (resolver) {
+                const auto hle = resolver->resolve_symbol(rel.symbol_name, SdkProfile::OrbisPS4);
+                if (hle && module_key(hle->module_name) == key) ++routed_to_hle;
+            }
+            continue;
+        }
         if (rel.addend < 0 && uint64_t(-(rel.addend + 1)) + 1 > it->second.address)
             throw std::runtime_error("Module relocation underflow");
         rel.type = R_X86_64_RELATIVE;
@@ -80,7 +96,8 @@ inline size_t link_static_module(Ps4Binary& consumer, Ps4Binary module) {
         if (it->second.executable) consumer.additional_entry_points.push_back(it->second.address);
         ++linked;
     }
-    if (!linked) throw std::runtime_error("No unambiguous imports match the supplied module");
+    if (!linked && !routed_to_hle)
+        throw std::runtime_error("No unambiguous imports match the supplied module");
     for (auto& rel : module.relocations) {
         rel.offset = rebase(rel.offset);
         if (rel.type == R_X86_64_RELATIVE) {

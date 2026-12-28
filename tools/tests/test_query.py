@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ynix_query as query
-from ynix_query import build_game, edges, function_index, run_sequential
+from ynix_query import build_game, edges, early_publication_manifest, function_index, run_sequential
 
 
 class QueryTests(unittest.TestCase):
@@ -29,6 +29,8 @@ class QueryTests(unittest.TestCase):
             manifest = root / "tools/seeds/limbo.txt"
             manifest.parent.mkdir(parents=True)
             manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n0x5cfd10\n0x574950\n0x588770\n0x574aa0\n0x5c87f0\n0x5c8e68\n", encoding="utf-8")
+            (manifest.parent / "limbo_early_publications.txt").write_text(
+                "0x28a0b 0x46d60 0x516e28 3\n", encoding="utf-8")
 
             def fake_run(args, **kwargs):
                 calls.append(args)
@@ -43,14 +45,25 @@ class QueryTests(unittest.TestCase):
                                             seeds=(0x18BA50, 0x1936D0)), 0)
 
             self.assertEqual(calls[0][2:4], ["--module", str(root / "libc.prx")])
-            self.assertEqual(calls[0][-18:], [
+            self.assertEqual(calls[0][-23:], [
                 "--seed", "0x192d00", "--seed", "0x1936d0", "--seed", "0x5cfd10",
                 "--seed", "0x574950", "--seed", "0x588770", "--seed", "0x574aa0",
                 "--seed", "0x5c87f0",
                 "--seed", "0x5c8e68",
-                "--seed", "0x18ba50"
+                "--seed", "0x18ba50",
+                "--publish-before-call", "0x28a0b", "0x46d60", "0x516e28", "0x3"
             ])
             self.assertEqual(calls[1][:2], ["cmake", "--build"])
+
+    def test_reads_limbo_early_publications(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "tools/seeds/limbo_early_publications.txt"
+            path.parent.mkdir(parents=True)
+            path.write_text("# observed reentrant constructor\n0x28a0b 0x46d60 0x516e28 3\n", encoding="utf-8")
+            with patch.object(query, "ROOT", root):
+                self.assertEqual(early_publication_manifest("limbo"), [(0x28A0B, 0x46D60, 0x516E28, 3)])
+                self.assertEqual(early_publication_manifest("ps4"), [])
 
 
 from ynix_query import log_tail

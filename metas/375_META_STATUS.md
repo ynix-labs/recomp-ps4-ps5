@@ -1,11 +1,10 @@
 # Status — Meta 375
 
-## Estado: Em andamento
+## Estado: Substituída pela Meta 376
 
-- [x] Meta criada a partir do rastreamento GDB de `write_bytes` em `sub_199180`.
-- [ ] Capturar o endereço e `guest_pc` exatos da escrita inválida.
-- [ ] Corrigir a causa e adicionar teste regressivo.
-- [ ] CTest 6/6, build canônica, runtime, documentação e publicação.
+- [x] Revisar a evidência original de `catch throw`.
+- [x] Corrigir o diagnóstico: o evento capturado em `MemorySpace::translate` não prova uma escrita fatal.
+- [x] Abrir a Meta 376 a partir do `SIGSEGV` real e da recursão observada.
 
 ## Medição inicial
 
@@ -13,5 +12,6 @@
 - CTest: 6/6 aprovados.
 - Build canônica Limbo: código 0.
 - Runtime: duas chamadas de `sceKernelDebugRaiseException`, depois código `0xC00000FD`.
-- GDB: exceção em `MemorySpace::translate` durante `MemorySpace::write_bytes`, chamada por `sub_199180` → `sub_193770` → `sub_48DB0`.
+- GDB: `catch throw` parou em uma exceção de `MemorySpace::translate` durante `MemorySpace::write_bytes`, mas não mostrou que essa exceção encerrava o processo.
+- GDB com `SIGSEGV` interrompido: pilha recursiva em `sub_192d00`; a investigação corrigida está na Meta 376.
 - Ainda sem primeiro frame.

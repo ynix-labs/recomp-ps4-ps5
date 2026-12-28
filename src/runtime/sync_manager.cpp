@@ -92,6 +92,11 @@ uint64_t SyncManager::create_mutex() {
     return id;
 }
 
+bool SyncManager::has_mutex(uint64_t handle) const {
+    std::lock_guard<std::mutex> lk(table_mtx_);
+    return mutexes_.contains(handle);
+}
+
 int32_t SyncManager::lock_mutex(uint64_t handle) {
     std::mutex* target = nullptr;
     {

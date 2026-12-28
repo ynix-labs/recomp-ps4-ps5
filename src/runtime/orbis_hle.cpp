@@ -1019,16 +1019,28 @@ void scePthreadCondInit(CpuContext& ctx, MemorySpace& mem) {
 
 namespace {
 std::mutex guest_mutex_init_guard;
+std::unordered_map<MemorySpace*, std::unordered_map<uint64_t, uint64_t>> guest_mutex_handles;
+
+void remember_guest_mutex(MemorySpace& mem, uint64_t address, uint64_t handle) {
+    if (!address) return;
+    std::lock_guard<std::mutex> lock(guest_mutex_init_guard);
+    guest_mutex_handles[&mem][address] = handle;
+}
 
 uint64_t guest_mutex_handle(MemorySpace& mem, uint64_t address, bool initialize) {
     if (!address) return 0;
     std::lock_guard<std::mutex> lock(guest_mutex_init_guard);
-    uint64_t handle = mem.read64(address);
-    if (!handle && initialize) {
-        handle = SyncManager::instance().create_mutex();
+    auto& handles = guest_mutex_handles[&mem];
+    const auto it = handles.find(address);
+    if (it != handles.end() && SyncManager::instance().has_mutex(it->second)) return it->second;
+    if (it != handles.end()) handles.erase(it);
+    if (initialize) {
+        const uint64_t handle = SyncManager::instance().create_mutex();
+        handles[address] = handle;
         mem.write64(address, handle);
+        return handle;
     }
-    return handle;
+    return 0;
 }
 }
 
@@ -1056,6 +1068,7 @@ void scePthreadMutexInit(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t handle = SyncManager::instance().create_mutex();
     if (ctx.rdi() != 0) {
         mem.write64(ctx.rdi(), handle);
+        remember_guest_mutex(mem, ctx.rdi(), handle);
     }
     ctx.rax() = 0;
 }
@@ -1079,6 +1092,11 @@ void scePthreadMutexUnlock(CpuContext& ctx, MemorySpace& mem) {
 void scePthreadMutexDestroy(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t handle = guest_mutex_handle(mem, ctx.rdi(), false);
     ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(SyncManager::instance().destroy_mutex(handle)));
+    if (ctx.rax() == 0) {
+        std::lock_guard<std::mutex> lock(guest_mutex_init_guard);
+        guest_mutex_handles[&mem].erase(ctx.rdi());
+        mem.write64(ctx.rdi(), 0);
+    }
 }
 
 void sceKernelCreateSema(CpuContext& ctx, MemorySpace& mem) {
@@ -1454,7 +1472,19 @@ void scec_operator_new(CpuContext& ctx, MemorySpace& mem) {
 }
 
 void scec_malloc(CpuContext& ctx, MemorySpace& mem) {
-    ctx.rax() = HeapAllocator::instance().alloc(mem, static_cast<size_t>(ctx.rdi()));
+    const size_t requested = static_cast<size_t>(ctx.rdi());
+    ctx.rax() = HeapAllocator::instance().alloc(mem, requested);
+    if (ctx.rax() == 0) {
+        const auto stats = HeapAllocator::instance().stats();
+        RuntimeLogger::instance().log(
+            LogLevel::Error, "Heap",
+            "scec_malloc falhou: pedido=" + std::to_string(requested) +
+                " bytes, em_uso=" + std::to_string(stats.inuse) +
+                ", pico=" + std::to_string(stats.peak_inuse) +
+                ", sistema=" + std::to_string(stats.system_bytes) +
+                ", mem_base=" + std::to_string(mem.base()) +
+                ", mem_size=" + std::to_string(mem.size()));
+    }
 }
 
 void scec_free(CpuContext& ctx, MemorySpace& /*mem*/) {

@@ -101,7 +101,8 @@ std::string mem_addr_expr(uint8_t base, uint8_t mem_index, uint8_t mem_scale, in
 
 std::string CppEmitter::emit_function_cpp(
     const lifter::LiftedFunction& fn,
-    const std::unordered_map<uint64_t, std::string>& call_targets) {
+    const std::unordered_map<uint64_t, std::string>& call_targets,
+    const std::vector<loader::EarlyGlobalPublication>& early_global_publications) {
 
     if (fn.truncated) {
         std::string addresses;
@@ -1679,6 +1680,15 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::CallRipRelMem: {
                 auto it = call_targets.find(insn.target_addr);
                 if (it != call_targets.end()) {
+                    for (const auto& publication : early_global_publications) {
+                        if (publication.call_site == insn.address &&
+                            publication.target_address == insn.target_addr &&
+                            publication.source_register < 16) {
+                            out << "    mem.write64(" << hex64(publication.global_address)
+                                << "ULL, ctx.regs[" << static_cast<unsigned>(publication.source_register)
+                                << "]); // publish object before re-entrant constructor\n";
+                        }
+                    }
                     out << "    { const uint64_t saved[] = {ctx.regs[3], ctx.regs[4], ctx.regs[5], ctx.regs[12], ctx.regs[13], ctx.regs[14], ctx.regs[15]};\n";
                     out << "    mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
                     out << "    " << it->second << "(ctx, mem);\n";
@@ -2661,13 +2671,12 @@ void CppEmitter::emit_project(
             }
         }
     }
-    // A direct CALL may target a PLT thunk that was not lifted. Resolve its
-    // RIP-relative slot using the same HLE mapping as an indirect call.
+    // A direct CALL may target a lifted PLT thunk. Resolve its RIP-relative
+    // slot too, so the lifted thunk cannot hide an HLE binding behind its body.
     std::unordered_set<uint64_t> checked_thunks;
     for (const auto& fn : functions) {
         for (const auto& insn : fn.insns) {
             if (insn.kind != lifter::OpKind::CallRel32 ||
-                call_targets.count(insn.target_addr) ||
                 !checked_thunks.insert(insn.target_addr).second) continue;
             const auto* seg = bin.find_segment_for_vaddr(insn.target_addr);
             if (!seg || !seg->is_executable()) continue;
@@ -2682,6 +2691,11 @@ void CppEmitter::emit_project(
                 call_targets[insn.target_addr] = it->second;
             }
         }
+    }
+    // Address-specific bindings from static module linking are authoritative:
+    // they must win over a PLT slot that points back to the exported guest body.
+    for (const auto& [address, hle_stub] : bin.hle_overrides) {
+        call_targets[address] = hle_stub;
     }
 
     std::ofstream cpp(fs::path(output_dir) / "recompiled_main.cpp");
@@ -2732,7 +2746,7 @@ void CppEmitter::emit_project(
                     "#include \"runtime/sync_manager.hpp\"\n#include <bit>\n#include <cmath>\n#include <cstring>\n#include <stdexcept>\n\n";
             size_t count = 0;
             while (i < functions.size() && count < functions_per_file) {
-                unit << emit_function_cpp(functions[i++], call_targets) << "\n";
+                unit << emit_function_cpp(functions[i++], call_targets, bin.early_global_publications) << "\n";
                 ++count;
                 // Large guest functions can expand to hundreds of kilobytes.
                 // Bound each translation unit to keep compiler memory use manageable.
@@ -2746,7 +2760,8 @@ void CppEmitter::emit_project(
             cpp << "void " << fn.name << "(ps4::runtime::CpuContext& ctx, ps4::runtime::MemorySpace& mem);\n";
         }
         cpp << "\n";
-        for (const auto& fn : functions) cpp << emit_function_cpp(fn, call_targets) << "\n";
+        for (const auto& fn : functions)
+            cpp << emit_function_cpp(fn, call_targets, bin.early_global_publications) << "\n";
     }
 
     std::string entry_fn;

@@ -122,6 +122,10 @@ compiladores dentro desse único build.
 Seeds do Limbo em `tools/seeds/limbo.txt` entram automaticamente em toda
 regeneração. Seeds extras repetidas podem ser passadas com `--seed 0x...`; a
 opção requer `--generate` e valores duplicados do manifesto são enviados uma vez.
+A publicação antecipada de globals em construtores reentrantes é declarada em
+`tools/seeds/limbo_early_publications.txt` como `callsite target global reg` em
+hexadecimal. Cada linha vira uma opção `--publish-before-call` na geração; a
+regra só é aplicada quando callsite e destino correspondem ao binário.
 A geração usa automaticamente o ELF e o PRX de referência de cada plataforma.
 A execução limita o tempo e encerra somente os processos iniciados pela ferramenta.
 O código 124 indica que o processo continuava ativo no limite de tempo.

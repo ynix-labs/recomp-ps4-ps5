@@ -150,6 +150,27 @@ def seed_manifest(platform):
             raise ValueError(f"Seed inválida em {path}:{line_number}: {value}") from exc
     return seeds
 
+def early_publication_manifest(platform):
+    if platform != "limbo":
+        return []
+    path = ROOT / "tools/seeds/limbo_early_publications.txt"
+    if not path.is_file():
+        return []
+    publications = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        values = line.split("#", 1)[0].split()
+        if not values:
+            continue
+        if len(values) != 4:
+            raise ValueError(f"Publicação inválida em {path}:{line_number}: esperado callsite, alvo, global e registrador")
+        try:
+            publications.append(tuple(number(value) for value in values))
+        except ValueError as exc:
+            raise ValueError(f"Publicação inválida em {path}:{line_number}: {' '.join(values)}") from exc
+        if publications[-1][3] >= 16:
+            raise ValueError(f"Registrador fora do intervalo em {path}:{line_number}")
+    return publications
+
 def build_game(platform, generate=False, jobs=3, seeds=()):
     directory = ROOT / GAMES[platform]
     directory.mkdir(parents=True, exist_ok=True)
@@ -165,6 +186,9 @@ def build_game(platform, generate=False, jobs=3, seeds=()):
         all_seeds = dict.fromkeys((*seed_manifest(platform), *seeds))
         for seed in all_seeds:
             command += ["--seed", f"0x{seed:x}"]
+        for call_site, target, global_address, source_register in early_publication_manifest(platform):
+            command += ["--publish-before-call", f"0x{call_site:x}", f"0x{target:x}",
+                        f"0x{global_address:x}", f"0x{source_register:x}"]
         with (directory / "generation.log").open("w", encoding="utf-8") as log:
             result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
         if result.returncode:

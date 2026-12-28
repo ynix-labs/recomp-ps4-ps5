@@ -3142,6 +3142,22 @@ int main() {
         assert(saves == 3); // Chamadas diretas e indiretas preservam os registradores do ABI.
     }
 
+    // Meta 378: a listed global is published immediately before its re-entrant constructor call.
+    {
+        const uint8_t code[] = {0xE8, 0, 0, 0, 0, 0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_early_global_publication",
+            code, sizeof(code), 0x1000);
+        const std::vector<ps4::loader::EarlyGlobalPublication> publications = {
+            {0x1000, 0x1005, 0x516E28, 3}
+        };
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn,
+            {{0x1005, "constructor"}}, publications);
+        const auto publication = emitted.find("mem.write64(0x516E28ULL, ctx.regs[3])");
+        const auto call = emitted.find("constructor(ctx, mem)");
+        assert(publication != std::string::npos && call != std::string::npos && publication < call);
+        assert(emitted.find("mem.write64(0x516E28ULL", publication + 1) == std::string::npos);
+    }
+
     // Meta 198: MOV loads and stores using RIP-relative addressing.
     {
         const uint8_t code[] = {
@@ -4283,6 +4299,68 @@ int main() {
         assert(app.relocations[0].addend == 0x8200);
     }
 
+    // Static libc linking must preserve exports that have an explicit HLE implementation.
+    {
+        using namespace ps4::loader;
+        Ps4Binary app, module;
+        LoadedSegment app_seg, mod_seg;
+        app_seg.vaddr = 0x1000; app_seg.memsz = 0x1000; app_seg.flags = PF_R | PF_X;
+        mod_seg.vaddr = 0; mod_seg.memsz = 0x1000; mod_seg.flags = PF_R | PF_X;
+        app.segments.push_back(app_seg); module.segments.push_back(mod_seg);
+        app.dynamic_info.import_module_names[1] = "libc";
+        LoadedSymbol imp, exp;
+        imp.name = "gQX+4GDQjpM#C#A"; imp.is_imported = true;
+        imp.has_import_context = true; imp.import_module_index = 1;
+        app.symbols.push_back(imp);
+        exp.name = imp.name; exp.address = 0x200; module.symbols.push_back(exp);
+        module.source_path = "libc.prx";
+        RelocationEntry slot;
+        slot.offset = 0x1800; slot.type = R_X86_64_JUMP_SLOT; slot.symbol_name = imp.name;
+        app.relocations.push_back(slot);
+        const NidResolver resolver;
+        const auto hle = resolver.resolve_symbol(imp.name, SdkProfile::OrbisPS4);
+        assert(hle && hle->hle_stub_name == "ps4::runtime::orbis::scec_malloc");
+        assert(link_static_module(app, module, &resolver) == 0);
+        assert(app.relocations[0].type == R_X86_64_JUMP_SLOT);
+        assert(app.hle_overrides.at(0x8200) == "ps4::runtime::orbis::scec_malloc");
+    }
+
+    // Direct calls to a statically linked HLE export use the same handler as the import slot.
+    {
+        using namespace ps4::loader;
+        Ps4Binary app, module;
+        app.entry_point = 0x1000;
+        LoadedSegment app_seg, mod_seg;
+        app_seg.vaddr = 0x1000; app_seg.memsz = 0x1000;
+        app_seg.flags = PF_R | PF_X; app_seg.data.assign(0x1000, 0xC3);
+        const int32_t call_disp = 0x8200 - 0x1005;
+        app_seg.data[0] = 0xE8;
+        std::memcpy(app_seg.data.data() + 1, &call_disp, sizeof(call_disp));
+        mod_seg.vaddr = 0; mod_seg.memsz = 0x1000;
+        mod_seg.flags = PF_R | PF_X; mod_seg.data.assign(0x1000, 0xC3);
+        app.segments.push_back(std::move(app_seg)); module.segments.push_back(std::move(mod_seg));
+        LoadedSymbol imp, exp;
+        imp.name = "gQX+4GDQjpM#C#A"; imp.is_imported = true;
+        imp.has_import_context = true; imp.import_module_index = 1;
+        app.symbols.push_back(imp);
+        exp.name = imp.name; exp.address = 0x200; module.symbols.push_back(exp);
+        module.source_path = "libc.prx";
+        RelocationEntry slot;
+        slot.offset = 0x1800; slot.type = R_X86_64_JUMP_SLOT; slot.symbol_name = imp.name;
+        app.relocations.push_back(slot);
+        const NidResolver resolver;
+        assert(link_static_module(app, module, &resolver) == 0);
+        const auto functions = ps4::lifter::X86Lifter::lift_program(app);
+        const auto out = (std::filesystem::current_path() / "ps4_static_libc_hle_test").string();
+        ps4::emitter::CppEmitter::emit_project(app, functions, resolver, out);
+        std::ifstream generated(std::filesystem::path(out) / "recompiled_main.cpp");
+        std::ostringstream source;
+        source << generated.rdbuf();
+        generated.close();
+        std::filesystem::remove_all(out);
+        assert(source.str().find("ps4::runtime::orbis::scec_malloc(ctx, mem);") != std::string::npos);
+    }
+
     // Meta 352: prioritize an observed indirect target before the generic seed cap.
     {
         constexpr size_t seed_count = 20480;
@@ -4328,8 +4406,21 @@ int main() {
         bin.relocations.push_back(once);
         const auto functions = ps4::lifter::X86Lifter::lift_program(bin);
         bool callback_found = false;
+        bool lifted_thunk_found = false;
         for (const auto& fn : functions) if (fn.start_addr == 0x1080) callback_found = true;
+        for (const auto& fn : functions) if (fn.start_addr == 0x1020) lifted_thunk_found = true;
         assert(callback_found);
+        assert(lifted_thunk_found);
+        const auto lifted_plt_out =
+            (std::filesystem::current_path() / "ps4_lifted_plt_hle_test").string();
+        const ps4::loader::NidResolver resolver;
+        ps4::emitter::CppEmitter::emit_project(bin, functions, resolver, lifted_plt_out);
+        std::ifstream lifted_plt_file(std::filesystem::path(lifted_plt_out) / "recompiled_main.cpp");
+        std::ostringstream lifted_plt_text;
+        lifted_plt_text << lifted_plt_file.rdbuf();
+        lifted_plt_file.close();
+        std::filesystem::remove_all(lifted_plt_out);
+        assert(lifted_plt_text.str().find("ps4::runtime::orbis::scec_execute_once(ctx, mem);") != std::string::npos);
     }
 
     {

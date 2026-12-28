@@ -366,7 +366,11 @@
 | **372** | Registrar destino guest `0x5BE6A0` da chamada em `0x5BD571` | [372_META_INFO](372_META_INFO.md) | [372_META_STATUS](372_META_STATUS.md) | Em andamento |
 | **373** | Resolver `sceKernelDebugRaiseException` do Limbo | [373_META_INFO](373_META_INFO.md) | [373_META_STATUS](373_META_STATUS.md) | Concluída (100%) |
 | **374** | Implementar `SETcc` com destino em memória | [374_META_INFO](374_META_INFO.md) | [374_META_STATUS](374_META_STATUS.md) | Concluída (100%) |
-| **375** | Investigar escrita inválida no startup do Limbo | [375_META_INFO](375_META_INFO.md) | [375_META_STATUS](375_META_STATUS.md) | Em andamento |
+| **375** | Validar hipótese de escrita no startup do Limbo | [375_META_INFO](375_META_INFO.md) | [375_META_STATUS](375_META_STATUS.md) | Substituída |
+| **376** | Reconhecer mutexes guest estáticos do Limbo | [376_META_INFO](376_META_INFO.md) | [376_META_STATUS](376_META_STATUS.md) | Concluída (100%) |
+| **377** | Vincular `malloc` do Limbo ao HLE | [377_META_INFO](377_META_INFO.md) | [377_META_STATUS](377_META_STATUS.md) | Concluída (100%) |
+| **378** | Corrigir reentrada antes da publicação de `0x516e28` | [378_META_INFO](378_META_INFO.md) | [378_META_STATUS](378_META_STATUS.md) | Concluída (100%) |
+| **379** | Inicializar o estado consultado em `0x515260` | [379_META_INFO](379_META_INFO.md) | [379_META_STATUS](379_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

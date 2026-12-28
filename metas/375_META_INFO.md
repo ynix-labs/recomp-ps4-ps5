@@ -1,19 +1,17 @@
-# Meta 375 — Investigar escrita inválida durante o startup do Limbo
+# Meta 375 — Investigação inicial de escrita durante o startup do Limbo
 
 ## Objetivo
 
-Identificar e corrigir a escrita guest inválida em `sub_199180` que encerra o processo do Limbo com código `0xC00000FD`.
+Validar a hipótese inicial de que uma escrita guest em `sub_199180` causa o encerramento do Limbo.
 
 ## Evidência
 
 - A Meta 374 implementou `SETcc` com destino em memória. CTest passou 6/6 e a build canônica do Limbo terminou com código 0.
 - O runtime avançou pelas chamadas `sceKernelDebugRaiseException` e deixou de reportar a leitura inválida em `0x5D614C`.
-- `ynix_query.py trace limbo --details` capturou `MemorySpace::translate` durante `MemorySpace::write_bytes`, chamado por `sub_199180` e `sub_193770`.
-- Uma execução terminou com código de processo `0xC00000FD`; ainda não há frame.
+- `ynix_query.py trace limbo --details` parou em uma exceção de `MemorySpace::translate` durante `write_bytes`; isso, isoladamente, não prova uma falha fatal, pois o runtime também usa exceções para fallback de memória esparsa.
+- Uma execução terminou com código `0xC00000FD`, mas esta meta não estabeleceu uma ligação causal com a escrita observada.
 
 ## Critérios
 
-- Capturar endereço e `guest_pc` exatos da escrita que falha e determinar se a causa é lifter, memória guest ou alocador.
-- Aplicar correção mínima e adicionar teste regressivo.
-- CTest 6/6 e build canônica do Limbo com código 0.
-- Rodar novamente o Limbo e registrar o próximo bloqueio.
+- Determinar se a escrita em `sub_199180` é o crash fatal ou um evento normal do fallback.
+- Se não for o crash fatal, registrar a hipótese como substituída e continuar a partir do sinal real do processo.

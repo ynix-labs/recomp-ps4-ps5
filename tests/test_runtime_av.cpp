@@ -692,6 +692,20 @@ int main() {
         ps4::runtime::orbis::scePthreadMutexDestroy(ctx, mem);
         assert(ctx.rax() == 0);
 
+        ps4::runtime::MemorySpace zero_based_mem(0x10000, 0);
+        ps4::runtime::CpuContext static_mutex_ctx{};
+        for (int i = 0; i < 14; ++i) ps4::runtime::SyncManager::instance().create_mutex();
+        zero_based_mem.write64(8, 0xFULL);
+        static_mutex_ctx.rdi() = 8;
+        ps4::runtime::orbis::scePthreadMutexLock(static_mutex_ctx, zero_based_mem);
+        assert(static_mutex_ctx.rax() == 0);
+        const uint64_t static_mutex_handle = zero_based_mem.read64(8);
+        assert(static_mutex_handle != 0 && static_mutex_handle != 0xFULL);
+        ps4::runtime::orbis::scePthreadMutexUnlock(static_mutex_ctx, zero_based_mem);
+        assert(static_mutex_ctx.rax() == 0);
+        ps4::runtime::orbis::scePthreadMutexDestroy(static_mutex_ctx, zero_based_mem);
+        assert(static_mutex_ctx.rax() == 0);
+
         const uint64_t sema_ptr = 0x00450010;
         ctx.rdi() = sema_ptr;
         ctx.rdx() = 0; // init_count = 0
