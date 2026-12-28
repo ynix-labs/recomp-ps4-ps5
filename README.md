@@ -69,7 +69,7 @@ python tools/ynix_query.py run limbo --seconds 15
 ```
 
 ## Documentação e Metas
-Estado atual do Limbo: a janela nativa abre e registra três buffers de vídeo. O parser do shader interrompe o caminho gráfico com `624` bytes recebidos contra `8720` esperados; a última execução de 30 segundos observou zero submits GNM e zero flips. Ainda sem primeiro frame. Consulte [Progresso do Limbo](docs/PROGRESS.md).
+Estado atual do Limbo: a janela nativa abre e registra três buffers de vídeo. A correção MOVZX/SIB removeu o erro do parser do shader; o runtime agora para em `Unresolved JmpReg` em `0x1B919C`, destino `0x1B920F`. Ainda sem primeiro frame. Consulte [Progresso do Limbo](docs/PROGRESS.md).
 
 * [Índice Central da Documentação](docs/README.md) — Arquitetura, PKG/SFO, Lifter x86-64 e Runtime Orbis OS.
 * [Progresso do Limbo](docs/PROGRESS.md) — Barra de progresso, marcos e evidências do alvo PS4 atual.

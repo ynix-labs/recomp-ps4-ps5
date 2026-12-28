@@ -384,9 +384,10 @@
 | **390** | Registrar eventos gráficos durante a sessão ativa do Limbo | [390_META_INFO](390_META_INFO.md) | [390_META_STATUS](390_META_STATUS.md) | Concluída (100%) |
 | **391** | Localizar a comparação de tamanho do shader do Limbo | [391_META_INFO](391_META_INFO.md) | [391_META_STATUS](391_META_STATUS.md) | Concluída (100%) |
 | **392** | Identificar o registro de shader carregado pelo Limbo | [392_META_INFO](392_META_INFO.md) | [392_META_STATUS](392_META_STATUS.md) | Concluída (100%) |
-| **393** | Corrigir a divergência do payload shader do Limbo | [393_META_INFO](393_META_INFO.md) | [393_META_STATUS](393_META_STATUS.md) | Em andamento |
+| **393** | Corrigir a divergência do payload shader do Limbo | [393_META_INFO](393_META_INFO.md) | [393_META_STATUS](393_META_STATUS.md) | Substituída |
 | **394** | Carregar o pacote runtime do Limbo pelo VFS | [394_META_INFO](394_META_INFO.md) | [394_META_STATUS](394_META_STATUS.md) | Concluída (100%) |
-| **395** | Mapear os campos que excedem o payload de shader | [395_META_INFO](395_META_INFO.md) | [395_META_STATUS](395_META_STATUS.md) | Em andamento |
+| **395** | Preservar SIB em leituras MOVZX do Limbo | [395_META_INFO](395_META_INFO.md) | [395_META_STATUS](395_META_STATUS.md) | Concluída (100%) |
+| **396** | Registrar o destino indireto `0x1B920F` do Limbo | [396_META_INFO](396_META_INFO.md) | [396_META_STATUS](396_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

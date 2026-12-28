@@ -1,16 +1,15 @@
 # Status — Meta 393
 
-## Estado: Em andamento
+## Estado: Substituída pela Meta 395
 
 - [x] Confirmar o registro 1352, hash `0x479D7518`, tamanho `0x270` e identidade dos primeiros 32 bytes.
 - [x] Reproduzir o diagnóstico do parser após reiniciar: 624 bytes contra 8.720 esperados.
 - [x] Capturar o objeto parseado: offsets calculados `0xDC8`, `0x19D8` e `0x2178` ultrapassam a entrada de `0x270` bytes.
-- [ ] Explicar quais campos produzem esses offsets e o fim calculado em `0x2210`.
-- [ ] Definir se o payload requer transformação, está truncado ou se o parser recebe dados/argumentos incorretos.
-- [ ] Corrigir a causa raiz e cobri-la em teste.
+- [x] Encontrar a causa raiz da divergência: o decoder MOVZX omitia o índice SIB `rsi` em três leituras do parser.
+- [x] Corrigir a semântica MOVZX/SIB e cobrir o caso em teste na Meta 395.
 - [x] Passar CTest 6/6 e build canônica do Limbo (código 0).
-- [x] Executar o Limbo por 30 segundos e medir submits GNM e flips: ambos seguem em zero.
-- [x] Atualizar docs e publicar o diagnóstico no GitHub; a correção do payload segue aberta.
+- [x] Executar o Limbo por 30 segundos: o erro 624/8720 desapareceu e a execução avançou a um salto indireto ainda sem destino registrado.
+- [x] Encerrar esta hipótese de payload como substituída pela correção do decoder na Meta 395.
 
 ## Medição inicial
 

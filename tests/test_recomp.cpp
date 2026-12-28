@@ -3034,6 +3034,27 @@ int main() {
         const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(emitted.find("mem.read_bytes(0x1017ULL, &value, 1)") != std::string::npos);
     }
+    // Meta 395: MOVZX preserves SIB index and scale for memory operands.
+    {
+        const uint8_t code[] = {
+            0x0F, 0xB6, 0x5C, 0x31, 0x34,       // movzx ebx, byte ptr [rcx+rsi+0x34]
+            0x44, 0x0F, 0xB6, 0x7C, 0x31, 0x35, // movzx r15d, byte ptr [rcx+rsi+0x35]
+            0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_movzx_sib", code, sizeof(code), 0x1000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::MovSizedRegMem);
+        assert(fn.insns[0].dst_reg == 3 && fn.insns[0].src_reg == 1);
+        assert(fn.insns[0].index_reg == 6 && fn.insns[0].mem_scale == 1);
+        assert(fn.insns[0].scale == 1 && fn.insns[0].imm == 0x34);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::MovSizedRegMem);
+        assert(fn.insns[1].dst_reg == 15 && fn.insns[1].src_reg == 1);
+        assert(fn.insns[1].index_reg == 6 && fn.insns[1].mem_scale == 1);
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[1] + ctx.regs[6] * 1ULL + static_cast<int64_t>(52LL)") != std::string::npos);
+        assert(emitted.find("ctx.regs[15] = tmp") != std::string::npos);
+    }
 
     // Meta 201: VBROADCASTSS xmm, [rip+disp32].
     {

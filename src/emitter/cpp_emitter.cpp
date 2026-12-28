@@ -390,8 +390,10 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             case OpKind::MovSizedRegMem: {
                 const int sz = (insn.scale == 2) ? 2 : ((insn.scale == 4) ? 4 : 1);
-                out << "    { uint64_t tmp = 0; mem.read_bytes(ctx.regs[" << static_cast<int>(insn.src_reg)
-                    << "] + static_cast<int64_t>(" << insn.imm << "LL), &tmp, " << sz << "); ctx.regs["
+                const std::string addr = (insn.index_reg != 4 || insn.src_reg == 0xFF)
+                    ? sib_addr_expr(insn.src_reg, insn.index_reg, insn.mem_scale, insn.imm)
+                    : "ctx.regs[" + std::to_string(static_cast<int>(insn.src_reg)) + "] + static_cast<int64_t>(" + std::to_string(insn.imm) + "LL)";
+                out << "    { uint64_t tmp = 0; mem.read_bytes(" << addr << ", &tmp, " << sz << "); ctx.regs["
                     << static_cast<int>(insn.dst_reg) << "] = tmp; }\n";
                 break;
             }
