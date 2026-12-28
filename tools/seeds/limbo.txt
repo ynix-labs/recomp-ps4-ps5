@@ -303,3 +303,6 @@
 
 # Meta 418: destino vtable observado em 0x2942B, slot 0x4F0F10.
 0x3d280
+
+# Meta 420: destino vtable observado em 0x29987, slot 0x4F0F10.
+0x3d1a0
