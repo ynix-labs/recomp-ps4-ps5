@@ -2923,6 +2923,7 @@ void CppEmitter::emit_project(
         cpp << "    catch (const ps4::runtime::orbis::GuestProcessExit& e) { ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(e.code)); }\n";
         cpp << "    catch (const std::exception& e) { logger.log(ps4::runtime::LogLevel::Error, \"Runtime\", e.what()); logger.wait_for_enter_on_exit(); return 1; }\n";
     }
+    cpp << "    ps4::runtime::SyncManager::instance().join_all_threads();\n";
     cpp << "    std::ostringstream shutdown_detail;\n";
     cpp << "    const auto& video = ps4::runtime::gpu::VideoOutDevice::instance();\n";
     cpp << "    const auto& video_stats = video.stats();\n";

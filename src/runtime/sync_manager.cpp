@@ -352,6 +352,23 @@ int32_t SyncManager::join_thread(uint64_t handle, uint64_t* out_ret) {
     return 0;
 }
 
+void SyncManager::join_all_threads() {
+    for (;;) {
+        std::unordered_map<uint64_t, std::unique_ptr<ThreadState>> pending;
+        {
+            std::lock_guard<std::mutex> lk(table_mtx_);
+            if (threads_.empty()) return;
+            pending.swap(threads_);
+        }
+        for (auto& [id, ts] : pending) {
+            if (ts && ts->worker.joinable()) ts->worker.join();
+            std::lock_guard<std::mutex> lk(table_mtx_);
+            thread_affinities_.erase(id);
+            thread_priorities_.erase(id);
+        }
+    }
+}
+
 uint64_t SyncManager::current_thread_id() {
     if (guest_thread_id) return guest_thread_id;
     std::lock_guard<std::mutex> lk(table_mtx_);

@@ -1100,25 +1100,57 @@ void scePthreadMutexDestroy(CpuContext& ctx, MemorySpace& mem) {
 }
 
 void sceKernelCreateSema(CpuContext& ctx, MemorySpace& mem) {
-    // rdi = SceKernelSema*, rdx = initCount, rcx = maxCount
+    // rdi = SceKernelSema*, rsi = name, rdx = attr, rcx = initCount, r8 = maxCount
     const uint64_t handle = SyncManager::instance().create_sema(
-        static_cast<int32_t>(ctx.rdx()), static_cast<int32_t>(ctx.rcx()));
+        static_cast<int32_t>(ctx.rcx()), static_cast<int32_t>(ctx.regs[8]));
     if (ctx.rdi() != 0) {
         mem.write64(ctx.rdi(), handle);
+    }
+    {
+        std::ostringstream message;
+        message << "sceKernelCreateSema out=0x" << std::hex << ctx.rdi()
+                << " handle=0x" << handle << " attr=" << std::dec << static_cast<int32_t>(ctx.rdx())
+                << " init=" << static_cast<int32_t>(ctx.rcx()) << " max=" << static_cast<int32_t>(ctx.regs[8]);
+        RuntimeLogger::instance().log(LogLevel::Trace, "Sema", message.str());
     }
     ctx.rax() = 0;
 }
 
 void sceKernelWaitSema(CpuContext& ctx, MemorySpace& /*mem*/) {
     // rdi = SceKernelSema, rsi = needCount
-    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(
-        SyncManager::instance().wait_sema(ctx.rdi(), static_cast<int32_t>(ctx.rsi()))));
+    {
+        std::ostringstream message;
+        message << "sceKernelWaitSema begin handle=0x" << std::hex << ctx.rdi()
+                << " guest_pc=0x" << MemorySpace::current_guest_pc()
+                << " thread=0x" << SyncManager::instance().current_thread_id()
+                << " need=" << std::dec << static_cast<int32_t>(ctx.rsi());
+        RuntimeLogger::instance().log(LogLevel::Trace, "Sema", message.str());
+    }
+    const auto result = SyncManager::instance().wait_sema(ctx.rdi(), static_cast<int32_t>(ctx.rsi()));
+    {
+        std::ostringstream message;
+        message << "sceKernelWaitSema handle=0x" << std::hex << ctx.rdi()
+                << " guest_pc=0x" << MemorySpace::current_guest_pc()
+                << " thread=0x" << SyncManager::instance().current_thread_id()
+                << " need=" << std::dec << static_cast<int32_t>(ctx.rsi()) << " result=" << result;
+        RuntimeLogger::instance().log(LogLevel::Trace, "Sema", message.str());
+    }
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(result));
 }
 
 void sceKernelSignalSema(CpuContext& ctx, MemorySpace& /*mem*/) {
     // rdi = SceKernelSema, rsi = signalCount
-    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(
-        SyncManager::instance().signal_sema(ctx.rdi(), static_cast<int32_t>(ctx.rsi()))));
+    const int32_t result = SyncManager::instance().signal_sema(ctx.rdi(), static_cast<int32_t>(ctx.rsi()));
+    {
+        std::ostringstream message;
+        message << "sceKernelSignalSema handle=0x" << std::hex << ctx.rdi()
+                << " guest_pc=0x" << MemorySpace::current_guest_pc()
+                << " thread=0x" << SyncManager::instance().current_thread_id()
+                << " count=" << std::dec << static_cast<int32_t>(ctx.rsi())
+                << " result=" << result;
+        RuntimeLogger::instance().log(LogLevel::Trace, "Sema", message.str());
+    }
+    ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(result));
 }
 
 void sceKernelDeleteSema(CpuContext& ctx, MemorySpace& /*mem*/) {
@@ -1170,9 +1202,45 @@ void scePthreadCreate(CpuContext& ctx, MemorySpace& mem) {
     const uint64_t arg = ctx.rcx();
     const uint64_t parent_fs_base = ctx.fs_base;
     const auto fn = SyncManager::instance().find_function(start_vaddr);
-    const uint64_t stack_top = mem.base() + mem.size() - 0x10000ULL;
+    uint64_t stack_size = 0x10000ULL;
+    if (ctx.rsi() != 0) {
+        MemorySpace::Region attr_region;
+        const bool dense_attr_slot = ctx.rsi() >= mem.base() &&
+            ctx.rsi() - mem.base() <= mem.size() - sizeof(uint64_t);
+        const bool sparse_attr_slot = mem.query_region(ctx.rsi(), attr_region) &&
+            ctx.rsi() <= attr_region.end && attr_region.end - ctx.rsi() >= sizeof(uint64_t);
+        if (!dense_attr_slot && !sparse_attr_slot) {
+            ctx.rax() = 22; // EINVAL
+            return;
+        }
+        const uint64_t attr = mem.read64(ctx.rsi());
+        if (HeapAllocator::instance().owns(attr)) {
+            const uint64_t requested = mem.read64(attr);
+            if (requested >= 0x4000ULL && requested <= 0x10000000ULL &&
+                requested <= UINT64_MAX - 0xFFFULL) {
+                stack_size = (requested + 0xFFFULL) & ~0xFFFULL;
+            }
+        }
+    }
+    uint64_t stack_top = 0;
+    if (fn) {
+        const uint64_t stack_base = mem.map_dynamic(stack_size, 0x1000ULL, 3, 0);
+        if (!stack_base) {
+            ctx.rax() = 12; // ENOMEM
+            return;
+        }
+        stack_top = stack_base + stack_size - 8ULL;
+    }
 
-    const uint64_t handle = SyncManager::instance().create_thread([fn, arg, stack_top, parent_fs_base, &mem]() -> uint64_t {
+    {
+        std::ostringstream message;
+        message << "scePthreadCreate start=0x" << std::hex << start_vaddr
+                << " registered=" << (fn != nullptr) << " stack_top=0x" << stack_top
+                << " stack_size=0x" << stack_size;
+        RuntimeLogger::instance().log(LogLevel::Trace, "Thread", message.str());
+    }
+
+    const uint64_t handle = SyncManager::instance().create_thread([fn, start_vaddr, arg, stack_top, parent_fs_base, &mem]() -> uint64_t {
         if (!fn) {
             return arg;
         }
@@ -1185,8 +1253,23 @@ void scePthreadCreate(CpuContext& ctx, MemorySpace& mem) {
         thread_ctx.rdi() = arg;
         thread_ctx.rsp() = stack_top;
         thread_ctx.fs_base = thread_fs_base;
-        fn(thread_ctx, mem);
+        try {
+            fn(thread_ctx, mem);
+        } catch (const std::exception& e) {
+            std::ostringstream message;
+            message << "guest thread start=0x" << std::hex << start_vaddr
+                    << " failed pc=0x" << MemorySpace::current_guest_pc()
+                    << " reason=" << e.what();
+            RuntimeLogger::instance().log(LogLevel::Error, "Thread", message.str());
+            throw;
+        }
         const auto result = thread_ctx.rax();
+        {
+            std::ostringstream message;
+            message << "guest thread start=0x" << std::hex << start_vaddr
+                    << " returned pc=0x" << MemorySpace::current_guest_pc() << " rax=0x" << result;
+            RuntimeLogger::instance().log(LogLevel::Trace, "Thread", message.str());
+        }
         SyncManager::instance().run_key_destructors(thread_ctx, mem);
         return result;
     });
@@ -1349,6 +1432,11 @@ void sceVideoOutRegisterBuffers(CpuContext& ctx, MemorySpace& /*mem*/) {
     const uint32_t count = static_cast<uint32_t>(ctx.rcx());
     ctx.rax() = static_cast<uint64_t>(
         gpu::VideoOutDevice::instance().register_buffers(handle, start_idx, count));
+    std::ostringstream message;
+    message << "sceVideoOutRegisterBuffers guest_pc=0x" << std::hex << MemorySpace::current_guest_pc()
+            << " handle=" << std::dec << handle << " start=" << start_idx << " count=" << count
+            << " result=" << static_cast<int64_t>(ctx.rax());
+    RuntimeLogger::instance().log(LogLevel::Trace, "VideoOut", message.str());
 }
 
 void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& /*mem*/) {
@@ -1356,6 +1444,12 @@ void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& /*mem*/) {
     const uint32_t buf_idx = static_cast<uint32_t>(ctx.rsi());
     ctx.rax() = static_cast<uint64_t>(
         gpu::VideoOutDevice::instance().submit_flip(handle, buf_idx));
+    const auto& stats = gpu::VideoOutDevice::instance().stats();
+    std::ostringstream message;
+    message << "sceVideoOutSubmitFlip guest_pc=0x" << std::hex << MemorySpace::current_guest_pc()
+            << " handle=" << std::dec << handle << " buffer=" << buf_idx
+            << " flips=" << stats.flips << " result=" << static_cast<int64_t>(ctx.rax());
+    RuntimeLogger::instance().log(LogLevel::Trace, "VideoOut", message.str());
 }
 
 void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
@@ -1363,8 +1457,21 @@ void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
     const uint32_t count = static_cast<uint32_t>(ctx.rdi());
     const uint64_t cmd_addrs_ptr = ctx.rsi();
     const uint64_t cmd_sizes_ptr = ctx.rdx();
+    {
+        std::ostringstream message;
+        message << "sceGnmSubmitCommandBuffers begin guest_pc=0x" << std::hex << MemorySpace::current_guest_pc()
+                << " count=" << std::dec << count << " addrs=0x" << std::hex << cmd_addrs_ptr
+                << " sizes=0x" << cmd_sizes_ptr;
+        RuntimeLogger::instance().log(LogLevel::Trace, "GNM", message.str());
+    }
     gpu::VideoOutDevice::instance().submit_gnm_commands(mem, count, cmd_addrs_ptr, cmd_sizes_ptr);
     ctx.rax() = 0;
+    const auto& stats = gpu::VideoOutDevice::instance().stats();
+    std::ostringstream message;
+    message << "sceGnmSubmitCommandBuffers end buffers=" << stats.submitted_buffers
+            << " packets=" << stats.parsed_packets << " draws=" << stats.draw_calls
+            << " flips=" << stats.flips;
+    RuntimeLogger::instance().log(LogLevel::Trace, "GNM", message.str());
 }
 
 void sceAgcInit(CpuContext& ctx, MemorySpace& /*mem*/) {

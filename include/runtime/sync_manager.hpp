@@ -54,6 +54,7 @@ public:
 
     uint64_t create_thread(std::function<uint64_t()> entry);
     int32_t join_thread(uint64_t handle, uint64_t* out_ret = nullptr);
+    void join_all_threads();
     uint64_t current_thread_id();
     int32_t get_thread_affinity(uint64_t handle, uint64_t& mask);
     int32_t set_thread_affinity(uint64_t handle, uint64_t mask);

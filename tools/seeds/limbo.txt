@@ -233,3 +233,10 @@
 
 # Meta 381: segunda slot da vtable observada na chamada 0x2B01E.
 0x2f930
+
+# Meta 385: entradas guest passadas a scePthreadCreate, ausentes do registro.
+0x195820
+0x2f390
+
+# Meta 387: destino virtual chamado pelo worker em 0x2F39B.
+0x2f7c0

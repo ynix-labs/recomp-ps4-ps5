@@ -10,21 +10,21 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 351–384 avançaram o startup PS4 e corrigiram exports, destinos guest, instruções e HLEs. A janela nativa abre, mas o processo termina em `guest_pc=0x38AF4B`, RAX=0, antes de qualquer submissão gráfica (`submits=0 packets=0 draws=0 flips=0`). CTest passou 6/6 e a build canônica compilou. Ainda sem primeiro frame; a Meta 385 rastreia o retorno guest anterior ao GNM.
+Execução canônica: as Metas 351–386 avançaram o startup PS4 e corrigiram exports, destinos guest, instruções, HLEs, sincronização e registro dos workers. A janela nativa abre. A ABI de `sceKernelCreateSema` agora respeita `RCX=initCount` e `R8=maxCount`, e cada thread recebe uma pilha guest própria. Os seis workers `0x195820` passaram de `0x195A54`; o runtime agora aborta em `0x2F39B` porque falta registrar o destino `0x2F7C0`. Ainda sem primeiro frame; a Meta 387 trata esse alvo.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | O runtime monta `data.pak`, carrega segmentos e relocações, passa pelas chamadas debug e agora falha em uma escrita guest durante `sub_199180`. Ainda sem evidência de janela/primeiro frame. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | O runtime monta `data.pak`, abre a janela e executa os workers; o worker `0x2F390` encontra destino virtual ausente `0x2F7C0` em `0x2F39B`, antes da submissão GNM. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Pendente | Ainda não iniciado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
 
 ## Estado medido
 
-- Estado atual do Limbo: CTest passou 6/6; testes das ferramentas 11/11. Cobertura previamente medida do SELF PS4 em 99,6024% (609.272/611.704 instruções), 2.432 instruções desconhecidas e 149/547 NIDs resolvidos. Build canônica em `games/build/standalone/Limbo/build/Limbo.exe` terminou com código 0. A janela nativa abre; a saída normal ocorre em `guest_pc=0x38AF4B`, RAX=0, com zero submissões, pacotes, draws e flips. Ainda sem primeiro frame confirmado.
+- Estado atual do Limbo: o teste runtime direcionado passou; a build canônica terminou com código 0. A janela abre; os seis workers `0x195820` já passam de `0x195A54`, e o runtime aborta em `0x2F39B` com alvo não registrado `0x2F7C0`. Ainda sem submit gráfico, draw, flip ou primeiro frame confirmado.
 
 - O PKG local identifica `UP2054-CUSA01664_00-PLAYDEADD11LIMBO` e contém `entry_keys.bin` e `image_key.bin` cifrados.
 - O digest do DK1 derivado da passcode de 32 zeros confere com o slot 1 de `entry_keys.bin`. A CLI aceita EKPFS externa via `--ekpfs <64_hex>`, mas o PFS ainda não monta; zeros como EKPFS bruta não correspondem à chave derivada.
@@ -124,5 +124,7 @@ Execução canônica: as Metas 351–384 avançaram o startup PS4 e corrigiram e
 
 - As Metas 376 e 377 corrigiram o tratamento de mutex guest estático e a precedência de HLE ao resolver thunks PLT. CTest passou 6/6; a build canônica única do Limbo terminou com código 0 e o código gerado em `0x5CFD35` chama `scec_malloc`. A execução ultrapassou a recursão de mutex, chegou a `sceVideoOutOpen`/`sceVideoOutAddFlipEvent` e encontrou a leitura inválida em `guest_pc=0x318c5` (`0x6365786562696c8f`).
 - A Meta 378 adicionou uma publicação antecipada declarativa em `0x28a0b` para o call reentrante `0x46d60`; o runtime passou `0x318c5` e permaneceu ativo até o limite de 20 segundos, sem erro registrado. GDB confirmou que `0x516e28=0x2802520` e `0x515260=0` ao entrar em `sub_47210`. A Meta 379 investiga esse segundo estado. Ainda sem primeiro frame; o aviso de shader 624/8720 permanece.
+
+- As Metas 385–386 registraram os workers `0x195820` e `0x2F390`, corrigiram a ABI de `sceKernelCreateSema` e deram pilhas guest distintas às threads. A Meta 387 registrou `0x2F7C0`; a execução passou por `0x2F39B` e chegou a `0x2F82D`, onde uma thread tentou usar um mutex guest durante o shutdown. A Meta 388 passou CTest 6/6, compilou a build canônica e manteve o processo ativo pelos 30 segundos de teste sem exceção de thread. A Meta 389 registrou dois sinais no semáforo `0x1A` em `0x19616C` e duas esperas atendidas em `0x196079`; depois disso, a thread iniciou nova espera. Seis threads também aguardaram `0x10` sem sinal observado no intervalo. A Meta 390 confirmou registro de três buffers em `0x1B8244`, mas nenhuma submissão GNM ou flip em 30 segundos. O aviso `shaderBinarySize 624` vs. `Program size 8720` está no ELF guest em `0x3D9DB7`; a Meta 391 investiga essa falha. A cobertura estática é de 611.704 instruções, com 2.432 desconhecidas (~99,6% decodificadas).
 
 O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vulkan/SPIR-V, reproduz áudio, aceita controles e permanece estável em uma sessão completa. Build e testes verdes do recompilador, por si só, não concluem esses marcos.

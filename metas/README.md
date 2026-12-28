@@ -376,7 +376,13 @@
 | **382** | Localizar o encerramento antes do primeiro frame | [382_META_INFO](382_META_INFO.md) | [382_META_STATUS](382_META_STATUS.md) | Concluída |
 | **383** | Medir a entrega gráfica do Limbo | [383_META_INFO](383_META_INFO.md) | [383_META_STATUS](383_META_STATUS.md) | Concluída |
 | **384** | Abrir uma janela nativa no VideoOut do Limbo | [384_META_INFO](384_META_INFO.md) | [384_META_STATUS](384_META_STATUS.md) | Concluída |
-| **385** | Localizar retorno do main antes de submissão GNM | [385_META_INFO](385_META_INFO.md) | [385_META_STATUS](385_META_STATUS.md) | Em andamento |
+| **385** | Registrar os workers do main do Limbo | [385_META_INFO](385_META_INFO.md) | [385_META_STATUS](385_META_STATUS.md) | Concluída (100%) |
+| **386** | Corrigir sincronização e pilhas dos workers Limbo | [386_META_INFO](386_META_INFO.md) | [386_META_STATUS](386_META_STATUS.md) | Concluída (100%) |
+| **387** | Registrar o destino virtual `0x2F7C0` do worker Limbo | [387_META_INFO](387_META_INFO.md) | [387_META_STATUS](387_META_STATUS.md) | Concluída (100%) |
+| **388** | Manter a memória guest viva até o fim das threads do Limbo | [388_META_INFO](388_META_INFO.md) | [388_META_STATUS](388_META_STATUS.md) | Em andamento |
+| **389** | Localizar a espera guest que mantém o Limbo ativo | [389_META_INFO](389_META_INFO.md) | [389_META_STATUS](389_META_STATUS.md) | Concluída (100%) |
+| **390** | Registrar eventos gráficos durante a sessão ativa do Limbo | [390_META_INFO](390_META_INFO.md) | [390_META_STATUS](390_META_STATUS.md) | Concluída (100%) |
+| **391** | Rastrear a falha de tamanho do shader do Limbo | [391_META_INFO](391_META_INFO.md) | [391_META_STATUS](391_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

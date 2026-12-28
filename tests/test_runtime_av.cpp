@@ -713,12 +713,14 @@ int main() {
 
         const uint64_t sema_ptr = 0x00450010;
         ctx.rdi() = sema_ptr;
-        ctx.rdx() = 0; // init_count = 0
-        ctx.rcx() = 2; // max_count = 2
+        ctx.rdx() = 1; // attr
+        ctx.rcx() = 0; // init_count
+        ctx.regs[8] = 2; // max_count
         ps4::runtime::orbis::sceKernelCreateSema(ctx, mem);
         assert(ctx.rax() == 0);
         const uint64_t sema_handle = mem.read64(sema_ptr);
         assert(sema_handle > 0);
+        assert(ps4::runtime::SyncManager::instance().try_wait_sema(sema_handle) == 16);
 
         ctx.rdi() = sema_handle;
         ctx.rsi() = 1;
@@ -740,6 +742,18 @@ int main() {
         ps4::runtime::orbis::sceKernelCreateEqueue(ctx, mem);
         assert(ctx.rax() == 0);
         assert(mem.read64(equeue_ptr) > 0);
+    }
+
+    // Threads guest precisam terminar antes de a memória que capturam sair de escopo.
+    {
+        auto& sync = ps4::runtime::SyncManager::instance();
+        std::atomic<bool> finished = false;
+        sync.create_thread([&finished]() -> uint64_t {
+            finished.store(true, std::memory_order_release);
+            return 0;
+        });
+        sync.join_all_threads();
+        assert(finished.load(std::memory_order_acquire));
     }
 
     ctx.rax() = 0;
@@ -814,6 +828,7 @@ int main() {
         const uint64_t tid_ptr = 0x00460000;
         const uint64_t ret_ptr = 0x00460008;
         ctx.rdi() = tid_ptr;
+        ctx.rsi() = 0;
         ctx.rcx() = 0x1234ABCDULL;
         ps4::runtime::orbis::scePthreadCreate(ctx, mem);
         assert(ctx.rax() == 0);
@@ -833,12 +848,24 @@ int main() {
         mem.configure_dynamic_range(0x01300000ULL, 0x01400000ULL);
         ps4::runtime::SyncManager::instance().register_function(
             0x00405000ULL,
-            [](ps4::runtime::CpuContext& tctx, ps4::runtime::MemorySpace& /*tmem*/) {
-                tctx.rax() = tctx.fs_base;
+            [](ps4::runtime::CpuContext& tctx, ps4::runtime::MemorySpace& tmem) {
+                tmem.write64(tctx.rdi(), tctx.fs_base);
+                tctx.rax() = tctx.rsp();
             });
+        const uint64_t attr_ptr = 0x00460020;
+        const uint64_t tls_out1 = 0x00460028;
+        const uint64_t tls_out2 = 0x00460030;
+        ctx.rdi() = attr_ptr;
+        ps4::runtime::orbis::scePthreadAttrInit(ctx, mem);
+        assert(ctx.rax() == 0);
+        ctx.rdi() = attr_ptr;
+        ctx.rsi() = 0x8000;
+        ps4::runtime::orbis::scePthreadAttrSetstacksize(ctx, mem);
+        assert(ctx.rax() == 0);
         ctx.rdi() = tid_ptr;
+        ctx.rsi() = attr_ptr;
         ctx.rdx() = 0x00405000ULL;
-        ctx.rcx() = 32;
+        ctx.rcx() = tls_out1;
         ps4::runtime::orbis::scePthreadCreate(ctx, mem);
         assert(ctx.rax() == 0);
         const uint64_t tid2 = mem.read64(tid_ptr);
@@ -846,9 +873,32 @@ int main() {
         ctx.rsi() = ret_ptr;
         ps4::runtime::orbis::scePthreadJoin(ctx, mem);
         assert(ctx.rax() == 0);
-        const uint64_t thread_fs_base = mem.read64(ret_ptr);
-        assert(thread_fs_base == 0x01300800ULL);
-        assert(mem.read64(thread_fs_base) == thread_fs_base);
+        const uint64_t first_stack_top = mem.read64(ret_ptr);
+        const uint64_t first_thread_fs_base = mem.read64(tls_out1);
+        assert(first_stack_top == 0x01307FF8ULL);
+        assert(first_thread_fs_base == 0x01308800ULL);
+        assert(mem.read64(first_thread_fs_base) == first_thread_fs_base);
+
+        ctx.rdi() = tid_ptr;
+        ctx.rsi() = 0;
+        ctx.rdx() = 0x00405000ULL;
+        ctx.rcx() = tls_out2;
+        ps4::runtime::orbis::scePthreadCreate(ctx, mem);
+        assert(ctx.rax() == 0);
+        const uint64_t tid3 = mem.read64(tid_ptr);
+        ctx.rdi() = tid3;
+        ctx.rsi() = ret_ptr;
+        ps4::runtime::orbis::scePthreadJoin(ctx, mem);
+        assert(ctx.rax() == 0);
+        const uint64_t second_stack_top = mem.read64(ret_ptr);
+        const uint64_t second_thread_fs_base = mem.read64(tls_out2);
+        assert(second_stack_top == 0x01318FF8ULL);
+        assert(second_stack_top != first_stack_top);
+        assert(second_thread_fs_base != first_thread_fs_base);
+        assert(mem.read64(second_thread_fs_base) == second_thread_fs_base);
+        ctx.rdi() = attr_ptr;
+        ps4::runtime::orbis::scePthreadAttrDestroy(ctx, mem);
+        assert(ctx.rax() == 0);
     }
 
     // 10. Testes de relógio e despacho de syscall Orbis OS (Meta 27)
