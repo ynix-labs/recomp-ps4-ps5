@@ -386,6 +386,7 @@
 | **392** | Identificar o registro de shader carregado pelo Limbo | [392_META_INFO](392_META_INFO.md) | [392_META_STATUS](392_META_STATUS.md) | Concluída (100%) |
 | **393** | Corrigir a divergência do payload shader do Limbo | [393_META_INFO](393_META_INFO.md) | [393_META_STATUS](393_META_STATUS.md) | Em andamento |
 | **394** | Carregar o pacote runtime do Limbo pelo VFS | [394_META_INFO](394_META_INFO.md) | [394_META_STATUS](394_META_STATUS.md) | Concluída (100%) |
+| **395** | Mapear os campos que excedem o payload de shader | [395_META_INFO](395_META_INFO.md) | [395_META_STATUS](395_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
