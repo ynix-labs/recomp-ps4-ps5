@@ -385,6 +385,7 @@
 | **391** | Localizar a comparação de tamanho do shader do Limbo | [391_META_INFO](391_META_INFO.md) | [391_META_STATUS](391_META_STATUS.md) | Concluída (100%) |
 | **392** | Identificar o registro de shader carregado pelo Limbo | [392_META_INFO](392_META_INFO.md) | [392_META_STATUS](392_META_STATUS.md) | Concluída (100%) |
 | **393** | Corrigir a divergência do payload shader do Limbo | [393_META_INFO](393_META_INFO.md) | [393_META_STATUS](393_META_STATUS.md) | Em andamento |
+| **394** | Carregar o pacote runtime do Limbo pelo VFS | [394_META_INFO](394_META_INFO.md) | [394_META_STATUS](394_META_STATUS.md) | Concluída (100%) |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

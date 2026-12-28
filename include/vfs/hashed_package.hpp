@@ -17,6 +17,7 @@ struct HashedPackageEntry {
 class HashedPackage {
 public:
     static constexpr uint32_t MAGIC = 0xDE6E77CB;
+    static constexpr uint32_t RUNTIME_MAGIC = 0x171C28EA;
 
     static HashedPackage open(std::vector<uint8_t> data);
     static uint32_t hash_path(const char* path);

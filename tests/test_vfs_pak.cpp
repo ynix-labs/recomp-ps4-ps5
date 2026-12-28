@@ -42,6 +42,25 @@ std::vector<uint8_t> make_hashed_package(const std::string& path,
     return bytes;
 }
 
+std::vector<uint8_t> make_runtime_hashed_package(const std::string& path,
+                                                 const std::vector<uint8_t>& payload) {
+    constexpr uint32_t count_with_data_slot = 2;
+    constexpr uint32_t data_base = 4 + count_with_data_slot * 12;
+    constexpr uint32_t data_offset = 12;
+    constexpr uint32_t payload_offset = data_base + data_offset;
+    std::vector<uint8_t> bytes;
+    append_u32(bytes, count_with_data_slot);
+    append_u32(bytes, ps4::vfs::HashedPackage::RUNTIME_MAGIC);
+    append_u32(bytes, 0);
+    append_u32(bytes, data_offset);
+    append_u32(bytes, ps4::vfs::HashedPackage::hash_path(path.c_str()));
+    append_u32(bytes, data_offset);
+    append_u32(bytes, static_cast<uint32_t>(payload.size()));
+    bytes.resize(payload_offset);
+    bytes.insert(bytes.end(), payload.begin(), payload.end());
+    return bytes;
+}
+
 } // namespace
 
 int main() {
@@ -66,6 +85,13 @@ int main() {
     assert(white_entry != nullptr);
     assert(parsed_boot_package.read_entry(*white_entry) == white_payload);
     assert(parsed_boot_package.find_entry("/app0/textures/missing.gnf") == nullptr);
+    const std::string runtime_asset_path = "data/runtime/runtime_asset.bin";
+    const std::vector<uint8_t> runtime_asset_payload{'R', 'U', 'N', 'T', 'I', 'M', 'E'};
+    const auto runtime_package = make_runtime_hashed_package(runtime_asset_path, runtime_asset_payload);
+    const auto parsed_runtime_package = ps4::vfs::HashedPackage::open(runtime_package);
+    const auto* runtime_entry = parsed_runtime_package.find_entry("/app0/data/runtime/runtime_asset.bin");
+    assert(runtime_entry != nullptr);
+    assert(parsed_runtime_package.read_entry(*runtime_entry) == runtime_asset_payload);
     auto invalid_package = boot_package;
     invalid_package[20] = 0xFF;
     invalid_package[21] = 0xFF;
@@ -81,7 +107,8 @@ int main() {
 
     // 1. Pack & encrypt entries into data.pak
     ps4::vfs::PakWriter::pack_entries(
-        {{"/app0/data/level01.bin", payload}, {"/app0/limbo_boot.pkgps4", boot_package}},
+        {{"/app0/data/level01.bin", payload}, {"/app0/limbo_boot.pkgps4", boot_package},
+         {"/app0/limbo_runtime.pkgps4", runtime_package}},
         pak_path.string(),
         master_key);
     assert(fs::exists(pak_path));
@@ -176,6 +203,24 @@ int main() {
     mem.read_bytes(0x00423000, white_out.data(), white_out.size());
     assert(white_out == white_payload);
     ctx.rdi() = static_cast<uint64_t>(white_fd);
+    ps4::runtime::orbis::sceKernelClose(ctx, mem);
+    assert(ctx.rax() == 0);
+
+    const std::string runtime_vpath = "/app0/data/runtime/runtime_asset.bin";
+    mem.write_bytes(0x00410000, runtime_vpath.c_str(), runtime_vpath.size() + 1);
+    ctx.rdi() = 0x00410000;
+    ps4::runtime::orbis::sceKernelOpen(ctx, mem);
+    const int64_t runtime_fd = static_cast<int64_t>(ctx.rax());
+    assert(runtime_fd >= 100);
+    ctx.rdi() = static_cast<uint64_t>(runtime_fd);
+    ctx.rsi() = 0x00424000;
+    ctx.rdx() = runtime_asset_payload.size();
+    ps4::runtime::orbis::sceKernelRead(ctx, mem);
+    assert(ctx.rax() == runtime_asset_payload.size());
+    std::vector<uint8_t> runtime_out(runtime_asset_payload.size());
+    mem.read_bytes(0x00424000, runtime_out.data(), runtime_out.size());
+    assert(runtime_out == runtime_asset_payload);
+    ctx.rdi() = static_cast<uint64_t>(runtime_fd);
     ps4::runtime::orbis::sceKernelClose(ctx, mem);
     assert(ctx.rax() == 0);
 

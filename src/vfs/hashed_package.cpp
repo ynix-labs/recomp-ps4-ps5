@@ -19,7 +19,10 @@ uint32_t read_u32(const uint8_t* p) {
 HashedPackage HashedPackage::open(std::vector<uint8_t> data) {
     if (data.size() < 16) throw std::runtime_error("Cabeçalho pkgps4 truncado");
     const uint32_t count = read_u32(data.data());
-    if (read_u32(data.data() + 4) != MAGIC) throw std::runtime_error("Magic pkgps4 inválido");
+    const uint32_t magic = read_u32(data.data() + 4);
+    const bool runtime_layout = magic == RUNTIME_MAGIC;
+    if (magic != MAGIC && !runtime_layout) throw std::runtime_error("Magic pkgps4 inválido");
+    if (runtime_layout && count == 0) throw std::runtime_error("Contagem pkgps4 runtime inválida");
     const uint32_t data_offset = read_u32(data.data() + 12);
     if (count > (data.size() - 16) / 12) throw std::runtime_error("Tabela pkgps4 truncada");
     const size_t table_end = 16 + static_cast<size_t>(count) * 12;
@@ -32,8 +35,9 @@ HashedPackage HashedPackage::open(std::vector<uint8_t> data) {
     HashedPackage package;
     package.data_ = std::move(data);
     package.data_base_ = data_base;
-    package.entries_.reserve(count);
-    for (uint32_t i = 0; i < count; ++i) {
+    const uint32_t entry_count = runtime_layout ? count - 1 : count;
+    package.entries_.reserve(entry_count);
+    for (uint32_t i = 0; i < entry_count; ++i) {
         const size_t pos = 16 + static_cast<size_t>(i) * 12;
         HashedPackageEntry entry{read_u32(package.data_.data() + pos + 4),
                                  read_u32(package.data_.data() + pos + 8),
