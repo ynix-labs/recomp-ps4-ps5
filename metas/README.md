@@ -395,7 +395,8 @@
 | **400** | Registrar o destino vtable `0x1B9B50` da chamada em `0x1940A4` | [400_META_INFO](400_META_INFO.md) | [400_META_STATUS](400_META_STATUS.md) | Concluída (100%) |
 | **401** | Registrar o destino vtable `0x1B9BF0` da chamada em `0x1B92D0` | [401_META_INFO](401_META_INFO.md) | [401_META_STATUS](401_META_STATUS.md) | Concluída (100%) |
 | **402** | Registrar o destino vtable `0x1A6480` da chamada em `0x1A633E` | [402_META_INFO](402_META_INFO.md) | [402_META_STATUS](402_META_STATUS.md) | Concluída (100%) |
-| **403** | Registrar o destino vtable `0x1A8590` da chamada em `0x1A64C5` | [403_META_INFO](403_META_INFO.md) | [403_META_STATUS](403_META_STATUS.md) | Em andamento |
+| **403** | Registrar o destino vtable `0x1A8590` da chamada em `0x1A64C5` | [403_META_INFO](403_META_INFO.md) | [403_META_STATUS](403_META_STATUS.md) | Concluída (100%) |
+| **404** | Registrar o destino vtable `0x1B93E0` da chamada em `0x1A85FB` | [404_META_INFO](404_META_INFO.md) | [404_META_STATUS](404_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
