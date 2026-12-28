@@ -306,3 +306,6 @@
 
 # Meta 420: destino vtable observado em 0x29987, slot 0x4F0F10.
 0x3d1a0
+
+# Meta 421: destino vtable observado em 0x29D95, slot 0x4F0F10.
+0x3d0d0
