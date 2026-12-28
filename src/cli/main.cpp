@@ -50,11 +50,12 @@ void print_usage() {
               << "  ps4recomp --pak-unpack <in.pak> <output_dir> --key <passphrase>\n"
               << "  ps4recomp --inspect <input.elf|eboot.bin|game_dir>\n"
               << "  ps4recomp --module-report <input> <module.prx>\n"
+              << "  ps4recomp --relocations-at <input.elf|eboot.bin> <hex-address>\n"
               << "  ps4recomp <input> --module <module.prx> -o <output_dir>\n"
               << "  ps4recomp --coverage <input.elf|eboot.bin|game_dir>\n"
               << "  ps4recomp --preflight <input.elf|eboot.bin> <hex-address>\n"
               << "  ps4recomp --report-json <input.elf|eboot.bin>\n"
-              << "  ps4recomp <input.elf|eboot.bin|game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe] [--seed <hex-address>]... [--publish-before-call <callsite> <target> <global> <register>]...\n";
+              << "  ps4recomp <input.elf|eboot.bin|game_dir> -o <output_dir> [--name <App>] [--pack-assets <dir>] [--build-exe] [--seed <hex-address>]... [--publish-before-call <callsite> <target> <global> <register>]... [--move-call-before <original-callsite> <target> <before-callsite>]...\n";
 }
 
 uint64_t parse_guest_address(std::string address) {
@@ -439,6 +440,7 @@ int main(int argc, char* argv[]) {
         const std::string first = argv[1];
         std::vector<uint64_t> extra_entry_points;
         std::vector<ps4::loader::EarlyGlobalPublication> early_global_publications;
+        std::vector<ps4::loader::EarlyCallMove> early_call_moves;
         for (int i = 1; i < argc; ++i) {
             if (std::string(argv[i]) == "--seed") {
                 if (i + 1 >= argc) throw std::runtime_error("--seed requires a hexadecimal guest address");
@@ -454,6 +456,11 @@ int main(int argc, char* argv[]) {
                     throw std::runtime_error("--publish-before-call register must be in [0, 15]");
                 early_global_publications.push_back({call_site, target_address, global_address,
                     static_cast<uint8_t>(source_register)});
+            } else if (std::string(argv[i]) == "--move-call-before") {
+                if (i + 3 >= argc)
+                    throw std::runtime_error("--move-call-before requires original callsite, target and destination callsite");
+                early_call_moves.push_back({parse_guest_address(argv[++i]),
+                    parse_guest_address(argv[++i]), parse_guest_address(argv[++i])});
             }
         }
         if (first == "-h" || first == "--help") {
@@ -489,6 +496,27 @@ int main(int argc, char* argv[]) {
                 }
             }
             std::cout << "[Module] candidates=" << matches.size() << " ambiguous=" << ambiguous << "\n";
+            return 0;
+        }
+        if (first == "--relocations-at") {
+            if (argc != 4) { print_usage(); return 1; }
+            const auto bin = ps4::loader::BinaryLoader::load_from_file(argv[2]);
+            const uint64_t address = parse_guest_address(argv[3]);
+            const auto bytes = bin.read_vaddr(address, 8);
+            std::cout << "[Address] 0x" << std::hex << address << " [Bytes]";
+            for (uint8_t byte : bytes) std::cout << " " << static_cast<unsigned>(byte);
+            std::cout << std::dec << "\n";
+            size_t found = 0;
+            for (const auto& relocation : bin.relocations) {
+                if (relocation.offset < address || relocation.offset >= address + 8) continue;
+                ++found;
+                std::cout << "[Relocation] offset=0x" << std::hex << relocation.offset
+                          << " type=0x" << relocation.type << " addend=0x"
+                          << static_cast<uint64_t>(relocation.addend) << std::dec
+                          << " symbol=" << relocation.symbol_name
+                          << " sce_dynamic=" << (relocation.sce_dynamic ? "true" : "false") << "\n";
+            }
+            if (!found) std::cout << "[Relocation] none in the 8-byte range\n";
             return 0;
         }
         if (first == "--locate") {
@@ -642,6 +670,8 @@ int main(int argc, char* argv[]) {
                 ++i;
             } else if (arg == "--publish-before-call" && i + 4 < argc) {
                 i += 4;
+            } else if (arg == "--move-call-before" && i + 3 < argc) {
+                i += 3;
             } else if ((arg == "--passcode" || arg == "--ekpfs") && i + 1 < argc) {
                 ++i;
             } else if (input_path.empty()) {
@@ -687,6 +717,7 @@ int main(int argc, char* argv[]) {
                 eboot_bytes, pkg.path() + "::eboot.bin");
             append_entry_points(bin, extra_entry_points);
             append_early_global_publications(bin, early_global_publications);
+            bin.early_call_moves.insert(bin.early_call_moves.end(), early_call_moves.begin(), early_call_moves.end());
             return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
         }
 
@@ -702,12 +733,14 @@ int main(int argc, char* argv[]) {
             auto bin = ps4::loader::BinaryLoader::load_from_file(eboot.string());
             append_entry_points(bin, extra_entry_points);
             append_early_global_publications(bin, early_global_publications);
+            bin.early_call_moves.insert(bin.early_call_moves.end(), early_call_moves.begin(), early_call_moves.end());
             return recompile_binary(bin, output_dir, project_name, pack_assets_dir, build_exe, inspect_only, coverage_only);
         }
 
         auto bin = ps4::loader::BinaryLoader::load_from_file(input_path);
         append_entry_points(bin, extra_entry_points);
         append_early_global_publications(bin, early_global_publications);
+        bin.early_call_moves.insert(bin.early_call_moves.end(), early_call_moves.begin(), early_call_moves.end());
         if (!module_path.empty()) {
             auto module = ps4::loader::BinaryLoader::load_from_file(module_path);
             const ps4::loader::NidResolver resolver;

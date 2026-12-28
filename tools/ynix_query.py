@@ -171,6 +171,25 @@ def early_publication_manifest(platform):
             raise ValueError(f"Registrador fora do intervalo em {path}:{line_number}")
     return publications
 
+def early_call_move_manifest(platform):
+    if platform != "limbo":
+        return []
+    path = ROOT / "tools/seeds/limbo_call_moves.txt"
+    if not path.is_file():
+        return []
+    moves = []
+    for line_number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        values = line.split("#", 1)[0].split()
+        if not values:
+            continue
+        if len(values) != 3:
+            raise ValueError(f"Movimentação inválida em {path}:{line_number}: esperado callsite original, alvo e callsite de destino")
+        try:
+            moves.append(tuple(number(value) for value in values))
+        except ValueError as exc:
+            raise ValueError(f"Movimentação inválida em {path}:{line_number}: {' '.join(values)}") from exc
+    return moves
+
 def build_game(platform, generate=False, jobs=3, seeds=()):
     directory = ROOT / GAMES[platform]
     directory.mkdir(parents=True, exist_ok=True)
@@ -189,6 +208,9 @@ def build_game(platform, generate=False, jobs=3, seeds=()):
         for call_site, target, global_address, source_register in early_publication_manifest(platform):
             command += ["--publish-before-call", f"0x{call_site:x}", f"0x{target:x}",
                         f"0x{global_address:x}", f"0x{source_register:x}"]
+        for original_callsite, target, before_callsite in early_call_move_manifest(platform):
+            command += ["--move-call-before", f"0x{original_callsite:x}", f"0x{target:x}",
+                        f"0x{before_callsite:x}"]
         with (directory / "generation.log").open("w", encoding="utf-8") as log:
             result = subprocess.run(command, cwd=ROOT, stdout=log, stderr=subprocess.STDOUT)
         if result.returncode:
@@ -322,6 +344,16 @@ def sample_game(platform, seconds=3):
             process.wait()
         name.unlink(missing_ok=True)
 
+def relocations_at(platform, address):
+    command = [str(ROOT / "build/ps4recomp.exe"), "--relocations-at",
+               str(game_path(platform)), f"0x{number(address):x}"]
+    result = subprocess.run(command, cwd=ROOT, capture_output=True, text=True,
+                            encoding="utf-8", errors="replace")
+    output = result.stdout + result.stderr
+    if output:
+        print(output, end="" if output.endswith("\n") else "\n")
+    return result.returncode
+
 def log_tail(path, count=3):
     if not path.exists():
         return []
@@ -343,6 +375,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest="command", required=True)
     sub.add_parser("paths")
+    relocation_parser = sub.add_parser("relocations")
+    relocation_parser.add_argument("platform", choices=GAMES)
+    relocation_parser.add_argument("address", type=number)
     for name in ("build", "run", "status", "trace", "sample"):
         p = sub.add_parser(name)
         p.add_argument("platform", choices=(*GAMES, "both"))
@@ -377,6 +412,8 @@ def main():
         if a.command == "paths":
             for platform, path in GAMES.items():
                 print(f"{platform} build={ROOT / path} elf={game_path(platform)}")
+        elif a.command == "relocations":
+            return relocations_at(a.platform, a.address)
         elif a.command in ("build", "run", "status", "trace", "sample"):
             platforms = selected_platforms(a.platform)
             if a.command == "sample":

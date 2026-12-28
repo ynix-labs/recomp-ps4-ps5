@@ -106,6 +106,7 @@ python tools/ynix_query.py run both --seconds 90
 python tools/ynix_query.py status both
 python tools/ynix_query.py sample ps5 --seconds 3
 python tools/ynix_query.py function ps4 0x82dfd0 --from-address 0x82f076 --to-address 0x82f0ee --summary
+python tools/ynix_query.py relocations limbo 0x515260
 ```
 
 O alvo `ps4` neste conjunto de comandos é Vampire Survivors (`CUSA47783`). Use
@@ -126,6 +127,10 @@ A publicação antecipada de globals em construtores reentrantes é declarada em
 `tools/seeds/limbo_early_publications.txt` como `callsite target global reg` em
 hexadecimal. Cada linha vira uma opção `--publish-before-call` na geração; a
 regra só é aplicada quando callsite e destino correspondem ao binário.
+Chamadas cujo construtor precisa executar após essa publicação ficam em
+`tools/seeds/limbo_call_moves.txt` como `callsite_original alvo callsite_destino`.
+A chamada original é omitida e executada uma vez no ponto de destino, preservando
+o contexto de registradores do jogo.
 A geração usa automaticamente o ELF e o PRX de referência de cada plataforma.
 A execução limita o tempo e encerra somente os processos iniciados pela ferramenta.
 O código 124 indica que o processo continuava ativo no limite de tempo.

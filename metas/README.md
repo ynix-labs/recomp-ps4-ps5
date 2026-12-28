@@ -370,7 +370,8 @@
 | **376** | Reconhecer mutexes guest estáticos do Limbo | [376_META_INFO](376_META_INFO.md) | [376_META_STATUS](376_META_STATUS.md) | Concluída (100%) |
 | **377** | Vincular `malloc` do Limbo ao HLE | [377_META_INFO](377_META_INFO.md) | [377_META_STATUS](377_META_STATUS.md) | Concluída (100%) |
 | **378** | Corrigir reentrada antes da publicação de `0x516e28` | [378_META_INFO](378_META_INFO.md) | [378_META_STATUS](378_META_STATUS.md) | Concluída (100%) |
-| **379** | Inicializar o estado consultado em `0x515260` | [379_META_INFO](379_META_INFO.md) | [379_META_STATUS](379_META_STATUS.md) | Em andamento |
+| **379** | Corrigir a ordem de criação do estado em `0x515260` | [379_META_INFO](379_META_INFO.md) | [379_META_STATUS](379_META_STATUS.md) | Concluída |
+| **380** | Registrar o destino virtual `0x2F8F0` do Limbo | [380_META_INFO](380_META_INFO.md) | [380_META_STATUS](380_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

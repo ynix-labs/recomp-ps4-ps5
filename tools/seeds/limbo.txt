@@ -227,3 +227,6 @@
 
 # Meta 372: destino de CallReg observado em 0x5bd571.
 0x5be6a0
+
+# Meta 380: destino virtual observado na slot 0x4F0460 durante 0x2AF7C.
+0x2f8f0

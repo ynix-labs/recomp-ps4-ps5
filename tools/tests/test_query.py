@@ -6,7 +6,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import ynix_query as query
-from ynix_query import build_game, edges, early_publication_manifest, function_index, run_sequential
+from ynix_query import build_game, edges, early_call_move_manifest, early_publication_manifest, function_index, relocations_at, run_sequential
 
 
 class QueryTests(unittest.TestCase):
@@ -31,6 +31,8 @@ class QueryTests(unittest.TestCase):
             manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n0x5cfd10\n0x574950\n0x588770\n0x574aa0\n0x5c87f0\n0x5c8e68\n", encoding="utf-8")
             (manifest.parent / "limbo_early_publications.txt").write_text(
                 "0x28a0b 0x46d60 0x516e28 3\n", encoding="utf-8")
+            (manifest.parent / "limbo_call_moves.txt").write_text(
+                "0x1b0e1 0x2f970 0x28a0b\n", encoding="utf-8")
 
             def fake_run(args, **kwargs):
                 calls.append(args)
@@ -45,13 +47,14 @@ class QueryTests(unittest.TestCase):
                                             seeds=(0x18BA50, 0x1936D0)), 0)
 
             self.assertEqual(calls[0][2:4], ["--module", str(root / "libc.prx")])
-            self.assertEqual(calls[0][-23:], [
+            self.assertEqual(calls[0][-27:], [
                 "--seed", "0x192d00", "--seed", "0x1936d0", "--seed", "0x5cfd10",
                 "--seed", "0x574950", "--seed", "0x588770", "--seed", "0x574aa0",
                 "--seed", "0x5c87f0",
                 "--seed", "0x5c8e68",
                 "--seed", "0x18ba50",
-                "--publish-before-call", "0x28a0b", "0x46d60", "0x516e28", "0x3"
+                "--publish-before-call", "0x28a0b", "0x46d60", "0x516e28", "0x3",
+                "--move-call-before", "0x1b0e1", "0x2f970", "0x28a0b"
             ])
             self.assertEqual(calls[1][:2], ["cmake", "--build"])
 
@@ -64,6 +67,29 @@ class QueryTests(unittest.TestCase):
             with patch.object(query, "ROOT", root):
                 self.assertEqual(early_publication_manifest("limbo"), [(0x28A0B, 0x46D60, 0x516E28, 3)])
                 self.assertEqual(early_publication_manifest("ps4"), [])
+
+    def test_reads_limbo_call_moves(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            path = root / "tools/seeds/limbo_call_moves.txt"
+            path.parent.mkdir(parents=True)
+            path.write_text("# constructor ordered after object publication\n0x1b0e1 0x2f970 0x28a0b\n", encoding="utf-8")
+            with patch.object(query, "ROOT", root):
+                self.assertEqual(early_call_move_manifest("limbo"), [(0x1B0E1, 0x2F970, 0x28A0B)])
+                self.assertEqual(early_call_move_manifest("ps4"), [])
+
+    def test_relocations_query_calls_cli_with_guest_address(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            call = []
+            def fake_run(args, **kwargs):
+                call.append(args)
+                return query.subprocess.CompletedProcess(args, 0, "[Relocation] none\n", "")
+            with patch.object(query, "ROOT", root), \
+                 patch.object(query, "game_path", return_value=root / "eboot.bin"), \
+                 patch.object(query.subprocess, "run", side_effect=fake_run):
+                self.assertEqual(relocations_at("limbo", 0x515260), 0)
+            self.assertEqual(call[0][-2:], [str(root / "eboot.bin"), "0x515260"])
 
 
 from ynix_query import log_tail

@@ -18,6 +18,12 @@ struct EarlyGlobalPublication {
     uint8_t source_register = 0;
 };
 
+struct EarlyCallMove {
+    uint64_t original_call_site = 0;
+    uint64_t target_address = 0;
+    uint64_t before_call_site = 0;
+};
+
 struct Ps4Binary {
     std::string source_path;
     bool is_self = false;
@@ -32,6 +38,7 @@ struct Ps4Binary {
     std::vector<uint64_t> startup_functions;
     std::unordered_map<uint64_t, std::string> hle_overrides;
     std::vector<EarlyGlobalPublication> early_global_publications;
+    std::vector<EarlyCallMove> early_call_moves;
 
     const LoadedSegment* find_segment_for_vaddr(uint64_t vaddr) const;
     std::vector<uint8_t> read_vaddr(uint64_t vaddr, size_t size) const;

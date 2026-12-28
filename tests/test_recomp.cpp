@@ -4719,6 +4719,33 @@ int main() {
         assert(cpp.find("static_cast<unsigned>(lhs) + rhs") != std::string::npos);
         assert(cpp.find("static_cast<uint32_t>(lhs) << 4") != std::string::npos);
     }
+    {
+        ps4::lifter::LiftedFunction fn;
+        fn.name = "ordered_startup";
+        fn.start_addr = 0x28000;
+        ps4::lifter::DecodedInsn destination;
+        destination.address = 0x28a0b;
+        destination.length = 5;
+        destination.kind = ps4::lifter::OpKind::CallRel32;
+        destination.target_addr = 0x46d60;
+        fn.insns.push_back(destination);
+        ps4::lifter::DecodedInsn original;
+        original.address = 0x1b0e1;
+        original.length = 5;
+        original.kind = ps4::lifter::OpKind::CallRel32;
+        original.target_addr = 0x2f970;
+        fn.insns.push_back(original);
+        std::unordered_map<uint64_t, std::string> targets = {
+            {0x46d60, "sub_46d60"}, {0x2f970, "sub_2f970"}};
+        const std::vector<ps4::loader::EarlyCallMove> moves = {{0x1b0e1, 0x2f970, 0x28a0b}};
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, targets, {}, moves);
+        const auto moved = cpp.find("sub_2f970(ctx, mem)");
+        const auto reentrant = cpp.find("sub_46d60(ctx, mem)");
+        assert(moved != std::string::npos && reentrant != std::string::npos && moved < reentrant);
+        assert(cpp.find("call moved earlier") != std::string::npos);
+        assert(cpp.find("const auto saved_context = ctx") != std::string::npos);
+        assert(cpp.find("sub_2f970(ctx, mem)", moved + 1) == std::string::npos);
+    }
     // Meta 349: o singleton precisa juntar threads guest restantes ao sair.
     ps4::runtime::SyncManager::instance().create_thread([] { return uint64_t{7}; });
     return 0;

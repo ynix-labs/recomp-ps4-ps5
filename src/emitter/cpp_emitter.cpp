@@ -102,7 +102,8 @@ std::string mem_addr_expr(uint8_t base, uint8_t mem_index, uint8_t mem_scale, in
 std::string CppEmitter::emit_function_cpp(
     const lifter::LiftedFunction& fn,
     const std::unordered_map<uint64_t, std::string>& call_targets,
-    const std::vector<loader::EarlyGlobalPublication>& early_global_publications) {
+    const std::vector<loader::EarlyGlobalPublication>& early_global_publications,
+    const std::vector<loader::EarlyCallMove>& early_call_moves) {
 
     if (fn.truncated) {
         std::string addresses;
@@ -1678,6 +1679,15 @@ std::string CppEmitter::emit_function_cpp(
             }
             case OpKind::CallRel32:
             case OpKind::CallRipRelMem: {
+                bool moved_early = false;
+                for (const auto& move : early_call_moves) {
+                    if (move.original_call_site == insn.address) {
+                        moved_early = true;
+                        out << "    // call moved earlier to break the validated startup re-entry\n";
+                        break;
+                    }
+                }
+                if (moved_early) break;
                 auto it = call_targets.find(insn.target_addr);
                 if (it != call_targets.end()) {
                     for (const auto& publication : early_global_publications) {
@@ -1688,6 +1698,16 @@ std::string CppEmitter::emit_function_cpp(
                                 << "ULL, ctx.regs[" << static_cast<unsigned>(publication.source_register)
                                 << "]); // publish object before re-entrant constructor\n";
                         }
+                    }
+                    for (const auto& move : early_call_moves) {
+                        if (move.before_call_site != insn.address) continue;
+                        const auto moved_target = call_targets.find(move.target_address);
+                        if (moved_target == call_targets.end())
+                            throw std::runtime_error("Early moved call target was not emitted");
+                        out << "    { const auto saved_context = ctx;\n"
+                            << "      mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n"
+                            << "      " << moved_target->second << "(ctx, mem);\n"
+                            << "      ctx = saved_context; }\n";
                     }
                     out << "    { const uint64_t saved[] = {ctx.regs[3], ctx.regs[4], ctx.regs[5], ctx.regs[12], ctx.regs[13], ctx.regs[14], ctx.regs[15]};\n";
                     out << "    mem.push64(ctx, " << hex64(insn.address + insn.length) << "ULL);\n";
@@ -2746,7 +2766,8 @@ void CppEmitter::emit_project(
                     "#include \"runtime/sync_manager.hpp\"\n#include <bit>\n#include <cmath>\n#include <cstring>\n#include <stdexcept>\n\n";
             size_t count = 0;
             while (i < functions.size() && count < functions_per_file) {
-                unit << emit_function_cpp(functions[i++], call_targets, bin.early_global_publications) << "\n";
+                unit << emit_function_cpp(functions[i++], call_targets, bin.early_global_publications,
+                                           bin.early_call_moves) << "\n";
                 ++count;
                 // Large guest functions can expand to hundreds of kilobytes.
                 // Bound each translation unit to keep compiler memory use manageable.
@@ -2761,7 +2782,8 @@ void CppEmitter::emit_project(
         }
         cpp << "\n";
         for (const auto& fn : functions)
-            cpp << emit_function_cpp(fn, call_targets, bin.early_global_publications) << "\n";
+            cpp << emit_function_cpp(fn, call_targets, bin.early_global_publications,
+                                     bin.early_call_moves) << "\n";
     }
 
     std::string entry_fn;
