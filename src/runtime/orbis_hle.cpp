@@ -2657,6 +2657,15 @@ void scec_printf(CpuContext& ctx, MemorySpace& mem) {
                 message << (byte < 16 ? "0" : "") << static_cast<uint32_t>(byte);
             }
             message << " owner_path=\"" << read_guest_string(mem, owner_child) << "\"";
+            uint64_t parser_output = 0;
+            mem.read_bytes(ctx.regs[5] - 40, &parser_output, sizeof(parser_output));
+            message << " parser_output=0x" << parser_output << " parser_output_head=";
+            for (uint32_t i = 0; i < 32; ++i) {
+                uint32_t value = 0;
+                if (i != 0) message << ",";
+                mem.read_bytes(parser_output + i * sizeof(value), &value, sizeof(value));
+                message << "0x" << value;
+            }
             message << "}";
         }
         RuntimeLogger::instance().log(LogLevel::Trace, "Shader", message.str());

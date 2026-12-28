@@ -11,6 +11,8 @@ Determinar por que o registro 1352 de `limbo_boot.pkgps4` fornece 624 bytes embo
 - Offset lógico do registro: `0x12472CE`; tamanho armazenado: `0x270` (624 bytes).
 - Os primeiros 32 bytes do registro coincidem com o buffer de runtime em `0x171E2A0`.
 - O guest em `0x219D90` informa `shaderBinarySize 624` e `Program size 8720`.
+- Instrumentação no callsite capturou o objeto parseado em `0x2642270`. Seus campos formam ponteiros derivados do buffer em offsets `0xDC8`, `0x19D8` e `0x2178`, todos além dos 624 bytes fornecidos. O tamanho computado `0x2210` corresponde a 8.720 bytes.
+- O conteúdo do registro tem tamanho consistente com o índice do pacote; ainda é preciso explicar por que os offsets/contagens serializados descrevem uma região maior do que a entrada.
 - O runtime permanece ativo por 10 segundos, mas não registra submit GNM nem flip.
 
 ## Critérios
