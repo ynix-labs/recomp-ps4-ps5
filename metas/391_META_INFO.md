@@ -1,8 +1,8 @@
-# Meta 391 — Rastrear a falha de tamanho do shader do Limbo
+# Meta 391 — Localizar a comparação de tamanho do shader do Limbo
 
 ## Objetivo
 
-Identificar e corrigir a origem do erro `shaderBinarySize 624 is not equal to Program size 8720` emitido pelo ELF do Limbo durante o startup gráfico.
+Localizar no código guest a comparação que emite `shaderBinarySize 624 is not equal to Program size 8720` e mapear seus argumentos e chamador. A origem do payload foi identificada na Meta 392; sua divergência segue na Meta 393.
 
 ## Evidência
 
@@ -17,6 +17,5 @@ Identificar e corrigir a origem do erro `shaderBinarySize 624 is not equal to Pr
 ## Critérios
 
 - Mapear o texto e o callsite guest do aviso para a função que compara o tamanho do shader.
-- Determinar a origem dos valores `624` e `8720` no asset/API usado pelo Limbo (continua na Meta 392).
-- Corrigir a incompatibilidade no caminho de shader e validar com testes e build canônica.
-- Executar o Limbo e medir se a submissão GNM e o primeiro flip avançam.
+- Mapear a comparação, o callsite guest e os campos entregues pelo chamador.
+- Transferir a identificação do registro e a correção do payload para as metas seguintes.

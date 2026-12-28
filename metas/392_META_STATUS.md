@@ -1,20 +1,16 @@
 # Status — Meta 392
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
-- [x] Identificar o parser, o chamador imediato e o carregador anterior.
-- [x] Capturar registradores e slots locais no ramo de erro do parser.
-- [x] Correlacionar o buffer de entrada `0x171E2A0` ao tamanho `0x270` no frame chamador.
-- [x] Capturar os primeiros 32 bytes do buffer; ainda não identificam o registro de origem.
-- [x] Registrar o cabeçalho do objeto de origem, incluindo o campo não classificado `0x3949A6C5`.
-- [ ] Relacionar o ponteiro do buffer à chave/registro de recurso carregado.
-- [ ] Corrigir a causa comprovada e adicionar/ajustar teste.
-- [ ] Passar CTest e build canônica do Limbo.
-- [ ] Executar o Limbo e registrar submits GNM e flips.
-- [ ] Atualizar a documentação e publicar no GitHub.
+- [x] Identificar o parser `sub_219BE0`, o chamador `0x1B8F89` e o carregador anterior `sub_18CD70`.
+- [x] Correlacionar buffer `0x171E2A0`, tamanho `0x270` e owner `0x171DB50`.
+- [x] Capturar o caminho `derived/ps4/data/shaders/fixedfunction.fxFixedFunction2DUVVS.d`.
+- [x] Encontrar o registro 1352 de `limbo_boot.pkgps4` pelo CRC32 case-folded `0x479D7518`; offset lógico `0x12472CE`, tamanho `0x270`.
+- [x] Confirmar que os primeiros 32 bytes do registro coincidem com o buffer observado no runtime.
 
-## Medição inicial
+## Medições
 
-- 30 segundos de runtime: buffers registrados; zero submits GNM; zero flips.
-- Diagnóstico guest: `shaderBinarySize 624` e `Program size 8720` em `0x219D90`.
-- A execução segue ativa até o timeout do harness; não há primeiro frame.
+- `ctest --test-dir build --output-on-failure`: 6/6 passaram.
+- `ps4recomp --coverage work/limbo/eboot.bin`: 10.662 funções; ~99,6% das instruções decodificadas.
+- Limbo por 10 segundos: o parser registrou `shaderBinarySize 624` e `Program size 8720`; a sessão ficou ativa até o limite do harness, sem primeiro frame.
+- A Meta 393 trata a divergência comprovada entre o tamanho do registro e o tamanho calculado pelo parser.

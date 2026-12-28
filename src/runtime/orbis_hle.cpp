@@ -2629,11 +2629,14 @@ void scec_printf(CpuContext& ctx, MemorySpace& mem) {
             uint64_t caller_input = 0;
             uint64_t caller_owner = 0;
             uint64_t caller_loader_tmp = 0;
+            uint64_t loader_singleton = 0;
             mem.read_bytes(caller_rbp - 40, &caller_input, sizeof(caller_input));
             mem.read_bytes(caller_rbp - 400, &caller_owner, sizeof(caller_owner));
             mem.read_bytes(caller_rbp - 96, &caller_loader_tmp, sizeof(caller_loader_tmp));
+            mem.read_bytes(0x56BFD8ULL, &loader_singleton, sizeof(loader_singleton));
             message << ",saved_rsi:0x" << caller_input << ",saved_rdi:0x" << caller_owner
-                    << ",loader_tmp:0x" << caller_loader_tmp << " header=";
+                    << ",loader_tmp:0x" << caller_loader_tmp << ",loader_singleton:0x" << loader_singleton
+                    << " header=";
             for (uint32_t i = 0; i < 32; ++i) {
                 uint8_t byte = 0;
                 mem.read_bytes(loaded_buffer + i, &byte, sizeof(byte));
@@ -2645,6 +2648,15 @@ void scec_printf(CpuContext& ctx, MemorySpace& mem) {
                 mem.read_bytes(caller_owner + i, &byte, sizeof(byte));
                 message << (byte < 16 ? "0" : "") << static_cast<uint32_t>(byte);
             }
+            uint64_t owner_child = 0;
+            mem.read_bytes(caller_owner + 8, &owner_child, sizeof(owner_child));
+            message << " owner_child=0x" << owner_child << " child_head=";
+            for (uint32_t i = 0; i < 32; ++i) {
+                uint8_t byte = 0;
+                mem.read_bytes(owner_child + i, &byte, sizeof(byte));
+                message << (byte < 16 ? "0" : "") << static_cast<uint32_t>(byte);
+            }
+            message << " owner_path=\"" << read_guest_string(mem, owner_child) << "\"";
             message << "}";
         }
         RuntimeLogger::instance().log(LogLevel::Trace, "Shader", message.str());
