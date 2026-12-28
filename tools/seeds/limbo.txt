@@ -246,3 +246,39 @@
 
 # Meta 397: destino vtable da slot 0x502D60 observado em 0x1B92D0.
 0x1b9580
+
+# Meta 398: destino guest da chamada em 0x68471 observado no runtime.
+0x3b980
+
+# Meta 399: destino guest da chamada em 0x3B919 observado no runtime.
+0x1b7980
+
+# Meta 400: destino vtable observado em 0x1940A4, slot 0x502D80.
+0x1b9b50
+
+# Meta 401: destino vtable observado em 0x1B92D0, slot 0x502D80.
+0x1b9bf0
+
+# Meta 402: destino vtable observado em 0x1A633E, slot 0x502980.
+0x1a6480
+
+# Meta 403: destino vtable observado em 0x1A64C5, slot 0x501D60.
+0x1a8590
+
+# Meta 404: destino vtable observado em 0x1A85FB, slot 0x502D10.
+0x1b93e0
+
+# Meta 405: destino vtable observado em 0x1A8663, slot 0x501D60.
+0x1a8be0
+
+# Meta 406: destino do JmpReg em 0x1BB63E observado no runtime.
+0x1bb7bd
+
+# Meta 407: destino do índice zero da jump table em 0x1B919C.
+0x1b919e
+
+# Meta 408: destino vtable observado em 0x395B5, slot 0x4F0B40.
+0x3adf0
+
+# Meta 409: destino vtable observado em 0x46DF8, slot 0x4F1710.
+0x48cc0
