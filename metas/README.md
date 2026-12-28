@@ -374,7 +374,8 @@
 | **380** | Registrar o destino virtual `0x2F8F0` do Limbo | [380_META_INFO](380_META_INFO.md) | [380_META_STATUS](380_META_STATUS.md) | Concluída |
 | **381** | Registrar o segundo destino virtual da vtable `0x4F0450` | [381_META_INFO](381_META_INFO.md) | [381_META_STATUS](381_META_STATUS.md) | Concluída |
 | **382** | Localizar o encerramento antes do primeiro frame | [382_META_INFO](382_META_INFO.md) | [382_META_STATUS](382_META_STATUS.md) | Concluída |
-| **383** | Medir a entrega gráfica do Limbo | [383_META_INFO](383_META_INFO.md) | [383_META_STATUS](383_META_STATUS.md) | Em andamento |
+| **383** | Medir a entrega gráfica do Limbo | [383_META_INFO](383_META_INFO.md) | [383_META_STATUS](383_META_STATUS.md) | Concluída |
+| **384** | Abrir uma janela nativa no VideoOut do Limbo | [384_META_INFO](384_META_INFO.md) | [384_META_STATUS](384_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

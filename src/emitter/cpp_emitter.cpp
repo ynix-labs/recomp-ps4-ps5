@@ -2731,11 +2731,13 @@ void CppEmitter::emit_project(
     cpp << "#include \"runtime/sync_manager.hpp\"\n";
     cpp << "#include \"runtime/vfs_device.hpp\"\n";
     cpp << "#include \"runtime/heap_allocator.hpp\"\n";
+    cpp << "#include \"runtime/gpu_backend.hpp\"\n";
     cpp << "#include <bit>\n";
     cpp << "#include <cmath>\n";
     cpp << "#include <cstring>\n";
     cpp << "#include <filesystem>\n";
     cpp << "#include <iostream>\n#include <stdexcept>\n\n";
+    cpp << "#include <iomanip>\n#include <sstream>\n";
     cpp << "#include <string>\n\n";
 
     auto emit_unresolved_imports = [&](std::ostream& stream) {
@@ -2921,7 +2923,14 @@ void CppEmitter::emit_project(
         cpp << "    catch (const ps4::runtime::orbis::GuestProcessExit& e) { ctx.rax() = static_cast<uint64_t>(static_cast<int64_t>(e.code)); }\n";
         cpp << "    catch (const std::exception& e) { logger.log(ps4::runtime::LogLevel::Error, \"Runtime\", e.what()); logger.wait_for_enter_on_exit(); return 1; }\n";
     }
-    cpp << "    logger.log(ps4::runtime::LogLevel::Info, \"Shutdown\", \"Process exited with RAX=\" + std::to_string(ctx.rax()));\n";
+    cpp << "    std::ostringstream shutdown_detail;\n";
+    cpp << "    const auto& video = ps4::runtime::gpu::VideoOutDevice::instance();\n";
+    cpp << "    const auto& video_stats = video.stats();\n";
+    cpp << "    shutdown_detail << \"Process exited with RAX=\" << ctx.rax() << \" guest_pc=0x\" << std::hex << ps4::runtime::MemorySpace::current_guest_pc()\n";
+    cpp << "                    << \" window=\" << video.window_active() << \" submits=\" << video_stats.submitted_buffers\n";
+    cpp << "                    << \" packets=\" << video_stats.parsed_packets << \" draws=\" << video_stats.draw_calls\n";
+    cpp << "                    << \" flips=\" << video_stats.flips;\n";
+    cpp << "    logger.log(ps4::runtime::LogLevel::Info, \"Shutdown\", shutdown_detail.str());\n";
     cpp << "    logger.wait_for_enter_on_exit();\n";
     cpp << "    return static_cast<int>(ctx.rax());\n";
     cpp << "}\n";

@@ -10,7 +10,7 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 351–382 avançaram o startup PS4 e corrigiram exports, destinos guest, instruções e HLEs. As Metas 379–381 corrigiram objetos e registraram `0x2F8F0` e `0x2F930`. A Meta 382 confirmou saída normal em `guest_pc=0x38AF4B`, RAX=0, e 113 callbacks de saída não registrados. CTest passou 6/6 e a build canônica compilou. Ainda sem janela ou primeiro frame; a Meta 383 mede a entrega gráfica.
+Execução canônica: as Metas 351–383 avançaram o startup PS4 e corrigiram exports, destinos guest, instruções e HLEs. As Metas 379–381 corrigiram objetos e registraram `0x2F8F0` e `0x2F930`. A Meta 382 confirmou saída normal em `guest_pc=0x38AF4B`, RAX=0, e 113 callbacks não registrados. A Meta 383 mediu `window=0 submits=0 packets=0 draws=0 flips=0`. CTest passou 6/6 e a build canônica compilou. Ainda sem janela ou primeiro frame; a Meta 384 liga o VideoOut à janela nativa.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
@@ -24,7 +24,7 @@ Execução canônica: as Metas 351–382 avançaram o startup PS4 e corrigiram e
 
 ## Estado medido
 
-- Estado atual do Limbo: CTest passou 6/6 e os testes das ferramentas passaram 11/11; cobertura previamente medida do SELF PS4 em 99,6024% (609.272/611.704 instruções), 2.432 instruções desconhecidas e 149/547 NIDs resolvidos. Build canônica em `games/build/standalone/Limbo/build/Limbo.exe` terminou com código 0. As Metas 379–381 corrigiram a inicialização e registraram `0x2F8F0` e `0x2F930`; a Meta 382 confirmou saída normal em `guest_pc=0x38AF4B`, RAX=0, e 113 callbacks sem registro. Ainda sem primeiro frame confirmado.
+- Estado atual do Limbo: CTest passou 6/6; testes das ferramentas 11/11. Cobertura previamente medida do SELF PS4 em 99,6024% (609.272/611.704 instruções), 2.432 instruções desconhecidas e 149/547 NIDs resolvidos. Build canônica em `games/build/standalone/Limbo/build/Limbo.exe` terminou com código 0. A saída normal ocorre em `guest_pc=0x38AF4B`, RAX=0, com 113 callbacks sem registro. Contadores: janela 0, submissões 0, pacotes 0, draws 0, flips 0. Ainda sem primeiro frame confirmado.
 
 - O PKG local identifica `UP2054-CUSA01664_00-PLAYDEADD11LIMBO` e contém `entry_keys.bin` e `image_key.bin` cifrados.
 - O digest do DK1 derivado da passcode de 32 zeros confere com o slot 1 de `entry_keys.bin`. A CLI aceita EKPFS externa via `--ekpfs <64_hex>`, mas o PFS ainda não monta; zeros como EKPFS bruta não correspondem à chave derivada.

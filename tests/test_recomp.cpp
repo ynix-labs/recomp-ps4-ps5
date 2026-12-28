@@ -438,6 +438,10 @@ int main() {
     const std::string generated = ss.str();
     assert(generated.find("load_segments(mem);") != std::string::npos);
     assert(generated.find("ctx.xmm[0].f32[0] += ctx.xmm[1].f32[0];") != std::string::npos);
+    assert(generated.find("guest_pc=0x") != std::string::npos);
+    assert(generated.find("MemorySpace::current_guest_pc()") != std::string::npos);
+    assert(generated.find("video_stats.submitted_buffers") != std::string::npos);
+    assert(generated.find("video_stats.draw_calls") != std::string::npos);
     ifs.close();
     std::filesystem::remove_all(tmp_out);
 
