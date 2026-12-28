@@ -297,3 +297,6 @@
 
 # Meta 416: destino vtable observado em 0x2A3CA, slot 0x4F0F10.
 0x2f45f0
+
+# Meta 417: destino vtable observado em 0x2A3DA, slot 0x4F0F10.
+0x3d360

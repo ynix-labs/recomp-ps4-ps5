@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável canônico é `games/build/standalone/Limbo/build/Limbo.exe`. A build mais recente terminou com código 0 e CTest passou 6/6. O runtime abriu VideoOut e registrou três buffers, mas ainda não apresentou submit GNM, flip ou primeiro frame. As Metas 415 e 416 registraram os destinos `0x3DF90` e `0x2F45F0`; a Meta 417 investiga o bloqueio em `0x2A3DA`, destino `0x3D360`. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável canônico é `games/build/standalone/Limbo/build/Limbo.exe`. A build mais recente terminou com código 0 e CTest passou 6/6. O runtime abriu VideoOut e registrou três buffers, mas ainda não apresentou submit GNM, flip ou primeiro frame. As Metas 415–417 registraram os destinos `0x3DF90`, `0x2F45F0` e `0x3D360`; a Meta 418 investiga o bloqueio em `0x2942B`, destino `0x3D280`. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 
