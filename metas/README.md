@@ -401,7 +401,8 @@
 | **406** | Registrar o destino indireto `0x1BB7BD` da chamada em `0x1BB63E` | [406_META_INFO](406_META_INFO.md) | [406_META_STATUS](406_META_STATUS.md) | Concluída (100%) |
 | **407** | Registrar o destino guest `0x1B919E` do salto em `0x1B919C` | [407_META_INFO](407_META_INFO.md) | [407_META_STATUS](407_META_STATUS.md) | Concluída (100%) |
 | **408** | Registrar o destino vtable `0x3ADF0` da chamada em `0x395B5` | [408_META_INFO](408_META_INFO.md) | [408_META_STATUS](408_META_STATUS.md) | Concluída (100%) |
-| **409** | Registrar o destino vtable `0x48CC0` da chamada em `0x46DF8` | [409_META_INFO](409_META_INFO.md) | [409_META_STATUS](409_META_STATUS.md) | Em andamento |
+| **409** | Registrar o destino vtable `0x48CC0` da chamada em `0x46DF8` | [409_META_INFO](409_META_INFO.md) | [409_META_STATUS](409_META_STATUS.md) | Concluída (100%) |
+| **410** | Registrar o destino vtable `0x18AEF0` da chamada em `0x196A82` | [410_META_INFO](410_META_INFO.md) | [410_META_STATUS](410_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
