@@ -243,3 +243,6 @@
 
 # Meta 396: destino da jump table em 0x1B919C observado no runtime.
 0x1b920f
+
+# Meta 397: destino vtable da slot 0x502D60 observado em 0x1B92D0.
+0x1b9580

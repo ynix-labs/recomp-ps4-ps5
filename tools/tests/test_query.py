@@ -28,7 +28,7 @@ class QueryTests(unittest.TestCase):
             calls = []
             manifest = root / "tools/seeds/limbo.txt"
             manifest.parent.mkdir(parents=True)
-            manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n0x5cfd10\n0x574950\n0x588770\n0x574aa0\n0x5c87f0\n0x5c8e68\n0x1b920f\n", encoding="utf-8")
+            manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n0x5cfd10\n0x574950\n0x588770\n0x574aa0\n0x5c87f0\n0x5c8e68\n0x1b920f\n0x1b9580\n", encoding="utf-8")
             (manifest.parent / "limbo_early_publications.txt").write_text(
                 "0x28a0b 0x46d60 0x516e28 3\n", encoding="utf-8")
             (manifest.parent / "limbo_call_moves.txt").write_text(
@@ -47,11 +47,11 @@ class QueryTests(unittest.TestCase):
                                             seeds=(0x18BA50, 0x1936D0)), 0)
 
             self.assertEqual(calls[0][2:4], ["--module", str(root / "libc.prx")])
-            self.assertEqual(calls[0][-29:], [
+            self.assertEqual(calls[0][-31:], [
                 "--seed", "0x192d00", "--seed", "0x1936d0", "--seed", "0x5cfd10",
                 "--seed", "0x574950", "--seed", "0x588770", "--seed", "0x574aa0",
                 "--seed", "0x5c87f0",
-                "--seed", "0x5c8e68", "--seed", "0x1b920f",
+                "--seed", "0x5c8e68", "--seed", "0x1b920f", "--seed", "0x1b9580",
                 "--seed", "0x18ba50",
                 "--publish-before-call", "0x28a0b", "0x46d60", "0x516e28", "0x3",
                 "--move-call-before", "0x1b0e1", "0x2f970", "0x28a0b"
