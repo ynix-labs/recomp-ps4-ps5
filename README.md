@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`. CTest raiz passou 6/6 e a build canônica terminou com código 0. As Metas 379–381 corrigiram a inicialização dos objetos e registraram os destinos virtuais `0x2F8F0` e `0x2F930`. O runtime encerra com RAX=0 e zero destinos pendentes, mas ainda não há primeiro frame confirmado; a Meta 382 expõe o ponto final e callbacks guest que não foram registrados. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. A saída canônica é `games/build/standalone/Limbo/build/Limbo.exe`. CTest passou 6/6 e a build canônica terminou com código 0. As Metas 379–381 corrigiram objetos de startup e registraram dois destinos virtuais. A Meta 382 localizou a saída normal em `guest_pc=0x38AF4B`, RAX=0, com 113 callbacks não registrados. Ainda não há primeiro frame; a Meta 383 mede a atividade gráfica. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 
@@ -69,7 +69,7 @@ python tools/ynix_query.py run limbo --seconds 15
 ```
 
 ## Documentação e Metas
-Estado atual do Limbo: build canônica concluída; runtime ultrapassou `_is_signal_return` e para em `msync` (`tZY4+SZNFhA`, `0x6287F8`), em investigação na Meta 368. Ainda não há primeiro frame. Consulte [Progresso do Limbo](docs/PROGRESS.md).
+Estado atual do Limbo: build canônica concluída; runtime retorna RAX=0 em `guest_pc=0x38AF4B` sem primeiro frame confirmado. Consulte [Progresso do Limbo](docs/PROGRESS.md).
 
 * [Índice Central da Documentação](docs/README.md) — Arquitetura, PKG/SFO, Lifter x86-64 e Runtime Orbis OS.
 * [Progresso do Limbo](docs/PROGRESS.md) — Barra de progresso, marcos e evidências do alvo PS4 atual.
