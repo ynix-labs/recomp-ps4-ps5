@@ -407,7 +407,9 @@
 | **412** | Registrar o destino vtable `0x3D8B0` da chamada em `0x6D5C6` | [412_META_INFO](412_META_INFO.md) | [412_META_STATUS](412_META_STATUS.md) | Concluída (100%) |
 | **413** | Registrar o destino indireto `0x2140B7` do salto em `0x213B2A` | [413_META_INFO](413_META_INFO.md) | [413_META_STATUS](413_META_STATUS.md) | Concluída (100%) |
 | **414** | Decodificar `SHR AL, 1` (`D0 E8`) em `0x23D795` | [414_META_INFO](414_META_INFO.md) | [414_META_STATUS](414_META_STATUS.md) | Concluída (100%) |
-| **415** | Registrar o destino vtable `0x3DF90` da chamada em `0x3DAF2` | [415_META_INFO](415_META_INFO.md) | [415_META_STATUS](415_META_STATUS.md) | Em andamento |
+| **415** | Registrar o destino vtable `0x3DF90` da chamada em `0x3DAF2` | [415_META_INFO](415_META_INFO.md) | [415_META_STATUS](415_META_STATUS.md) | Concluída (100%) |
+| **416** | Registrar o destino vtable `0x2F45F0` da chamada em `0x2A3CA` | [416_META_INFO](416_META_INFO.md) | [416_META_STATUS](416_META_STATUS.md) | Concluída (100%) |
+| **417** | Registrar o destino vtable `0x3D360` da chamada em `0x2A3DA` | [417_META_INFO](417_META_INFO.md) | [417_META_STATUS](417_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

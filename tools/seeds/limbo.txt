@@ -291,3 +291,9 @@
 
 # Meta 413: destino de JmpReg observado em 0x213B2A.
 0x2140b7
+
+# Meta 415: destino vtable observado em 0x3DAF2, slot 0x4F0F80.
+0x3df90
+
+# Meta 416: destino vtable observado em 0x2A3CA, slot 0x4F0F10.
+0x2f45f0
