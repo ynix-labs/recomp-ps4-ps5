@@ -230,3 +230,6 @@
 
 # Meta 380: destino virtual observado na slot 0x4F0460 durante 0x2AF7C.
 0x2f8f0
+
+# Meta 381: segunda slot da vtable observada na chamada 0x2B01E.
+0x2f930

@@ -2,7 +2,7 @@
 
 ## Objetivo
 
-Resolver a chamada virtual não registrada em `guest_pc=0x2AF7C` para permitir que a inicialização do Limbo continue.
+Registrar o destino de método virtual `0x2F8F0` observado em `guest_pc=0x2AF7C`, permitindo que a inicialização do Limbo continue.
 
 ## Evidência
 
@@ -10,6 +10,7 @@ Resolver a chamada virtual não registrada em `guest_pc=0x2AF7C` para permitir q
 - A execução para em `0x2AF7C`, com `this=0x2802DD0` e vtable `0x4F0450`.
 - A relocação ELF em `0x4F0460` aponta a entrada chamada para `0x2F8F0`.
 - O logger encerra com `alvos indiretos sem registro=1`; ainda não há primeiro frame confirmado.
+- Após adicionar `0x2F8F0` ao manifesto de entradas guest, o runtime passou esse destino e avançou até `guest_pc=0x2B01E`, que chama `0x2F930` na próxima slot da mesma vtable.
 
 ## Critérios
 
