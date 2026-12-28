@@ -240,3 +240,6 @@
 
 # Meta 387: destino virtual chamado pelo worker em 0x2F39B.
 0x2f7c0
+
+# Meta 396: destino da jump table em 0x1B919C observado no runtime.
+0x1b920f

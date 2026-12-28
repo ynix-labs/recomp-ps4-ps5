@@ -387,7 +387,8 @@
 | **393** | Corrigir a divergência do payload shader do Limbo | [393_META_INFO](393_META_INFO.md) | [393_META_STATUS](393_META_STATUS.md) | Substituída |
 | **394** | Carregar o pacote runtime do Limbo pelo VFS | [394_META_INFO](394_META_INFO.md) | [394_META_STATUS](394_META_STATUS.md) | Concluída (100%) |
 | **395** | Preservar SIB em leituras MOVZX do Limbo | [395_META_INFO](395_META_INFO.md) | [395_META_STATUS](395_META_STATUS.md) | Concluída (100%) |
-| **396** | Registrar o destino indireto `0x1B920F` do Limbo | [396_META_INFO](396_META_INFO.md) | [396_META_STATUS](396_META_STATUS.md) | Em andamento |
+| **396** | Registrar o destino indireto `0x1B920F` do Limbo | [396_META_INFO](396_META_INFO.md) | [396_META_STATUS](396_META_STATUS.md) | Concluída (100%) |
+| **397** | Registrar o destino vtable `0x1B9580` do Limbo | [397_META_INFO](397_META_INFO.md) | [397_META_STATUS](397_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

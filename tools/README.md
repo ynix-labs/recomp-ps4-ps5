@@ -147,3 +147,12 @@ O rastreamento usa GDB e mostra até 12 quadros ao lançar uma exceção.
 No alvo Limbo, o script GDB é passado por caminho relativo e o executável é
 aberto com caminho citado, para suportar raízes do projeto com espaços. Se o
 GDB falhar, a consulta retorna código diferente de zero.
+
+## Limpeza dos artefatos antigos do Limbo
+
+O script `tools/cleanup_limbo_builds.ps1` compara os arquivos gerados com a
+lista ativa em `games/build/standalone/Limbo/CMakeLists.txt`. Remove somente
+partes `.cpp` e objetos não usados, além de executáveis Limbo fora da saída
+canônica. Ele interrompe a limpeza se encontrar build/runtime ativo e preserva
+`games/build/standalone/Limbo/build/Limbo.exe` e seus logs. O atalho
+`Ynix_Limpar_Builds_Antigas.bat` na Área de Trabalho executa esse script.
