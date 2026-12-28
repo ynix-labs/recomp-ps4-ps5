@@ -104,6 +104,8 @@ enum class OpKind {
     SubRipMemReg,
     AndRegImm32,
     OrRegReg,
+    OrRegMem,
+    OrRegRipMem,
     OrRegImm32,
     ShlRegImm,
     ShrRegImm,

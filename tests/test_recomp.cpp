@@ -1744,6 +1744,18 @@ int main() {
         assert(emitted.find("lhs | rhs") != std::string::npos);
         assert(emitted.find("mem.write_bytes") != std::string::npos);
         assert(emitted.find("ctx.cf = false; ctx.of = false") != std::string::npos);
+
+        const uint8_t reg_mem64[] = {0x4C, 0x0B, 0xBD, 0x60, 0xFF, 0xFF, 0xFF};
+        const auto reg_mem = ps4::lifter::X86Lifter::decode_one(reg_mem64, sizeof(reg_mem64), 0x29865);
+        assert(reg_mem.kind == ps4::lifter::OpKind::OrRegMem && reg_mem.length == sizeof(reg_mem64));
+        assert(reg_mem.is_64bit && reg_mem.dst_reg == 15 && reg_mem.src_reg == 5);
+        assert(reg_mem.imm == -160);
+        ps4::lifter::LiftedFunction or_fn;
+        or_fn.name = "or_reg_mem64";
+        or_fn.insns.push_back(reg_mem);
+        const auto or_emitted = ps4::emitter::CppEmitter::emit_function_cpp(or_fn, {});
+        assert(or_emitted.find("mem.read_bytes(ctx.regs[5] + static_cast<int64_t>(-160LL), &rhs, 8)") != std::string::npos);
+        assert(or_emitted.find("ctx.regs[15]) | static_cast<uint64_t>(rhs)") != std::string::npos);
     }
 
     // 14. Teste da Meta 25: zero-extension 32-bit e flags CF (jb/ja)

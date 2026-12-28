@@ -1948,7 +1948,7 @@ after_lea:
         pos--;
     }
 
-    if ((op == 0x01 || op == 0x09 || op == 0x11 || op == 0x19 || op == 0x21 || op == 0x29 || op == 0x31 || op == 0x33 || op == 0x39 || op == 0x85) && pos < max_len) {
+    if ((op == 0x01 || op == 0x09 || op == 0x0B || op == 0x11 || op == 0x19 || op == 0x21 || op == 0x29 || op == 0x31 || op == 0x33 || op == 0x39 || op == 0x85) && pos < max_len) {
         const uint8_t modrm = code[pos++];
         const uint8_t mod = (modrm >> 6) & 3;
         const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (rex_r ? 8 : 0));
@@ -1971,6 +1971,28 @@ after_lea:
                 insn.mem_index = mem.index;
                 insn.mem_scale = mem.scale;
                 insn.mem_disp = mem.disp;
+                insn.imm = mem.disp;
+            }
+            insn.length = static_cast<uint8_t>(pos);
+            return insn;
+        }
+        if (op == 0x0B && mod != 3) {
+            insn.dst_reg = reg;
+            insn.is_64bit = rex_w;
+            insn.raw_mnemonic = "or";
+            if (mod == 0 && (modrm & 7) == 5 && !rex_b) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::OrRegRipMem;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok) return insn;
+                insn.kind = OpKind::OrRegMem;
+                insn.src_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
                 insn.imm = mem.disp;
             }
             insn.length = static_cast<uint8_t>(pos);
@@ -2086,6 +2108,7 @@ after_lea:
             insn.length = static_cast<uint8_t>(pos);
             if (op == 0x01) { insn.kind = OpKind::AddRegReg;  insn.raw_mnemonic = "add"; }
             if (op == 0x09) { insn.kind = OpKind::OrRegReg;   insn.raw_mnemonic = "or"; }
+            if (op == 0x0B) { insn.kind = OpKind::OrRegReg; insn.dst_reg = reg; insn.src_reg = rm; insn.raw_mnemonic = "or"; }
             if (op == 0x11) { insn.kind = OpKind::AdcRegReg;  insn.raw_mnemonic = "adc"; }
             if (op == 0x19) { insn.kind = OpKind::SbbRegReg;  insn.raw_mnemonic = "sbb"; }
             if (op == 0x21) { insn.kind = OpKind::AndRegReg;  insn.raw_mnemonic = "and"; }

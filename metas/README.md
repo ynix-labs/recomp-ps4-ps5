@@ -411,7 +411,8 @@
 | **416** | Registrar o destino vtable `0x2F45F0` da chamada em `0x2A3CA` | [416_META_INFO](416_META_INFO.md) | [416_META_STATUS](416_META_STATUS.md) | Concluída (100%) |
 | **417** | Registrar o destino vtable `0x3D360` da chamada em `0x2A3DA` | [417_META_INFO](417_META_INFO.md) | [417_META_STATUS](417_META_STATUS.md) | Concluída (100%) |
 | **418** | Registrar o destino vtable `0x3D280` da chamada em `0x2942B` | [418_META_INFO](418_META_INFO.md) | [418_META_STATUS](418_META_STATUS.md) | Concluída (100%) |
-| **419** | Decodificar `OR R15, [RBP-0xA0]` em `0x29865` | [419_META_INFO](419_META_INFO.md) | [419_META_STATUS](419_META_STATUS.md) | Em andamento |
+| **419** | Decodificar `OR R15, [RBP-0xA0]` em `0x29865` | [419_META_INFO](419_META_INFO.md) | [419_META_STATUS](419_META_STATUS.md) | Concluída (100%) |
+| **420** | Registrar o destino vtable `0x3D1A0` da chamada em `0x29987` | [420_META_INFO](420_META_INFO.md) | [420_META_STATUS](420_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
