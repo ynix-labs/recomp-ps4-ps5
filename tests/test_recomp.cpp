@@ -340,6 +340,13 @@ int main() {
            "ps4::runtime::orbis::sceErrorDialogInitialize");
     assert(resolver.resolve_nid("0aR2aWmQal4", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name ==
            "ps4::runtime::orbis::sceNpCommerceDialogInitialize");
+    const auto common_dialog = resolver.resolve_nid("uoUpLGNkygk", ps4::loader::SdkProfile::OrbisPS4);
+    assert(common_dialog.has_value());
+    assert(common_dialog->symbol_name == "sceCommonDialogInitialize");
+    assert(common_dialog->module_name == "libSceCommonDialog");
+    assert(common_dialog->hle_stub_name == "ps4::runtime::orbis::sceCommonDialogInitialize");
+    assert(resolver.resolve_symbol("uoUpLGNkygk#W#W", ps4::loader::SdkProfile::OrbisPS4)->hle_stub_name ==
+           "ps4::runtime::orbis::sceCommonDialogInitialize");
     assert(resolver.resolve_nid("ttHNfU+qDBU")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexInit");
     assert(resolver.resolve_nid("2Z+PpY6CaJg")->hle_stub_name == "ps4::runtime::orbis::scePthreadMutexUnlock");
     const auto strcat_nid = resolver.resolve_nid("Ls4tzzhimqQ");
@@ -4743,6 +4750,18 @@ int main() {
         const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(cpp.find("static_cast<unsigned>(lhs) + rhs") != std::string::npos);
         assert(cpp.find("static_cast<uint32_t>(lhs) << 4") != std::string::npos);
+    }
+    {
+        const uint8_t code[] = {0xD0, 0xE8, 0xC3}; // shr al, 1; ret
+        const auto fn = ps4::lifter::X86Lifter::lift_function("shr_al_one", code, sizeof(code), 0x23D795);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::ShiftByteRegImm);
+        assert(fn.insns[0].dst_reg == 0 && !fn.insns[0].dst_byte_high);
+        assert(fn.insns[0].scale == 5 && fn.insns[0].imm == 1 && fn.insns[0].length == 2);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::Ret);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("static_cast<uint32_t>(lhs) >> 1") != std::string::npos);
+        assert(cpp.find("ctx.cf = ((lhs >> 0) & 1) != 0") != std::string::npos);
     }
     {
         ps4::lifter::LiftedFunction fn;

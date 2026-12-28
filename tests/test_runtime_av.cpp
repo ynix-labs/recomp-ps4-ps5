@@ -590,6 +590,8 @@ int main() {
     assert(ctx.rax() == 0);
     ps4::runtime::orbis::sceNpCommerceDialogInitialize(ctx, mem);
     assert(ctx.rax() == 0);
+    ps4::runtime::orbis::sceCommonDialogInitialize(ctx, mem);
+    assert(ctx.rax() == 0);
 
     ctx.rdi() = 0x00440008;   // addrInOut*
     ctx.rsi() = 0x10000;      // len

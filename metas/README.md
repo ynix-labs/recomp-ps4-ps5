@@ -402,7 +402,12 @@
 | **407** | Registrar o destino guest `0x1B919E` do salto em `0x1B919C` | [407_META_INFO](407_META_INFO.md) | [407_META_STATUS](407_META_STATUS.md) | Concluída (100%) |
 | **408** | Registrar o destino vtable `0x3ADF0` da chamada em `0x395B5` | [408_META_INFO](408_META_INFO.md) | [408_META_STATUS](408_META_STATUS.md) | Concluída (100%) |
 | **409** | Registrar o destino vtable `0x48CC0` da chamada em `0x46DF8` | [409_META_INFO](409_META_INFO.md) | [409_META_STATUS](409_META_STATUS.md) | Concluída (100%) |
-| **410** | Registrar o destino vtable `0x18AEF0` da chamada em `0x196A82` | [410_META_INFO](410_META_INFO.md) | [410_META_STATUS](410_META_STATUS.md) | Em andamento |
+| **410** | Registrar o destino vtable `0x18AEF0` da chamada em `0x196A82` | [410_META_INFO](410_META_INFO.md) | [410_META_STATUS](410_META_STATUS.md) | Concluída (100%) |
+| **411** | Resolver `sceCommonDialogInitialize` no startup do Limbo | [411_META_INFO](411_META_INFO.md) | [411_META_STATUS](411_META_STATUS.md) | Concluída (100%) |
+| **412** | Registrar o destino vtable `0x3D8B0` da chamada em `0x6D5C6` | [412_META_INFO](412_META_INFO.md) | [412_META_STATUS](412_META_STATUS.md) | Concluída (100%) |
+| **413** | Registrar o destino indireto `0x2140B7` do salto em `0x213B2A` | [413_META_INFO](413_META_INFO.md) | [413_META_STATUS](413_META_STATUS.md) | Concluída (100%) |
+| **414** | Decodificar `SHR AL, 1` (`D0 E8`) em `0x23D795` | [414_META_INFO](414_META_INFO.md) | [414_META_STATUS](414_META_STATUS.md) | Concluída (100%) |
+| **415** | Registrar o destino vtable `0x3DF90` da chamada em `0x3DAF2` | [415_META_INFO](415_META_INFO.md) | [415_META_STATUS](415_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

@@ -2138,8 +2138,8 @@ after_lea:
         return insn;
     }
 
-    // Shift byte register by an immediate count.
-    if (op == 0xC0 && pos + 2 <= max_len) {
+    // Shift byte register by an immediate count or by the implicit count 1.
+    if ((op == 0xC0 && pos + 2 <= max_len) || (op == 0xD0 && pos < max_len)) {
         const uint8_t modrm = code[pos++];
         const uint8_t subop = (modrm >> 3) & 7;
         if ((modrm >> 6) == 3 && (subop == 4 || subop == 5 || subop == 7)) {
@@ -2147,7 +2147,7 @@ after_lea:
             insn.dst_reg = rex_present ? static_cast<uint8_t>(rm | (rex_b ? 8 : 0))
                                        : static_cast<uint8_t>(rm & 3);
             insn.dst_byte_high = !rex_present && rm >= 4;
-            insn.imm = code[pos++];
+            insn.imm = op == 0xD0 ? 1 : code[pos++];
             insn.scale = subop;
             insn.kind = OpKind::ShiftByteRegImm;
             insn.length = static_cast<uint8_t>(pos);

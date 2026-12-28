@@ -1375,6 +1375,11 @@ void sceNpCommerceDialogInitialize(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = 0;
 }
 
+void sceCommonDialogInitialize(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceCommonDialogInitialize");
+    ctx.rax() = 0;
+}
+
 void sceUserServiceInitialize(CpuContext& ctx, MemorySpace& /*mem*/) {
     ctx.rax() = 0;
 }

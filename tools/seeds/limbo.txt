@@ -282,3 +282,12 @@
 
 # Meta 409: destino vtable observado em 0x46DF8, slot 0x4F1710.
 0x48cc0
+
+# Meta 410: destino vtable observado em 0x196A82, slot em vtable+0x10.
+0x18aef0
+
+# Meta 412: destino vtable observado em 0x6D5C6, slot em vtable+0x10.
+0x3d8b0
+
+# Meta 413: destino de JmpReg observado em 0x213B2A.
+0x2140b7

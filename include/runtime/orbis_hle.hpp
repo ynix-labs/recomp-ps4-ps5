@@ -116,6 +116,7 @@ void sceSystemServiceParamGetInt(CpuContext& ctx, MemorySpace& mem);
 // libSceErrorDialog / libSceNpCommerce
 void sceErrorDialogInitialize(CpuContext& ctx, MemorySpace& mem);
 void sceNpCommerceDialogInitialize(CpuContext& ctx, MemorySpace& mem);
+void sceCommonDialogInitialize(CpuContext& ctx, MemorySpace& mem);
 
 // libSceUserService
 void sceUserServiceInitialize(CpuContext& ctx, MemorySpace& mem);
