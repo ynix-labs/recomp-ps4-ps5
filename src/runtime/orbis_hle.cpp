@@ -1542,6 +1542,12 @@ void scec_puts(CpuContext& ctx, MemorySpace& mem) {
         if (ch == 0) break;
         s.push_back(static_cast<char>(ch));
     }
+    if (s.find("shaderBinarySize") != std::string::npos) {
+        std::ostringstream message;
+        message << "guest shader diagnostic guest_pc=0x" << std::hex << MemorySpace::current_guest_pc()
+                << " string=0x" << ctx.rdi() << " path=puts";
+        RuntimeLogger::instance().log(LogLevel::Trace, "Shader", message.str());
+    }
     std::cout << s << "\n";
     ctx.rax() = s.size();
 }
@@ -1773,6 +1779,12 @@ void scec_vfprintf(CpuContext& ctx, MemorySpace& mem) {
     const std::string format = read_guest_string(mem, ctx.rsi());
     GuestVarArgs args(mem, ctx.rdx());
     const std::string result = format_guest_string(mem, format, args);
+    if (result.find("shaderBinarySize") != std::string::npos) {
+        std::ostringstream message;
+        message << "guest shader diagnostic guest_pc=0x" << std::hex << MemorySpace::current_guest_pc()
+                << " format=0x" << ctx.rsi() << " fd=" << std::dec << fd;
+        RuntimeLogger::instance().log(LogLevel::Trace, "Shader", message.str());
+    }
     std::vector<uint8_t> bytes(result.begin(), result.end());
     const int64_t written = VfsDevice::instance().write(fd, bytes);
     ctx.rax() = written < 0 ? static_cast<uint64_t>(-1ll) : static_cast<uint64_t>(written);
@@ -2587,6 +2599,56 @@ void scec_snprintf(CpuContext& ctx, MemorySpace& mem) {
 void scec_printf(CpuContext& ctx, MemorySpace& mem) {
     GuestVarArgs args(ctx, mem, {ctx.rsi(), ctx.rdx(), ctx.rcx(), ctx.regs[8], ctx.regs[9]});
     const std::string result = format_guest_string(mem, read_guest_string(mem, ctx.rdi()), args);
+    if (result.find("shaderBinarySize") != std::string::npos) {
+        std::ostringstream message;
+        message << "guest shader diagnostic guest_pc=0x" << std::hex << MemorySpace::current_guest_pc()
+                << " format=0x" << ctx.rdi() << " path=printf args={0x" << ctx.rsi()
+                << ",0x" << ctx.rdx() << ",0x" << ctx.rcx() << ",0x" << ctx.regs[8]
+                << ",0x" << ctx.regs[9] << "}";
+        if (MemorySpace::current_guest_pc() == 0x219D90ULL) {
+            message << " parser_regs={rbx:0x" << ctx.regs[3] << ",rbp:0x" << ctx.regs[5]
+                    << ",r12:0x" << ctx.regs[12] << ",r13:0x" << ctx.regs[13]
+                    << ",r14:0x" << ctx.regs[14] << ",r15:0x" << ctx.regs[15] << "} parser_stack={";
+            for (int32_t offset = -64; offset <= 16; offset += 8) {
+                uint64_t value = 0;
+                if (offset != -64) message << ",";
+                const uint32_t magnitude = static_cast<uint32_t>(offset < 0 ? -offset : offset);
+                message << (offset < 0 ? "-0x" : "+0x") << std::hex << magnitude << ":0x";
+                mem.read_bytes(ctx.regs[5] + static_cast<int64_t>(offset), &value, sizeof(value));
+                message << value;
+            }
+            message << "}";
+            uint64_t caller_rbp = 0;
+            mem.read_bytes(ctx.regs[5], &caller_rbp, sizeof(caller_rbp));
+            uint64_t loaded_buffer = 0;
+            uint32_t loaded_size = 0;
+            mem.read_bytes(caller_rbp - 208, &loaded_buffer, sizeof(loaded_buffer));
+            mem.read_bytes(caller_rbp - 200, &loaded_size, sizeof(loaded_size));
+            message << " caller_frame={rbp:0x" << caller_rbp << ",buffer:0x" << loaded_buffer
+                    << ",size:0x" << loaded_size;
+            uint64_t caller_input = 0;
+            uint64_t caller_owner = 0;
+            uint64_t caller_loader_tmp = 0;
+            mem.read_bytes(caller_rbp - 40, &caller_input, sizeof(caller_input));
+            mem.read_bytes(caller_rbp - 400, &caller_owner, sizeof(caller_owner));
+            mem.read_bytes(caller_rbp - 96, &caller_loader_tmp, sizeof(caller_loader_tmp));
+            message << ",saved_rsi:0x" << caller_input << ",saved_rdi:0x" << caller_owner
+                    << ",loader_tmp:0x" << caller_loader_tmp << " header=";
+            for (uint32_t i = 0; i < 32; ++i) {
+                uint8_t byte = 0;
+                mem.read_bytes(loaded_buffer + i, &byte, sizeof(byte));
+                message << (byte < 16 ? "0" : "") << static_cast<uint32_t>(byte);
+            }
+            message << " owner_head=";
+            for (uint32_t i = 0; i < 32; ++i) {
+                uint8_t byte = 0;
+                mem.read_bytes(caller_owner + i, &byte, sizeof(byte));
+                message << (byte < 16 ? "0" : "") << static_cast<uint32_t>(byte);
+            }
+            message << "}";
+        }
+        RuntimeLogger::instance().log(LogLevel::Trace, "Shader", message.str());
+    }
     std::cout << result;
     ctx.rax() = result.size();
 }

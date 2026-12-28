@@ -383,6 +383,7 @@
 | **389** | Localizar a espera guest que mantém o Limbo ativo | [389_META_INFO](389_META_INFO.md) | [389_META_STATUS](389_META_STATUS.md) | Concluída (100%) |
 | **390** | Registrar eventos gráficos durante a sessão ativa do Limbo | [390_META_INFO](390_META_INFO.md) | [390_META_STATUS](390_META_STATUS.md) | Concluída (100%) |
 | **391** | Rastrear a falha de tamanho do shader do Limbo | [391_META_INFO](391_META_INFO.md) | [391_META_STATUS](391_META_STATUS.md) | Em andamento |
+| **392** | Identificar o registro de shader carregado pelo Limbo | [392_META_INFO](392_META_INFO.md) | [392_META_STATUS](392_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
