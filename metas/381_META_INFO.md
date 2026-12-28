@@ -10,6 +10,7 @@ Registrar o destino `0x2F930` chamado em `guest_pc=0x2B01E` e continuar a inicia
 - O runtime avança até `guest_pc=0x2B01E`, com `this=0x2802DD0`, vtable `0x4F0450` e destino `0x2F930`.
 - A relocação ELF em `0x4F0468` tem addend `0x2F930`.
 - O runtime ainda não apresentou um primeiro frame.
+- Com `0x2F930` adicionado ao manifesto, a chamada virtual seguinte deixou de falhar. O processo encerrou com RAX=0, 510 HLEs, zero destinos indiretos pendentes e 119 logs; foram emitidos avisos de callbacks de saída não registrados.
 
 ## Critérios
 

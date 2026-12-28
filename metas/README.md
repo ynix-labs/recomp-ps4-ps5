@@ -372,7 +372,8 @@
 | **378** | Corrigir reentrada antes da publicação de `0x516e28` | [378_META_INFO](378_META_INFO.md) | [378_META_STATUS](378_META_STATUS.md) | Concluída (100%) |
 | **379** | Corrigir a ordem de criação do estado em `0x515260` | [379_META_INFO](379_META_INFO.md) | [379_META_STATUS](379_META_STATUS.md) | Concluída |
 | **380** | Registrar o destino virtual `0x2F8F0` do Limbo | [380_META_INFO](380_META_INFO.md) | [380_META_STATUS](380_META_STATUS.md) | Concluída |
-| **381** | Registrar o segundo destino virtual da vtable `0x4F0450` | [381_META_INFO](381_META_INFO.md) | [381_META_STATUS](381_META_STATUS.md) | Em andamento |
+| **381** | Registrar o segundo destino virtual da vtable `0x4F0450` | [381_META_INFO](381_META_INFO.md) | [381_META_STATUS](381_META_STATUS.md) | Concluída |
+| **382** | Localizar o encerramento antes do primeiro frame | [382_META_INFO](382_META_INFO.md) | [382_META_STATUS](382_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
