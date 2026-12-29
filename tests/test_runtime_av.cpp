@@ -505,6 +505,13 @@ int main() {
     ps4::runtime::orbis::sceVideoOutRegisterBuffers(ctx, mem);
     assert(ctx.rax() == 0);
 
+    // Null PS register payload is accepted as the startup no-op observed in Limbo.
+    ctx.rdi() = 0x00408000;
+    ctx.rsi() = 40;
+    ctx.rdx() = 0;
+    ps4::runtime::orbis::sceGnmSetPsShader(ctx, mem);
+    assert(ctx.rax() == 0);
+
     // 2. Build a PM4 Type-3 command buffer in MemorySpace:
     //    IT_SET_CONTEXT_REG (2 dwords: reg_offset=0x0010, val=0xDEADCAFE) + IT_DRAW_INDEX_AUTO (1 dword) + IT_EVENT_WRITE_EOP (1 dword)
     const std::vector<uint32_t> pm4_cmds = {

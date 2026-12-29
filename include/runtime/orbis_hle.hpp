@@ -137,6 +137,7 @@ void sceVideoOutAddFlipEvent(CpuContext& ctx, MemorySpace& mem);
 void sceVideoOutSetBufferAttribute(CpuContext& ctx, MemorySpace& mem);
 void sceVideoOutRegisterBuffers(CpuContext& ctx, MemorySpace& mem);
 void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& mem);
+void sceGnmSetPsShader(CpuContext& ctx, MemorySpace& mem);
 void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem);
 void sceAgcInit(CpuContext& ctx, MemorySpace& mem);
 void sceAgcDriverSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem);

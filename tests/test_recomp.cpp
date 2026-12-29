@@ -3924,6 +3924,9 @@ int main() {
         assert(resolver.resolve_symbol("sceKernelOpen", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(resolver.resolve_symbol("sceGnmSubmitCommandBuffers", ps4::loader::SdkProfile::OrbisPS4).has_value());
         assert(!resolver.resolve_symbol("sceGnmSubmitCommandBuffers", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+        const auto set_ps = resolver.resolve_nid("bQVd5YzCal0", ps4::loader::SdkProfile::OrbisPS4);
+        assert(set_ps.has_value() && set_ps->symbol_name == "sceGnmSetPsShader");
+        assert(!resolver.resolve_nid("bQVd5YzCal0", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(resolver.resolve_symbol("sceAgcDriverSubmitCommandBuffers", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(!resolver.resolve_symbol("sceAgcDriverSubmitCommandBuffers", ps4::loader::SdkProfile::OrbisPS4).has_value());
     }

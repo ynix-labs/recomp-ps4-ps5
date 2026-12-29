@@ -1457,6 +1457,28 @@ void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& /*mem*/) {
     RuntimeLogger::instance().log(LogLevel::Trace, "VideoOut", message.str());
 }
 
+void sceGnmSetPsShader(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceGnmSetPsShader");
+    const uint64_t command_buffer = ctx.rdi();
+    const uint32_t available_dwords = static_cast<uint32_t>(ctx.rsi());
+    const uint64_t pixel_shader_registers = ctx.rdx();
+
+    std::ostringstream message;
+    message << "sceGnmSetPsShader guest_pc=0x" << std::hex << MemorySpace::current_guest_pc()
+            << " cmd=0x" << command_buffer << " dwords=" << std::dec << available_dwords
+            << " psregs=0x" << std::hex << pixel_shader_registers;
+    if (command_buffer != 0 && available_dwords >= 40 && pixel_shader_registers == 0) {
+        ctx.rax() = 0;
+        message << " result=0 null-registers-noop";
+        RuntimeLogger::instance().log(LogLevel::Trace, "GNM", message.str());
+        return;
+    }
+
+    ctx.rax() = static_cast<uint32_t>(-1);
+    message << " result=-1 unsupported-register-payload";
+    RuntimeLogger::instance().log(LogLevel::Warn, "GNM", message.str());
+}
+
 void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
     RuntimeLogger::instance().record_hle_call("sceGnmSubmitCommandBuffers");
     const uint32_t count = static_cast<uint32_t>(ctx.rdi());

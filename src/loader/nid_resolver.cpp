@@ -112,6 +112,8 @@ NidResolver::NidResolver() {
     // Perfil Orbis (PS4)
     register_fn("xbxNPT6934k", "libSceGnmDriver", "sceGnmSubmitCommandBuffers",
                 "ps4::runtime::orbis::sceGnmSubmitCommandBuffers", SdkProfile::OrbisPS4);
+    register_fn("bQVd5YzCal0", "libSceGnmDriver", "sceGnmSetPsShader",
+                "ps4::runtime::orbis::sceGnmSetPsShader", SdkProfile::OrbisPS4);
 
     // Perfil Prospero (PS5)
     register_fn("NH6xARDOVv8", "libkernel", "sceKernelGetOperationMode",

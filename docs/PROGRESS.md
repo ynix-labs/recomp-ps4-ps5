@@ -10,21 +10,21 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 424–429 foram validadas com builds e runtime. CTest passou 6/6 após o emissor saltar ao endereço de retorno correto depois de calls em blocos sobrepostos. O runtime superou `0x1B0EC → 0x39D20` e agora para em `0x1A56C0 → 0x1BBEA0`; preflight decodifica 90 instruções até `0x1BBF7A`. A Meta 430 registra esse alvo. Ainda não há submit GNM, flip ou primeiro frame confirmado.
+Execução canônica: as Metas 424–431 foram validadas com builds e runtime. CTest passou 6/6 após o emissor saltar ao retorno correto de calls em blocos sobrepostos e após a adição do HLE `sceGnmSetPsShader`. O runtime avançou pelo import em `0x511938` e parou no seguinte, `sceGnmDrawInitDefaultHardwareState175` em `0x511930`; a Meta 432 cobre esse handler. Ainda não há submit GNM, flip ou primeiro frame confirmado.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A execução chega a `0x1A56C0 → 0x1BBEA0`; ainda sem submissão GNM ou flip confirmado. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A execução chegou aos imports GNM de estado/shader; ainda sem submissão GNM ou flip confirmado. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Em andamento | Não há submit GNM, draw ou flip confirmado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
 
 ## Estado medido
 
-- Estado atual do Limbo: o runtime superou `0x216469`, `0x2164C7 → 0x2164EC` e `0x1B0EC → 0x39D20`. A build da Meta 429 parou em `Unresolved CallMemDisp at 0x1A56C0`, destino `0x1BBEA0`; preflight decodifica 90 instruções até `0x1BBF7A`. Ainda sem submit GNM, draw, flip ou primeiro frame confirmado.
+- Estado atual do Limbo: a build da Meta 431 passou por `sceGnmSetPsShader` em `0x511938` e parou em `Unresolved import QhnyReteJ1M#f#f at 0x511930`, identificado como `sceGnmDrawInitDefaultHardwareState175`. Ainda sem submit GNM, draw, flip ou primeiro frame confirmado.
 
 - CTest completo passou 6/6 em 188,00 s. O E2E compila e liga um projeto temporário MinGW, por isso a rodada demorou 160,91 s nessa suíte.
 
@@ -168,5 +168,7 @@ O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vu
 - A Meta 427 corrigiu o salto de continuação após call em blocos sobrepostos; build e runtime passaram pelo ponto e chegaram a `0x2164C7 → 0x2164EC`.
 - A Meta 428 registrou `0x2164EC` e o runtime passou pelo `JmpReg` de `0x2164C7`.
 - A Meta 429 registrou `0x39D20`; a execução passou pela chamada em `0x1B0EC`.
-- A Meta 430 registra `0x1BBEA0` após o bloqueio em `0x1A56C0`; preflight decodifica 90 instruções até `0x1BBF7A`. Sem submit GNM, flip ou primeiro frame.
+- A Meta 430 registrou `0x1BBEA0` e o runtime passou pelo destino.
+- A Meta 431 mapeou `sceGnmSetPsShader`; o runtime passou pelo import em `0x511938`.
+- A Meta 432 identifica o próximo import como `sceGnmDrawInitDefaultHardwareState175` em `0x511930`. Sem submit GNM, flip ou primeiro frame.
 - Limpeza de build: removidos 188 `recompiled_part_*.cpp` e 2 objetos não referenciados pelo CMake, além do diretório antigo `ps4_lifted_plt_hle_test`. A saída canônica única do jogo está em `games/build/standalone/Limbo/build/Limbo.exe`; o `build/` na raiz contém o recompilador e os testes.
