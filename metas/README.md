@@ -417,6 +417,7 @@
 | **422** | Registrar o destino vtable `0x1BA6B0` da chamada em `0x3D0EE` | [422_META_INFO](422_META_INFO.md) | [422_META_STATUS](422_META_STATUS.md) | Concluída (100%) |
 | **423** | Registrar o destino indireto `0x219289` do salto em `0x21920D` | [423_META_INFO](423_META_INFO.md) | [423_META_STATUS](423_META_STATUS.md) | Concluída (100%) |
 | **424** | Registrar o destino vtable `0x37A1F0` da chamada em `0x2166FB` | [424_META_INFO](424_META_INFO.md) | [424_META_STATUS](424_META_STATUS.md) | Em andamento |
+| **425** | Decodificar `VPUNPCKHDQ` em `0x37A24C` no Limbo | [425_META_INFO](425_META_INFO.md) | [425_META_STATUS](425_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

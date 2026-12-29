@@ -3648,6 +3648,26 @@ int main() {
             return insn.kind == ps4::lifter::OpKind::VexPackedFloat3Op && insn.is_64bit;
         }) == 2);
     }
+    // Meta 425: VPUNPCKHDQ alterna os dois dwords altos dos operandos XMM.
+    {
+        const uint8_t code[] = {0xC5,0xC1,0x6A,0xC6,0xC3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("vpunpckhdq_xmm", code, sizeof(code), 0x37A24C);
+        assert(fn.insns.size() == 2);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexUnpackHighDword);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].scale == 7 && fn.insns[0].src_reg == 6);
+        assert(fn.insns[0].length == 4);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("o[0]=l[2]; o[1]=r[2]; o[2]=l[3]; o[3]=r[3];") != std::string::npos);
+        assert(emitted.find("result[2]=0; result[3]=0;") != std::string::npos);
+
+        const uint8_t memory_code[] = {0xC5,0xC1,0x6A,0x46,0x10,0xC3};
+        const auto memory_fn = ps4::lifter::X86Lifter::lift_function(
+            "vpunpckhdq_xmm_mem", memory_code, sizeof(memory_code), 0x37A24C);
+        assert(memory_fn.insns[0].kind == ps4::lifter::OpKind::VexUnpackHighDword);
+        assert(memory_fn.insns[0].index_reg == 6 && memory_fn.insns[0].mem_disp == 16);
+        const auto memory_emitted = ps4::emitter::CppEmitter::emit_function_cpp(memory_fn, {});
+        assert(memory_emitted.find("mem.read_bytes(ctx.regs[6] + static_cast<int64_t>(16LL), rhs_words, 16)") != std::string::npos);
+    }
     {
         const uint8_t code[] = {0xC4,0xE2,0x7D,0x19,0x05,0xCF,0xDF,0xD6,0x00,0xC3};
         const auto fn = ps4::lifter::X86Lifter::lift_function("vbroadcastsd_rip", code, sizeof(code), 0x11DF3B0);

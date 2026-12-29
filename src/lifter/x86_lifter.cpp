@@ -506,7 +506,8 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                            vex_mmmmm == 1 && vex_pp == 1 && vop == 0xEB ? 12 :
                            vex_mmmmm == 1 && vex_pp == 1 && vop == 0x64 ? 13 :
                            vex_mmmmm == 1 && vex_pp == 1 && vop == 0xDB ? 14 : 0;
-        const int unpack_op = vex_mmmmm == 1 && vex_pp == 1 && vop == 0x62 ? 1 : 0;
+        const int unpack_op = !vex_wide && vex_mmmmm == 1 && vex_pp == 1 && vop == 0x62 ? 1 :
+                              !vex_wide && vex_mmmmm == 1 && vex_pp == 1 && vop == 0x6A ? 2 : 0;
         if ((((vex_wide || int_op >= 3 || int_op == 1) && int_op) || unpack_op) && pos < max_len) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
@@ -525,7 +526,8 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 insn.index_reg = mem.base; insn.mem_index = mem.index;
                 insn.mem_scale = mem.scale; insn.mem_disp = mem.disp;
             }
-            insn.kind = unpack_op ? OpKind::VexUnpackLowDword
+            insn.kind = unpack_op == 1 ? OpKind::VexUnpackLowDword
+                : unpack_op == 2 ? OpKind::VexUnpackHighDword
                 : (vex_wide ? OpKind::VexInt256 : OpKind::VexInt128);
             if (unpack_op) insn.imm = 15;
             insn.length = static_cast<uint8_t>(pos);

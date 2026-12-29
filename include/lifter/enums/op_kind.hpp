@@ -304,6 +304,7 @@ enum class OpKind {
     VexInt256,
     VexInt128,
     VexUnpackLowDword,
+    VexUnpackHighDword,
     VexHalfPsLoad,
     VexMovIntLoad,
     VexShiftWordImm,

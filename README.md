@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável canônico é `games/build/standalone/Limbo/build/Limbo.exe`. A build mais recente terminou com código 0 e CTest passou 6/6. O runtime abriu VideoOut e registrou três buffers, mas ainda não apresentou submit GNM, flip ou primeiro frame. A Meta 419 corrigiu `OR r64, r/m64`; as Metas 420–423 avançaram o startup, e a Meta 424 registra o destino vtable `0x37A1F0` em `0x2166FB`. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável canônico é `games/build/standalone/Limbo/build/Limbo.exe`. A última tentativa gerou e compilou as partes C++, mas o linker não substituiu `Limbo.exe` porque uma instância anterior estava aberta. O runtime anterior ainda para em `0x2166FB → 0x37A1F0`; VideoOut registrou três buffers, sem submit GNM, flip ou primeiro frame. A Meta 424 registra esse destino, e a Meta 425 implementa `VPUNPCKHDQ` em `0x37A24C`; CTest passou 6/6 e o preflight avançou 32 instruções até `0x37A284`. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 

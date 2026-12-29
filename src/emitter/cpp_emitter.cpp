@@ -2339,6 +2339,7 @@ std::string CppEmitter::emit_function_cpp(
             }
             case OpKind::VexInt128:
             case OpKind::VexUnpackLowDword:
+            case OpKind::VexUnpackHighDword:
             case OpKind::VexInt256: {
                 const int d = insn.dst_reg, a = insn.scale, b = insn.src_reg;
                 const std::string addr = insn.index_reg == 0xFF ? hex64(insn.target_addr) + "ULL"
@@ -2348,6 +2349,13 @@ std::string CppEmitter::emit_function_cpp(
                     out << "      { const auto* l=reinterpret_cast<const uint32_t*>(&ctx.xmm[" << a
                         << "]); const auto* r=reinterpret_cast<const uint32_t*>(&ctx.xmm[" << b
                         << "]); auto* o=reinterpret_cast<uint32_t*>(result); o[0]=l[0]; o[1]=r[0]; o[2]=l[1]; o[3]=r[1]; }\n";
+                } else if (insn.kind == OpKind::VexUnpackHighDword) {
+                    out << "      { const auto* l=reinterpret_cast<const uint32_t*>(&ctx.xmm[" << a << "]); ";
+                    if (insn.index_reg == 0xFE)
+                        out << "const auto* r=reinterpret_cast<const uint32_t*>(&ctx.xmm[" << b << "]); ";
+                    else
+                        out << "uint32_t rhs_words[4]{}; mem.read_bytes(" << addr << ", rhs_words, 16); const auto* r=rhs_words; ";
+                    out << "auto* o=reinterpret_cast<uint32_t*>(result); o[0]=l[2]; o[1]=r[2]; o[2]=l[3]; o[3]=r[3]; }\n";
                 } else if (insn.imm == 1) {
                     out << "      uint8_t bytes[4]{}; ";
                     if (insn.index_reg == 0xFE)
@@ -2387,7 +2395,8 @@ std::string CppEmitter::emit_function_cpp(
                         out << "      for(int i=0;i<4;++i) result[i]=lhs[i]" << op << "rhs[i];\n";
                     }
                 }
-                if (insn.kind == OpKind::VexInt128 || insn.kind == OpKind::VexUnpackLowDword) out << "      result[2]=0; result[3]=0;\n";
+                if (insn.kind == OpKind::VexInt128 || insn.kind == OpKind::VexUnpackLowDword ||
+                    insn.kind == OpKind::VexUnpackHighDword) out << "      result[2]=0; result[3]=0;\n";
                 out << "      ctx.xmm[" << d << "].u64[0]=result[0]; ctx.xmm[" << d << "].u64[1]=result[1]; "
                     << "ctx.ymm_hi[" << d << "].u64[0]=result[2]; ctx.ymm_hi[" << d << "].u64[1]=result[3]; }\n";
                 break;

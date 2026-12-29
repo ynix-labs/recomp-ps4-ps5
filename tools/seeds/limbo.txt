@@ -315,3 +315,6 @@
 
 # Meta 423: destino JmpReg observado em 0x21920D.
 0x219289
+
+# Meta 424: destino vtable observado em 0x2166FB, slot 0x2642590.
+0x37a1f0
