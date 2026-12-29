@@ -22,6 +22,15 @@
 
 # Meta 450: destino validado do JmpReg em 0x37a24.
 0x3aae0
+
+# Meta 451: destino validado do JmpReg em 0x37a52.
+0x3a880
+
+# Meta 452: destino do JmpReg em 0x379c6; preflight marcado como incompleto.
+0x3a8c0
+
+# Meta 453: destino do JmpReg em 0x379f6.
+0x3a900
 0x1b79e0
 0x1a78c0
 0x1bbb30

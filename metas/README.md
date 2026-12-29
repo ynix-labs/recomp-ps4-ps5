@@ -443,7 +443,10 @@
 | **448** | Implementar `VROUNDSS` em `0x223B1B` | [448_META_INFO](448_META_INFO.md) | [448_META_STATUS](448_META_STATUS.md) | Concluída (100%) |
 | **449** | Registrar o destino indireto `0x3AB40` do salto em `0x37902` | [449_META_INFO](449_META_INFO.md) | [449_META_STATUS](449_META_STATUS.md) | Em andamento |
 | **450** | Registrar o destino indireto `0x3AAE0` do salto em `0x37A24` | [450_META_INFO](450_META_INFO.md) | [450_META_STATUS](450_META_STATUS.md) | Em andamento |
-| **451** | Registrar o destino indireto `0x3A880` do salto em `0x37A52` | [451_META_INFO](451_META_INFO.md) | [451_META_STATUS](451_META_STATUS.md) | Em andamento |
+| **451** | Registrar o destino indireto `0x3A880` do salto em `0x37A52` | [451_META_INFO](451_META_INFO.md) | [451_META_STATUS](451_META_STATUS.md) | Concluída (100%) |
+| **452** | Registrar o destino indireto `0x3A8C0` do salto em `0x379C6` | [452_META_INFO](452_META_INFO.md) | [452_META_STATUS](452_META_STATUS.md) | Concluída (100%) |
+| **453** | Registrar o destino indireto `0x3A900` do salto em `0x379F6` | [453_META_INFO](453_META_INFO.md) | [453_META_STATUS](453_META_STATUS.md) | Concluída (100%) |
+| **454** | Diagnosticar os slots da vtable do dispatch `JmpReg` em `0x37992` | [454_META_INFO](454_META_INFO.md) | [454_META_STATUS](454_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
