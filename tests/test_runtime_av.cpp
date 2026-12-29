@@ -511,6 +511,8 @@ int main() {
     ctx.rdx() = 0;
     ps4::runtime::orbis::sceGnmSetPsShader(ctx, mem);
     assert(ctx.rax() == 0);
+    ps4::runtime::orbis::sceGnmDrawInitDefaultHardwareState175(ctx, mem);
+    assert(ctx.rax() == 0);
 
     // 2. Build a PM4 Type-3 command buffer in MemorySpace:
     //    IT_SET_CONTEXT_REG (2 dwords: reg_offset=0x0010, val=0xDEADCAFE) + IT_DRAW_INDEX_AUTO (1 dword) + IT_EVENT_WRITE_EOP (1 dword)

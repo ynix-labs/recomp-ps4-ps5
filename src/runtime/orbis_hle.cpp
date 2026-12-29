@@ -1479,6 +1479,15 @@ void sceGnmSetPsShader(CpuContext& ctx, MemorySpace& /*mem*/) {
     RuntimeLogger::instance().log(LogLevel::Warn, "GNM", message.str());
 }
 
+void sceGnmDrawInitDefaultHardwareState175(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceGnmDrawInitDefaultHardwareState175");
+    ctx.rax() = 0;
+    std::ostringstream message;
+    message << "sceGnmDrawInitDefaultHardwareState175 no-op guest_pc=0x" << std::hex
+            << MemorySpace::current_guest_pc();
+    RuntimeLogger::instance().log(LogLevel::Trace, "GNM", message.str());
+}
+
 void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
     RuntimeLogger::instance().record_hle_call("sceGnmSubmitCommandBuffers");
     const uint32_t count = static_cast<uint32_t>(ctx.rdi());

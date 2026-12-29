@@ -330,3 +330,6 @@
 
 # Meta 430: destino vtable observado em 0x1A56C0, slot 0x503090.
 0x1bbea0
+
+# Meta 433: destino vtable observado em 0x1A6A30, slot 0x502AC0.
+0x2ea970

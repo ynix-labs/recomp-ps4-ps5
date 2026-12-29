@@ -3927,6 +3927,9 @@ int main() {
         const auto set_ps = resolver.resolve_nid("bQVd5YzCal0", ps4::loader::SdkProfile::OrbisPS4);
         assert(set_ps.has_value() && set_ps->symbol_name == "sceGnmSetPsShader");
         assert(!resolver.resolve_nid("bQVd5YzCal0", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+        const auto default_gnm = resolver.resolve_nid("QhnyReteJ1M", ps4::loader::SdkProfile::OrbisPS4);
+        assert(default_gnm.has_value() &&
+               default_gnm->symbol_name == "sceGnmDrawInitDefaultHardwareState175");
         assert(resolver.resolve_symbol("sceAgcDriverSubmitCommandBuffers", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(!resolver.resolve_symbol("sceAgcDriverSubmitCommandBuffers", ps4::loader::SdkProfile::OrbisPS4).has_value());
     }

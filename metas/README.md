@@ -424,7 +424,8 @@
 | **429** | Registrar o destino vtable `0x39D20` da chamada em `0x1B0EC` | [429_META_INFO](429_META_INFO.md) | [429_META_STATUS](429_META_STATUS.md) | Concluída (100%) |
 | **430** | Registrar o destino vtable `0x1BBEA0` da chamada em `0x1A56C0` | [430_META_INFO](430_META_INFO.md) | [430_META_STATUS](430_META_STATUS.md) | Concluída (100%) |
 | **431** | Resolver `sceGnmSetPsShader` no startup do Limbo | [431_META_INFO](431_META_INFO.md) | [431_META_STATUS](431_META_STATUS.md) | Concluída (100%) |
-| **432** | Resolver `sceGnmDrawInitDefaultHardwareState175` no startup | [432_META_INFO](432_META_INFO.md) | [432_META_STATUS](432_META_STATUS.md) | Em andamento |
+| **432** | Resolver `sceGnmDrawInitDefaultHardwareState175` no startup | [432_META_INFO](432_META_INFO.md) | [432_META_STATUS](432_META_STATUS.md) | Concluída (100%) |
+| **433** | Registrar o destino vtable `0x2EA970` da chamada em `0x1A6A30` | [433_META_INFO](433_META_INFO.md) | [433_META_STATUS](433_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
