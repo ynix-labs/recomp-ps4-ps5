@@ -114,6 +114,10 @@ NidResolver::NidResolver() {
                 "ps4::runtime::orbis::sceGnmSubmitCommandBuffers", SdkProfile::OrbisPS4);
     register_fn("bQVd5YzCal0", "libSceGnmDriver", "sceGnmSetPsShader",
                 "ps4::runtime::orbis::sceGnmSetPsShader", SdkProfile::OrbisPS4);
+    register_fn("KXltnCwEJHQ", "libSceGnmDriver", "sceGnmSetCsShader",
+                "ps4::runtime::orbis::sceGnmSetCsShader", SdkProfile::OrbisPS4);
+    register_fn("jg33rEKLfVs", "libSceGnmDriver", "sceGnmIsUserPaEnabled",
+                "ps4::runtime::orbis::sceGnmIsUserPaEnabled", SdkProfile::OrbisPS4);
     register_fn("QhnyReteJ1M", "libSceGnmDriver", "sceGnmDrawInitDefaultHardwareState175",
                 "ps4::runtime::orbis::sceGnmDrawInitDefaultHardwareState175", SdkProfile::OrbisPS4);
 

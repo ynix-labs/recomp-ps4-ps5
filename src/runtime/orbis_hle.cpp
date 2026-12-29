@@ -1457,6 +1457,24 @@ void sceVideoOutSubmitFlip(CpuContext& ctx, MemorySpace& /*mem*/) {
     RuntimeLogger::instance().log(LogLevel::Trace, "VideoOut", message.str());
 }
 
+void sceGnmSetCsShader(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceGnmSetCsShader");
+    std::ostringstream message;
+    message << "sceGnmSetCsShader guest_pc=0x" << std::hex << MemorySpace::current_guest_pc()
+            << " cmd=0x" << ctx.rdi() << " dwords=" << std::dec << static_cast<uint32_t>(ctx.rsi())
+            << " csregs=0x" << std::hex << ctx.rdx() << " arg4=0x" << ctx.rcx()
+            << " arg5=0x" << ctx.regs[8] << " arg6=0x" << ctx.regs[9];
+    ctx.rax() = static_cast<uint32_t>(-1);
+    message << " result=-1 unsupported-compute-shader-payload";
+    RuntimeLogger::instance().log(LogLevel::Warn, "GNM", message.str());
+}
+
+void sceGnmIsUserPaEnabled(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceGnmIsUserPaEnabled");
+    ctx.rax() = 0;
+    RuntimeLogger::instance().log(LogLevel::Trace, "GNM", "sceGnmIsUserPaEnabled result=false");
+}
+
 void sceGnmSetPsShader(CpuContext& ctx, MemorySpace& /*mem*/) {
     RuntimeLogger::instance().record_hle_call("sceGnmSetPsShader");
     const uint64_t command_buffer = ctx.rdi();

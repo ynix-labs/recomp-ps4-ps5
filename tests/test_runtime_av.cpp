@@ -505,6 +505,18 @@ int main() {
     ps4::runtime::orbis::sceVideoOutRegisterBuffers(ctx, mem);
     assert(ctx.rax() == 0);
 
+    // The compute shader import is recognized but its register payload is not implemented yet.
+    ctx.rdi() = 0x00408000;
+    ctx.rsi() = 25;
+    ctx.rdx() = 0x00408100;
+    ctx.rcx() = 0;
+    ctx.regs[8] = 0x00408200;
+    ctx.regs[9] = 64;
+    ps4::runtime::orbis::sceGnmSetCsShader(ctx, mem);
+    assert(static_cast<uint32_t>(ctx.rax()) == static_cast<uint32_t>(-1));
+    ps4::runtime::orbis::sceGnmIsUserPaEnabled(ctx, mem);
+    assert(ctx.rax() == 0);
+
     // Null PS register payload is accepted as the startup no-op observed in Limbo.
     ctx.rdi() = 0x00408000;
     ctx.rsi() = 40;

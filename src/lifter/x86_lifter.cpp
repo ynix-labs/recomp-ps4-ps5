@@ -2151,6 +2151,29 @@ after_lea:
             insn.length = static_cast<uint8_t>(pos);
             return insn;
         }
+        if (op == 0x85 && mod != 3) {
+            insn.src_reg = reg;
+            insn.is_64bit = rex_w;
+            insn.raw_mnemonic = "test";
+            if (mod == 0 && (modrm & 7) == 5 && !rex_b) {
+                if (pos + 4 > max_len) return insn;
+                const int32_t disp = read_i32(code + pos);
+                pos += 4;
+                insn.kind = OpKind::TestMemReg;
+                insn.mem_index = 0xFF;
+                insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos) + disp);
+            } else {
+                const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
+                if (!mem.ok) return insn;
+                insn.kind = OpKind::TestMemReg;
+                insn.dst_reg = mem.base;
+                insn.mem_index = mem.index;
+                insn.mem_scale = mem.scale;
+                insn.mem_disp = mem.disp;
+            }
+            insn.length = static_cast<uint8_t>(pos);
+            return insn;
+        }
         if ((modrm & 0xC0) == 0xC0) {
             insn.dst_reg = rm;
             insn.src_reg = reg;

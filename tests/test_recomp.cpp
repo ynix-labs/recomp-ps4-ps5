@@ -2038,6 +2038,39 @@ int main() {
         const std::string emitted_jmp_reg = ps4::emitter::CppEmitter::emit_function_cpp(jmp_reg_fn, {});
         assert(emitted_jmp_reg.find("throw std::runtime_error(\"Unresolved JmpReg at 0x401000\")") != std::string::npos);
     }
+    {
+        ps4::loader::Ps4Binary binary;
+        binary.source_path = "tail_plt_hle_test.elf";
+        binary.entry_point = 0x400000;
+        ps4::loader::LoadedSegment segment;
+        segment.type = ps4::loader::PT_LOAD;
+        segment.flags = ps4::loader::PF_R | ps4::loader::PF_X;
+        segment.vaddr = 0x400000;
+        segment.memsz = 0x16;
+        segment.data = {0xE8, 0x0B, 0, 0, 0, 0xC3};
+        segment.data.resize(0x10, 0x90);
+        segment.data.insert(segment.data.end(), {0xFF, 0x25, 0xEA, 0x0F, 0, 0});
+        binary.segments.push_back(std::move(segment));
+        ps4::loader::RelocationEntry rel;
+        rel.offset = 0x401000;
+        rel.type = ps4::loader::R_X86_64_JUMP_SLOT;
+        rel.symbol_name = "jg33rEKLfVs#f#f";
+        binary.relocations.push_back(rel);
+        const auto functions = ps4::lifter::X86Lifter::lift_program(binary);
+        assert(std::any_of(functions.begin(), functions.end(), [](const auto& fn) {
+            return fn.start_addr == 0x400010 && fn.insns.front().kind == ps4::lifter::OpKind::JmpRipRelMem;
+        }));
+        const std::string output = (std::filesystem::current_path() / "tail_plt_hle_test").string();
+        const ps4::loader::NidResolver resolver;
+        ps4::emitter::CppEmitter::emit_project(binary, functions, resolver, output);
+        std::ifstream main_file(std::filesystem::path(output) / "recompiled_main.cpp");
+        std::ostringstream main_text;
+        main_text << main_file.rdbuf();
+        main_file.close();
+        assert(main_text.str().find("register_function(0x400010ULL, &sub_400010)") != std::string::npos);
+        assert(main_text.str().find("ps4::runtime::orbis::sceGnmIsUserPaEnabled(ctx, mem);") != std::string::npos);
+        std::filesystem::remove_all(output);
+    }
 
     // 16. Teste da Meta 35: cmovcc e setcc (branchless code)
     {
@@ -3972,6 +4005,15 @@ int main() {
         const auto set_ps = resolver.resolve_nid("bQVd5YzCal0", ps4::loader::SdkProfile::OrbisPS4);
         assert(set_ps.has_value() && set_ps->symbol_name == "sceGnmSetPsShader");
         assert(!resolver.resolve_nid("bQVd5YzCal0", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+        const auto set_cs = resolver.resolve_nid("KXltnCwEJHQ", ps4::loader::SdkProfile::OrbisPS4);
+        assert(set_cs.has_value() && set_cs->module_name == "libSceGnmDriver" &&
+               set_cs->symbol_name == "sceGnmSetCsShader" &&
+               set_cs->hle_stub_name == "ps4::runtime::orbis::sceGnmSetCsShader");
+        assert(!resolver.resolve_nid("KXltnCwEJHQ", ps4::loader::SdkProfile::ProsperoPS5).has_value());
+        const auto user_pa = resolver.resolve_nid("jg33rEKLfVs", ps4::loader::SdkProfile::OrbisPS4);
+        assert(user_pa.has_value() && user_pa->symbol_name == "sceGnmIsUserPaEnabled" &&
+               user_pa->hle_stub_name == "ps4::runtime::orbis::sceGnmIsUserPaEnabled");
+        assert(!resolver.resolve_nid("jg33rEKLfVs", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         const auto default_gnm = resolver.resolve_nid("QhnyReteJ1M", ps4::loader::SdkProfile::OrbisPS4);
         assert(default_gnm.has_value() &&
                default_gnm->symbol_name == "sceGnmDrawInitDefaultHardwareState175");
@@ -4807,6 +4849,18 @@ int main() {
         const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
         assert(cpp.find("const uint16_t lhs") != std::string::npos);
         assert(cpp.find("static_cast<int16_t>(res)") != std::string::npos);
+    }
+    {
+        const uint8_t code[] = {0x49, 0x85, 0x8c, 0x34, 0xc8, 0x03, 0x00, 0x00, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_r12_rsi_disp32_rcx", code, sizeof(code), 0x21ca79);
+        assert(fn.insns.size() == 2);
+        const auto& test = fn.insns[0];
+        assert(test.kind == ps4::lifter::OpKind::TestMemReg && test.length == 8 && test.is_64bit);
+        assert(test.dst_reg == 12 && test.src_reg == 1 && test.mem_index == 6 &&
+               test.mem_scale == 1 && test.mem_disp == 0x3c8);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("mem.read_bytes(ctx.regs[12] + ctx.regs[6] * 1ULL + static_cast<int64_t>(968LL)") != std::string::npos);
+        assert(cpp.find("const uint64_t rhs = ctx.regs[1]; const uint64_t res = lhs & rhs;") != std::string::npos);
     }
     {
         const uint8_t code[] = {0x48, 0xa9, 0x00, 0x00, 0x00, 0x80, 0xc3};

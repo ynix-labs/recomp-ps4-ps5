@@ -1466,6 +1466,22 @@ std::string CppEmitter::emit_function_cpp(
                 out << "        ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0;\n";
                 out << "    }\n";
                 break;
+            case OpKind::TestMemReg: {
+                const std::string addr = insn.mem_index == 0xFF
+                    ? hex64(insn.target_addr) + "ULL"
+                    : mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
+                const std::string type = insn.is_64bit ? "uint64_t" : "uint32_t";
+                out << "    { " << type << " lhs = 0; mem.read_bytes(" << addr
+                    << ", &lhs, sizeof(lhs)); const " << type << " rhs = ";
+                if (insn.is_64bit) out << "ctx.regs[" << static_cast<int>(insn.src_reg) << "]";
+                else out << "static_cast<uint32_t>(ctx.regs[" << static_cast<int>(insn.src_reg) << "])";
+                out << "; const " << type << " res = lhs & rhs;\n";
+                out << "        ctx.zf = (res == 0);\n";
+                out << "        ctx.sf = (static_cast<" << (insn.is_64bit ? "int64_t" : "int32_t") << ">(res) < 0);\n";
+                out << "        ctx.cf = false; ctx.of = false;\n";
+                out << "        ctx.pf = ((0x9669U >> (static_cast<uint8_t>(res) & 0x0FU)) & 1U) != 0; }\n";
+                break;
+            }
             case OpKind::TestByteRegReg:
             case OpKind::TestByteMemReg: {
                 const int d = static_cast<int>(insn.dst_reg);
@@ -2797,6 +2813,18 @@ void CppEmitter::emit_project(
             const uint64_t slot = static_cast<uint64_t>(static_cast<int64_t>(insn.target_addr + 6) + disp);
             if (auto it = call_targets.find(slot); it != call_targets.end()) {
                 call_targets[insn.target_addr] = it->second;
+            }
+        }
+    }
+    // A PLT thunk can also be reached through an indirect function pointer,
+    // so bind the lifted thunk address itself when its tail jump targets a
+    // relocation slot already resolved to an HLE handler.
+    for (const auto& fn : functions) {
+        for (const auto& insn : fn.insns) {
+            if (insn.kind != lifter::OpKind::JmpRipRelMem) continue;
+            if (auto it = call_targets.find(insn.target_addr); it != call_targets.end()) {
+                call_targets[fn.start_addr] = it->second;
+                break;
             }
         }
     }

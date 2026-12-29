@@ -34,3 +34,5 @@ As Metas 467 registraram 0x21E9E8 e removeram o salto indireto pendente. O runti
 Meta 468 resolveu e executou sceGnmSetCsShader. O runtime avançou até a leitura inválida em 0x21CA80, causada pelo decode pendente em 0x21CA79 (Meta 469). Ainda não há primeiro frame confirmado.
 
 Meta 469 implementou TEST r/m64, r64 e removeu o crash em 0x21CA80. O runtime avançou até sceGnmIsUserPaEnabled sem resolução no slot 0x511A88 (Meta 470). Ainda não há primeiro frame confirmado.
+
+Meta 470 resolveu sceGnmIsUserPaEnabled no perfil PS4 e passou CTest 6/6 com build limpa do Limbo. O runtime avançou até Unresolved CallMemDisp em 0x195A54 na thread 0x195820 (Meta 471). Ainda sem primeiro frame.
