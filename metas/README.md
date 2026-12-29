@@ -451,7 +451,13 @@
 | **456** | Registrar o destino indireto `0x3A5C8` do salto em `0x3A57F` | [456_META_INFO](456_META_INFO.md) | [456_META_STATUS](456_META_STATUS.md) | Concluída (100%) |
 | **457** | Registrar o destino indireto `0x3E010` do salto em `0x25042` | [457_META_INFO](457_META_INFO.md) | [457_META_STATUS](457_META_STATUS.md) | Concluída (100%) |
 | **458** | Registrar a função chamada pelo ponteiro em `0x244766` | [458_META_INFO](458_META_INFO.md) | [458_META_STATUS](458_META_STATUS.md) | Concluída (100%) |
-| **459** | Registrar o destino `0x245DF0` da vtable `0x506E70` | [459_META_INFO](459_META_INFO.md) | [459_META_STATUS](459_META_STATUS.md) | Em andamento |
+| **459** | Registrar o destino `0x245DF0` da vtable `0x506E70` | [459_META_INFO](459_META_INFO.md) | [459_META_STATUS](459_META_STATUS.md) | Concluída (100%) |
+| **460** | Implementar VEX `VMINSD` em `libc.prx` | [460_META_INFO](460_META_INFO.md) | [460_META_STATUS](460_META_STATUS.md) | Concluída (100%) |
+| **461** | Implementar `VROUNDSD` em `0x245FD0` | [461_META_INFO](461_META_INFO.md) | [461_META_STATUS](461_META_STATUS.md) | Concluída (100%) |
+| **462** | Suportar o opcode byte-imediato `0x82` | [462_META_INFO](462_META_INFO.md) | [462_META_STATUS](462_META_STATUS.md) | Concluída (100%) |
+| **463** | Corrigir o tamanho de `TEST AX, imm16` | [463_META_INFO](463_META_INFO.md) | [463_META_STATUS](463_META_STATUS.md) | Concluída (100%) |
+| **464** | Registrar o alvo vtable `0x2E3670` | [464_META_INFO](464_META_INFO.md) | [464_META_STATUS](464_META_STATUS.md) | Concluída (100%) |
+| **465** | Registrar o alvo vtable `0x386F70` | [465_META_INFO](465_META_INFO.md) | [465_META_STATUS](465_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

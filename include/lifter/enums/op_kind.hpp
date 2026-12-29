@@ -245,6 +245,8 @@ enum class OpKind {
     VexScalarFloat3OpMem,
     VexRoundScalarSsReg,
     VexRoundScalarSsMem,
+    VexRoundScalarSdReg,
+    VexRoundScalarSdMem,
     VexRipRelLoad,
     VexRipRelFloatOp,
     MovXmm128Mem,

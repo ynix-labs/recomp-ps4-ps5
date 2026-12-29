@@ -898,9 +898,9 @@ std::string CppEmitter::emit_function_cpp(
                 const std::string address = (insn.kind == OpKind::AluRipImm || insn.kind == OpKind::AluRipImm8)
                     ? hex64(insn.target_addr) + "ULL"
                     : mem_addr_expr(insn.dst_reg, insn.mem_index, insn.mem_scale, insn.mem_disp);
-                const int bytes = is_8bit ? 1 : (insn.is_64bit ? 8 : 4);
-                const char* utype = is_8bit ? "uint8_t" : (insn.is_64bit ? "uint64_t" : "uint32_t");
-                const char* stype = is_8bit ? "int8_t"  : (insn.is_64bit ? "int64_t"  : "int32_t");
+                const int bytes = is_8bit ? 1 : ((insn.is_64bit ? 8 : 4));
+                const char* utype = is_8bit ? "uint8_t" : ((insn.is_64bit ? "uint64_t" : "uint32_t"));
+                const char* stype = is_8bit ? "int8_t"  : ((insn.is_64bit ? "int64_t" : "int32_t"));
                 const char* op_sym = "+";
                 if (insn.scale == 1)      op_sym = "|";
                 else if (insn.scale == 4) op_sym = "&";
@@ -943,9 +943,9 @@ std::string CppEmitter::emit_function_cpp(
             case OpKind::TestMemImm8: {
                 const bool is_8bit = (insn.kind == OpKind::TestRegImm8 || insn.kind == OpKind::TestMemImm8);
                 const bool is_reg  = (insn.kind == OpKind::TestRegImm  || insn.kind == OpKind::TestRegImm8);
-                const int bytes = is_8bit ? 1 : (insn.is_64bit ? 8 : 4);
-                const char* utype = is_8bit ? "uint8_t" : (insn.is_64bit ? "uint64_t" : "uint32_t");
-                const char* stype = is_8bit ? "int8_t"  : (insn.is_64bit ? "int64_t"  : "int32_t");
+                const int bytes = is_8bit ? 1 : (insn.is_16bit ? 2 : (insn.is_64bit ? 8 : 4));
+                const char* utype = is_8bit ? "uint8_t" : (insn.is_16bit ? "uint16_t" : (insn.is_64bit ? "uint64_t" : "uint32_t"));
+                const char* stype = is_8bit ? "int8_t"  : (insn.is_16bit ? "int16_t" : (insn.is_64bit ? "int64_t" : "int32_t"));
                 out << "    {\n";
                 if (is_reg) {
                     out << "        const " << utype << " lhs = static_cast<" << utype << ">(ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
@@ -2184,6 +2184,8 @@ std::string CppEmitter::emit_function_cpp(
                 const int bytes = insn.is_64bit ? 8 : 4;
                 const char* ftype = insn.is_64bit ? "double" : "float";
                 const char* field = insn.is_64bit ? ".f64[0]" : ".f32[0]";
+                const bool is_minmax = (insn.scale == 0x5D || insn.scale == 0x5F);
+                const bool is_min = (insn.scale == 0x5D);
                 const char* op_str = (insn.scale == 0x58) ? "+"
                     : ((insn.scale == 0x5C) ? "-"
                     : ((insn.scale == 0x59) ? "*" : "/"));
@@ -2191,35 +2193,62 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    {\n";
                     out << "        " << ftype << " rhs = 0;\n";
                     out << "        mem.read_bytes(ctx.regs[" << s << "] + static_cast<int64_t>(" << insn.mem_disp << "LL), &rhs, " << bytes << ");\n";
-                    out << "        ctx.xmm[" << d << "]" << field << " = ctx.xmm[" << v << "]" << field << " " << op_str << " rhs;\n";
+                    out << "        const " << ftype << " lhs = ctx.xmm[" << v << "]" << field << ";\n";
+                    out << "        ctx.xmm[" << d << "] = ctx.xmm[" << v << "];\n";
+                    if (is_minmax) {
+                        out << "        ctx.xmm[" << d << "]" << field << " = (std::isnan(lhs) || std::isnan(rhs) || lhs == rhs) ? rhs : (lhs "
+                            << (is_min ? "<" : ">") << " rhs ? lhs : rhs);\n";
+                    } else {
+                        out << "        ctx.xmm[" << d << "]" << field << " = lhs " << op_str << " rhs;\n";
+                    }
+                    out << "        ctx.ymm_hi[" << d << "] = {};\n";
                     out << "    }\n";
                 } else {
-                    out << "    ctx.xmm[" << d << "]" << field << " = ctx.xmm[" << v << "]" << field
-                        << " " << op_str << " ctx.xmm[" << s << "]" << field << ";\n";
+                    out << "    { const " << ftype << " lhs = ctx.xmm[" << v << "]" << field << ";\n"
+                        << "      const " << ftype << " rhs = ctx.xmm[" << s << "]" << field << ";\n"
+                        << "      ctx.xmm[" << d << "] = ctx.xmm[" << v << "];\n";
+                    if (is_minmax) {
+                        out << "      ctx.xmm[" << d << "]" << field << " = (std::isnan(lhs) || std::isnan(rhs) || lhs == rhs) ? rhs : (lhs "
+                            << (is_min ? "<" : ">") << " rhs ? lhs : rhs);\n";
+                    } else {
+                        out << "      ctx.xmm[" << d << "]" << field << " = lhs " << op_str << " rhs;\n";
+                    }
+                    out << "      ctx.ymm_hi[" << d << "] = {}; }\n";
                 }
                 break;
             }
             case OpKind::VexRoundScalarSsReg:
-            case OpKind::VexRoundScalarSsMem: {
+            case OpKind::VexRoundScalarSsMem:
+            case OpKind::VexRoundScalarSdReg:
+            case OpKind::VexRoundScalarSdMem: {
                 const int d = static_cast<int>(insn.dst_reg);
                 const int a = static_cast<int>(insn.index_reg);
-                out << "    { const auto src1 = ctx.xmm[" << a << "]; float src2 = 0.0f;\n";
-                if (insn.kind == OpKind::VexRoundScalarSsReg) {
-                    out << "      src2 = ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[0];\n";
+                const bool is_sd = insn.kind == OpKind::VexRoundScalarSdReg ||
+                                   insn.kind == OpKind::VexRoundScalarSdMem;
+                const char* scalar_type = is_sd ? "double" : "float";
+                const char* scalar_field = is_sd ? ".f64[0]" : ".f32[0]";
+                const int scalar_size = is_sd ? 8 : 4;
+                out << "    { const auto src1 = ctx.xmm[" << a << "]; " << scalar_type << " src2 = 0.0;\n";
+                const bool is_reg = insn.kind == OpKind::VexRoundScalarSsReg ||
+                                    insn.kind == OpKind::VexRoundScalarSdReg;
+                if (is_reg) {
+                    out << "      src2 = ctx.xmm[" << static_cast<int>(insn.src_reg) << "]" << scalar_field << ";\n";
                 } else if (insn.src_reg == 0xFF) {
-                    out << "      mem.read_bytes(" << hex64(insn.target_addr) << "ULL, &src2, 4);\n";
+                    out << "      mem.read_bytes(" << hex64(insn.target_addr) << "ULL, &src2, " << scalar_size << ");\n";
                 } else {
                     out << "      mem.read_bytes(" << mem_addr_expr(insn.src_reg, insn.mem_index,
                                                                   insn.mem_scale, insn.mem_disp)
-                        << ", &src2, 4);\n";
+                        << ", &src2, " << scalar_size << ");\n";
                 }
-                out << "      float rounded = 0.0f; switch (" << (insn.imm & 3) << ") {\n"
+                out << "      const unsigned mode = (" << (insn.imm & 4) << "u != 0) ? ((ctx.mxcsr >> 13) & 3u) : "
+                    << (insn.imm & 3) << "u;\n"
+                    << "      " << scalar_type << " rounded = 0.0; switch (mode) {\n"
                     << "        case 0: rounded = std::nearbyint(src2); break;\n"
                     << "        case 1: rounded = std::floor(src2); break;\n"
                     << "        case 2: rounded = std::ceil(src2); break;\n"
                     << "        default: rounded = std::trunc(src2); break;\n"
                     << "      }\n"
-                    << "      ctx.xmm[" << d << "] = src1; ctx.xmm[" << d << "].f32[0] = rounded;\n"
+                    << "      ctx.xmm[" << d << "] = src1; ctx.xmm[" << d << "]" << scalar_field << " = rounded;\n"
                     << "      ctx.ymm_hi[" << d << "] = {}; }\n";
                 break;
             }

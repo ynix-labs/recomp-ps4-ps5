@@ -184,17 +184,20 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         return insn;
     }
 
-    // TEST EAX/RAX, imm32 (o imediato é estendido com sinal em 64 bits).
-    if (op == 0xA9 && max_len - pos >= 4) {
+    // TEST AX/EAX/RAX, imm16/imm32. REX.W selects 64-bit over 66h.
+    if (op == 0xA9) {
+        const size_t immediate_size = (!rex_w && pfx_66) ? 2 : 4;
+        if (max_len - pos < immediate_size) return insn;
         uint32_t immediate = 0;
-        std::memcpy(&immediate, code + pos, sizeof(immediate));
-        pos += sizeof(immediate);
+        std::memcpy(&immediate, code + pos, immediate_size);
+        pos += immediate_size;
         insn.kind = OpKind::TestRegImm;
         insn.dst_reg = 0;
         insn.is_64bit = rex_w;
+        insn.is_16bit = !rex_w && pfx_66;
         insn.imm = rex_w ? static_cast<int32_t>(immediate) : static_cast<int64_t>(immediate);
         insn.length = static_cast<uint8_t>(pos);
-        insn.raw_mnemonic = rex_w ? "test rax" : "test eax";
+        insn.raw_mnemonic = rex_w ? "test rax" : (pfx_66 ? "test ax" : "test eax");
         return insn;
     }
 
@@ -491,15 +494,16 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
         const uint8_t vop = code[pos++];
         const bool vex_wide = (code[pos - 2] & 4) != 0;
-        // VROUNDSS xmm, xmm, xmm/m32, imm8 (VEX.0F3A.0A).
-        if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x0A && !vex_wide &&
+        // VROUNDSS/VROUNDSD xmm, xmm, xmm/m32 or xmm/m64, imm8 (VEX.0F3A.0A/0B).
+        if (vex_mmmmm == 3 && vex_pp == 1 && (vop == 0x0A || vop == 0x0B) && !vex_wide &&
             pos + 2 <= max_len) {
+            const bool is_sd = vop == 0x0B;
             const uint8_t modrm = code[pos++];
             const uint8_t mod = static_cast<uint8_t>(modrm >> 6);
             insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
             insn.index_reg = vex_vvvv;
             if (mod == 3) {
-                insn.kind = OpKind::VexRoundScalarSsReg;
+                insn.kind = is_sd ? OpKind::VexRoundScalarSdReg : OpKind::VexRoundScalarSsReg;
                 insn.src_reg = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
             } else {
                 const uint8_t rm = static_cast<uint8_t>(modrm & 7);
@@ -507,13 +511,13 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     if (pos + 5 > max_len) return DecodedInsn{};
                     const int32_t disp = read_i32(code + pos);
                     pos += 4;
-                    insn.kind = OpKind::VexRoundScalarSsMem;
+                    insn.kind = is_sd ? OpKind::VexRoundScalarSdMem : OpKind::VexRoundScalarSsMem;
                     insn.src_reg = 0xFF;
                     insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos + 1) + disp);
                 } else {
                     const auto mem = parse_mem_operand(code, max_len, pos, mod, rm, vex_b, vex_x);
                     if (!mem.ok) return DecodedInsn{};
-                    insn.kind = OpKind::VexRoundScalarSsMem;
+                    insn.kind = is_sd ? OpKind::VexRoundScalarSdMem : OpKind::VexRoundScalarSsMem;
                     insn.src_reg = mem.base;
                     insn.mem_index = mem.index;
                     insn.mem_scale = mem.scale;
@@ -521,8 +525,9 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                 }
             }
             insn.imm = code[pos++];
+            insn.is_64bit = is_sd;
             insn.length = static_cast<uint8_t>(pos);
-            insn.raw_mnemonic = "vroundss";
+            insn.raw_mnemonic = is_sd ? "vroundsd" : "vroundss";
             return insn;
         }
         // AVX2 integer operations used by initialization code.
@@ -1012,7 +1017,7 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
              vop == 0x2A || vop == 0x2C || vop == 0x2E || vop == 0x2F ||
              vop == 0x51 || vop == 0x54 || vop == 0x56 || vop == 0x57 ||
              vop == 0x58 || vop == 0x59 || vop == 0x5A || vop == 0x5C ||
-             vop == 0x5E || vop == 0x6F || vop == 0x7F || vop == 0xEF)) {
+             vop == 0x5D || vop == 0x5E || vop == 0x5F || vop == 0x6F || vop == 0x7F || vop == 0xEF)) {
             const uint8_t modrm = code[pos++];
             const uint8_t mod = (modrm >> 6) & 3;
             const uint8_t reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
@@ -1056,11 +1061,14 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     }
                     return insn;
                 }
-                if ((vop == 0x58 || vop == 0x59 || vop == 0x5C || vop == 0x5E) && is_scalar_ss_sd) {
+                if ((vop == 0x58 || vop == 0x59 || vop == 0x5C || vop == 0x5D ||
+                     vop == 0x5E || vop == 0x5F) && is_scalar_ss_sd) {
                     insn.kind = OpKind::VexScalarFloat3Op;
                     insn.scale = vop;
                     insn.is_64bit = is_sd;
-                    const char* bm = (vop == 0x58) ? "vadd" : ((vop == 0x59) ? "vmul" : ((vop == 0x5C) ? "vsub" : "vdiv"));
+                    const char* bm = (vop == 0x58) ? "vadd" : ((vop == 0x59) ? "vmul"
+                        : ((vop == 0x5C) ? "vsub" : ((vop == 0x5D) ? "vmin"
+                        : ((vop == 0x5E) ? "vdiv" : "vmax"))));
                     insn.raw_mnemonic = std::string(bm) + (is_sd ? "sd" : "ss");
                     return insn;
                 }
@@ -1173,7 +1181,8 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     insn.raw_mnemonic = "vmov";
                     return insn;
                 }
-                if ((vop == 0x58 || vop == 0x59 || vop == 0x5C || vop == 0x5E) && is_scalar_ss_sd) {
+                if ((vop == 0x58 || vop == 0x59 || vop == 0x5C || vop == 0x5D ||
+                     vop == 0x5E || vop == 0x5F) && is_scalar_ss_sd) {
                     insn.kind = OpKind::VexRipRelFloatOp;
                     insn.dst_reg = reg;
                     insn.index_reg = vex_vvvv;
@@ -1181,7 +1190,9 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     insn.is_64bit = is_sd;
                     insn.target_addr = taddr;
                     insn.length = static_cast<uint8_t>(pos);
-                    const char* bm = (vop == 0x58) ? "vadd" : ((vop == 0x59) ? "vmul" : ((vop == 0x5C) ? "vsub" : "vdiv"));
+                    const char* bm = (vop == 0x58) ? "vadd" : ((vop == 0x59) ? "vmul"
+                        : ((vop == 0x5C) ? "vsub" : ((vop == 0x5D) ? "vmin"
+                        : ((vop == 0x5E) ? "vdiv" : "vmax"))));
                     insn.raw_mnemonic = std::string(bm) + (is_sd ? "sd" : "ss");
                     return insn;
                 }
@@ -1226,7 +1237,8 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     insn.raw_mnemonic = "vmov";
                     return insn;
                 }
-                if ((vop == 0x58 || vop == 0x59 || vop == 0x5C || vop == 0x5E) && is_scalar_ss_sd) {
+                if ((vop == 0x58 || vop == 0x59 || vop == 0x5C || vop == 0x5D ||
+                     vop == 0x5E || vop == 0x5F) && is_scalar_ss_sd) {
                     insn.kind = OpKind::VexScalarFloat3OpMem;
                     insn.dst_reg = reg;
                     insn.index_reg = vex_vvvv;
@@ -1235,7 +1247,9 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
                     insn.scale = vop;
                     insn.is_64bit = is_sd;
                     insn.length = static_cast<uint8_t>(pos);
-                    const char* bm = (vop == 0x58) ? "vadd" : ((vop == 0x59) ? "vmul" : ((vop == 0x5C) ? "vsub" : "vdiv"));
+                    const char* bm = (vop == 0x58) ? "vadd" : ((vop == 0x59) ? "vmul"
+                        : ((vop == 0x5C) ? "vsub" : ((vop == 0x5D) ? "vmin"
+                        : ((vop == 0x5E) ? "vdiv" : "vmax"))));
                     insn.raw_mnemonic = std::string(bm) + (is_sd ? "sd" : "ss");
                     return insn;
                 }
@@ -2288,14 +2302,14 @@ after_lea:
         return insn;
     }
 
-    // Group 1: 0x80 /0..7 (8-bit), 0x81 /0..7 e 0x83 /0..7
-    if ((op == 0x80 || op == 0x81 || op == 0x83) && pos < max_len) {
+    // Group 1: 0x80/0x82 (8-bit), 0x81 e 0x83.
+    if ((op == 0x80 || op == 0x81 || op == 0x82 || op == 0x83) && pos < max_len) {
         const uint8_t modrm = code[pos++];
         const uint8_t mod = (modrm >> 6) & 3;
         const uint8_t subop = (modrm >> 3) & 7;
         const uint8_t rm = static_cast<uint8_t>((modrm & 7) | (rex_b ? 8 : 0));
-        const bool is_8bit = (op == 0x80);
-        if (op == 0x80 && subop == 7 && mod == 0 && (modrm & 7) == 5) {
+        const bool is_8bit = (op == 0x80 || op == 0x82);
+        if (is_8bit && subop == 7 && mod == 0 && (modrm & 7) == 5) {
             if (pos + 5 > max_len) return insn;
             const int64_t disp = read_i32(code + pos);
             pos += 4;
@@ -2344,7 +2358,7 @@ after_lea:
             const MemOperand mem = parse_mem_operand(code, max_len, pos, mod, rm, rex_b, rex_x);
             if (!mem.ok) return insn;
             int64_t imm = 0;
-            if ((op == 0x80 || op == 0x83) && pos + 1 <= max_len) {
+            if ((op == 0x80 || op == 0x82 || op == 0x83) && pos + 1 <= max_len) {
                 imm = static_cast<int8_t>(code[pos++]);
             } else if (op == 0x81 && pos + (pfx_66 && !rex_w ? 2 : 4) <= max_len) {
                 if (pfx_66 && !rex_w) {
@@ -2384,7 +2398,7 @@ after_lea:
         }
         if ((modrm & 0xC0) == 0xC0) {
             int64_t imm = 0;
-            if ((op == 0x80 || op == 0x83) && pos + 1 <= max_len) {
+            if ((op == 0x80 || op == 0x82 || op == 0x83) && pos + 1 <= max_len) {
                 imm = static_cast<int8_t>(code[pos++]);
             } else if (op == 0x81 && pos + (pfx_66 && !rex_w ? 2 : 4) <= max_len) {
                 if (pfx_66 && !rex_w) {

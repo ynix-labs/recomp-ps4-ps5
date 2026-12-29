@@ -2666,6 +2666,30 @@ int main() {
         assert(emitted.find("for (int i = 0; i < 4; ++i) ctx.xmm[0].f32[i] = (ctx.xmm[0].f32[i] < ctx.xmm[1].f32[i])") != std::string::npos);
     }
 
+    // Meta 460: scalar VEX min/max register and memory forms.
+    {
+        const uint8_t vex_minmax_code[] = {
+            0xC5, 0xFB, 0x5D, 0xC9, // vminsd xmm1, xmm0, xmm1
+            0xC5, 0xFA, 0x5D, 0x03, // vminss xmm0, xmm0, dword ptr [rbx]
+            0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_vex_scalar_minmax", vex_minmax_code, sizeof(vex_minmax_code), 0x00400000);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::VexScalarFloat3Op);
+        assert(fn.insns[0].scale == 0x5D && fn.insns[0].is_64bit);
+        assert(fn.insns[0].dst_reg == 1 && fn.insns[0].index_reg == 0 && fn.insns[0].src_reg == 1);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::VexScalarFloat3OpMem);
+        assert(fn.insns[1].scale == 0x5D && !fn.insns[1].is_64bit);
+        assert(fn.insns[1].dst_reg == 0 && fn.insns[1].index_reg == 0 && fn.insns[1].src_reg == 3);
+
+        const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("std::isnan(lhs) || std::isnan(rhs) || lhs == rhs") != std::string::npos);
+        assert(emitted.find("ctx.xmm[1] = ctx.xmm[0]") != std::string::npos);
+        assert(emitted.find("ctx.ymm_hi[1] = {}") != std::string::npos);
+        assert(emitted.find("mem.read_bytes(ctx.regs[3] + static_cast<int64_t>(0LL), &rhs, 4)") != std::string::npos);
+    }
+
     // 32. Teste da Meta 58: acesso de memória 8-bit e 16-bit (0x88, 0x8A, 0x66 0x89, movzx [base+disp])
     {
         const uint8_t sz_code[] = {
@@ -4580,8 +4604,11 @@ int main() {
         assert(m87_fn.insns[3].kind == ps4::lifter::OpKind::VexZeroUpper);
 
         const std::string emitted = ps4::emitter::CppEmitter::emit_function_cpp(m87_fn, {});
-        assert(emitted.find("ctx.xmm[0].f32[0] = ctx.xmm[1].f32[0] + ctx.xmm[2].f32[0];") != std::string::npos);
-        assert(emitted.find("ctx.xmm[1].f64[0] = ctx.xmm[1].f64[0] * rhs;") != std::string::npos);
+        assert(emitted.find("const float lhs = ctx.xmm[1].f32[0];") != std::string::npos);
+        assert(emitted.find("const float rhs = ctx.xmm[2].f32[0];") != std::string::npos);
+        assert(emitted.find("ctx.xmm[0].f32[0] = lhs + rhs;") != std::string::npos);
+        assert(emitted.find("const double lhs = ctx.xmm[1].f64[0];") != std::string::npos);
+        assert(emitted.find("ctx.xmm[1].f64[0] = lhs * rhs;") != std::string::npos);
         assert(emitted.find("// vzeroupper") != std::string::npos);
     }
 
@@ -4610,6 +4637,62 @@ int main() {
         const auto mem_emitted = ps4::emitter::CppEmitter::emit_function_cpp(mem_fn, {});
         assert(mem_emitted.find("mem.read_bytes(ctx.regs[7] + static_cast<int64_t>(8LL), &src2, 4)") != std::string::npos);
         assert(mem_emitted.find("case 2: rounded = std::ceil(src2);") != std::string::npos);
+    }
+
+    // Meta 461: VROUNDSD consome o imediato e preserva o operando VEX vvvv.
+    {
+        const uint8_t reg_code[] = {0xC4, 0xE3, 0x79, 0x0B, 0xC0, 0x01, 0xC3};
+        const auto reg_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_vroundsd_reg", reg_code, sizeof(reg_code), 0x245FD0);
+        assert(reg_fn.insns.size() == 2);
+        assert(reg_fn.insns[0].kind == ps4::lifter::OpKind::VexRoundScalarSdReg);
+        assert(reg_fn.insns[0].length == 6 && reg_fn.insns[0].dst_reg == 0 &&
+               reg_fn.insns[0].index_reg == 0 && reg_fn.insns[0].src_reg == 0 &&
+               reg_fn.insns[0].imm == 1 && reg_fn.insns[0].is_64bit);
+        const auto reg_emitted = ps4::emitter::CppEmitter::emit_function_cpp(reg_fn, {});
+        assert(reg_emitted.find("double src2 = 0.0") != std::string::npos);
+        assert(reg_emitted.find("case 1: rounded = std::floor(src2);") != std::string::npos);
+        assert(reg_emitted.find("ctx.xmm[0] = src1; ctx.xmm[0].f64[0] = rounded") != std::string::npos);
+
+        const uint8_t mem_code[] = {0xC4, 0xE3, 0x79, 0x0B, 0x53, 0x08, 0x04, 0xC3};
+        const auto mem_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_vroundsd_mem", mem_code, sizeof(mem_code), 0x3000);
+        assert(mem_fn.insns.size() == 2);
+        assert(mem_fn.insns[0].kind == ps4::lifter::OpKind::VexRoundScalarSdMem);
+        assert(mem_fn.insns[0].length == 7 && mem_fn.insns[0].dst_reg == 2 &&
+               mem_fn.insns[0].index_reg == 0 && mem_fn.insns[0].src_reg == 3 &&
+               mem_fn.insns[0].mem_disp == 8 && mem_fn.insns[0].imm == 4 &&
+               mem_fn.insns[0].is_64bit);
+        const auto mem_emitted = ps4::emitter::CppEmitter::emit_function_cpp(mem_fn, {});
+        assert(mem_emitted.find("mem.read_bytes(ctx.regs[3] + static_cast<int64_t>(8LL), &src2, 8)") != std::string::npos);
+        assert(mem_emitted.find("(4u != 0) ? ((ctx.mxcsr >> 13) & 3u)") != std::string::npos);
+        assert(mem_emitted.find("ctx.xmm[2] = src1; ctx.xmm[2].f64[0] = rounded") != std::string::npos);
+        assert(mem_emitted.find("ctx.ymm_hi[2] = {}") != std::string::npos);
+    }
+
+    // Meta 462: opcode 0x82 e o fallthrough para a próxima instrução.
+    {
+        const uint8_t code[] = {
+            0x82, 0x01, 0x00,       // add byte ptr [rcx], 0
+            0x00, 0x48, 0xB9,       // add byte ptr [rax - 0x47], cl
+            0x82, 0xC0, 0xFF,       // add al, -1
+            0xC3
+        };
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_group1_82", code, sizeof(code), 0x21EA42);
+        assert(fn.insns.size() == 4);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::AluMemImm8);
+        assert(fn.insns[0].length == 3 && fn.insns[0].scale == 0 &&
+               fn.insns[0].dst_reg == 1 && fn.insns[0].imm == 0);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::AddByteMemReg);
+        assert(fn.insns[1].address == 0x21EA45 && fn.insns[1].length == 3);
+        assert(fn.insns[2].kind == ps4::lifter::OpKind::AluByteRegImm);
+        assert(fn.insns[2].length == 3 && fn.insns[2].scale == 0 &&
+               fn.insns[2].dst_reg == 0 && fn.insns[2].imm == -1);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("ctx.regs[1] + static_cast<int64_t>(0LL)") != std::string::npos);
+        assert(emitted.find("// 0x21EA45: add") != std::string::npos);
+        assert(emitted.find("const uint8_t rhs = 255;") != std::string::npos);
     }
 
     // Meta 454: captura a tabela completa antes do dispatch virtual medido em Limbo.
@@ -4709,6 +4792,21 @@ int main() {
         assert(std::any_of(fn.insns.begin(), fn.insns.end(), [](const auto& insn) {
             return insn.kind == ps4::lifter::OpKind::JneRel && insn.address == 0x1005 && insn.length == 2;
         }));
+    }
+    {
+        const uint8_t code[] = {0x66, 0xa9, 0xc0, 0x01, 0x0f, 0x85, 0x82, 0x01, 0x00, 0x00, 0xc3};
+        const auto fn = ps4::lifter::X86Lifter::lift_function("test_ax_then_jne", code, sizeof(code), 0x21ea3c);
+        assert(fn.insns.size() == 3);
+        assert(fn.insns[0].kind == ps4::lifter::OpKind::TestRegImm);
+        assert(fn.insns[0].address == 0x21ea3c && fn.insns[0].length == 4);
+        assert(fn.insns[0].dst_reg == 0 && fn.insns[0].is_16bit && !fn.insns[0].is_64bit);
+        assert(fn.insns[0].imm == 0x1c0);
+        assert(fn.insns[1].kind == ps4::lifter::OpKind::JccRel && fn.insns[1].imm == 5);
+        assert(fn.insns[1].address == 0x21ea40 && fn.insns[1].length == 6);
+        assert(fn.insns[1].target_addr == 0x21ebc8);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(cpp.find("const uint16_t lhs") != std::string::npos);
+        assert(cpp.find("static_cast<int16_t>(res)") != std::string::npos);
     }
     {
         const uint8_t code[] = {0x48, 0xa9, 0x00, 0x00, 0x00, 0x80, 0xc3};

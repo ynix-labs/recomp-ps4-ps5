@@ -20,6 +20,7 @@ struct DecodedInsn {
     int64_t  mem_disp = 0;
     uint64_t target_addr = 0;
     bool     is_64bit = true;
+    bool     is_16bit = false;
     bool     dst_byte_high = false;
     bool     src_byte_high = false;
     bool     locked = false;
