@@ -681,6 +681,19 @@ void scePthreadAttrSetinheritsched(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void scePthreadAttrSetaffinity(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    const uint64_t affinity_mask = ctx.rsi();
+    if (!HeapAllocator::instance().owns(attr) || affinity_mask == 0 ||
+        (affinity_mask & ~0x7FULL) != 0) {
+        ctx.rax() = 22;
+        return;
+    }
+    mem.write64(attr + 24, affinity_mask);
+    ctx.rax() = 0;
+}
+
 void scePthreadAttrSetschedparam(CpuContext& ctx, MemorySpace& mem) {
     if (!ctx.rdi() || !ctx.rsi()) { ctx.rax() = 22; return; }
     const uint64_t attr = mem.read64(ctx.rdi());

@@ -1411,6 +1411,26 @@ int main() {
         assert(ctx.rax() == 0 && mem.read64(0x400280) == 0);
     }
 
+    // Meta 479: armazenamento da máscara de afinidade do atributo.
+    {
+        const auto affinity = resolver.resolve_nid("3qxgM4ezETA", ps4::loader::SdkProfile::OrbisPS4);
+        assert(affinity.has_value() && affinity->symbol_name == "scePthreadAttrSetaffinity" &&
+               affinity->hle_stub_name == "ps4::runtime::orbis::scePthreadAttrSetaffinity");
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::MemorySpace mem(0x1000000);
+        ctx.rdi() = 0x4002A0;
+        ps4::runtime::orbis::scePthreadAttrInit(ctx, mem);
+        assert(ctx.rax() == 0);
+        ctx.rsi() = 0x63;
+        ps4::runtime::orbis::scePthreadAttrSetaffinity(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(mem.read64(0x4002A0) + 24) == 0x63);
+        ctx.rsi() = 0x80;
+        ps4::runtime::orbis::scePthreadAttrSetaffinity(ctx, mem);
+        assert(ctx.rax() == 22);
+        ps4::runtime::orbis::scePthreadAttrDestroy(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x4002A0) == 0);
+    }
+
     // Meta 293: vsprintf consome a va_list guest e termina o buffer.
     {
         ps4::runtime::MemorySpace mem(0x1000, 0x400000);
