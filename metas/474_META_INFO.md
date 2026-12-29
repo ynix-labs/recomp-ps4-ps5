@@ -16,3 +16,10 @@ Mapear o NID `yvZ73uQUqrk` no perfil Orbis PS4 e concluir o ciclo HLE de submiss
 - Adicionar regressão do resolver/handler e passar CTest 6/6.
 - Recompilar a build canônica e executar Limbo; medir o próximo bloqueio e confirmar submits/flips.
 - Atualizar docs e publicar antes da próxima meta.
+
+## Resultado
+
+- O NID `yvZ73uQUqrk` foi registrado como `sceGnmSubmitDone`, com handler HLE de conclusão síncrona e retorno 0.
+- Testes do resolver e handler passaram; CTest 6/6 e build canônica `limbo: 0`.
+- Runtime registrou uma chamada `sceGnmSubmitDone` depois do submit+flip e avançou até `Unresolved CallMemDisp at 0x2C1D77`, alvo `0x2C6520`.
+- Ainda sem janela ou primeiro frame; Meta 475 cobre o novo alvo.

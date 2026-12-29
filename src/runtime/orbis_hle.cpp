@@ -1565,6 +1565,12 @@ void sceGnmSubmitAndFlipCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
     }
 }
 
+void sceGnmSubmitDone(CpuContext& ctx, MemorySpace& /*mem*/) {
+    RuntimeLogger::instance().record_hle_call("sceGnmSubmitDone");
+    ctx.rax() = 0;
+    RuntimeLogger::instance().log(LogLevel::Trace, "GNM", "sceGnmSubmitDone result=0");
+}
+
 void sceAgcInit(CpuContext& ctx, MemorySpace& /*mem*/) {
     RuntimeLogger::instance().record_hle_call("sceAgcInit");
     gpu::VideoOutDevice::instance().set_graphics_api(gpu::GraphicsApiKind::ProsperoAgc);

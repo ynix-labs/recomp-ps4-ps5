@@ -568,6 +568,8 @@ int main() {
     ctx.regs[9] = video_handle;
     ps4::runtime::orbis::sceGnmSubmitAndFlipCommandBuffers(ctx, mem);
     assert(ctx.rax() == 0);
+    ps4::runtime::orbis::sceGnmSubmitDone(ctx, mem);
+    assert(ctx.rax() == 0);
 
     const auto& stats = ps4::runtime::gpu::VideoOutDevice::instance().stats();
     assert(stats.submitted_buffers == 2);

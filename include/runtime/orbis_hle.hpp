@@ -143,6 +143,7 @@ void sceGnmSetPsShader(CpuContext& ctx, MemorySpace& mem);
 void sceGnmDrawInitDefaultHardwareState175(CpuContext& ctx, MemorySpace& mem);
 void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem);
 void sceGnmSubmitAndFlipCommandBuffers(CpuContext& ctx, MemorySpace& mem);
+void sceGnmSubmitDone(CpuContext& ctx, MemorySpace& mem);
 void sceAgcInit(CpuContext& ctx, MemorySpace& mem);
 void sceAgcDriverSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem);
 
