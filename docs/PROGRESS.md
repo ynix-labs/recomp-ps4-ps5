@@ -10,7 +10,7 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 424–453 foram validadas com builds e runtime. O diagnóstico da vtable `0x503090` permitiu registrar 29 destinos adicionais. As Metas 446–448 corrigiram o headroom da pilha e os opcodes; as Metas 449–453 passaram por destinos indiretos consecutivos. O runtime parou em `Unresolved JmpReg` em `0x37992`, destino `0x3A530`; a Meta 454 instrumenta a vtable deste dispatch para registrar seus alvos em lote. Ainda não há submit GNM, flip ou primeiro frame confirmado.
+Execução canônica: as Metas 424–455 foram validadas com builds e runtime. As Metas 446–448 corrigiram o headroom da pilha e os opcodes; as Metas 449–453 passaram por destinos indiretos consecutivos; a Meta 454 capturou a vtable `0x4F0B40`; e a Meta 455 registrou 51 alvos em lote. O runtime passou por `0x3A530` e parou em `0x3A57F → 0x3A5C8` (Meta 456). Ainda não há submit GNM, flip ou primeiro frame confirmado.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
@@ -24,7 +24,7 @@ Execução canônica: as Metas 424–453 foram validadas com builds e runtime. O
 
 ## Estado medido
 
-- Estado atual do Limbo: build canônica após a Meta 453 compilou com código 0; CTest passou 6/6. O runtime passou pelos destinos `0x3AB40`, `0x3AAE0`, `0x3A880`, `0x3A8C0` e `0x3A900`; parou em `Unresolved JmpReg` em `0x37992`, destino `0x3A530`. HLE=517, syscalls desconhecidas=0 e alvos indiretos sem registro=1. Ainda sem submit GNM, draw, flip ou primeiro frame.
+- Estado atual do Limbo: build canônica após a Meta 455 compilou com código 0; CTest passou 6/6. O runtime passou pelo dispatch em `0x37992 → 0x3A530` e parou em `Unresolved JmpReg` em `0x3A57F`, destino `0x3A5C8`. HLE=517, syscalls desconhecidas=0 e alvos indiretos sem registro=1. Ainda sem submit GNM, draw, flip ou primeiro frame.
 
 - CTest completo passou 6/6 em 188,00 s. O E2E compila e liga um projeto temporário MinGW, por isso a rodada demorou 160,91 s nessa suíte.
 
@@ -186,5 +186,5 @@ O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vu
 - A Meta 445 amplia o dump de 16 para até 65 slots, porque a chamada seguinte usa `+0x80`, fora do limite inicial.
 - A Meta 445 registrou 29 destinos adicionais da tabela e avançou até `0x1A45DB → 0x1BCFC0`; o runtime não reporta alvos indiretos pendentes.
 - A Meta 446 investiga a leitura fora da memória em `0x21BAF1` (`0x264EA15`, limite `0x2643F88`).
-- A Meta 446 reservou 64 KB acima do RSP; a Meta 447 implementou `XOR EAX, imm32`; a Meta 448 implementou `VROUNDSS`; as Metas 449–453 registraram cinco destinos do mesmo dispatch. A Meta 454 captura os slots restantes dessa vtable.
+- A Meta 446 reservou 64 KB acima do RSP; a Meta 447 implementou `XOR EAX, imm32`; a Meta 448 implementou `VROUNDSS`; as Metas 449–453 registraram destinos individuais; a Meta 454 dumpou a vtable; a Meta 455 adicionou 51 alvos; e a Meta 456 registra `0x3A5C8`.
 - Limpeza de build: removidos 188 `recompiled_part_*.cpp` e 2 objetos não referenciados pelo CMake, além do diretório antigo `ps4_lifted_plt_hle_test`. A saída canônica única do jogo está em `games/build/standalone/Limbo/build/Limbo.exe`; o `build/` na raiz contém o recompilador e os testes.

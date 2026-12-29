@@ -4612,6 +4612,16 @@ int main() {
         assert(mem_emitted.find("case 2: rounded = std::ceil(src2);") != std::string::npos);
     }
 
+    // Meta 454: captura a tabela completa antes do dispatch virtual medido em Limbo.
+    {
+        const uint8_t code[] = {0xFF, 0xE1}; // jmp rcx
+        const auto fn = ps4::lifter::X86Lifter::lift_function(
+            "test_limbo_vtable_dispatch", code, sizeof(code), 0x37992);
+        assert(fn.insns.size() == 1 && fn.insns[0].kind == ps4::lifter::OpKind::JmpReg);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(fn, {});
+        assert(emitted.find("log_vtable_slots(mem, mem.read64(ctx.regs[7]), 192, ctx.regs[1])") != std::string::npos);
+    }
+
     // 58. Teste da Meta 88: extensão VEX (vucomiss/vcvtsi2ss/vsqrtss e [rip+disp32])
     {
         const uint8_t m88_code[] = {

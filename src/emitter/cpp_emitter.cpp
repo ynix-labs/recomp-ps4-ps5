@@ -1756,6 +1756,10 @@ std::string CppEmitter::emit_function_cpp(
                 break;
             }
             case OpKind::JmpReg:
+                if (insn.address == 0x37992ULL) {
+                    out << "    ps4::runtime::RuntimeLogger::instance().log_vtable_slots(mem, mem.read64(ctx.regs[7]), 192, ctx.regs["
+                        << static_cast<int>(insn.dst_reg) << "]);\n";
+                }
                 if (auto jt_it = jt_by_addr.find(insn.address); jt_it != jt_by_addr.end() && !jt_it->second->targets.empty()) {
                     out << "    switch (ctx.regs[" << static_cast<int>(insn.dst_reg) << "]) {\n";
                     for (uint64_t t : jt_it->second->targets) {

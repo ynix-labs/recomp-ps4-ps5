@@ -30,7 +30,7 @@ class QueryTests(unittest.TestCase):
             manifest.parent.mkdir(parents=True)
             manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n0x5cfd10\n0x574950\n0x588770\n0x574aa0\n0x5c87f0\n0x5c8e68\n0x1b920f\n0x1b9580\n0x3b980\n0x1b7980\n0x1b9b50\n0x1b9bf0\n0x1a6480\n0x1a8590\n0x1b93e0\n0x1a8be0\n0x1bb7bd\n0x1b919e\n0x3adf0\n0x48cc0\n0x18aef0\n0x3d8b0\n0x2140b7\n0x3df90\n0x2f45f0\n0x3d360\n0x3d280\n0x3d1a0\n0x3d0d0\n0x1ba6b0\n0x219289\n0x37a1f0\n0x2f45d0\n0x2164ec\n0x39d20\n0x1bbea0\n0x2ea970\n0x1bd200\n0x1bdd70\n0x1bdbd0\n0x1bc960\n0x1bca30\n0x1bcb10\n0x1bd6e0\n0x1be520\n0x1bdd10\n0x1bccd0\n0x1a78c0\n0x1bbde0\n0x1bbdc0\n0x1bd7c0\n0x1a6a50\n0x1bc030\n0x1a6ac0\n0x1bc0c0\n0x1a77f0\n0x1a7800\n0x1bc630\n0x1bc870\n0x1bced0\n0x1bcfc0\n0x1bd0b0\n0x1bcab0\n0x1bcad0\n0x1bd990\n0x1bda80\n0x1a6b80\n0x1be130\n0x1be220\n0x1be310\n0x1be420\n0x1a7810\n0x1be7f0\n0x1a6c20\n0x1a6c40\n0x1a6c50\n0x1be730\n0x1be740\n0x1be600\n0x1be610\n0x1a6e70\n0x1be7a0\n0x1be7b0\n0x1bc450\n0x1beaa0\n0x1beb50\n0x1beb30\n0x1bee90\n0x1bec10\n", encoding="utf-8")
             with manifest.open("a", encoding="utf-8") as seed_file:
-                seed_file.write("0x3ab40\n0x3aae0\n0x3a880\n0x3a8c0\n0x3a900\n")
+                seed_file.write("0x3ab40\n0x3aae0\n0x3a880\n0x3a8c0\n0x3a900\n0x39630\n0x39610\n0x3a530\n")
             (manifest.parent / "limbo_early_publications.txt").write_text(
                 "0x28a0b 0x46d60 0x516e28 3\n", encoding="utf-8")
             (manifest.parent / "limbo_call_moves.txt").write_text(
@@ -49,69 +49,19 @@ class QueryTests(unittest.TestCase):
                                             seeds=(0x18BA50, 0x1936D0)), 0)
 
             self.assertEqual(calls[0][2:4], ["--module", str(root / "libc.prx")])
-            self.assertEqual(calls[0][-203:], [
-                "--seed", "0x192d00", "--seed", "0x1936d0", "--seed", "0x5cfd10",
-                "--seed", "0x574950", "--seed", "0x588770", "--seed", "0x574aa0",
-                "--seed", "0x5c87f0",
-                "--seed", "0x5c8e68", "--seed", "0x1b920f", "--seed", "0x1b9580",
-                "--seed", "0x3b980", "--seed", "0x1b7980", "--seed", "0x1b9b50",
-                "--seed", "0x1b9bf0",
-                "--seed", "0x1a6480",
-                "--seed", "0x1a8590",
-                "--seed", "0x1b93e0",
-                "--seed", "0x1a8be0",
-                "--seed", "0x1bb7bd",
-                "--seed", "0x1b919e",
-                "--seed", "0x3adf0",
-                "--seed", "0x48cc0",
-                "--seed", "0x18aef0",
-                "--seed", "0x3d8b0",
-                "--seed", "0x2140b7",
-                "--seed", "0x3df90",
-                "--seed", "0x2f45f0",
-                "--seed", "0x3d360",
-                "--seed", "0x3d280",
-                "--seed", "0x3d1a0",
-                "--seed", "0x3d0d0",
-                "--seed", "0x1ba6b0",
-                "--seed", "0x219289",
-                "--seed", "0x37a1f0",
-                "--seed", "0x2f45d0",
-                "--seed", "0x2164ec",
-                "--seed", "0x39d20",
-                "--seed", "0x1bbea0",
-                "--seed", "0x2ea970",
-                "--seed", "0x1bd200",
-                "--seed", "0x1bdd70",
-                "--seed", "0x1bdbd0",
-                "--seed", "0x1bc960",
-                "--seed", "0x1bca30",
-                "--seed", "0x1bcb10",
-                "--seed", "0x1bd6e0",
-                "--seed", "0x1be520",
-                "--seed", "0x1bdd10",
-                "--seed", "0x1bccd0",
-                "--seed", "0x1a78c0", "--seed", "0x1bbde0", "--seed", "0x1bbdc0",
-                "--seed", "0x1bd7c0", "--seed", "0x1a6a50", "--seed", "0x1bc030",
-                "--seed", "0x1a6ac0", "--seed", "0x1bc0c0", "--seed", "0x1a77f0",
-                "--seed", "0x1a7800", "--seed", "0x1bc630", "--seed", "0x1bc870",
-                "--seed", "0x1bced0",
-                "--seed", "0x1bcfc0", "--seed", "0x1bd0b0", "--seed", "0x1bcab0",
-                "--seed", "0x1bcad0", "--seed", "0x1bd990", "--seed", "0x1bda80",
-                "--seed", "0x1a6b80", "--seed", "0x1be130", "--seed", "0x1be220",
-                "--seed", "0x1be310", "--seed", "0x1be420", "--seed", "0x1a7810",
-                "--seed", "0x1be7f0", "--seed", "0x1a6c20", "--seed", "0x1a6c40",
-                "--seed", "0x1a6c50", "--seed", "0x1be730", "--seed", "0x1be740",
-                "--seed", "0x1be600", "--seed", "0x1be610", "--seed", "0x1a6e70",
-                "--seed", "0x1be7a0", "--seed", "0x1be7b0", "--seed", "0x1bc450",
-                "--seed", "0x1beaa0", "--seed", "0x1beb50", "--seed", "0x1beb30",
-                "--seed", "0x1bee90", "--seed", "0x1bec10", "--seed", "0x3ab40",
-                "--seed", "0x3aae0", "--seed", "0x3a880", "--seed", "0x3a8c0",
-                "--seed", "0x3a900",
-                "--seed", "0x18ba50",
-                "--publish-before-call", "0x28a0b", "0x46d60", "0x516e28", "0x3",
-                "--move-call-before", "0x1b0e1", "0x2f970", "0x28a0b"
-            ])
+            manifest_values = []
+            for line in manifest.read_text(encoding="utf-8").splitlines():
+                value = line.split("#", 1)[0].strip()
+                if value:
+                    manifest_values.append(value.lower())
+            expected_seeds = list(dict.fromkeys([*manifest_values, "0x18ba50", "0x1936d0"]))
+            actual_seeds = [calls[0][i + 1] for i, arg in enumerate(calls[0][:-1]) if arg == "--seed"]
+            self.assertEqual(actual_seeds, expected_seeds)
+            self.assertIn(
+                ["--publish-before-call", "0x28a0b", "0x46d60", "0x516e28", "0x3"],
+                [calls[0][i:i + 5] for i in range(len(calls[0]) - 4)],
+            )
+            self.assertEqual(calls[0][-4:], ["--move-call-before", "0x1b0e1", "0x2f970", "0x28a0b"])
             self.assertEqual(calls[1][:2], ["cmake", "--build"])
 
     def test_reads_limbo_early_publications(self):
