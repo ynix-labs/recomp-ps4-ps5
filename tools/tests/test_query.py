@@ -28,7 +28,7 @@ class QueryTests(unittest.TestCase):
             calls = []
             manifest = root / "tools/seeds/limbo.txt"
             manifest.parent.mkdir(parents=True)
-            manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n0x5cfd10\n0x574950\n0x588770\n0x574aa0\n0x5c87f0\n0x5c8e68\n0x1b920f\n0x1b9580\n0x3b980\n0x1b7980\n0x1b9b50\n0x1b9bf0\n0x1a6480\n0x1a8590\n0x1b93e0\n0x1a8be0\n0x1bb7bd\n0x1b919e\n0x3adf0\n0x48cc0\n0x18aef0\n0x3d8b0\n0x2140b7\n0x3df90\n0x2f45f0\n0x3d360\n0x3d280\n0x3d1a0\n0x3d0d0\n0x1ba6b0\n0x219289\n0x37a1f0\n0x2f45d0\n0x2164ec\n0x39d20\n0x1bbea0\n0x2ea970\n0x1bd200\n0x1bdd70\n0x1bdbd0\n0x1bc960\n", encoding="utf-8")
+            manifest.write_text("# previously validated\n0x192d00\n0x1936d0\n0x5cfd10\n0x574950\n0x588770\n0x574aa0\n0x5c87f0\n0x5c8e68\n0x1b920f\n0x1b9580\n0x3b980\n0x1b7980\n0x1b9b50\n0x1b9bf0\n0x1a6480\n0x1a8590\n0x1b93e0\n0x1a8be0\n0x1bb7bd\n0x1b919e\n0x3adf0\n0x48cc0\n0x18aef0\n0x3d8b0\n0x2140b7\n0x3df90\n0x2f45f0\n0x3d360\n0x3d280\n0x3d1a0\n0x3d0d0\n0x1ba6b0\n0x219289\n0x37a1f0\n0x2f45d0\n0x2164ec\n0x39d20\n0x1bbea0\n0x2ea970\n0x1bd200\n0x1bdd70\n0x1bdbd0\n0x1bc960\n0x1bca30\n", encoding="utf-8")
             (manifest.parent / "limbo_early_publications.txt").write_text(
                 "0x28a0b 0x46d60 0x516e28 3\n", encoding="utf-8")
             (manifest.parent / "limbo_call_moves.txt").write_text(
@@ -47,7 +47,7 @@ class QueryTests(unittest.TestCase):
                                             seeds=(0x18BA50, 0x1936D0)), 0)
 
             self.assertEqual(calls[0][2:4], ["--module", str(root / "libc.prx")])
-            self.assertEqual(calls[0][-97:], [
+            self.assertEqual(calls[0][-99:], [
                 "--seed", "0x192d00", "--seed", "0x1936d0", "--seed", "0x5cfd10",
                 "--seed", "0x574950", "--seed", "0x588770", "--seed", "0x574aa0",
                 "--seed", "0x5c87f0",
@@ -83,6 +83,7 @@ class QueryTests(unittest.TestCase):
                 "--seed", "0x1bdd70",
                 "--seed", "0x1bdbd0",
                 "--seed", "0x1bc960",
+                "--seed", "0x1bca30",
                 "--seed", "0x18ba50",
                 "--publish-before-call", "0x28a0b", "0x46d60", "0x516e28", "0x3",
                 "--move-call-before", "0x1b0e1", "0x2f970", "0x28a0b"

@@ -345,3 +345,6 @@
 
 # Meta 437: destino vtable observado em 0x1A44F0, slot 0x503090.
 0x1bc960
+
+# Meta 438: destino vtable observado em 0x1A44FD, slot 0x503090.
+0x1bca30

@@ -429,7 +429,8 @@
 | **434** | Registrar o destino vtable `0x1BD200` da chamada em `0x1A44E0` | [434_META_INFO](434_META_INFO.md) | [434_META_STATUS](434_META_STATUS.md) | Concluída (100%) |
 | **435** | Registrar o alvo `0x1BDD70` do salto em `0x1BD28D` | [435_META_INFO](435_META_INFO.md) | [435_META_STATUS](435_META_STATUS.md) | Concluída (100%) |
 | **436** | Registrar o alvo `0x1BDBD0` do salto em `0x1BD695` | [436_META_INFO](436_META_INFO.md) | [436_META_STATUS](436_META_STATUS.md) | Concluída (100%) |
-| **437** | Registrar o destino vtable `0x1BC960` da chamada em `0x1A44F0` | [437_META_INFO](437_META_INFO.md) | [437_META_STATUS](437_META_STATUS.md) | Em andamento |
+| **437** | Registrar o destino vtable `0x1BC960` da chamada em `0x1A44F0` | [437_META_INFO](437_META_INFO.md) | [437_META_STATUS](437_META_STATUS.md) | Concluída (100%) |
+| **438** | Registrar o destino vtable `0x1BCA30` da chamada em `0x1A44FD` | [438_META_INFO](438_META_INFO.md) | [438_META_STATUS](438_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
