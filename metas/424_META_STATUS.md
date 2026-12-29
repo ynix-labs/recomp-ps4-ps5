@@ -1,14 +1,14 @@
 # Status — Meta 424
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
 - [x] Capturar o destino vtable `0x37A1F0` na chamada em `0x2166FB`.
 - [x] Confirmar `this=0x2E7900` e vtable `0x2642590`.
 - [x] Executar preflight de `0x37A1F0` no ELF real e registrar as instruções desconhecidas.
 - [x] Adicionar a seed cumulativa e atualizar o teste de encaminhamento.
-- [ ] Regenerar e compilar a build canônica do Limbo.
+- [x] Regenerar e compilar a build canônica do Limbo.
 - [x] Passar CTest (6/6).
-- [ ] Executar Limbo com o executável regenerado; depende de liberar o arquivo canônico.
+- [x] Executar Limbo com o executável regenerado e registrar o próximo bloqueio.
 - [x] Atualizar a documentação e publicar o estado atual no GitHub.
 
 ## Medição inicial
@@ -24,3 +24,9 @@
 - A compilação de 223 partes C++ terminou; o linker não conseguiu substituir `Limbo.exe` porque o executável estava aberto (`Permission denied`). O processo `Limbo.exe` (PID 172, iniciado pelo Explorer) continua ativo.
 - A execução instrumentada do executável anterior repetiu o bloqueio em `0x2166FB → 0x37A1F0`; não valida a nova seed.
 - A primeira rodada de CTest foi interrompida durante a compilação do projeto temporário E2E. Na rodada completa seguinte, com `PATH` restrito às ferramentas necessárias, as seis suítes passaram em 257,63 s.
+
+## Validação final
+
+- Depois de encerrar a instância antiga, a build canônica foi regenerada e compilada com sucesso: `games/build/standalone/Limbo/build/Limbo.exe` (438.755.123 bytes).
+- CTest passou 6/6 em 188,00 s. O runtime regenerado ultrapassou `0x2166FB → 0x37A1F0` e chegou ao bloqueio seguinte em `0x29DB1 → 0x2F45D0`.
+- O preflight de `0x2F45D0` identificou 12 instruções incompletas, com primeiro ponto em `0x38AF90`. Sem submit GNM, flip ou primeiro frame confirmado.

@@ -4797,6 +4797,34 @@ int main() {
     }
     {
         ps4::lifter::LiftedFunction fn;
+        fn.name = "call_with_overlapping_instructions";
+        fn.start_addr = 0x216465;
+        ps4::lifter::DecodedInsn call;
+        call.address = 0x216465;
+        call.length = 5;
+        call.kind = ps4::lifter::OpKind::CallRel32;
+        call.target_addr = 0x214d20;
+        fn.insns.push_back(call);
+        ps4::lifter::DecodedInsn overlap;
+        overlap.address = 0x216466;
+        overlap.length = 2;
+        overlap.kind = ps4::lifter::OpKind::MovRegImm8;
+        fn.insns.push_back(overlap);
+        ps4::lifter::DecodedInsn continuation;
+        continuation.address = 0x21646a;
+        continuation.length = 1;
+        continuation.kind = ps4::lifter::OpKind::Ret;
+        fn.insns.push_back(continuation);
+        const auto cpp = ps4::emitter::CppEmitter::emit_function_cpp(fn, {{0x214d20, "sub_214d20"}});
+        const auto call_pos = cpp.find("sub_214d20(ctx, mem);");
+        const auto goto_pos = cpp.find("goto loc_21646a;", call_pos);
+        const auto overlap_pos = cpp.find("mem.set_guest_pc(0x216466ULL);", call_pos);
+        assert(call_pos != std::string::npos && goto_pos != std::string::npos);
+        assert(overlap_pos != std::string::npos && goto_pos < overlap_pos);
+        assert(cpp.find("loc_21646a:") != std::string::npos);
+    }
+    {
+        ps4::lifter::LiftedFunction fn;
         fn.name = "ordered_startup";
         fn.start_addr = 0x28000;
         ps4::lifter::DecodedInsn destination;

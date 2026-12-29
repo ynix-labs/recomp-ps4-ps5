@@ -133,9 +133,11 @@ std::string CppEmitter::emit_function_cpp(
             local_labels.insert(insn.target_addr);
         }
         const bool conditional = insn.kind != lifter::OpKind::JmpRel && is_branch(insn.kind);
+        const bool call = insn.kind == lifter::OpKind::CallRel32 ||
+                          insn.kind == lifter::OpKind::CallRipRelMem;
         const uint64_t fallthrough = insn.address + insn.length;
         const auto next = next_instruction_addresses.find(insn.address);
-        if (conditional && instruction_addresses.count(fallthrough) &&
+        if ((conditional || call) && instruction_addresses.count(fallthrough) &&
             next != next_instruction_addresses.end() && next->second != fallthrough) {
             local_labels.insert(fallthrough);
         }
@@ -1726,6 +1728,14 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    for (int i = 0; i < 7; ++i) ctx.regs[registers[i]] = saved[i]; }\n";
                 } else {
                     out << "    throw std::runtime_error(\"Unresolved call " << hex64(insn.target_addr) << "\");\n";
+                }
+                {
+                    const uint64_t fallthrough = insn.address + insn.length;
+                    const auto next = next_instruction_addresses.find(insn.address);
+                    if (instruction_addresses.count(fallthrough) &&
+                        next != next_instruction_addresses.end() && next->second != fallthrough) {
+                        out << "    goto " << label_for(fallthrough) << ";\n";
+                    }
                 }
                 break;
             }

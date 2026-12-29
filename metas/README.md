@@ -416,8 +416,13 @@
 | **421** | Registrar o destino vtable `0x3D0D0` da chamada em `0x29D95` | [421_META_INFO](421_META_INFO.md) | [421_META_STATUS](421_META_STATUS.md) | Concluída (100%) |
 | **422** | Registrar o destino vtable `0x1BA6B0` da chamada em `0x3D0EE` | [422_META_INFO](422_META_INFO.md) | [422_META_STATUS](422_META_STATUS.md) | Concluída (100%) |
 | **423** | Registrar o destino indireto `0x219289` do salto em `0x21920D` | [423_META_INFO](423_META_INFO.md) | [423_META_STATUS](423_META_STATUS.md) | Concluída (100%) |
-| **424** | Registrar o destino vtable `0x37A1F0` da chamada em `0x2166FB` | [424_META_INFO](424_META_INFO.md) | [424_META_STATUS](424_META_STATUS.md) | Em andamento |
-| **425** | Decodificar `VPUNPCKHDQ` em `0x37A24C` no Limbo | [425_META_INFO](425_META_INFO.md) | [425_META_STATUS](425_META_STATUS.md) | Em andamento |
+| **424** | Registrar o destino vtable `0x37A1F0` da chamada em `0x2166FB` | [424_META_INFO](424_META_INFO.md) | [424_META_STATUS](424_META_STATUS.md) | Concluída (100%) |
+| **425** | Decodificar `VPUNPCKHDQ` em `0x37A24C` no Limbo | [425_META_INFO](425_META_INFO.md) | [425_META_STATUS](425_META_STATUS.md) | Concluída (100%) |
+| **426** | Registrar o destino vtable `0x2F45D0` da chamada em `0x29DB1` | [426_META_INFO](426_META_INFO.md) | [426_META_STATUS](426_META_STATUS.md) | Concluída (100%) |
+| **427** | Respeitar o endereço de retorno após call em blocos sobrepostos | [427_META_INFO](427_META_INFO.md) | [427_META_STATUS](427_META_STATUS.md) | Concluída (100%) |
+| **428** | Registrar o alvo indireto `0x2164EC` do salto em `0x2164C7` | [428_META_INFO](428_META_INFO.md) | [428_META_STATUS](428_META_STATUS.md) | Concluída (100%) |
+| **429** | Registrar o destino vtable `0x39D20` da chamada em `0x1B0EC` | [429_META_INFO](429_META_INFO.md) | [429_META_STATUS](429_META_STATUS.md) | Concluída (100%) |
+| **430** | Registrar o destino vtable `0x1BBEA0` da chamada em `0x1A56C0` | [430_META_INFO](430_META_INFO.md) | [430_META_STATUS](430_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

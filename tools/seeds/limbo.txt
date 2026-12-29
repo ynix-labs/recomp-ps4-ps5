@@ -318,3 +318,15 @@
 
 # Meta 424: destino vtable observado em 0x2166FB, slot 0x2642590.
 0x37a1f0
+
+# Meta 426: destino vtable observado em 0x29DB1, slot 0x4F0F10.
+0x2f45d0
+
+# Meta 428: alvo JmpReg observado em 0x2164C7.
+0x2164ec
+
+# Meta 429: destino vtable observado em 0x1B0EC, slot 0x4F0B40.
+0x39d20
+
+# Meta 430: destino vtable observado em 0x1A56C0, slot 0x503090.
+0x1bbea0

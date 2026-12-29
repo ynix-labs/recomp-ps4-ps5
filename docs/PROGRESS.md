@@ -10,21 +10,21 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 351–424 avançaram o startup até uma chamada vtable em `0x2166FB`, destino guest `0x37A1F0`. A build da Meta 424 compilou as partes C++, mas o linker não substituiu `Limbo.exe` porque a instância anterior estava aberta. A Meta 425 implementa `VPUNPCKHDQ` em `0x37A24C`; `recomp_tests` passou e o preflight do ELF avançou 32 instruções até `0x37A284`. Ainda é necessária a relinkagem do executável canônico e uma nova execução para medir o próximo bloqueio. VideoOut registra três buffers, mas ainda não há submit GNM, flip ou primeiro frame.
+Execução canônica: as Metas 424–429 foram validadas com builds e runtime. CTest passou 6/6 após o emissor saltar ao endereço de retorno correto depois de calls em blocos sobrepostos. O runtime superou `0x1B0EC → 0x39D20` e agora para em `0x1A56C0 → 0x1BBEA0`; preflight decodifica 90 instruções até `0x1BBF7A`. A Meta 430 registra esse alvo. Ainda não há submit GNM, flip ou primeiro frame confirmado.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | O runtime monta `data.pak`, abre VideoOut e registra três buffers. O executável atual para em `0x2166FB → 0x37A1F0`; ainda sem submissão GNM ou flip. |
-| Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Em andamento | Há três buffers registrados, mas nenhum submit GNM, draw ou flip confirmado. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A execução chega a `0x1A56C0 → 0x1BBEA0`; ainda sem submissão GNM ou flip confirmado. |
+| Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Em andamento | Não há submit GNM, draw ou flip confirmado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
 
 ## Estado medido
 
-- Estado atual do Limbo: o executável canônico ainda é o anterior à Meta 424 e repete `Unresolved CallMemDisp` em `0x2166FB → 0x37A1F0`. A tentativa de link mais recente terminou com `Permission denied` porque o `.exe` estava aberto. A Meta 425 foi compilada no recompilador; `recomp_tests` passou e o preflight do ELF decodificou 32 instruções desde `0x37A1F0`, chegando a `0x37A284`. Ainda sem submit gráfico, draw, flip ou primeiro frame confirmado.
+- Estado atual do Limbo: o runtime superou `0x216469`, `0x2164C7 → 0x2164EC` e `0x1B0EC → 0x39D20`. A build da Meta 429 parou em `Unresolved CallMemDisp at 0x1A56C0`, destino `0x1BBEA0`; preflight decodifica 90 instruções até `0x1BBF7A`. Ainda sem submit GNM, draw, flip ou primeiro frame confirmado.
 
 - CTest completo passou 6/6 em 188,00 s. O E2E compila e liga um projeto temporário MinGW, por isso a rodada demorou 160,91 s nessa suíte.
 
@@ -162,6 +162,11 @@ O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vu
 - A Meta 421 adicionou `0x3D0D0` ao manifesto cumulativo e ao teste de encaminhamento. A build canônica terminou com código 0 e CTest passou 6/6. O runtime ultrapassou `0x29D95` e parou em `0x3D0EE`, destino `0x1BA6B0`, `this=0x172E240`, vtable `0x502DF0`; preflight decodifica 156 instruções até `0x1BA89B`. VideoOut registrou três buffers; ainda sem submit GNM, flip ou primeiro frame. A Meta 422 investiga esse destino.
 - A Meta 422 adicionou `0x1BA6B0` ao manifesto cumulativo e ao teste de encaminhamento. A build canônica terminou com código 0 e CTest passou 6/6. O runtime ultrapassou `0x3D0EE` e parou em `0x21920D`, salto indireto para `0x219289`; preflight detecta 20 instruções desconhecidas a partir de `0x2192F1`. VideoOut registrou três buffers; ainda sem submit GNM, flip ou primeiro frame. A Meta 423 registra esse destino.
 - A Meta 423 adicionou `0x219289` ao manifesto cumulativo e ao teste de encaminhamento. A build canônica terminou com código 0 e CTest passou 6/6. O runtime ultrapassou o salto em `0x21920D` e parou em `0x2166FB`, destino `0x37A1F0`, `this=0x2E7900`, vtable `0x2642590`; preflight encontra 19 instruções desconhecidas a partir de `0x37A24C`. VideoOut registrou três buffers; ainda sem submit GNM, flip ou primeiro frame. A Meta 424 investiga o destino.
-- A Meta 424 adicionou `0x37A1F0` ao manifesto e ao teste de encaminhamento. As partes C++ foram geradas e compiladas, mas o linker não substituiu o executável porque `Limbo.exe` estava aberto. O runtime anterior repetiu a chamada em `0x2166FB`; a validação final da seed continua pendente.
-- A Meta 425 implementa decode e emissão de `VPUNPCKHDQ` em `0x37A24C`. O recompilador e `test_recomp` compilaram, `recomp_tests` passou, e `ps4recomp --preflight work/limbo/eboot.bin 37a1f0` decodificou 32 instruções até `0x37A284`. A build canônica e o runtime regenerado aguardam a liberação do executável antigo. Sem submit GNM, flip ou primeiro frame.
+- A Meta 424 adicionou `0x37A1F0` ao manifesto; a build canônica final compilou e o runtime passou por `0x2166FB → 0x37A1F0`.
+- A Meta 425 implementou decode/emissão de `VPUNPCKHDQ` em `0x37A24C`. CTest passou 6/6 e o runtime passou pelo opcode, chegando a `0x29DB1 → 0x2F45D0`.
+- A Meta 426 registrou `0x2F45D0`; build e runtime passaram pelo destino, chegando ao problema de fluxo em `0x216469`.
+- A Meta 427 corrigiu o salto de continuação após call em blocos sobrepostos; build e runtime passaram pelo ponto e chegaram a `0x2164C7 → 0x2164EC`.
+- A Meta 428 registrou `0x2164EC` e o runtime passou pelo `JmpReg` de `0x2164C7`.
+- A Meta 429 registrou `0x39D20`; a execução passou pela chamada em `0x1B0EC`.
+- A Meta 430 registra `0x1BBEA0` após o bloqueio em `0x1A56C0`; preflight decodifica 90 instruções até `0x1BBF7A`. Sem submit GNM, flip ou primeiro frame.
 - Limpeza de build: removidos 188 `recompiled_part_*.cpp` e 2 objetos não referenciados pelo CMake, além do diretório antigo `ps4_lifted_plt_hle_test`. A saída canônica única do jogo está em `games/build/standalone/Limbo/build/Limbo.exe`; o `build/` na raiz contém o recompilador e os testes.
