@@ -448,7 +448,10 @@
 | **453** | Registrar o destino indireto `0x3A900` do salto em `0x379F6` | [453_META_INFO](453_META_INFO.md) | [453_META_STATUS](453_META_STATUS.md) | Concluída (100%) |
 | **454** | Diagnosticar os slots da vtable do dispatch `JmpReg` em `0x37992` | [454_META_INFO](454_META_INFO.md) | [454_META_STATUS](454_META_STATUS.md) | Concluída (100%) |
 | **455** | Registrar em lote 51 alvos válidos da vtable `0x4F0B40` | [455_META_INFO](455_META_INFO.md) | [455_META_STATUS](455_META_STATUS.md) | Concluída (100%) |
-| **456** | Registrar o destino indireto `0x3A5C8` do salto em `0x3A57F` | [456_META_INFO](456_META_INFO.md) | [456_META_STATUS](456_META_STATUS.md) | Em andamento |
+| **456** | Registrar o destino indireto `0x3A5C8` do salto em `0x3A57F` | [456_META_INFO](456_META_INFO.md) | [456_META_STATUS](456_META_STATUS.md) | Concluída (100%) |
+| **457** | Registrar o destino indireto `0x3E010` do salto em `0x25042` | [457_META_INFO](457_META_INFO.md) | [457_META_STATUS](457_META_STATUS.md) | Concluída (100%) |
+| **458** | Registrar a função chamada pelo ponteiro em `0x244766` | [458_META_INFO](458_META_INFO.md) | [458_META_STATUS](458_META_STATUS.md) | Concluída (100%) |
+| **459** | Registrar o destino `0x245DF0` da vtable `0x506E70` | [459_META_INFO](459_META_INFO.md) | [459_META_STATUS](459_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
