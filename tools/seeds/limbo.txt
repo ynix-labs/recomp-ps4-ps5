@@ -342,3 +342,6 @@
 
 # Meta 436: alvo CallReg observado em 0x1BD695.
 0x1bdbd0
+
+# Meta 437: destino vtable observado em 0x1A44F0, slot 0x503090.
+0x1bc960
