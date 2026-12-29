@@ -10,21 +10,21 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 424–432 foram validadas com builds e runtime. CTest passou 6/6 após o emissor saltar ao retorno correto de calls em blocos sobrepostos e após HLEs de shader/setup GNM. O runtime passou por `sceGnmDrawInitDefaultHardwareState175` e agora para em `0x1A6A30 → 0x2EA970`; a Meta 433 registra esse alvo. Ainda não há submit GNM, flip ou primeiro frame confirmado.
+Execução canônica: as Metas 424–435 foram validadas com builds e runtime. CTest passou 6/6 após a correção do emissor para calls em blocos sobrepostos e os HLEs de setup GNM. O runtime passou por `0x1BD28D → 0x1BDD70` e agora para em `0x1BD695 → 0x1BDBD0`; a Meta 436 registra esse alvo. Ainda não há submit GNM, flip ou primeiro frame confirmado.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A execução chega à vtable `0x1A6A30 → 0x2EA970`; ainda sem submissão GNM ou flip confirmado. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A execução chega ao alvo `0x1BDBD0` do salto em `0x1BD695`; ainda sem submissão GNM ou flip confirmado. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Em andamento | Não há submit GNM, draw ou flip confirmado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
 
 ## Estado medido
 
-- Estado atual do Limbo: a build da Meta 432 passou por `sceGnmDrawInitDefaultHardwareState175` e parou em `Unresolved CallMemDisp at 0x1A6A30`, destino `0x2EA970`. Preflight decodifica 1 instrução no destino. Ainda sem submit GNM, draw, flip ou primeiro frame confirmado.
+- Estado atual do Limbo: a build da Meta 435 passou por `0x1BD28D → 0x1BDD70` e parou em `Unresolved CallReg at 0x1BD695`, destino `0x1BDBD0`. O resumo registrou HLE=516 e zero syscalls desconhecidas. Ainda sem submit GNM, draw, flip ou primeiro frame confirmado.
 
 - CTest completo passou 6/6 em 188,00 s. O E2E compila e liga um projeto temporário MinGW, por isso a rodada demorou 160,91 s nessa suíte.
 
@@ -171,5 +171,8 @@ O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vu
 - A Meta 430 registrou `0x1BBEA0` e o runtime passou pelo destino.
 - A Meta 431 mapeou `sceGnmSetPsShader`; o runtime passou pelo import em `0x511938`.
 - A Meta 432 mapeou e executou `sceGnmDrawInitDefaultHardwareState175`.
-- A Meta 433 registra o destino `0x2EA970` observado na chamada de `0x1A6A30`. Sem submit GNM, flip ou primeiro frame.
+- A Meta 433 registrou `0x2EA970`; a execução passou pela chamada de `0x1A6A30` e avançou até `0x1A44E0 → 0x1BD200`. Sem submit GNM, flip ou primeiro frame.
+- A Meta 434 registrou `0x1BD200`; a execução passou pela chamada de `0x1A44E0` e avançou até `0x1BD28D → 0x1BDD70`.
+- A Meta 435 registrou `0x1BDD70`; a execução passou por `0x1BD28D` e avançou até `0x1BD695 → 0x1BDBD0`.
+- A Meta 436 registra o alvo indireto `0x1BDBD0` do salto em `0x1BD695`.
 - Limpeza de build: removidos 188 `recompiled_part_*.cpp` e 2 objetos não referenciados pelo CMake, além do diretório antigo `ps4_lifted_plt_hle_test`. A saída canônica única do jogo está em `games/build/standalone/Limbo/build/Limbo.exe`; o `build/` na raiz contém o recompilador e os testes.

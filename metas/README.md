@@ -425,7 +425,10 @@
 | **430** | Registrar o destino vtable `0x1BBEA0` da chamada em `0x1A56C0` | [430_META_INFO](430_META_INFO.md) | [430_META_STATUS](430_META_STATUS.md) | Concluída (100%) |
 | **431** | Resolver `sceGnmSetPsShader` no startup do Limbo | [431_META_INFO](431_META_INFO.md) | [431_META_STATUS](431_META_STATUS.md) | Concluída (100%) |
 | **432** | Resolver `sceGnmDrawInitDefaultHardwareState175` no startup | [432_META_INFO](432_META_INFO.md) | [432_META_STATUS](432_META_STATUS.md) | Concluída (100%) |
-| **433** | Registrar o destino vtable `0x2EA970` da chamada em `0x1A6A30` | [433_META_INFO](433_META_INFO.md) | [433_META_STATUS](433_META_STATUS.md) | Em andamento |
+| **433** | Registrar o destino vtable `0x2EA970` da chamada em `0x1A6A30` | [433_META_INFO](433_META_INFO.md) | [433_META_STATUS](433_META_STATUS.md) | Concluída (100%) |
+| **434** | Registrar o destino vtable `0x1BD200` da chamada em `0x1A44E0` | [434_META_INFO](434_META_INFO.md) | [434_META_STATUS](434_META_STATUS.md) | Concluída (100%) |
+| **435** | Registrar o alvo `0x1BDD70` do salto em `0x1BD28D` | [435_META_INFO](435_META_INFO.md) | [435_META_STATUS](435_META_STATUS.md) | Concluída (100%) |
+| **436** | Registrar o alvo `0x1BDBD0` do salto em `0x1BD695` | [436_META_INFO](436_META_INFO.md) | [436_META_STATUS](436_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

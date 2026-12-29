@@ -333,3 +333,12 @@
 
 # Meta 433: destino vtable observado em 0x1A6A30, slot 0x502AC0.
 0x2ea970
+
+# Meta 434: destino vtable observado em 0x1A44E0, slot 0x503090.
+0x1bd200
+
+# Meta 435: alvo CallReg observado em 0x1BD28D.
+0x1bdd70
+
+# Meta 436: alvo CallReg observado em 0x1BD695.
+0x1bdbd0
