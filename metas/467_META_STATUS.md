@@ -1,16 +1,15 @@
 # Status — Meta 467
 
-## Estado: Em andamento
+## Estado: Concluída (100%)
 
-- [x] Medir o erro atual após registrar `0x2DF7C0`.
-- [x] Confirmar salto indireto `0x21E9D5 → 0x21E9E8`.
-- [x] Confirmar bytes de entrada e 40 instruções decodificáveis no preflight.
-- [ ] Confirmar a fronteira do destino `0x21E9E8`.
-- [ ] Registrar o destino e testar a geração.
-- [ ] CTest 6/6, build canônica e runtime até o próximo erro.
-- [ ] Atualizar documentação e publicar no GitHub.
+- [x] Confirmar salto indireto `0x21E9D5 → 0x21E9E8` e bytes válidos `B9 02 00 00 00 E9 9F 01`.
+- [x] Adicionar `0x21E9E8` ao manifesto cumulativo sem duplicar função.
+- [x] Build canônica atualizada e concluída com código 0; CTest passou 6/6.
+- [x] Executar o binário recém-compilado e confirmar zero alvos indiretos sem registro.
+- [x] Atualizar documentação e criar a Meta 468 antes da publicação.
 
-## Estado inicial
+## Resultado medido
 
-- CTest 6/6 e tools 14/14 passaram; a build canônica da Meta 466 terminou com código 0.
-- Runtime: `HLE=517`, syscalls desconhecidas `0`, alvos indiretos sem registro `1`; primeiro frame ainda não confirmado.
+- O runtime ultrapassou `0x21E9D5`; `0x21E9E8` consta em `recompiled_main.cpp`.
+- Novo bloqueio: importação `KXltnCwEJHQ#f#f` no slot `0x511960`. A cobertura identifica o NID como `sceGnmSetCsShader` (`libSceGnmDriver`), ainda sem resolução no projeto.
+- Resumo do runtime: HLE=517, syscalls desconhecidas=0, alvos indiretos sem registro=0. Primeiro frame ainda não confirmado.
