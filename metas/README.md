@@ -467,7 +467,8 @@
 | **472** | Recompilar o alvo de vtable `0x1B7DA0` | [472_META_INFO](472_META_INFO.md) | [472_META_STATUS](472_META_STATUS.md) | Concluída (100%) |
 | **473** | Resolver `sceGnmSubmitAndFlipCommandBuffers` do Limbo | [473_META_INFO](473_META_INFO.md) | [473_META_STATUS](473_META_STATUS.md) | Concluída (100%) |
 | **474** | Resolver `sceGnmSubmitDone` do Limbo | [474_META_INFO](474_META_INFO.md) | [474_META_STATUS](474_META_STATUS.md) | Concluída (100%) |
-| **475** | Incluir o alvo de vtable `0x2C6520` | [475_META_INFO](475_META_INFO.md) | [475_META_STATUS](475_META_STATUS.md) | Em andamento |
+| **475** | Incluir o alvo de vtable `0x2C6520` | [475_META_INFO](475_META_INFO.md) | [475_META_STATUS](475_META_STATUS.md) | Concluída (100%) |
+| **476** | Resolver `scePthreadCondattrInit` do Limbo | [476_META_INFO](476_META_INFO.md) | [476_META_STATUS](476_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
