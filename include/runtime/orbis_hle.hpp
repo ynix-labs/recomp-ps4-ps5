@@ -45,6 +45,7 @@ void scePthreadCondattrInit(CpuContext& ctx, MemorySpace& mem);
 void scePthreadCondattrDestroy(CpuContext& ctx, MemorySpace& mem);
 void scePthreadAttrInit(CpuContext& ctx, MemorySpace& mem);
 void scePthreadAttrSetstacksize(CpuContext& ctx, MemorySpace& mem);
+void scePthreadAttrSetdetachstate(CpuContext& ctx, MemorySpace& mem);
 void scePthreadAttrSetschedparam(CpuContext& ctx, MemorySpace& mem);
 void scePthreadAttrDestroy(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexattrDestroy(CpuContext& ctx, MemorySpace& mem);

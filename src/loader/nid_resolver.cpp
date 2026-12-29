@@ -46,6 +46,8 @@ NidResolver::NidResolver() {
     register_fn("F8bUHwAG284", "libkernel", "scePthreadMutexattrInit", "ps4::runtime::orbis::scePthreadMutexattrInit");
     register_fn("m5-2bsNfv7s", "libkernel", "scePthreadCondattrInit", "ps4::runtime::orbis::scePthreadCondattrInit");
     register_fn("waPcxYiR3WA", "libkernel", "scePthreadCondattrDestroy", "ps4::runtime::orbis::scePthreadCondattrDestroy");
+    register_fn("-Wreprtu0Qs", "libkernel", "scePthreadAttrSetdetachstate",
+                "ps4::runtime::orbis::scePthreadAttrSetdetachstate");
     register_fn("nsYoNRywwNg", "libkernel", "scePthreadAttrInit", "ps4::runtime::orbis::scePthreadAttrInit");
     register_fn("UTXzJbWhhTE", "libkernel", "scePthreadAttrSetstacksize", "ps4::runtime::orbis::scePthreadAttrSetstacksize");
     register_fn("DzES9hQF4f4", "libkernel", "scePthreadAttrSetschedparam", "ps4::runtime::orbis::scePthreadAttrSetschedparam",

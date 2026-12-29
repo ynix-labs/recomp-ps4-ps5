@@ -1371,6 +1371,26 @@ int main() {
         assert(ctx.rax() == 22);
     }
 
+    // Meta 477: armazenamento de detach state em ScePthreadAttr.
+    {
+        const auto detach = resolver.resolve_nid("-Wreprtu0Qs", ps4::loader::SdkProfile::OrbisPS4);
+        assert(detach.has_value() && detach->symbol_name == "scePthreadAttrSetdetachstate" &&
+               detach->hle_stub_name == "ps4::runtime::orbis::scePthreadAttrSetdetachstate");
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::MemorySpace mem(0x1000000);
+        ctx.rdi() = 0x400240;
+        ps4::runtime::orbis::scePthreadAttrInit(ctx, mem);
+        assert(ctx.rax() == 0);
+        ctx.rsi() = 1;
+        ps4::runtime::orbis::scePthreadAttrSetdetachstate(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read32(mem.read64(0x400240) + 12) == 1);
+        ctx.rsi() = 2;
+        ps4::runtime::orbis::scePthreadAttrSetdetachstate(ctx, mem);
+        assert(ctx.rax() == 22);
+        ps4::runtime::orbis::scePthreadAttrDestroy(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400240) == 0);
+    }
+
     // Meta 293: vsprintf consome a va_list guest e termina o buffer.
     {
         ps4::runtime::MemorySpace mem(0x1000, 0x400000);

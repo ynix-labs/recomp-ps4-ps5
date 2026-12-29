@@ -657,6 +657,18 @@ void scePthreadAttrSetstacksize(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void scePthreadAttrSetdetachstate(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    const uint32_t detach_state = static_cast<uint32_t>(ctx.rsi());
+    if (!HeapAllocator::instance().owns(attr) || detach_state > 1) {
+        ctx.rax() = 22;
+        return;
+    }
+    mem.write32(attr + 12, detach_state);
+    ctx.rax() = 0;
+}
+
 void scePthreadAttrSetschedparam(CpuContext& ctx, MemorySpace& mem) {
     if (!ctx.rdi() || !ctx.rsi()) { ctx.rax() = 22; return; }
     const uint64_t attr = mem.read64(ctx.rdi());

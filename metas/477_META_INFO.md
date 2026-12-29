@@ -17,3 +17,10 @@ Mapear `-Wreprtu0Qs` no perfil Orbis e armazenar o estado detached no atributo d
 - Adicionar regressão de resolver/handler e passar CTest 6/6.
 - Regenerar a build canônica, executar Limbo e medir o próximo bloqueio e estado de vídeo.
 - Atualizar docs e publicar antes da próxima meta.
+
+## Resultado
+
+- `-Wreprtu0Qs` foi registrado como `scePthreadAttrSetdetachstate` no perfil Orbis PS4.
+- Handler valida o atributo opaco e estado `0/1`, armazenando o estado no registro local; teste cobre os valores válidos/inválidos.
+- Build do recompilador e CTest passaram 6/6; build canônica terminou com `limbo: 0`.
+- Runtime avançou a `eXbUSpEaTsA#n#l` em `0x511AE0`, identificado como `scePthreadAttrSetinheritsched`. Ainda sem frame.
