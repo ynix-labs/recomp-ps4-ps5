@@ -17,3 +17,10 @@ Identificar e resolver a chamada indireta não registrada em `0x195A54` na threa
 - Corrigir a origem do ponteiro ou registrar o destino correto sem mascarar o erro.
 - Adicionar teste de regressão; CTest 6/6, build canônica e runtime além de `0x195A54`.
 - Atualizar docs e publicar antes da próxima meta.
+
+## Resultado
+
+- A causa estava no contador inicial inválido da semáforo criada em `sub_195500`: `init=0x165E950` com `max=5` fazia os workers prosseguirem com callback nulo.
+- O HLE agora inicia semáforos com contador fora de `0..max` bloqueados e registra diagnóstico explícito.
+- A execução de 20 s ultrapassou `0x195A54`; o próximo bloqueio observado é `Unresolved JmpMemDisp` em `0x1A6A61`, com alvo de vtable `0x1B7DA0`.
+- Build raiz concluiu e CTest passou 6/6. O runtime ainda encerra sem janela/primeiro frame.

@@ -179,6 +179,7 @@ size_t MemorySpace::translate(uint64_t vaddr, size_t len) const {
 void MemorySpace::write_bytes(uint64_t vaddr, const void* src, size_t len) {
     if (len == 0) return;
     size_t off = 0;
+    std::string sparse_failure;
     try {
         off = translate(vaddr, len);
     } catch (const std::out_of_range& error) {
@@ -186,7 +187,8 @@ void MemorySpace::write_bytes(uint64_t vaddr, const void* src, size_t len) {
             try {
                 sparse_write(sparse_mutex_, sparse_regions_, sparse_pages_, vaddr, src, len);
                 return;
-            } catch (const std::out_of_range&) {
+            } catch (const std::out_of_range& sparse_error) {
+                sparse_failure = sparse_error.what();
             }
         }
         const auto caller = reinterpret_cast<uintptr_t>(__builtin_return_address(0));
@@ -196,7 +198,9 @@ void MemorySpace::write_bytes(uint64_t vaddr, const void* src, size_t len) {
 #endif
         std::ostringstream message;
         message << error.what() << " (guest_pc=0x" << std::hex << current_guest_pc()
-                << ", write caller=" << std::dec << caller_offset << ", size=" << len << ")";
+                << ", write caller=" << std::dec << caller_offset << ", size=" << len;
+        if (!sparse_failure.empty()) message << ", sparse fallback: " << sparse_failure;
+        message << ")";
         throw std::out_of_range(message.str());
     }
     std::memcpy(mem_.data() + off, src, len);

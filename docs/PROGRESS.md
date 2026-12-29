@@ -10,19 +10,23 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 460–463 implementaram `VMINSD`, `VROUNDSD`, suporte geral a `0x82` e `TEST AX, imm16`. As Metas 463–466 corrigiram `TEST AX, imm16` e registraram alvos vtable em sequência. O runtime avançou além de `0x2DEA77`; agora para no salto indireto `0x21E9D5 → 0x21E9E8` (Meta 467). Ainda não há submit GNM, flip ou primeiro frame confirmado.
+Execução canônica: a Meta 471 corrigiu a semáforo com `init=23472496` e `max=5`; a Meta 472 incluiu `0x1B7DA0` no manifesto. A Meta 473 implementou `sceGnmSubmitAndFlipCommandBuffers`, executado com retorno 0. O runtime alcança `sceGnmSubmitDone` em `0x511A10` (Meta 474). Ainda não há primeiro frame confirmado.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | `TEST AX, imm16` e alvos vtable `0x2E3670`, `0x386F70` e `0x2DF7C0` corrigidos; runtime avançou até `JmpReg 0x21E9D5 → 0x21E9E8`. Ainda sem submissão GNM ou flip confirmado. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Semáforo corrigida, alvo vtable registrado e submit+flip HLE retorna 0; runtime alcança `sceGnmSubmitDone`. Frame ainda não confirmado. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Em andamento | Não há submit GNM, draw ou flip confirmado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
 
 ## Estado medido
+
+- Estado atual: build do recompilador e CTest passaram (6/6); a build canônica foi regenerada (`limbo: 0`). Runtime: HLE=523, syscalls desconhecidas=0, alvos indiretos sem registro=0; `sceGnmSubmitAndFlipCommandBuffers handle=1 buffer=0 mode=1 arg=1 result=0`, depois para no import `yvZ73uQUqrk` em `0x511A10`. O log confirma chamada HLE de submit; janela e primeiro frame ainda não foram confirmados.
+
+- Estado atual: build do recompilador concluída; CTest passou 6/6. `ps4recomp --coverage work/limbo/eboot.bin` reporta 10.656 funções. A execução de Limbo por 20 s registra HLE=521, syscalls desconhecidas=0 e um alvo indireto sem registro; passa por `0x195A54` e para em `0x1A6A61 → 0x1B7DA0`. Nenhuma janela, submit, draw, flip ou primeiro frame confirmado.
 
 - Estado atual do Limbo: CTest passou 6/6; tools passou 14/14; recompilador foi relinkado e a build canônica terminou com código 0. O runtime registra HLE=517, syscalls desconhecidas=0 e alvos indiretos sem registro=0; passou por `0x5B3016`, `0x245FDC` e `0x21EA43`, e agora falha em `guest_pc=0x21EA45` ao ler 1 byte em `0x7FFFFFFFFFFFFFB9`. A origem de RAX está sob investigação na Meta 463. Ainda sem submit GNM, draw, flip ou primeiro frame.
 

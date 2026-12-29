@@ -464,6 +464,9 @@
 | **469** | Corrigir TEST `r/m64, r64` no alvo `0x21CA79` | [469_META_INFO](469_META_INFO.md) | [469_META_STATUS](469_META_STATUS.md) | Concluída (100%) |
 | **470** | Resolver import `sceGnmIsUserPaEnabled` do Limbo | [470_META_INFO](470_META_INFO.md) | [470_META_STATUS](470_META_STATUS.md) | Concluída (100%) |
 | **471** | Diagnosticar CallMemDisp em `0x195A54` na thread Limbo | [471_META_INFO](471_META_INFO.md) | [471_META_STATUS](471_META_STATUS.md) | Em andamento |
+| **472** | Recompilar o alvo de vtable `0x1B7DA0` | [472_META_INFO](472_META_INFO.md) | [472_META_STATUS](472_META_STATUS.md) | Concluída (100%) |
+| **473** | Resolver `sceGnmSubmitAndFlipCommandBuffers` do Limbo | [473_META_INFO](473_META_INFO.md) | [473_META_STATUS](473_META_STATUS.md) | Concluída (100%) |
+| **474** | Resolver `sceGnmSubmitDone` do Limbo | [474_META_INFO](474_META_INFO.md) | [474_META_STATUS](474_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

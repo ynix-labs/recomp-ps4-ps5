@@ -553,11 +553,27 @@ int main() {
     ps4::runtime::orbis::sceVideoOutSubmitFlip(ctx, mem);
     assert(ctx.rax() == 0);
 
+    // Combined GNM submit+flip uses the first five command args in registers,
+    // then buffer index, mode, and flip argument on the guest stack.
+    const uint64_t submit_flip_stack = 0x00420200;
+    mem.write64(submit_flip_stack + 8, 1); // buffer index
+    mem.write64(submit_flip_stack + 16, 1); // vsync mode
+    mem.write64(submit_flip_stack + 24, 42); // flip argument
+    ctx.rsp() = submit_flip_stack;
+    ctx.rdi() = 1;
+    ctx.rsi() = addrs_ptr;
+    ctx.rdx() = sizes_ptr;
+    ctx.rcx() = 0;
+    ctx.regs[8] = 0;
+    ctx.regs[9] = video_handle;
+    ps4::runtime::orbis::sceGnmSubmitAndFlipCommandBuffers(ctx, mem);
+    assert(ctx.rax() == 0);
+
     const auto& stats = ps4::runtime::gpu::VideoOutDevice::instance().stats();
-    assert(stats.submitted_buffers == 1);
-    assert(stats.parsed_packets == 3);
-    assert(stats.draw_calls == 1);
-    assert(stats.flips == 1);
+    assert(stats.submitted_buffers == 2);
+    assert(stats.parsed_packets == 6);
+    assert(stats.draw_calls == 2);
+    assert(stats.flips == 2);
     assert(ps4::runtime::gpu::VideoOutDevice::instance().gpu_state().get_context_reg(0x0010) == 0xDEADCAFEu);
 
     // 3. Test Pad input
@@ -758,6 +774,20 @@ int main() {
         ctx.rdi() = sema_handle;
         ps4::runtime::orbis::sceKernelDeleteSema(ctx, mem);
         assert(ctx.rax() == 0);
+
+        const uint64_t invalid_init_sema_ptr = sema_ptr + 8;
+        ctx.rdi() = invalid_init_sema_ptr;
+        ctx.rdx() = 16;
+        ctx.rcx() = 0x165E950;
+        ctx.regs[8] = 5;
+        ps4::runtime::orbis::sceKernelCreateSema(ctx, mem);
+        assert(ctx.rax() == 0);
+        const uint64_t invalid_init_handle = mem.read64(invalid_init_sema_ptr);
+        assert(invalid_init_handle != 0);
+        assert(ps4::runtime::SyncManager::instance().try_wait_sema(invalid_init_handle) == 16);
+        assert(ps4::runtime::SyncManager::instance().signal_sema(invalid_init_handle, 1) == 0);
+        assert(ps4::runtime::SyncManager::instance().try_wait_sema(invalid_init_handle) == 0);
+        assert(ps4::runtime::SyncManager::instance().delete_sema(invalid_init_handle) == 0);
 
         const uint64_t equeue_ptr = 0x00450018;
         ctx.rdi() = equeue_ptr;

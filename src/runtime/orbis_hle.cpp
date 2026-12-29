@@ -1101,8 +1101,18 @@ void scePthreadMutexDestroy(CpuContext& ctx, MemorySpace& mem) {
 
 void sceKernelCreateSema(CpuContext& ctx, MemorySpace& mem) {
     // rdi = SceKernelSema*, rsi = name, rdx = attr, rcx = initCount, r8 = maxCount
+    const auto init_count = static_cast<int32_t>(ctx.rcx());
+    const auto max_count = static_cast<int32_t>(ctx.regs[8]);
+    const auto effective_max = std::max(1, max_count);
+    const bool invalid_initial_count = init_count < 0 || init_count > effective_max;
+    if (invalid_initial_count) {
+        RuntimeLogger::instance().log(
+            LogLevel::Warn, "Sema",
+            "sceKernelCreateSema init fora do limite; iniciando bloqueado: init=" +
+                std::to_string(init_count) + " max=" + std::to_string(max_count));
+    }
     const uint64_t handle = SyncManager::instance().create_sema(
-        static_cast<int32_t>(ctx.rcx()), static_cast<int32_t>(ctx.regs[8]));
+        invalid_initial_count ? 0 : init_count, max_count);
     if (ctx.rdi() != 0) {
         mem.write64(ctx.rdi(), handle);
     }
@@ -1526,6 +1536,33 @@ void sceGnmSubmitCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
             << " packets=" << stats.parsed_packets << " draws=" << stats.draw_calls
             << " flips=" << stats.flips;
     RuntimeLogger::instance().log(LogLevel::Trace, "GNM", message.str());
+}
+
+void sceGnmSubmitAndFlipCommandBuffers(CpuContext& ctx, MemorySpace& mem) {
+    RuntimeLogger::instance().record_hle_call("sceGnmSubmitAndFlipCommandBuffers");
+    const uint64_t original_rsp = ctx.rsp();
+    const uint32_t video_handle = static_cast<uint32_t>(ctx.regs[9]);
+    try {
+        const uint32_t buffer_index = static_cast<uint32_t>(mem.read64(original_rsp + 8));
+        const uint32_t flip_mode = static_cast<uint32_t>(mem.read64(original_rsp + 16));
+        const int64_t flip_arg = static_cast<int64_t>(mem.read64(original_rsp + 24));
+
+        sceGnmSubmitCommandBuffers(ctx, mem);
+        if (static_cast<int64_t>(ctx.rax()) == 0) {
+            ctx.rdi() = video_handle;
+            ctx.rsi() = buffer_index;
+            sceVideoOutSubmitFlip(ctx, mem);
+        }
+        std::ostringstream message;
+        message << "sceGnmSubmitAndFlipCommandBuffers handle=" << video_handle
+                << " buffer=" << buffer_index << " mode=" << flip_mode
+                << " arg=" << flip_arg << " result=" << static_cast<int64_t>(ctx.rax());
+        RuntimeLogger::instance().log(LogLevel::Info, "GNM", message.str());
+    } catch (const std::exception& error) {
+        ctx.rax() = static_cast<uint32_t>(-1);
+        RuntimeLogger::instance().log(LogLevel::Error, "GNM",
+            std::string("sceGnmSubmitAndFlipCommandBuffers argumentos inválidos: ") + error.what());
+    }
 }
 
 void sceAgcInit(CpuContext& ctx, MemorySpace& /*mem*/) {

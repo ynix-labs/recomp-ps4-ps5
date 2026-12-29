@@ -210,11 +210,13 @@ int32_t SyncManager::wait_condition(uint64_t condition, uint64_t mutex,
 }
 
 uint64_t SyncManager::create_sema(int32_t init_count, int32_t max_count) {
+    const int32_t effective_max = std::max(1, max_count);
+    const int32_t effective_init = init_count < 0 || init_count > effective_max ? 0 : init_count;
     std::lock_guard<std::mutex> lk(table_mtx_);
     const uint64_t id = next_handle_++;
     auto s = std::make_shared<SemaphoreState>();
-    s->count = init_count;
-    s->max_count = std::max(1, max_count);
+    s->count = effective_init;
+    s->max_count = effective_max;
     semas_[id] = std::move(s);
     return id;
 }

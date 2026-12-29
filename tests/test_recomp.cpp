@@ -4001,6 +4001,10 @@ int main() {
         assert(resolver.resolve_symbol("sceKernelOpen", ps4::loader::SdkProfile::OrbisPS4).has_value());
         assert(resolver.resolve_symbol("sceKernelOpen", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(resolver.resolve_symbol("sceGnmSubmitCommandBuffers", ps4::loader::SdkProfile::OrbisPS4).has_value());
+        const auto submit_flip = resolver.resolve_nid("xbxNatawohc", ps4::loader::SdkProfile::OrbisPS4);
+        assert(submit_flip.has_value() && submit_flip->symbol_name == "sceGnmSubmitAndFlipCommandBuffers" &&
+               submit_flip->hle_stub_name == "ps4::runtime::orbis::sceGnmSubmitAndFlipCommandBuffers");
+        assert(!resolver.resolve_nid("xbxNatawohc", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         assert(!resolver.resolve_symbol("sceGnmSubmitCommandBuffers", ps4::loader::SdkProfile::ProsperoPS5).has_value());
         const auto set_ps = resolver.resolve_nid("bQVd5YzCal0", ps4::loader::SdkProfile::OrbisPS4);
         assert(set_ps.has_value() && set_ps->symbol_name == "sceGnmSetPsShader");
