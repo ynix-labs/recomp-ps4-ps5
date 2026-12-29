@@ -434,7 +434,8 @@
 | **439** | Registrar o destino vtable `0x1BCB10` da chamada em `0x1A451A` | [439_META_INFO](439_META_INFO.md) | [439_META_STATUS](439_META_STATUS.md) | Concluída (100%) |
 | **440** | Registrar o destino vtable `0x1BD6E0` da chamada em `0x1A452A` | [440_META_INFO](440_META_INFO.md) | [440_META_STATUS](440_META_STATUS.md) | Concluída (100%) |
 | **441** | Registrar o destino vtable `0x1BE520` da chamada em `0x1A453D` | [441_META_INFO](441_META_INFO.md) | [441_META_STATUS](441_META_STATUS.md) | Concluída (100%) |
-| **442** | Registrar o destino vtable `0x1BDD10` da chamada em `0x1A4563` | [442_META_INFO](442_META_INFO.md) | [442_META_STATUS](442_META_STATUS.md) | Em andamento |
+| **442** | Registrar o destino vtable `0x1BDD10` da chamada em `0x1A4563` | [442_META_INFO](442_META_INFO.md) | [442_META_STATUS](442_META_STATUS.md) | Concluída (100%) |
+| **443** | Registrar o destino vtable `0x1BCCD0` da chamada em `0x1A4576` | [443_META_INFO](443_META_INFO.md) | [443_META_STATUS](443_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

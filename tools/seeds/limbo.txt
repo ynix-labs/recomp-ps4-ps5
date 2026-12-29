@@ -360,3 +360,6 @@
 
 # Meta 442: destino vtable observado em 0x1A4563, slot 0x503090.
 0x1bdd10
+
+# Meta 443: destino vtable observado em 0x1A4576, slot 0x503090.
+0x1bccd0

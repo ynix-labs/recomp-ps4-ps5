@@ -10,21 +10,21 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 424–441 foram validadas com builds e runtime. CTest passou 6/6 após a correção do emissor para calls em blocos sobrepostos e os HLEs de setup GNM. O runtime passou por `0x1A453D → 0x1BE520` e agora para em `0x1A4563 → 0x1BDD10`; a Meta 442 registra esse alvo. `sceGnmSetPsShader` foi chamado duas vezes. Ainda não há submit GNM, flip ou primeiro frame confirmado.
+Execução canônica: as Metas 424–442 foram validadas com builds e runtime. CTest passou 6/6 após a correção do emissor para calls em blocos sobrepostos e os HLEs de setup GNM. O runtime passou por `0x1A4563 → 0x1BDD10` e agora para em `0x1A4576 → 0x1BCCD0`; a Meta 443 registra esse alvo. `sceGnmSetPsShader` foi chamado duas vezes. Ainda não há submit GNM, flip ou primeiro frame confirmado.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A execução chega à vtable `0x1A4563 → 0x1BDD10`; ainda sem submissão GNM ou flip confirmado. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | A execução chega à vtable `0x1A4576 → 0x1BCCD0`; ainda sem submissão GNM ou flip confirmado. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Em andamento | Não há submit GNM, draw ou flip confirmado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
 
 ## Estado medido
 
-- Estado atual do Limbo: a build da Meta 441 passou por `0x1A453D → 0x1BE520` e parou em `Unresolved CallMemDisp at 0x1A4563`, destino `0x1BDD10`, vtable `0x503090`. O resumo registrou HLE=517, `sceGnmSetPsShader x2` e zero syscalls desconhecidas. Ainda sem submit GNM, draw, flip ou primeiro frame confirmado.
+- Estado atual do Limbo: a build da Meta 442 passou por `0x1A4563 → 0x1BDD10` e parou em `Unresolved CallMemDisp at 0x1A4576`, destino `0x1BCCD0`, vtable `0x503090`. O resumo registrou HLE=517, `sceGnmSetPsShader x2` e zero syscalls desconhecidas. Ainda sem submit GNM, draw, flip ou primeiro frame confirmado.
 
 - CTest completo passou 6/6 em 188,00 s. O E2E compila e liga um projeto temporário MinGW, por isso a rodada demorou 160,91 s nessa suíte.
 
@@ -180,5 +180,6 @@ O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vu
 - A Meta 439 registrou `0x1BCB10`; a execução passou pela chamada em `0x1A451A` e avançou até `0x1A452A → 0x1BD6E0`.
 - A Meta 440 registrou `0x1BD6E0`; a execução passou pela chamada em `0x1A452A` e avançou até `0x1A453D → 0x1BE520`.
 - A Meta 441 registrou `0x1BE520`; a execução passou pela chamada em `0x1A453D` e avançou até `0x1A4563 → 0x1BDD10`.
-- A Meta 442 registra o destino vtable `0x1BDD10` observado na chamada em `0x1A4563`.
+- A Meta 442 registrou `0x1BDD10`; a execução passou pela chamada em `0x1A4563` e avançou até `0x1A4576 → 0x1BCCD0`.
+- A Meta 443 registra o destino vtable `0x1BCCD0` observado na chamada em `0x1A4576`.
 - Limpeza de build: removidos 188 `recompiled_part_*.cpp` e 2 objetos não referenciados pelo CMake, além do diretório antigo `ps4_lifted_plt_hle_test`. A saída canônica única do jogo está em `games/build/standalone/Limbo/build/Limbo.exe`; o `build/` na raiz contém o recompilador e os testes.
