@@ -351,3 +351,6 @@
 
 # Meta 439: destino vtable observado em 0x1A451A, slot 0x503090.
 0x1bcb10
+
+# Meta 440: destino vtable observado em 0x1A452A, slot 0x503090.
+0x1bd6e0
