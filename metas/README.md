@@ -457,7 +457,8 @@
 | **462** | Suportar o opcode byte-imediato `0x82` | [462_META_INFO](462_META_INFO.md) | [462_META_STATUS](462_META_STATUS.md) | Concluída (100%) |
 | **463** | Corrigir o tamanho de `TEST AX, imm16` | [463_META_INFO](463_META_INFO.md) | [463_META_STATUS](463_META_STATUS.md) | Concluída (100%) |
 | **464** | Registrar o alvo vtable `0x2E3670` | [464_META_INFO](464_META_INFO.md) | [464_META_STATUS](464_META_STATUS.md) | Concluída (100%) |
-| **465** | Registrar o alvo vtable `0x386F70` | [465_META_INFO](465_META_INFO.md) | [465_META_STATUS](465_META_STATUS.md) | Em andamento |
+| **465** | Registrar o alvo vtable `0x386F70` | [465_META_INFO](465_META_INFO.md) | [465_META_STATUS](465_META_STATUS.md) | Concluída (100%) |
+| **466** | Registrar o alvo vtable `0x2DF7C0` | [466_META_INFO](466_META_INFO.md) | [466_META_STATUS](466_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

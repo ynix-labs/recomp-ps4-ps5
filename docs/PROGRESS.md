@@ -10,14 +10,14 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 460–463 implementaram `VMINSD`, `VROUNDSD`, suporte geral a `0x82` e `TEST AX, imm16`. As Metas 463–464 corrigiram `TEST AX, imm16` e registraram o alvo vtable `0x2E3670`. O runtime avançou além de `0x2E3225` e agora para na chamada vtable `0x2E3C76 → 0x386F70` (Meta 465). Ainda não há submit GNM, flip ou primeiro frame confirmado.
+Execução canônica: as Metas 460–463 implementaram `VMINSD`, `VROUNDSD`, suporte geral a `0x82` e `TEST AX, imm16`. As Metas 463–465 corrigiram `TEST AX, imm16` e registraram alvos vtable em sequência. O runtime passou por `0x2E3225` e `0x2E3C76`; agora para em `0x2DEA77 → 0x2DF7C0` (Meta 466). Ainda não há submit GNM, flip ou primeiro frame confirmado.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | `TEST AX, imm16` e alvo vtable `0x2E3670` corrigidos; runtime avançou até uma chamada vtable sem alvo registrado em `0x2E3C76 → 0x386F70`. Ainda sem submissão GNM ou flip confirmado. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | `TEST AX, imm16` e alvos vtable `0x2E3670`/`0x386F70` corrigidos; runtime avançou até uma chamada sem alvo em `0x2DEA77 → 0x2DF7C0`. Ainda sem submissão GNM ou flip confirmado. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Em andamento | Não há submit GNM, draw ou flip confirmado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
@@ -188,4 +188,4 @@ O progresso chega a 100% quando o jogo recompilado mostra o primeiro frame em Vu
 - A Meta 446 investiga a leitura fora da memória em `0x21BAF1` (`0x264EA15`, limite `0x2643F88`).
 - A Meta 446 reservou 64 KB acima do RSP; a Meta 447 implementou `XOR EAX, imm32`; a Meta 448 implementou `VROUNDSS`; as Metas 449–453 registraram destinos individuais; a Meta 454 dumpou a vtable; a Meta 455 adicionou 51 alvos; e a Meta 456 registra `0x3A5C8`.
 - Limpeza de build: removidos 188 `recompiled_part_*.cpp` e 2 objetos não referenciados pelo CMake, além do diretório antigo `ps4_lifted_plt_hle_test`. A saída canônica única do jogo está em `games/build/standalone/Limbo/build/Limbo.exe`; o `build/` na raiz contém o recompilador e os testes.
-- As Metas 456–459 adicionaram destinos indiretos; as Metas 460–462 implementaram `VMINSD`, `VROUNDSD` e suporte geral a `0x82`. A Meta 463 corrigiu `TEST AX, imm16` e o runtime passou pelo falso acesso em `0x21EA45`. CTest passou 6/6, tools passou 14/14, `ps4recomp` foi relinkado e a build canônica compilou com código 0. A falha atual é a chamada vtable `0x2E3C76 → 0x386F70` (Meta 465); ainda sem submit GNM, flip ou primeiro frame.
+- As Metas 456–459 adicionaram destinos indiretos; as Metas 460–462 implementaram `VMINSD`, `VROUNDSD` e suporte geral a `0x82`. A Meta 463 corrigiu `TEST AX, imm16` e o runtime passou pelo falso acesso em `0x21EA45`. CTest passou 6/6, tools passou 14/14, `ps4recomp` foi relinkado e a build canônica compilou com código 0. A falha atual é a chamada vtable `0x2DEA77 → 0x2DF7C0` (Meta 466); ainda sem submit GNM, flip ou primeiro frame.
