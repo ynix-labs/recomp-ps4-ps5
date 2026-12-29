@@ -1,4 +1,5 @@
 #include "runtime/logger.hpp"
+#include "runtime/cpu_context.hpp"
 
 #include <algorithm>
 #include <array>
@@ -147,6 +148,28 @@ void RuntimeLogger::log_unresolved_target(const std::string& category, uint64_t 
         if (telemetry_.recent_issues.size() > 5) telemetry_.recent_issues.erase(telemetry_.recent_issues.begin());
     }
     log(LogLevel::Warn, category, message.str());
+}
+
+void RuntimeLogger::log_vtable_slots(const MemorySpace& memory, uint64_t vtable_address,
+                                     int64_t requested_offset, uint64_t unresolved_target) {
+    std::ostringstream message;
+    message << "Slots vtable: base=0x" << std::hex << std::uppercase << vtable_address
+            << " solicitado=+0x" << static_cast<uint64_t>(requested_offset)
+            << " alvo=0x" << unresolved_target;
+    size_t emitted = 0;
+    for (uint64_t offset = 0; offset <= 0x200 && emitted < 65; offset += sizeof(uint64_t)) {
+        try {
+            const uint64_t target = memory.read64(vtable_address + offset);
+            if (target == 0) continue;
+            message << (emitted++ == 0 ? " entries=" : ",");
+            message << "+0x" << offset << "=0x" << target;
+        } catch (const std::exception&) {
+            break;
+        }
+    }
+    if (emitted == 0) message << " entries=nenhum slot legível";
+    else if (emitted == 65) message << ",...";
+    log(LogLevel::Warn, "Vtable", message.str());
 }
 
 void RuntimeLogger::record_hle_call(const std::string& fn_name) {

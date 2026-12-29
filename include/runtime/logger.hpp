@@ -8,6 +8,8 @@
 
 namespace ps4::runtime {
 
+class MemorySpace;
+
 /// Sistema centralizado de logs e telemetria de execução do runtime Orbis OS.
 class RuntimeLogger {
 public:
@@ -24,6 +26,8 @@ public:
     void log(LogLevel level, const std::string& category, const std::string& message);
     void log_unresolved_target(const std::string& category, uint64_t guest_address, uint64_t source_address = 0,
                                uint64_t object_address = 0, uint64_t vtable_address = 0);
+    void log_vtable_slots(const MemorySpace& memory, uint64_t vtable_address, int64_t requested_offset,
+                          uint64_t unresolved_target);
 
     /// Contabiliza uma chamada a stub HLE pelo nome simbólico.
     void record_hle_call(const std::string& fn_name);

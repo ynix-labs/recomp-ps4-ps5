@@ -171,11 +171,14 @@ int main() {
         uint64_t image_end = 0x400000;
         for (const auto& segment : bin.segments) image_end = std::max(image_end, segment.vaddr + segment.memsz);
         constexpr uint64_t runtime_reserve = 32 * 1024 * 1024;
+        constexpr uint64_t runtime_stack_headroom = 64 * 1024;
         constexpr uint64_t runtime_heap_offset = 16 * 1024 * 1024;
         const uint64_t heap_begin = (image_end + runtime_heap_offset + 0x3fff) & ~0x3fffULL;
         const uint64_t heap_end = heap_begin + 8 * 1024 * 1024;
         const uint64_t map_end = image_end + runtime_reserve - 0x100000;
         assert(source.find("MemorySpace mem(" + std::to_string(image_end + runtime_reserve) + "ULL, 0)") != std::string::npos);
+        assert(source.find("ctx.rsp() = " + std::to_string(image_end + runtime_reserve - runtime_stack_headroom) + "ULL") != std::string::npos);
+        assert(image_end + runtime_reserve - runtime_stack_headroom + 0xC255 < image_end + runtime_reserve);
         assert(source.find("HeapAllocator::instance().configure(" + hex_literal(heap_begin) + ", " + hex_literal(heap_end) + ")") != std::string::npos);
         assert(source.find("mem.configure_dynamic_range(" + hex_literal(heap_end) + ", " + hex_literal(map_end) + ")") != std::string::npos);
     }

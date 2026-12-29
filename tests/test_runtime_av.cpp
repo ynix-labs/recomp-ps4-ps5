@@ -809,6 +809,11 @@ int main() {
         logger.set_min_level(ps4::runtime::LogLevel::Trace);
         logger.log(ps4::runtime::LogLevel::Info, "Console", "UTF-8: ação concluída");
         logger.log_unresolved_target("JmpReg", 0x1234, 0x5678, 0x9ABC, 0xDEF0);
+        ps4::runtime::MemorySpace table_memory(0x1000, 0x00450000);
+        table_memory.write64(0x00450000, 0x00123450);
+        table_memory.write64(0x00450018, 0x00123560);
+        table_memory.write64(0x00450100, 0x00123670);
+        logger.log_vtable_slots(table_memory, 0x00450000, 0x18, 0x00123560);
         logger.record_hle_call("sceKernelUsleep");
         logger.print_summary();
         std::cout.rdbuf(previous_buffer);
@@ -818,6 +823,7 @@ int main() {
         assert(output.find("][TRACE][HLE] sceKernelUsleep") != std::string::npos);
         assert(output.find("Resumo: HLE=2") != std::string::npos);
         assert(output.find("[JmpReg] Alvo indireto não registrado: source=0x5678 this=0x9ABC vtable=0xDEF0 guest=0x1234") != std::string::npos);
+        assert(output.find("[Vtable] Slots vtable: base=0x450000 solicitado=+0x18 alvo=0x123560 entries=+0x0=0x123450,+0x18=0x123560,+0x100=0x123670") != std::string::npos);
 
         ps4::runtime::CpuContext exit_ctx{};
         exit_ctx.rdi() = 0xABCDEF;

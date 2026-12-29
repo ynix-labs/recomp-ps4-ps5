@@ -1808,6 +1808,8 @@ std::string CppEmitter::emit_function_cpp(
                 out << "      } else {\n";
                 out << "        ps4::runtime::RuntimeLogger::instance().log_unresolved_target(\"Vtable\", indirect_target, "
                     << hex64(insn.address) << "ULL, ctx.regs[7], ctx.regs[" << static_cast<int>(insn.dst_reg) << "]);\n";
+                out << "        ps4::runtime::RuntimeLogger::instance().log_vtable_slots(mem, ctx.regs["
+                    << static_cast<int>(insn.dst_reg) << "], " << insn.mem_disp << "LL, indirect_target);\n";
                 if (is_jmp) {
                     out << "        throw std::runtime_error(\"Unresolved JmpMemDisp at " << hex64(insn.address) << "\");\n";
                 } else {
@@ -2191,6 +2193,30 @@ std::string CppEmitter::emit_function_cpp(
                     out << "    ctx.xmm[" << d << "]" << field << " = ctx.xmm[" << v << "]" << field
                         << " " << op_str << " ctx.xmm[" << s << "]" << field << ";\n";
                 }
+                break;
+            }
+            case OpKind::VexRoundScalarSsReg:
+            case OpKind::VexRoundScalarSsMem: {
+                const int d = static_cast<int>(insn.dst_reg);
+                const int a = static_cast<int>(insn.index_reg);
+                out << "    { const auto src1 = ctx.xmm[" << a << "]; float src2 = 0.0f;\n";
+                if (insn.kind == OpKind::VexRoundScalarSsReg) {
+                    out << "      src2 = ctx.xmm[" << static_cast<int>(insn.src_reg) << "].f32[0];\n";
+                } else if (insn.src_reg == 0xFF) {
+                    out << "      mem.read_bytes(" << hex64(insn.target_addr) << "ULL, &src2, 4);\n";
+                } else {
+                    out << "      mem.read_bytes(" << mem_addr_expr(insn.src_reg, insn.mem_index,
+                                                                  insn.mem_scale, insn.mem_disp)
+                        << ", &src2, 4);\n";
+                }
+                out << "      float rounded = 0.0f; switch (" << (insn.imm & 3) << ") {\n"
+                    << "        case 0: rounded = std::nearbyint(src2); break;\n"
+                    << "        case 1: rounded = std::floor(src2); break;\n"
+                    << "        case 2: rounded = std::ceil(src2); break;\n"
+                    << "        default: rounded = std::trunc(src2); break;\n"
+                    << "      }\n"
+                    << "      ctx.xmm[" << d << "] = src1; ctx.xmm[" << d << "].f32[0] = rounded;\n"
+                    << "      ctx.ymm_hi[" << d << "] = {}; }\n";
                 break;
             }
             case OpKind::VexMovddupRipRel:
@@ -2834,6 +2860,7 @@ void CppEmitter::emit_project(
         image_end = std::max(image_end, seg.vaddr + seg.memsz);
     }
     constexpr uint64_t runtime_reserve = 32 * 1024 * 1024;
+    constexpr uint64_t runtime_stack_headroom = 64 * 1024;
     constexpr uint64_t runtime_heap_offset = 16 * 1024 * 1024;
     if (image_end > UINT64_MAX - runtime_reserve) throw std::runtime_error("Guest image size overflow");
     cpp << "static void load_segments(ps4::runtime::MemorySpace& mem) {\n";
@@ -2931,7 +2958,7 @@ void CppEmitter::emit_project(
     cpp << "    mem.write64(ctx.fs_base, ctx.fs_base);\n";
     cpp << "    apply_relocations(mem);\n";
     cpp << "    logger.log(ps4::runtime::LogLevel::Info, \"Loader\", \"Relocações aplicadas\");\n";
-    cpp << "    ctx.rsp() = " << (image_end + runtime_reserve - 4096) << "ULL;\n";
+    cpp << "    ctx.rsp() = " << (image_end + runtime_reserve - runtime_stack_headroom) << "ULL;\n";
     cpp << "    const uint64_t args = ctx.rsp() + 256;\n";
     cpp << "    const uint64_t name = args + 32;\n";
     cpp << "    mem.write64(args, 1);\n";

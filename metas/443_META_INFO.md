@@ -16,3 +16,7 @@ Registrar o próximo destino vtable observado no startup do Limbo e medir o avan
 - Passar os testes direcionados e CTest.
 - Regenerar/compilar a build canônica, executar Limbo e registrar o próximo bloqueio ou evidência de submit/flip.
 - Atualizar a documentação e publicar no GitHub.
+
+## Resultado
+
+Meta concluída: build canônica e CTest passaram; o runtime avançou de `0x1A4576 → 0x1BCCD0` até `0x1A458D → 0x1BD7C0`. Ainda não houve submit GNM, flip ou primeiro frame.

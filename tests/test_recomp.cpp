@@ -136,6 +136,26 @@ int main() {
     }
 
     {
+        const uint8_t xor_eax_imm32[] = {0x35, 0xFF, 0xFF, 0x00, 0x00, 0xC3};
+        const auto decoded = ps4::lifter::X86Lifter::decode_one(
+            xor_eax_imm32, sizeof(xor_eax_imm32), 0x21BB23);
+        assert(decoded.kind == ps4::lifter::OpKind::XorRegImm32);
+        assert(decoded.dst_reg == 0 && decoded.imm == 0xFFFF && decoded.length == 5 && !decoded.is_64bit);
+        const auto lifted = ps4::lifter::X86Lifter::lift_function(
+            "xor_eax_imm32", xor_eax_imm32, sizeof(xor_eax_imm32), 0x21BB23);
+        assert(lifted.insns.size() == 2 && !lifted.truncated);
+        const auto emitted = ps4::emitter::CppEmitter::emit_function_cpp(lifted, {});
+        assert(emitted.find("ctx.regs[0] = res") != std::string::npos);
+        assert(emitted.find("0x80000000U") != std::string::npos);
+
+        const uint8_t xor_rax_imm32[] = {0x48, 0x35, 0xFF, 0xFF, 0xFF, 0xFF, 0xC3};
+        const auto wide = ps4::lifter::X86Lifter::decode_one(
+            xor_rax_imm32, sizeof(xor_rax_imm32), 0x21BB23);
+        assert(wide.kind == ps4::lifter::OpKind::XorRegImm32);
+        assert(wide.dst_reg == 0 && wide.imm == -1 && wide.length == 6 && wide.is_64bit);
+    }
+
+    {
         const uint8_t mov_cl_dl[] = {0x88, 0xD1, 0xBB, 0x01, 0x00, 0x00, 0x00};
         const auto decoded = ps4::lifter::X86Lifter::decode_one(
             mov_cl_dl, sizeof(mov_cl_dl), 0x19928C);
@@ -3336,6 +3356,7 @@ int main() {
         assert(emitted.find("const uint64_t indirect_target = mem.read64(ctx.regs[0] + static_cast<int64_t>(24LL));") != std::string::npos);
         assert(emitted.find("find_function(indirect_target)") != std::string::npos);
         assert(emitted.find("log_unresolved_target(\"Vtable\", indirect_target, 0x") != std::string::npos);
+        assert(emitted.find("log_vtable_slots(mem, ctx.regs[0], 24LL, indirect_target)") != std::string::npos);
         assert(emitted.find("throw std::runtime_error(\"Unresolved CallMemDisp at 0x400000\")") != std::string::npos);
         assert(emitted.find("ctx.regs[7], ctx.regs[0]") != std::string::npos);
         assert(emitted.find("const uint64_t indirect_target = mem.read64(ctx.regs[7] + static_cast<int64_t>(32LL));") != std::string::npos);
@@ -4562,6 +4583,33 @@ int main() {
         assert(emitted.find("ctx.xmm[0].f32[0] = ctx.xmm[1].f32[0] + ctx.xmm[2].f32[0];") != std::string::npos);
         assert(emitted.find("ctx.xmm[1].f64[0] = ctx.xmm[1].f64[0] * rhs;") != std::string::npos);
         assert(emitted.find("// vzeroupper") != std::string::npos);
+    }
+
+    // Meta 448: VROUNDSS e seu imediato fazem parte de uma única instrução VEX.
+    {
+        const uint8_t reg_code[] = {0xC4, 0xE3, 0x79, 0x0A, 0xC9, 0x01, 0xC3};
+        const auto reg_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_vroundss_reg", reg_code, sizeof(reg_code), 0x223B1B);
+        assert(reg_fn.insns.size() == 2);
+        assert(reg_fn.insns[0].kind == ps4::lifter::OpKind::VexRoundScalarSsReg);
+        assert(reg_fn.insns[0].length == 6 && reg_fn.insns[0].dst_reg == 1 &&
+               reg_fn.insns[0].index_reg == 0 && reg_fn.insns[0].src_reg == 1 &&
+               reg_fn.insns[0].imm == 1);
+        const auto reg_emitted = ps4::emitter::CppEmitter::emit_function_cpp(reg_fn, {});
+        assert(reg_emitted.find("case 1: rounded = std::floor(src2);") != std::string::npos);
+        assert(reg_emitted.find("ctx.xmm[1] = src1; ctx.xmm[1].f32[0] = rounded") != std::string::npos);
+
+        const uint8_t mem_code[] = {0xC4, 0xE3, 0x79, 0x0A, 0x4F, 0x08, 0x02, 0xC3};
+        const auto mem_fn = ps4::lifter::X86Lifter::lift_function(
+            "test_vroundss_mem", mem_code, sizeof(mem_code), 0x3000);
+        assert(mem_fn.insns.size() == 2);
+        assert(mem_fn.insns[0].kind == ps4::lifter::OpKind::VexRoundScalarSsMem);
+        assert(mem_fn.insns[0].length == 7 && mem_fn.insns[0].dst_reg == 1 &&
+               mem_fn.insns[0].index_reg == 0 && mem_fn.insns[0].src_reg == 7 &&
+               mem_fn.insns[0].mem_disp == 8 && mem_fn.insns[0].imm == 2);
+        const auto mem_emitted = ps4::emitter::CppEmitter::emit_function_cpp(mem_fn, {});
+        assert(mem_emitted.find("mem.read_bytes(ctx.regs[7] + static_cast<int64_t>(8LL), &src2, 4)") != std::string::npos);
+        assert(mem_emitted.find("case 2: rounded = std::ceil(src2);") != std::string::npos);
     }
 
     // 58. Teste da Meta 88: extensão VEX (vucomiss/vcvtsi2ss/vsqrtss e [rip+disp32])

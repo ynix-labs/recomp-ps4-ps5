@@ -435,7 +435,15 @@
 | **440** | Registrar o destino vtable `0x1BD6E0` da chamada em `0x1A452A` | [440_META_INFO](440_META_INFO.md) | [440_META_STATUS](440_META_STATUS.md) | Concluída (100%) |
 | **441** | Registrar o destino vtable `0x1BE520` da chamada em `0x1A453D` | [441_META_INFO](441_META_INFO.md) | [441_META_STATUS](441_META_STATUS.md) | Concluída (100%) |
 | **442** | Registrar o destino vtable `0x1BDD10` da chamada em `0x1A4563` | [442_META_INFO](442_META_INFO.md) | [442_META_STATUS](442_META_STATUS.md) | Concluída (100%) |
-| **443** | Registrar o destino vtable `0x1BCCD0` da chamada em `0x1A4576` | [443_META_INFO](443_META_INFO.md) | [443_META_STATUS](443_META_STATUS.md) | Em andamento |
+| **443** | Registrar o destino vtable `0x1BCCD0` da chamada em `0x1A4576` | [443_META_INFO](443_META_INFO.md) | [443_META_STATUS](443_META_STATUS.md) | Concluída (100%) |
+| **444** | Diagnosticar os destinos da vtable `0x503090` em uma execução | [444_META_INFO](444_META_INFO.md) | [444_META_STATUS](444_META_STATUS.md) | Concluída (100%) |
+| **445** | Expor todos os slots legíveis da vtable do Limbo | [445_META_INFO](445_META_INFO.md) | [445_META_STATUS](445_META_STATUS.md) | Concluída (100%) |
+| **446** | Diagnosticar a leitura fora da memória em `0x21BAF1` | [446_META_INFO](446_META_INFO.md) | [446_META_STATUS](446_META_STATUS.md) | Concluída (100%) |
+| **447** | Implementar `XOR EAX, imm32` em `0x21BB23` | [447_META_INFO](447_META_INFO.md) | [447_META_STATUS](447_META_STATUS.md) | Concluída (100%) |
+| **448** | Implementar `VROUNDSS` em `0x223B1B` | [448_META_INFO](448_META_INFO.md) | [448_META_STATUS](448_META_STATUS.md) | Concluída (100%) |
+| **449** | Registrar o destino indireto `0x3AB40` do salto em `0x37902` | [449_META_INFO](449_META_INFO.md) | [449_META_STATUS](449_META_STATUS.md) | Em andamento |
+| **450** | Registrar o destino indireto `0x3AAE0` do salto em `0x37A24` | [450_META_INFO](450_META_INFO.md) | [450_META_STATUS](450_META_STATUS.md) | Em andamento |
+| **451** | Registrar o destino indireto `0x3A880` do salto em `0x37A52` | [451_META_INFO](451_META_INFO.md) | [451_META_STATUS](451_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

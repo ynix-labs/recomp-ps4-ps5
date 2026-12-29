@@ -491,6 +491,40 @@ DecodedInsn X86Lifter::decode_one(const uint8_t* code, size_t max_len, uint64_t 
         }
         const uint8_t vop = code[pos++];
         const bool vex_wide = (code[pos - 2] & 4) != 0;
+        // VROUNDSS xmm, xmm, xmm/m32, imm8 (VEX.0F3A.0A).
+        if (vex_mmmmm == 3 && vex_pp == 1 && vop == 0x0A && !vex_wide &&
+            pos + 2 <= max_len) {
+            const uint8_t modrm = code[pos++];
+            const uint8_t mod = static_cast<uint8_t>(modrm >> 6);
+            insn.dst_reg = static_cast<uint8_t>(((modrm >> 3) & 7) | (vex_r ? 8 : 0));
+            insn.index_reg = vex_vvvv;
+            if (mod == 3) {
+                insn.kind = OpKind::VexRoundScalarSsReg;
+                insn.src_reg = static_cast<uint8_t>((modrm & 7) | (vex_b ? 8 : 0));
+            } else {
+                const uint8_t rm = static_cast<uint8_t>(modrm & 7);
+                if (mod == 0 && rm == 5 && !vex_b) {
+                    if (pos + 5 > max_len) return DecodedInsn{};
+                    const int32_t disp = read_i32(code + pos);
+                    pos += 4;
+                    insn.kind = OpKind::VexRoundScalarSsMem;
+                    insn.src_reg = 0xFF;
+                    insn.target_addr = static_cast<uint64_t>(static_cast<int64_t>(rip + pos + 1) + disp);
+                } else {
+                    const auto mem = parse_mem_operand(code, max_len, pos, mod, rm, vex_b, vex_x);
+                    if (!mem.ok) return DecodedInsn{};
+                    insn.kind = OpKind::VexRoundScalarSsMem;
+                    insn.src_reg = mem.base;
+                    insn.mem_index = mem.index;
+                    insn.mem_scale = mem.scale;
+                    insn.mem_disp = mem.disp;
+                }
+            }
+            insn.imm = code[pos++];
+            insn.length = static_cast<uint8_t>(pos);
+            insn.raw_mnemonic = "vroundss";
+            return insn;
+        }
         // AVX2 integer operations used by initialization code.
         const int int_op = vex_mmmmm == 2 && vex_pp == 1 && vop == 0x22 ? 1 :
                            vex_mmmmm == 2 && vex_pp == 1 && vop == 0x59 ? 2 :
@@ -2239,6 +2273,19 @@ after_lea:
             else                 insn.raw_mnemonic = "sar";
             return insn;
         }
+    }
+
+    // XOR accumulator-immediate: 0x35 imm32 (or sign-extended imm32 with REX.W).
+    if (op == 0x35 && pos + 4 <= max_len) {
+        insn.kind = OpKind::XorRegImm32;
+        insn.dst_reg = 0;
+        insn.imm = read_i32(code + pos);
+        insn.is_64bit = rex_w;
+        insn.scale = rex_w ? 8 : 4;
+        pos += 4;
+        insn.length = static_cast<uint8_t>(pos);
+        insn.raw_mnemonic = "xor";
+        return insn;
     }
 
     // Group 1: 0x80 /0..7 (8-bit), 0x81 /0..7 e 0x83 /0..7
