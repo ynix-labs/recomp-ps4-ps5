@@ -41,6 +41,8 @@ void scePthreadSemWait(CpuContext& ctx, MemorySpace& mem);
 void scePthreadSemTrywait(CpuContext& ctx, MemorySpace& mem);
 void scePthreadSemPost(CpuContext& ctx, MemorySpace& mem);
 void scePthreadMutexattrInit(CpuContext& ctx, MemorySpace& mem);
+void scePthreadCondattrInit(CpuContext& ctx, MemorySpace& mem);
+void scePthreadCondattrDestroy(CpuContext& ctx, MemorySpace& mem);
 void scePthreadAttrInit(CpuContext& ctx, MemorySpace& mem);
 void scePthreadAttrSetstacksize(CpuContext& ctx, MemorySpace& mem);
 void scePthreadAttrSetschedparam(CpuContext& ctx, MemorySpace& mem);

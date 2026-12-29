@@ -1349,6 +1349,28 @@ int main() {
         assert(ctx.rax() == 22);
     }
 
+    // Meta 476: inicialização de atributos para condition variables.
+    {
+        const auto condattr = resolver.resolve_nid("m5-2bsNfv7s", ps4::loader::SdkProfile::OrbisPS4);
+        assert(condattr.has_value() && condattr->symbol_name == "scePthreadCondattrInit" &&
+               condattr->hle_stub_name == "ps4::runtime::orbis::scePthreadCondattrInit");
+        const auto condattr_destroy = resolver.resolve_nid("waPcxYiR3WA", ps4::loader::SdkProfile::OrbisPS4);
+        assert(condattr_destroy.has_value() && condattr_destroy->symbol_name == "scePthreadCondattrDestroy" &&
+               condattr_destroy->hle_stub_name == "ps4::runtime::orbis::scePthreadCondattrDestroy");
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::MemorySpace mem(0x1000000);
+        ctx.rdi() = 0x400180;
+        ps4::runtime::orbis::scePthreadCondattrInit(ctx, mem);
+        const uint64_t attr = mem.read64(0x400180);
+        assert(ctx.rax() == 0 && attr != 0 && ps4::runtime::HeapAllocator::instance().owns(attr));
+        assert(mem.read64(attr) == 0);
+        ps4::runtime::orbis::scePthreadCondattrDestroy(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400180) == 0);
+        ctx.rdi() = 0;
+        ps4::runtime::orbis::scePthreadCondattrInit(ctx, mem);
+        assert(ctx.rax() == 22);
+    }
+
     // Meta 293: vsprintf consome a va_list guest e termina o buffer.
     {
         ps4::runtime::MemorySpace mem(0x1000, 0x400000);

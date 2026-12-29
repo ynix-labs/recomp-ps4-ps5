@@ -619,6 +619,23 @@ void scePthreadMutexattrInit(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void scePthreadCondattrInit(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = HeapAllocator::instance().calloc(mem, 1, sizeof(uint64_t));
+    if (!attr) { ctx.rax() = 12; return; }
+    mem.write64(ctx.rdi(), attr);
+    ctx.rax() = 0;
+}
+
+void scePthreadCondattrDestroy(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    if (!HeapAllocator::instance().owns(attr)) { ctx.rax() = 22; return; }
+    HeapAllocator::instance().free(attr);
+    mem.write64(ctx.rdi(), 0);
+    ctx.rax() = 0;
+}
+
 void scePthreadAttrInit(CpuContext& ctx, MemorySpace& mem) {
     if (!ctx.rdi()) { ctx.rax() = 22; return; }
     constexpr size_t attr_size = 0x40;
