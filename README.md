@@ -2,7 +2,7 @@
 
 Recompilador estático modular em **C++20** para binários e pacotes do PlayStation 4 (Orbis OS) e PlayStation 5 (Prospero OS / ELF64 x86-64), convertendo código de máquina em código-fonte C++20 nativo de PC vinculado a um *runtime* HLE.
 
-> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável canônico é `games/build/standalone/Limbo/build/Limbo.exe`. Submit+flip, `sceGnmSubmitDone`, condition attributes e `scePthreadAttrSetdetachstate` passaram. O bloqueio atual é `scePthreadAttrSetinheritsched` em `0x511AE0` (Meta 478). Ainda sem frame confirmado. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
+> **Alvo atual:** *Limbo* para PS4 (`CUSA01664`); PS5 está fora do foco ativo. O executável canônico é `games/build/standalone/Limbo/build/Limbo.exe`. Submit+flip, condition attributes, detach state e inheritsched passaram. O bloqueio atual é `scePthreadAttrSetaffinity` em `0x510FE8` (Meta 479). Há também falha de thread em `0x2F82D`; ainda sem frame. Veja [Progresso do Limbo](docs/PROGRESS.md) e [Metas](metas/README.md).
 
 ## Estrutura Modular
 
@@ -69,7 +69,7 @@ python tools/ynix_query.py run limbo --seconds 15
 ```
 
 ## Documentação e Metas
-Estado atual do Limbo: submit+flip, `sceGnmSubmitDone`, condition attributes e detach state executam. O runtime para em `scePthreadAttrSetinheritsched`, Meta 478. Ainda sem janela/frame confirmado. A única build do jogo fica em [Limbo.exe](games/build/standalone/Limbo/build/Limbo.exe); `build/` na raiz é do recompilador/testes. Consulte [Progresso do Limbo](docs/PROGRESS.md). O limpador está em [cleanup_limbo_builds.ps1](tools/cleanup_limbo_builds.ps1).
+Estado atual do Limbo: submit+flip e os atributos pthread anteriores executam. O runtime para em `scePthreadAttrSetaffinity`, Meta 479; também há falha paralela em thread `0x2F82D`. Ainda sem janela/frame confirmado. A única build do jogo fica em [Limbo.exe](games/build/standalone/Limbo/build/Limbo.exe); `build/` na raiz é do recompilador/testes. Consulte [Progresso do Limbo](docs/PROGRESS.md). O limpador está em [cleanup_limbo_builds.ps1](tools/cleanup_limbo_builds.ps1).
 
 * [Índice Central da Documentação](docs/README.md) — Arquitetura, PKG/SFO, Lifter x86-64 e Runtime Orbis OS.
 * [Progresso do Limbo](docs/PROGRESS.md) — Barra de progresso, marcos e evidências do alvo PS4 atual.

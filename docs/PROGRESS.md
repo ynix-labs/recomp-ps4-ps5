@@ -10,21 +10,21 @@ Objetivo ativo: executar *Limbo* (`CUSA01664`, PS4) nativamente no PC, com víde
 
 O percentual representa marcos completos. O marco inicial confirma a identidade e inspeciona as entradas externas do PKG; ele não indica que o jogo já recompilou ou iniciou.
 
-Execução canônica: as Metas 471–476 avançaram semáforo, alvos vtable, submit+flip e condition attributes. A Meta 477 resolveu `scePthreadAttrSetdetachstate`; o runtime chega a `scePthreadAttrSetinheritsched` em `0x511AE0` (Meta 478). Ainda não há primeiro frame confirmado.
+Execução canônica: as Metas 471–478 avançaram semáforos, alvos vtable, submit+flip e pthread attributes. O runtime chega a `scePthreadAttrSetaffinity` em `0x510FE8` (Meta 479). Uma thread também falha em `0x2F82D` via `scec_length_error`; primeiro frame ainda não confirmado.
 
 | Marco | Peso | Estado | Evidência |
 | --- | ---: | --- | --- |
 | Identificar o PKG e inspecionar seus metadados/entradas externas | 15% | Concluído | CUSA01664, LIMBO, v01.00; 25 entradas PKG extraídas. |
 | Abrir o PFS e extrair `eboot.bin` e conteúdo do jogo | 15% | Concluído | PFS externo montado, PFSC interno descompactado e SELF extraído. |
 | Gerar o projeto C++ nativo e compilar o executável | 15% | Concluído | Build canônica em `games/build/standalone/Limbo/build/Limbo.exe`; `data.pak` monta durante a execução. |
-| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Submit+flip, `sceGnmSubmitDone`, condition attributes e detach state executam; runtime investiga `scePthreadAttrSetinheritsched`. Frame ainda não confirmado. |
+| Inicializar o runtime Orbis e avançar até a camada gráfica | 15% | Em andamento | Submit+flip e pthread attribute init/destroy/setters passam até `scePthreadAttrSetaffinity`; uma thread ainda lança em `scec_length_error`. Frame ainda não confirmado. |
 | Mostrar o primeiro frame por Vulkan/SPIR-V | 20% | Em andamento | Não há submit GNM, draw ou flip confirmado. |
 | Validar áudio e entrada de controle | 10% | Pendente | Ainda não iniciado. |
 | Confirmar uma sessão estável com vídeo, áudio e controles | 10% | Pendente | Ainda não iniciado. |
 
 ## Estado medido
 
-- Estado atual: build do recompilador e CTest passaram 6/6; build canônica concluiu com `limbo: 0`. Runtime: HLE=524, syscalls desconhecidas=0, alvos indiretos sem registro=0; submit+flip retorna 0, `sceGnmSubmitDone` e condition attributes executam, e o runtime para no import `eXbUSpEaTsA` em `0x511AE0`. Janela e primeiro frame ainda não confirmados.
+- Estado atual: build do recompilador e CTest passaram 6/6; build canônica concluiu com `limbo: 0`. Runtime: HLE=524, syscalls desconhecidas=0, alvos indiretos sem registro=0; submit+flip retorna 0, `sceGnmSubmitDone` e pthread attributes anteriores executam. Novo import `3qxgM4ezETA` em `0x510FE8`; uma thread reporta `Virtual address below mapped memory base` em `guest_pc=0x2F82D` ao chamar `scec_length_error`. Janela e primeiro frame não confirmados.
 
 - Estado atual: build do recompilador concluída; CTest passou 6/6. `ps4recomp --coverage work/limbo/eboot.bin` reporta 10.656 funções. A execução de Limbo por 20 s registra HLE=521, syscalls desconhecidas=0 e um alvo indireto sem registro; passa por `0x195A54` e para em `0x1A6A61 → 0x1B7DA0`. Nenhuma janela, submit, draw, flip ou primeiro frame confirmado.
 

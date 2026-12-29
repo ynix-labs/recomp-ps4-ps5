@@ -669,6 +669,18 @@ void scePthreadAttrSetdetachstate(CpuContext& ctx, MemorySpace& mem) {
     ctx.rax() = 0;
 }
 
+void scePthreadAttrSetinheritsched(CpuContext& ctx, MemorySpace& mem) {
+    if (!ctx.rdi()) { ctx.rax() = 22; return; }
+    const uint64_t attr = mem.read64(ctx.rdi());
+    const uint32_t inherit_sched = static_cast<uint32_t>(ctx.rsi());
+    if (!HeapAllocator::instance().owns(attr) || inherit_sched > 1) {
+        ctx.rax() = 22;
+        return;
+    }
+    mem.write32(attr + 16, inherit_sched);
+    ctx.rax() = 0;
+}
+
 void scePthreadAttrSetschedparam(CpuContext& ctx, MemorySpace& mem) {
     if (!ctx.rdi() || !ctx.rsi()) { ctx.rax() = 22; return; }
     const uint64_t attr = mem.read64(ctx.rdi());

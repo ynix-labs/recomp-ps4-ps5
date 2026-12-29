@@ -470,7 +470,8 @@
 | **475** | Incluir o alvo de vtable `0x2C6520` | [475_META_INFO](475_META_INFO.md) | [475_META_STATUS](475_META_STATUS.md) | Concluída (100%) |
 | **476** | Completar o ciclo de vida de condition attributes | [476_META_INFO](476_META_INFO.md) | [476_META_STATUS](476_META_STATUS.md) | Concluída (100%) |
 | **477** | Resolver `scePthreadAttrSetdetachstate` do Limbo | [477_META_INFO](477_META_INFO.md) | [477_META_STATUS](477_META_STATUS.md) | Concluída (100%) |
-| **478** | Resolver `scePthreadAttrSetinheritsched` do Limbo | [478_META_INFO](478_META_INFO.md) | [478_META_STATUS](478_META_STATUS.md) | Em andamento |
+| **478** | Resolver `scePthreadAttrSetinheritsched` do Limbo | [478_META_INFO](478_META_INFO.md) | [478_META_STATUS](478_META_STATUS.md) | Concluída (100%) |
+| **479** | Resolver `scePthreadAttrSetaffinity` do Limbo | [479_META_INFO](479_META_INFO.md) | [479_META_STATUS](479_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).

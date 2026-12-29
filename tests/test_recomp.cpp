@@ -1391,6 +1391,26 @@ int main() {
         assert(ctx.rax() == 0 && mem.read64(0x400240) == 0);
     }
 
+    // Meta 478: armazenamento do modo inheritsched em ScePthreadAttr.
+    {
+        const auto inherit = resolver.resolve_nid("eXbUSpEaTsA", ps4::loader::SdkProfile::OrbisPS4);
+        assert(inherit.has_value() && inherit->symbol_name == "scePthreadAttrSetinheritsched" &&
+               inherit->hle_stub_name == "ps4::runtime::orbis::scePthreadAttrSetinheritsched");
+        ps4::runtime::CpuContext ctx;
+        ps4::runtime::MemorySpace mem(0x1000000);
+        ctx.rdi() = 0x400280;
+        ps4::runtime::orbis::scePthreadAttrInit(ctx, mem);
+        assert(ctx.rax() == 0);
+        ctx.rsi() = 1;
+        ps4::runtime::orbis::scePthreadAttrSetinheritsched(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read32(mem.read64(0x400280) + 16) == 1);
+        ctx.rsi() = 2;
+        ps4::runtime::orbis::scePthreadAttrSetinheritsched(ctx, mem);
+        assert(ctx.rax() == 22);
+        ps4::runtime::orbis::scePthreadAttrDestroy(ctx, mem);
+        assert(ctx.rax() == 0 && mem.read64(0x400280) == 0);
+    }
+
     // Meta 293: vsprintf consome a va_list guest e termina o buffer.
     {
         ps4::runtime::MemorySpace mem(0x1000, 0x400000);
