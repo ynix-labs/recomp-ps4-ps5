@@ -32,3 +32,5 @@ A Meta 394 corrigiu a leitura de `limbo_runtime.pkgps4` pelo VFS. A Meta 395 cor
 As Metas 467 registraram 0x21E9E8 e removeram o salto indireto pendente. O runtime avançou até o NID KXltnCwEJHQ (sceGnmSetCsShader) no slot 0x511960, atual Meta 468. Ainda não há submit GNM, flip ou primeiro frame confirmado. Consulte [Progresso do Limbo](PROGRESS.md).
 
 Meta 468 resolveu e executou sceGnmSetCsShader. O runtime avançou até a leitura inválida em 0x21CA80, causada pelo decode pendente em 0x21CA79 (Meta 469). Ainda não há primeiro frame confirmado.
+
+Meta 469 implementou TEST r/m64, r64 e removeu o crash em 0x21CA80. O runtime avançou até sceGnmIsUserPaEnabled sem resolução no slot 0x511A88 (Meta 470). Ainda não há primeiro frame confirmado.

@@ -461,7 +461,8 @@
 | **466** | Registrar o alvo vtable `0x2DF7C0` | [466_META_INFO](466_META_INFO.md) | [466_META_STATUS](466_META_STATUS.md) | Concluída (100%) |
 | **467** | Registrar o destino do salto em `0x21E9D5` | [467_META_INFO](467_META_INFO.md) | [467_META_STATUS](467_META_STATUS.md) | Concluída (100%) |
 | **468** | Resolver import `sceGnmSetCsShader` do Limbo | [468_META_INFO](468_META_INFO.md) | [468_META_STATUS](468_META_STATUS.md) | Concluída (100%) |
-| **469** | Corrigir TEST `r/m64, r64` no alvo `0x21CA79` | [469_META_INFO](469_META_INFO.md) | [469_META_STATUS](469_META_STATUS.md) | Em andamento |
+| **469** | Corrigir TEST `r/m64, r64` no alvo `0x21CA79` | [469_META_INFO](469_META_INFO.md) | [469_META_STATUS](469_META_STATUS.md) | Concluída (100%) |
+| **470** | Resolver import `sceGnmIsUserPaEnabled` do Limbo | [470_META_INFO](470_META_INFO.md) | [470_META_STATUS](470_META_STATUS.md) | Em andamento |
 
 ---
 Voltar ao [Índice da Documentação](../docs/README.md).
